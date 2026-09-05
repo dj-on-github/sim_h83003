@@ -182,6 +182,7 @@ module_hoop_left
 module_hoop_pictures
 module_hoop_reset
 module_hoop_right
+module_hoop_screen
 module_hoop_up
 module_hoop_up_left
 module_hoop_up_right

@@ -48,6 +48,13 @@ def main():
     andir, src, out = sys.argv[1:4]
     m = json.load(open(f'{andir}/map.json'))
     code = {int(k, 16): int(v, 16) for k, v in m['code'].items()}
+    # Pairs the alignment got wrong, settled by other evidence. See the note
+    # in overrides.json.
+    try:
+        over = json.load(open(f'{andir}/overrides.json'))
+        code.update({int(k, 16): int(v, 16) for k, v in over['code'].items()})
+    except FileNotFoundError:
+        pass
     shift = Shift(json.load(open(f'{andir}/shifts.json')))
     spec = json.load(open(src))
 

@@ -5593,24 +5593,275 @@ static void module_slot_snapshot(void)
  * the ROM they are meant to match does not contain.
  */
 
-/* H'22C392. Screen H'16's press: the module's hoop, size and start keys.
+/* The number put into H'11F0D4 with a "%" after it, ready for a label. */
+static void module_size_text(short shown)
+{
+    int_to_decimal(shown, (char *)0x0011F0D4UL);
+    REG8(0x0011F092UL) = 0x25;   /* '%' */
+    REG8(0x0011F093UL) = 0x00;
+    str_append((char *)0x0011F0D4UL, (const char *)0x0011F092UL);
+}
+
+/* The two labels the percentage keys write into, and the two the paired
+ * bytes write into. */
+static void module_size_label(u8 which, short shown)
+{
+    module_size_text(shown);
+    switch (which) {
+    case 0x00: module_label_mid_top((const char *)0x0011F0D4UL);    break;
+    case 0x01: module_label_mid_second((const char *)0x0011F0D4UL); break;
+    case 0x02: module_label_right_mid((const char *)0x0011F0D4UL);  break;
+    default:   module_label_right_low((const char *)0x0011F0D4UL);  break;
+    }
+}
+
+static u32 module_slot16(void)
+{
+    return (u32)(long)(short)(u16)((u16)((u16)REG8(0x0011A36CUL) << 4));
+}
+
+/* One percentage, shown as twice the byte it is kept in: down to H'0A, back
+ * to H'32, and up to H'64. Up and back both put the byte where they want it
+ * and then ask whether the hoop still fits, undoing it when it does not. */
+static void module_pct_down(u32 field, u8 which)
+{
+    const u32 a = field + module_slot16();
+
+    if (REG8(a) <= 0x0A) return;
+    if (module_link_quiet() == 0) return;
+
+    REG8(0x00114D0EUL) |= 0x10;
+    REG8(a) = (u8)(REG8(a) - 1);
+    module_size_label(which, (short)(u16)((u16)REG8(a) << 1));
+    REG8(0x00114D1CUL) = 0x01;
+    REG8(0x0011F09FUL) = 0x02;
+}
+
+static void module_pct_middle(u32 field, u32 keep, u8 which)
+{
+    const u32 a = field + module_slot16();
+
+    REG8(keep) = REG8(a);
+    REG8(a) = 0x32;
+
+    if (module_hoop_fits() == 0) { REG8(a) = REG8(keep); return; }
+
+    module_size_label(which, (short)(u16)((u16)REG8(a) << 1));
+    REG8(0x00114D1CUL) = 0x01;
+    REG8(0x0011F09FUL) = 0x02;
+    REG8(0x00114D0EUL) |= 0x10;
+}
+
+static void module_pct_up(u32 field, u8 which)
+{
+    const u32 a = field + module_slot16();
+
+    if (REG8(a) >= 0x64) return;
+    if (module_link_quiet() == 0) return;
+
+    REG8(a) = (u8)(REG8(a) + 1);
+    if (module_hoop_fits() == 0) { REG8(a) = (u8)(REG8(a) - 1); return; }
+
+    module_size_label(which, (short)(u16)((u16)REG8(a) << 1));
+    REG8(0x00114D1CUL) = 0x01;
+    REG8(0x0011F09FUL) = 0x02;
+    REG8(0x00114D0EUL) |= 0x10;
+}
+
+/* A pair of bytes that move together. The number beside them is H'C8 less
+ * *twice* the first byte -- the doubling is the same one the percentages do,
+ * and it happens before the subtraction, not after. The key that puts the
+ * pair back to the middle shows twice the byte with nothing taken off it.
  *
- * This is not the V3 routine with the addresses moved. The two builds
- * disagree about the screen itself, and the whole of what follows was read
- * out of the V2 image rather than carried over:
+ * Both bytes have to be inside their limits before either moves, and the
+ * number has a bound of its own. These three send a message rather than
+ * asking for one with H'114D1C. */
+static void module_pair_down(u32 first, u32 second, u8 which)
+{
+    const u32 e = module_slot16();
+    const u8  v = REG8(first + e);
+    short shown = (short)(u16)(0x00C8 - (u16)((u16)v << 1));
+
+    if (v <= 0x01) return;
+    if (REG8(second + e) <= 0x01) return;
+    if (shown >= 0x00BE) return;
+    if (module_link_quiet() == 0) return;
+
+    REG8(first + e)  = (u8)(REG8(first + e) - 1);
+    REG8(second + e) = (u8)(REG8(second + e) - 1);
+    shown = (short)(u16)(0x00C8 - (u16)((u16)REG8(first + e) << 1));
+
+    REG8(0x0011F09FUL) = 0x02;
+    link_send_start();
+    module_size_label(which, shown);
+}
+
+static void module_pair_middle(u32 first, u32 second, u8 which)
+{
+    const u32 e = module_slot16();
+
+    if (module_link_quiet() == 0) return;
+
+    REG8(first + e)  = 0x32;
+    REG8(second + e) = 0x32;
+
+    REG8(0x0011F09FUL) = 0x02;
+    link_send_start();
+    module_size_label(which, (short)(u16)((u16)REG8(first + e) << 1));
+}
+
+static void module_pair_up(u32 first, u32 second, u8 which)
+{
+    const u32 e = module_slot16();
+    const u8  v = REG8(first + e);
+    short shown = (short)(u16)(0x00C8 - (u16)((u16)v << 1));
+
+    if (v >= 0x00C8) return;
+    if (REG8(second + e) >= 0x00C8) return;
+    if (shown <= 0x0003) return;
+    if (module_link_quiet() == 0) return;
+
+    REG8(first + e)  = (u8)(REG8(first + e) + 1);
+    REG8(second + e) = (u8)(REG8(second + e) + 1);
+    shown = (short)(u16)(0x00C8 - (u16)((u16)REG8(first + e) << 1));
+
+    REG8(0x0011F09FUL) = 0x02;
+    link_send_start();
+    module_size_label(which, shown);
+}
+
+/* The guard every number key on screen H'16 goes through. V3's equivalent
+ * is module_size_key_ready, which also claims the link on a walk, looks at
+ * two bits of H'114D13 and asks about fault H'80 and whether there is
+ * anything to report. None of that is here. */
+static u8 module_sizes_key_ready(void)
+{
+    if (module_home_request() != 0) return 0x00;
+    if (module_fault_report(0x82) != 0) return 0x00;
+    return 0x01;
+}
+
+/* H'22DA2A. Screen H'16's press: the two percentages and the two pairs.
  *
- *   - 25 touch boxes here, 22 in V3.
- *   - The values behind them have nothing in common. V3 renumbered this
- *     screen to a local H'01-H'15; V2 uses what look like the machine's own
- *     key codes, H'05, H'0E, H'10, H'19 and H'56-H'6A.
- *   - V3's screen adjusts two percentages, two pairs and the speed. V2's
- *     drives the hoop about on an eight-way pad and adjusts one size.
- *   - The percentage is kept as two bytes that are stepped together and
- *     added to make the number shown; V3 keeps one byte and doubles it.
- *     Same 2% step, different arithmetic.
- *   - V3 refuses values 5 to 7 outright before doing anything; V2 only
- *     leaves out the held message for value 5.
- *   - The screen number in H'114D4C is 8 here and 9 in V3.
+ * Fifteen boxes against V3's twenty-two, and the seven V3 has on top of
+ * these are the ones it added: a key that starts the sewing, three values
+ * the table has arms for and the routine turns away, and the speed. The
+ * arms that are here line up with V3's one for one, and even keep the same
+ * helpers -- the same two percentage bytes stepped the same way, the same
+ * pairs, the same four label positions picked by the same `which'.
+ *
+ * The numbering is the only thing that moved. Where V3 counts the keys from
+ * the start key it does not have here, this build counts from the way out:
+ *
+ *     this build   1   2 3 4   5 6 7   8   9 10 11   12 13 14   19
+ *     V3           8   2 3 4   9 A B   C   D  E  F   10 11 12   19
+ *
+ * The held message goes out for every box, where V3 leaves it out for the
+ * three it refuses.
+ */
+void module_sizes_screen(void)
+{
+    u16 value = 0, index = 0;
+
+    if (touch_hit(0x0001, 0x000F, &value, &index) != 0x03) return;
+
+    message_show_held(index);
+    REG8(0x00114D4CUL) = 0x09;
+    if (module_busy() != 0) return;
+
+    if ((u16)(value - 1) > 0x0018) return;
+
+    switch (value) {
+    case 0x0001:                            /* H'22DAFE, V3's H'08 */
+        if (REG8(0x00114D30UL) != 0) return;
+        if (module_home_request() != 0) return;
+
+        REG8(0x00114D0EUL) &= (u8)~0x01;
+        REG8(0x00114D0EUL) &= (u8)~0x02;
+        screen_switch(0x15, 0x01, 0x00);
+        embroidery_panel_save_b();
+        REG8(0x00114D30UL) = 0x01;
+        return;
+
+    case 0x0008:                            /* H'22E2AA, V3's H'0C */
+        if (module_home_request() != 0) return;
+        if (module_fault_report(0x82) != 0) return;
+        if (REG8(0x00114D24UL) != 0) return;
+        if (module_link_quiet() == 0) return;
+
+        if (module_slot_changed() != 0) {
+            REG8(0x00114D1BUL) = 0x01;
+            REG8(0x00114D25UL) = 0x01;
+            REG8(0x0011A325UL) = 0x01;
+            if (pattern_attr_bit3() != 0) module_size_shrink();
+            REG8(0x00114D0EUL) |= 0x08;
+            REG8(0x00114D0EUL) &= (u8)~0x04;
+        } else {
+            REG8(0x00114D25UL) = 0x01;
+            REG8(0x00114D0EUL) &= (u8)~0x08;
+            REG8(0x00114D0EUL) |= 0x04;
+        }
+        return;
+
+    case 0x0019:                            /* H'22EB48, V3's H'19 */
+        if (REG8(0x00114D30UL) != 0) return;
+        if (module_link_quiet() == 0) return;
+
+        screen_switch(0x23, 0x01, 0x00);
+        embroidery_panel_save_b();
+        REG8(0x00114D30UL) = 0x03;
+        REG8(0x00114D47UL) = 0x00;
+        REG8(0x00114D52UL) = 0x01;
+        pattern_mark_ready();
+        return;
+
+    default:
+        break;
+    }
+
+    if (module_sizes_key_ready() == 0) return;
+
+    switch (value) {
+    case 0x0002: module_pct_down(0x00119F66UL, 0x00); break;
+    case 0x0003: module_pct_middle(0x00119F66UL, 0x0011F097UL, 0x00); break;
+    case 0x0004: module_pct_up(0x00119F66UL, 0x00); break;
+
+    case 0x0005: module_pct_down(0x00119F67UL, 0x01); break;
+    case 0x0006: module_pct_middle(0x00119F67UL, 0x0011F098UL, 0x01); break;
+    case 0x0007: module_pct_up(0x00119F67UL, 0x01); break;
+
+    case 0x0009: module_pair_down(0x00119F68UL, 0x00119F69UL, 0x02); break;
+    case 0x000A: module_pair_middle(0x00119F68UL, 0x00119F69UL, 0x02); break;
+    case 0x000B: module_pair_up(0x00119F68UL, 0x00119F69UL, 0x02); break;
+
+    case 0x000C: module_pair_down(0x00119F6DUL, 0x00119F6EUL, 0x03); break;
+    case 0x000D: module_pair_middle(0x00119F6DUL, 0x00119F6EUL, 0x03); break;
+    case 0x000E: module_pair_up(0x00119F6DUL, 0x00119F6EUL, 0x03); break;
+
+    default: break;
+    }
+}
+
+/* H'22C392. Screen H'15's press: where the design sits in the hoop, how big
+ * it is and which way round it faces.
+ *
+ * This is V3's module_hoop_screen, and it took a wrong turn to find that
+ * out. The alignment paired this routine with V3's *sizes* screen -- the two
+ * handlers look alike, and where one build has no counterpart the alignment
+ * will pair the routine after it with whatever took its place. Reading the
+ * arms is what settled it: both this and V3's hoop screen have 25 boxes and
+ * both write 8 to H'114D8E, where the sizes screens have 22 and 15 boxes and
+ * write 9. The correction is in analysis/overrides.json.
+ *
+ * So the two builds agree about what this screen is for, and differ in the
+ * detail:
+ *
+ *   - The values behind the boxes have nothing in common. V3 numbers them
+ *     H'01-H'19; this build uses H'05, H'0E, H'10, H'19 and H'56-H'6A.
+ *   - The size is kept as two bytes stepped together and added to make the
+ *     number shown; V3 keeps one and doubles it. Same 2% step either way.
+ *   - V3 leaves the held message out for box four; this build does it for
+ *     value 5.
  *
  * The eight guards below are written out at nearly every arm in the ROM;
  * they are shared here, and where an arm leaves one out that is noted.
@@ -5663,29 +5914,6 @@ u8 module_slot_changed(void)
     return 0x00;
 }
 
-static u32 module_slot16(void)
-{
-    return (u32)(long)(short)(u16)((u16)((u16)REG8(0x0011A36CUL) << 4));
-}
-
-/* The guard the hoop keys go through. The ones that put a number back to
- * the middle do not look at H'114D13; the ones that move it up or down do. */
-static u8 module_size_key_ready(u8 look_at_state)
-{
-    if (REG8(0x00114D59UL) != 0) { (void)link_claim(0x07); return 0x00; }
-    if (module_home_request() != 0) return 0x00;
-
-    if (look_at_state != 0 &&
-        ((REG8(0x00114D13UL) & 0x02) || (REG8(0x00114D13UL) & 0x04))) {
-        (void)link_claim(0x21);
-        return 0x00;
-    }
-
-    if (module_fault_report(0x80) != 0) return 0x00;
-    if (module_fault_report(0x82) != 0) return 0x00;
-    if (module_nothing_to_report() == 0) return 0x00;
-    return 0x01;
-}
 
 /* Every arm's way in: the module has to be home, and for most of them the
  * link has to be idle and nothing outstanding. */
@@ -5836,7 +6064,7 @@ static void module_sizes_job(u8 job)
     REG8(0x0011A320UL) = job;
 }
 
-void module_sizes_screen(void)
+void module_hoop_screen(void)
 {
     u16 value = 0, index = 0;
 
@@ -6114,388 +6342,6 @@ u8 module_turn_fits(u8 turn)
     return 0x01;
 }
 
-/* The guard three of screen H'15's keys share. Home first, then the two
- * state bits, then the module's own busy byte; the two that go on to set a
- * bit in H'11A346 also want a clean fault report and something to report,
- * and the one in the middle does not. */
-static u8 module_hoop_key_ready(u8 look_at_faults)
-{
-    if (module_home_request() != 0) return 0x00;
-    if ((REG8(0x00114D13UL) & 0x02) || (REG8(0x00114D13UL) & 0x04)) {
-        (void)link_claim(0x21);
-        return 0x00;
-    }
-    if (REG8(0x00114D59UL) != 0) { (void)link_claim(0x07); return 0x00; }
-    if (look_at_faults != 0) {
-        if (module_fault_report(0x80) != 0) return 0x00;
-        if (module_nothing_to_report() == 0) return 0x00;
-    }
-    return 0x01;
-}
-
-/* The number the three size keys put in the top right. The two percentages
- * always move together on this screen, so their sum is twice either one --
- * the same doubled figure screen H'16 shows, worked out the other way. */
-static void module_hoop_pct_text(void)
-{
-    const u32 e = module_slot16();
-
-    int_to_decimal((short)(u16)((u16)REG8(0x00119F67UL + e)
-                                + (u16)REG8(0x00119F66UL + e)),
-                   (char *)0x0011F0D4UL);
-    REG8(0x0011F092UL) = 0x25;   /* '%' */
-    REG8(0x0011F093UL) = 0x00;
-    str_append((char *)0x0011F0D4UL, (const char *)0x0011F092UL);
-    module_label_right_top((const char *)0x0011F0D4UL);
-    REG8(0x00114D1CUL) = 0x01;
-    REG8(0x0011F09FUL) = 0x02;
-}
-
-/* One of the nine keys that move the hoop. H'11A321 carries the direction
- * and the message goes straight out; the middle key, which puts the hoop
- * back where it started, is the one that does not count the step. */
-static void module_hoop_nudge_key(u8 dir, u8 counted)
-{
-    if (module_home_request() != 0) return;
-    if (module_running() == 0) { (void)link_claim(0x03); return; }
-    if (module_link_quiet() == 0) return;
-
-    REG8(0x0011F09FUL) = 0x03;
-    REG8(0x0011A321UL) = dir;
-    if (counted != 0) {
-        REG8(0x00114D6AUL) = (u8)(REG8(0x00114D6AUL) + 1);
-        if (REG8(0x00114D6BUL) != 0) REG8(0x0011F0A0UL) |= 0x01;
-    }
-    REG8(0x0011F0A0UL) &= (u8)~0x08;
-    REG8(0x00114D0EUL) |= 0x01;
-    REG8(0x00114D0EUL) |= 0x10;
-    link_send_start();
-    if (counted != 0 && REG8(0x00114D6BUL) != 0) REG8(0x00114D6CUL) = 0x01;
-}
-
-/* The two keys that turn the design. H'119F6C counts five degrees a step
- * from one to H'48, and H'114D6E says whether the key is being held down --
- * held takes six steps at a time and falls back to one when six would not
- * fit. The label counts the other way round, a hundred and eighty less five
- * degrees a step, brought back into range by a whole turn. */
-static void module_hoop_turn_key(u8 up)
-{
-    const u32 e = module_slot16();
-    u8 ok;
-
-    if (module_size_key_ready(0x01) == 0) return;
-    if (module_link_quiet() == 0) return;
-
-    /* These three calls are V3's, and they cannot be right here: this
-     * build's module_turn_fits takes only a `turn', always steps six
-     * degrees down, and has exactly one caller in the whole image -- the
-     * rotate key on screen H'16, not this. Whatever V2 does on this key it
-     * does some other way. The calls are cut down to what the routine now
-     * takes so the build stands; module_hoop_screen, which this belongs to,
-     * is the next thing on the list and will settle it. */
-    (void)up;
-    if (REG8(0x00114D6EUL) != 0) {
-        ok = module_turn_fits(0x01);
-        if (ok == 0) {
-            REG8(0x00114D6EUL) = 0x00;
-            ok = module_turn_fits(0x01);
-        }
-    } else {
-        ok = module_turn_fits(0x01);
-    }
-    if (ok == 0) return;
-
-    REG8(0x00114D6DUL) = (u8)(REG8(0x00114D6DUL) + 1);
-
-    if (up == 0x00) {
-        if (REG8(0x00114D6EUL) != 0) {
-            if (REG8(0x00119F6CUL + e) >= 0x06) {
-                REG8(0x00119F6CUL + e) = (u8)(REG8(0x00119F6CUL + e) - 0x06);
-            } else {
-                REG8(0x00119F6CUL + e) = 0x00;
-            }
-        } else {
-            if (REG8(0x00119F6CUL + e) >= 0x01) {
-                REG8(0x00119F6CUL + e) = (u8)(REG8(0x00119F6CUL + e) - 0x01);
-            } else {
-                REG8(0x00119F6CUL + e) = 0x00;
-            }
-        }
-        if (REG8(0x00119F6CUL + e) == 0x00) REG8(0x00119F6CUL + e) = 0x48;
-    } else {
-        if (REG8(0x00114D6EUL) != 0) {
-            if (REG8(0x00119F6CUL + e) <= 0x42) {
-                REG8(0x00119F6CUL + e) = (u8)(REG8(0x00119F6CUL + e) + 0x06);
-            } else {
-                REG8(0x00119F6CUL + e) = 0x48;
-            }
-        } else {
-            if (REG8(0x00119F6CUL + e) <= 0x47) {
-                REG8(0x00119F6CUL + e) = (u8)(REG8(0x00119F6CUL + e) + 0x01);
-            } else {
-                REG8(0x00119F6CUL + e) = 0x48;
-            }
-        }
-        if (REG8(0x00119F6CUL + e) == 0x48) REG8(0x00119F6CUL + e) = 0x00;
-    }
-
-    {
-        const short shown = (short)(u16)(0x00B4
-            - (u16)((u16)REG8(0x00119F6CUL + e) * (u16)0x0005));
-
-        REG16(0x0011F090UL) = (u16)shown;
-        if (shown < 0) {
-            REG16(0x0011F090UL) = (u16)(REG16(0x0011F090UL) + 0x0168);
-        }
-        int_to_decimal((short)REG16(0x0011F090UL), (char *)0x0011F0D4UL);
-        REG8(0x0011F092UL) = 0x67;   /* the degree mark in this font */
-        REG8(0x0011F093UL) = 0x00;
-        str_append((char *)0x0011F0D4UL, (const char *)0x0011F092UL);
-        module_label_right_foot((const char *)0x0011F0D4UL);
-        REG8(0x00114D1CUL) = 0x01;
-        REG8(0x0011F09FUL) = 0x02;
-        REG8(0x00114D0EUL) |= 0x10;
-    }
-}
-
-/* H'22C24C. Screen H'15's press: where the design sits in the hoop, how big
- * it is and which way round it faces.
- *
- * The hit test covers boxes one to H'19 and the table twenty-five values,
- * every one of which has an arm of its own.
- *
- * H'01 starts the sewing, H'08 and H'19 are the two ways out and H'0C
- * redraws. H'02, H'03 and H'0D each set a bit in H'11A346. H'04 mirrors the
- * design. H'05 to H'07 are the size, which moves both percentages together.
- * H'09 to H'0B talk to the module. H'0E to H'16 are the nine keys that move
- * the hoop, H'17 and H'18 the two that turn the design.
- *
- * Box four is the only one whose press is not shown as held. */
-void module_hoop_screen(void)
-{
-    u16 value = 0, index = 0;
-
-    if (touch_hit(0x0001, 0x0019, &value, &index) != 0x03) return;
-
-    if (value != 0x0004) message_show_held(index);
-    REG8(0x00114D4CUL) = 0x08;
-    if (module_busy() != 0) return;
-
-    if ((u16)(value - 1) > 0x0018) return;
-
-    if (value == 0x0001) {
-        if (REG8(0x00114D59UL) != 0) { module_reset_walk(); return; }
-        if (module_home_request() != 0) return;
-        if (module_fault_report(0x81) != 0) return;
-        if (module_fault_report(0x84) != 0) return;
-
-        pattern_slot_begin();
-        REG8(0x0011A129UL + module_slot12()) = REG8(0x00114D5BUL);
-        REG8(0x0011A12BUL + module_slot12()) =
-            (u8)((u16)REG8(0x00114D4AUL) / 0x1B);
-
-        /* The message only goes out when the link is quiet and there is
-         * something to send; the screen changes either way. */
-        if (module_link_quiet() && REG8(0x0011A34CUL) != 0) {
-            REG8(0x0011F09FUL) = 0x01;
-            link_send_start();
-            while (module_link_quiet() == 0) rom_host_service();
-        }
-
-        message_show_held(index);
-        if (REG8(0x00114D5BUL) == 0x01) {
-            REG8(0x00114D4CUL) = 0x03;
-            screen_switch(0x14, 0x01, 0x00);
-        } else {
-            REG8(0x00114D4CUL) = 0x02;
-            screen_switch(0x13, 0x01, 0x00);
-        }
-        REG8(0x00114D3CUL) = 0x01;
-        if (REG8(0x00114D56UL) == 0) REG8(0x00114D67UL) = 0x01;
-        return;
-    }
-
-    if (value == 0x0002) {
-        if (module_hoop_key_ready(0x01) == 0) return;
-        if (module_link_quiet() == 0) return;
-        REG16(0x0011A346UL) = (u16)(REG16(0x0011A346UL) | 0x0001);
-        return;
-    }
-
-    if (value == 0x0003) {
-        if (module_hoop_key_ready(0x00) == 0) return;
-        if (module_link_quiet() == 0) return;
-        REG16(0x0011A346UL) = (u16)(REG16(0x0011A346UL) | 0x0002);
-        return;
-    }
-
-    if (value == 0x000D) {
-        if (module_hoop_key_ready(0x01) == 0) return;
-        if (module_link_quiet() == 0) return;
-        REG16(0x0011A346UL) = (u16)(REG16(0x0011A346UL) | 0x0004);
-        return;
-    }
-
-    if (value == 0x0004) {
-        const u32 e = module_slot16();
-
-        if (module_size_key_ready(0x01) == 0) return;
-        if (module_link_quiet() == 0) return;
-
-        REG8(0x00119F6BUL + e) =
-            (REG8(0x00119F6BUL + e) == 0x01) ? 0x00 : 0x01;
-        module_box4_press(REG8(0x00119F6BUL + e));
-        REG8(0x00114D1CUL) = 0x01;
-        REG8(0x0011F09FUL) = 0x02;
-        REG8(0x00114D0EUL) |= 0x10;
-        return;
-    }
-
-    if (value == 0x0005) {
-        const u32 e = module_slot16();
-
-        if (module_size_key_ready(0x01) == 0) return;
-        if (REG8(0x00119F66UL + e) <= 0x0A) return;
-        if (REG8(0x00119F67UL + e) <= 0x0A) return;
-        if (module_link_quiet() == 0) return;
-
-        REG8(0x00114D0EUL) |= 0x10;
-        REG8(0x00119F66UL + e) = (u8)(REG8(0x00119F66UL + e) - 1);
-        REG8(0x00119F67UL + e) = (u8)(REG8(0x00119F67UL + e) - 1);
-        module_hoop_pct_text();
-        return;
-    }
-
-    if (value == 0x0006) {
-        const u32 e = module_slot16();
-
-        /* This one asks neither the module's busy byte nor the two state
-         * bits: it only puts the size back to a hundred per cent. */
-        if (module_home_request() != 0) return;
-        if (module_fault_report(0x80) != 0) return;
-        if (module_fault_report(0x82) != 0) return;
-        if (module_nothing_to_report() == 0) return;
-        if (module_link_quiet() == 0) return;
-
-        REG8(0x0011F097UL) = REG8(0x00119F66UL + e);
-        REG8(0x0011F098UL) = REG8(0x00119F67UL + e);
-        REG8(0x00119F66UL + e) = 0x32;
-        REG8(0x00119F67UL + e) = 0x32;
-        if (module_hoop_fits() != 0) {
-            module_hoop_pct_text();
-            REG8(0x00114D0EUL) |= 0x10;
-        } else {
-            REG8(0x00119F66UL + e) = REG8(0x0011F097UL);
-            REG8(0x00119F67UL + e) = REG8(0x0011F098UL);
-        }
-        return;
-    }
-
-    if (value == 0x0007) {
-        const u32 e = module_slot16();
-
-        if (module_size_key_ready(0x01) == 0) return;
-        if (REG8(0x00119F66UL + e) >= 0x64) return;
-        if (REG8(0x00119F67UL + e) >= 0x64) return;
-        if (module_link_quiet() == 0) return;
-
-        REG8(0x00119F66UL + e) = (u8)(REG8(0x00119F66UL + e) + 1);
-        REG8(0x00119F67UL + e) = (u8)(REG8(0x00119F67UL + e) + 1);
-        if (module_hoop_fits() != 0) {
-            module_hoop_pct_text();
-            REG8(0x00114D0EUL) |= 0x10;
-        } else {
-            REG8(0x00119F66UL + e) = (u8)(REG8(0x00119F66UL + e) - 1);
-            REG8(0x00119F67UL + e) = (u8)(REG8(0x00119F67UL + e) - 1);
-        }
-        return;
-    }
-
-    if (value == 0x0008) {
-        if (REG8(0x00114D30UL) != 0) return;
-        if (module_home_request() != 0) return;
-
-        REG8(0x00114D0EUL) &= (u8)~0x01;
-        REG8(0x00114D0EUL) &= (u8)~0x02;
-        embroidery_panel_save();
-        screen_switch(0x16, 0x01, 0x00);
-        REG8(0x00114D30UL) = 0x02;
-        return;
-    }
-
-    if (value == 0x0009 || value == 0x000A) {
-        if (module_home_request() != 0) return;
-        if (module_running() == 0) { (void)link_claim(0x03); return; }
-        if (module_link_quiet() == 0) return;
-        if (REG8(0x00114D24UL) != 0) return;
-
-        REG8(0x00114D1BUL) = 0x01;
-        REG8(0x0011A320UL) = (value == 0x0009) ? 0x03 : 0x02;
-        return;
-    }
-
-    if (value == 0x000B) {
-        if (module_home_request() != 0) return;
-        if (module_can_talk() == 0) return;
-        if (REG8(0x00114D5AUL) == 0) module_talk_end();
-        if (REG8(0x00114D24UL) != 0) return;
-        if (module_link_quiet() == 0) return;
-
-        REG8(0x00114D32UL) = 0x01;
-        REG8(0x00114D1BUL) = 0x01;
-        REG8(0x0011A31EUL) = 0x01;
-        REG8(0x0011A320UL) = 0x01;
-        REG8(0x00114D72UL) = 0x00;
-        return;
-    }
-
-    if (value == 0x000C) {
-        if (module_home_request() != 0) return;
-        if (module_fault_report(0x82) != 0) return;
-        if (REG8(0x00114D24UL) != 0) return;
-        if (module_link_quiet() == 0) return;
-
-        if (module_slot_changed() != 0) {
-            REG8(0x00114D1BUL) = 0x01;
-            REG8(0x00114D25UL) = 0x01;
-            REG8(0x0011A325UL) = 0x01;
-            if (pattern_attr_bit3() != 0) module_size_shrink();
-            REG8(0x00114D0EUL) |= 0x08;
-            REG8(0x00114D0EUL) &= (u8)~0x04;
-        } else {
-            REG8(0x00114D25UL) = 0x01;
-            REG8(0x00114D0EUL) &= (u8)~0x08;
-            REG8(0x00114D0EUL) |= 0x04;
-        }
-        return;
-    }
-
-    /* The nine that move the hoop. H'12 is the one in the middle. */
-    if (value >= 0x000E && value <= 0x0016) {
-        static const u8 way[9] = { 0x08, 0x01, 0x02, 0x07, 0x09,
-                                   0x03, 0x06, 0x05, 0x04 };
-        const u8 dir = way[value - 0x000E];
-
-        module_hoop_nudge_key(dir, (u8)(value != 0x0012));
-        return;
-    }
-
-    if (value == 0x0017) { module_hoop_turn_key(0x00); return; }
-    if (value == 0x0018) { module_hoop_turn_key(0x01); return; }
-
-    if (value == 0x0019) {
-        if (REG8(0x00114D30UL) != 0) return;
-        if (module_link_quiet() == 0) return;
-
-        screen_switch(0x23, 0x01, 0x00);
-        embroidery_panel_save();
-        REG8(0x00114D30UL) = 0x03;
-        REG8(0x00114D47UL) = 0x00;
-        REG8(0x00114D52UL) = 0x01;
-        pattern_mark_ready();
-        return;
-    }
-}
 
 /* H'238498. Whether the box `n' of the picking grid would reach past the
  * last pattern there is. H'114D49 is the first pattern the page shows and

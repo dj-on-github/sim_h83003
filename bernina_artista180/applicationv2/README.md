@@ -24,12 +24,12 @@ a map of what is left, not a finished reconstruction.
 | addresses that could not be placed | 13 (listed in `analysis/unplaceable.txt`) |
 | **functions whose code genuinely differs** | **108** (listed in `analysis/functions.txt`) |
 | of those, failing their cases too | **61** — the actual work order, in `analysis/worklist.txt` |
-| of those, done | 3 — `touch_hit`, `module_sizes_screen`, `module_turn_fits` |
-| test cases carried over from V3 | 6,620 of 6,811 |
-| **cases this tree passes against the V2 image** | **5,174 of 6,620 — 78.2%** |
-| distinct routines with a failing case | 469 (`analysis/failing_routines.txt`) |
+| of those, done | 4 — `touch_hit`, `module_hoop_screen`, `module_sizes_screen`, `module_turn_fits` |
+| test cases carried over from V3 | 6,751 of 6,811 |
+| **cases this tree passes against the V2 image** | **5,299 of 6,751 — 78.5%** |
+| distinct routines with a failing case | 470 (`analysis/failing_routines.txt`) |
 
-The 469 is larger than the 108 for the reason it should be: a routine whose
+The 470 is larger than the 108 for the reason it should be: a routine whose
 own code is identical still fails if something it calls is not, and a routine
 that reads one of the tables the two builds lay out differently fails without
 any code being wrong at all. `analysis/functions.txt` is the list to work
@@ -155,26 +155,26 @@ corrupt something.
   V3 values and need reading out of the V2 disassembly by hand.
 - **101 addresses in the test fills** are dropped for the same reason, which
   makes those cases seed slightly less of memory than the V3 ones did.
-- **105 of the 108 differing functions.** Three are done. The work is
+- **104 of the 108 differing functions.** Four are done. The work is
   clustered: the embroidery module's screens are most of the top of the list.
-  `module_sizes_screen`, the largest, is rewritten -- 45 of its 49 cases pass
-  against 1 before, and `analysis/module_sizes_screen.md` says what its 25
-  arms turned out to be. Its four remaining failures look like callees that
-  have not been reached yet.
+  `analysis/module_screens.md` covers the two that are finished --
+  `module_hoop_screen` (124 of 131 cases) and `module_sizes_screen` (46 of
+  49) -- along with `module_turn_fits`, which this build gives one argument
+  where V3 gives three.
 
-  `module_turn_fits` went with it. This build's takes one argument where V3's
-  takes three, steps six degrees down and only down, and has exactly one
-  caller in the whole image -- the rotate key on screen H'16. V3 generalised
-  it into (turn, up, by) and calls it six times, all of them from
-  `module_hoop_screen`. It has no cases of its own; it is only reached
-  through its caller.
+- **A pairing in the map was wrong, and one may still be.** The alignment had
+  V3's sizes screen paired with V2's hoop screen, and the mistake survived
+  its own tests: the harness compared the rewritten code against the routine
+  the map named, so a consistent mis-pairing passes. It was caught by the
+  screen number each handler writes to `H'114D8E` and by the box counts,
+  which disagreed. `analysis/overrides.json` carries the corrections and
+  `remap_cases.py` applies them over the map.
 
-  **`module_hoop_turn_key` is knowingly wrong until `module_hoop_screen` is
-  done.** It is a static inside that screen and it calls `module_turn_fits`
-  three times with V3's arguments; those calls are cut down to what the
-  routine now takes so the build stands, and V2 plainly does that key some
-  other way, since it does not call the routine at all. The note sits on the
-  code.
+  Nothing has checked the other pairings the same way. Two handlers that
+  resemble each other are exactly where this goes wrong, and the map is not
+  evidence about itself -- so before rewriting anything, confirm the pairing
+  against something the alignment did not produce.
+
 - **Data tables have not been looked at.** `mergeapp` splices the built code
   over the V2 image and leaves everything above it alone, so the tables above
   `H'2310EB` are V2's own; the ones the C carries are still V3's. At least one

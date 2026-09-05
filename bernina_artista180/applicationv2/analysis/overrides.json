@@ -1,0 +1,20 @@
+{
+  "_comment": [
+    "Corrections to the code map, applied after align.py and kept out of it.",
+    "",
+    "The alignment walks both images forwards and pairs code by shape. Where a",
+    "routine has no counterpart it can still pair the routine after it with the",
+    "one that took its place, and two screen handlers that look alike are",
+    "exactly where that happens. These are the pairs settled by other evidence,",
+    "and they win over whatever the alignment produced.",
+    "",
+    "The evidence here is the screen byte each handler stores in H'114D8E:",
+    "V3's hoop screen writes 8 and its sizes screen writes 9, and so do the two",
+    "V2 routines below. The box counts agree too -- 25 for the hoop screen in",
+    "both builds -- while V2's sizes screen has 15 boxes against V3's 22."
+  ],
+  "code": {
+    "22C24C": "22C392",
+    "22DBFA": "22DA2A"
+  }
+}

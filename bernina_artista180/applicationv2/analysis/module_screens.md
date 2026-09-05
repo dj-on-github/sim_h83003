@@ -1,4 +1,10 @@
-# module_sizes_screen — what differs, and what is left to do
+# The two module screens — and the pairing that was wrong
+
+`module_hoop_screen` (screen 8) and `module_sizes_screen` (screen 9), both
+done. What follows was written while the two were the other way round, and
+the correction is at the end; the measurements in it are sound, they were
+just filed under the wrong name.
+
 
 V3 `H'22DBFA`  ·  V2 `H'22C392`  ·  C in `app_module.c`, 126 lines
 48 failing cases, the largest single item on the work list.
@@ -145,3 +151,53 @@ is not proved.
 takes three, always steps six degrees down, and has exactly one caller in the
 whole image -- the rotate key above. V3 generalised it into (turn, up, by)
 and calls it six times from `module_hoop_screen`.
+
+
+---
+
+## The pairing was wrong, and how that came out
+
+Everything above describes **`module_hoop_screen`**, not the sizes screen.
+The alignment had paired V3's *sizes* screen with V2's *hoop* screen, and I
+took the pairing on trust and rewrote the one under the name of the other.
+
+The code was right for the routine it was tested against, which is why it
+scored 45 of 49 -- the harness was comparing it against V2 `H'22C392`, the
+same routine the map had wrongly named. A consistent mis-pairing passes its
+own tests.
+
+**What settled it.** Each screen handler stores its own number in
+`H'114D8E`, and the box count is in the `touch_hit` call above it:
+
+| | V3 | V2 |
+| --- | --- | --- |
+| hoop screen, writes 8 | `H'22C24C`, 25 boxes | `H'22C392`, 25 boxes |
+| sizes screen, writes 9 | `H'22DBFA`, 22 boxes | `H'22DA2A`, 15 boxes |
+
+So V2 `H'22C392` is the hoop screen in both builds, and V2's sizes screen is
+`H'22DA2A`, which the alignment had not paired with anything at all. The
+corrections are in `overrides.json`; `remap_cases.py` applies them over the
+map.
+
+**What it cost.** V3's 131 hoop-screen cases had been dropped for having no
+counterpart, so nothing was testing that screen; they run now. The check I
+thought had confirmed the pairing -- following the call from the screen
+dispatcher -- was circular: I picked the V2 window to compare against using
+the map I was trying to check.
+
+## module_sizes_screen, H'22DA2A
+
+Fifteen boxes against V3's twenty-two, and the seven V3 has on top of these
+are ones it added: a key that starts the sewing, three values the table has
+arms for and the routine turns away, and the speed triple. Everything else
+lines up one for one, down to the same helpers -- the same two percentage
+bytes stepped the same way, the same two pairs, the same four label
+positions picked by the same `which`.
+
+Only the numbering moved. Where V3 counts from the start key it does not
+have here, this build counts from the way out:
+
+    this build   1   2 3 4   5 6 7   8   9 10 11   12 13 14   19
+    V3           8   2 3 4   9 A B   C   D  E  F   10 11 12   19
+
+46 of its 49 cases pass. `module_hoop_screen` passes 124 of 131.
