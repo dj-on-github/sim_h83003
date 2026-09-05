@@ -1,0 +1,17 @@
+Addresses in the V3 C that the shift model cannot place in the V2 build.
+Each sits in a gap between two blocks of RAM that moved by different amounts,
+so where it went has to be worked out from the V2 disassembly by hand.
+
+  H'1040B9
+  H'1040BA
+  H'1040BB
+  H'114D90
+  H'1179CA
+  H'11A1A0
+  H'11A1A1
+  H'11A1A2
+  H'11F538
+  H'11F53A
+  H'11F547
+  H'11F548
+  H'11F549

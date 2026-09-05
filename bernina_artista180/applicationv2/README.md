@@ -1,0 +1,182 @@
+# Application, V2 — the NMMV02.08 build
+
+The same job as `../application`, against the other dump. `../application`
+rebuilds the **V3.01** firmware from `Bernina180_20260816.bin`; this rebuilds
+the **V2.08** firmware from
+`MemoryDump-SewingMachine-NMMV02.08-2026-08-26_20-18-31.bin`.
+
+    make            # -> app.bin, and the mergeapp host tool
+    ./mergeapp -a app.bin -m ../MemoryDump-SewingMachine-NMMV02.08-*.bin -o merged.bin
+    dart run tool/compare_routines.dart bernina_artista180/applicationv2/routines.json \
+        --rebuilt merged.bin
+
+## Status — read this first
+
+**The mechanical part is done and the hand part is not.** This tree builds,
+and about seven eighths of it is right by construction. The rest is
+identified, listed, and still carries V3 logic. It is a starting point with
+a map of what is left, not a finished reconstruction.
+
+| | |
+| --- | --- |
+| instructions the two builds share, modulo addresses | 90,393 of 102,890 — **87.9%** |
+| RAM addresses moved automatically | 7,959 |
+| addresses that could not be placed | 13 (listed in `analysis/unplaceable.txt`) |
+| **functions whose code genuinely differs** | **108** (listed in `analysis/functions.txt`) |
+| of those, failing their cases too | **61** — the actual work order, in `analysis/worklist.txt` |
+| of those, done | 3 — `touch_hit`, `module_sizes_screen`, `module_turn_fits` |
+| test cases carried over from V3 | 6,620 of 6,811 |
+| **cases this tree passes against the V2 image** | **5,174 of 6,620 — 78.2%** |
+| distinct routines with a failing case | 469 (`analysis/failing_routines.txt`) |
+
+The 469 is larger than the 108 for the reason it should be: a routine whose
+own code is identical still fails if something it calls is not, and a routine
+that reads one of the tables the two builds lay out differently fails without
+any code being wrong at all. `analysis/functions.txt` is the list to work
+from; `analysis/failing_routines.txt` is how progress gets measured.
+
+`analysis/worklist.txt` crosses the two and is the list to actually work:
+**61 routines whose own code differs and whose cases fail**, ordered by how
+many cases each one is costing. 512 of the 1,490 failures are theirs; the
+other 978 belong to routines that match perfectly and fail through something
+they call, so they should come right on their own.
+
+Working `functions.txt` top-down by size is the wrong order, and `touch_hit`
+is why. Its code genuinely differs -- V3 has a whole remote-press path that
+V2 has not got -- and removing it was right, but the pass count did not move,
+because no case ever sets the two bytes that would have taken the removed
+path. Size of difference is not size of consequence.
+
+The functions in `analysis/functions.txt` are the work that remains. Each
+needs its V2 disassembly read and its C rewritten, the same way
+`../application` was built in the first place. `tools/show.py <name>` puts
+the two disassemblies side by side and says where the difference actually
+starts; `tools/check.sh <name>` rebuilds and runs that routine's cases.
+
+**The list is a starting point, not a work order.** Three things get onto it
+that are not work, and each was found by going through the first few:
+
+*The difference is after the routine, not in it.* A stretch is attributed to
+the routine that precedes it, and a routine that ends where a table begins
+gets blamed for the table. `str_to_long` looked like 2,296 instructions of
+difference and is in fact identical. The classifier now works out where each
+routine really ends -- the first RTS that nothing inside it jumps past -- and
+drops these.
+
+*The code moved rather than changed.* The alignment walks both images
+forwards, so a routine V2 puts somewhere else entirely cannot be matched in
+place: it reads as missing here and appearing there. `item_records_copy`
+looked like 712 instructions gone and is byte-for-byte the same code
+relocated by H'BD0. The classifier now looks each stretch up by its shape
+anywhere in V2 before believing it.
+
+*The code was never reconstructed.* `message_state_clear` is followed by 106
+instructions V2 does not have, and no C function implements them -- the V3
+reconstruction did not cover that routine either, so there is nothing here to
+change.
+
+## What is actually different between V2.08 and V3.01
+
+Measured, not guessed. `tools/align.py` produces all of it.
+
+**They are the same program, built twice.** A byte comparison of
+`H'200000`-`H'250FFF` says 89.6% of it differs, which tells you nothing: the
+builds put things in different places. Compare the instructions with their
+addresses blanked and 87.9% of them line up exactly.
+
+**V3 is the bigger build**: 330,494 bytes of content against V2's 321,200,
+and 102,890 instructions against 100,028. The 9,294 bytes V3 adds are not
+spread evenly -- they are the routines in the table below.
+
+**RAM moved in 26 blocks.** Not by one offset — by a different amount in
+each block, as things were inserted and removed. The blocks are in
+`analysis/shifts.json`; the largest move is 756 bytes. Nothing at
+`H'FFD000` or above moved at all, which is the on-chip RAM and the register
+file, and is exactly what should happen. All 73 mappings there came out as
+identities on their own, without being told to, which is the strongest single
+check that the alignment is real.
+
+**Three buffers are 80 bytes bigger in V2.** `H'11B11E`, `H'11B198` and
+`H'11B212` in V3 sit 122 bytes apart; the three they correspond to in V2 sit
+202 apart. They are not an array — the code loads each base separately — they
+are three buffers of the same kind, and V2 gives each one more room. Both
+builds read a count word from the base and hand the base to the same routine,
+so the fronts are laid out the same way and an offset into one is the same
+offset into the other.
+
+**No constant changed inside an instruction that otherwise matched.** Zero,
+across all 90,393 aligned instructions. Whatever the differences between the
+two versions are, they are not tuning: they are whole routines written
+differently.
+
+**The biggest single differences**, by how much code did not line up:
+
+| function | at (V3) | V3 instrs | V2 instrs |
+| --- | --- | --- | --- |
+| `item_records_copy` | `H'200D44` | 712 | 0 |
+| `module_sizes_screen` | `H'22DBFA` | 707 | 53 |
+| `pattern_variant_flag` | `H'20258A` | 0 | 498 |
+| `module_count_label` | `H'23202A` | 264 | 0 |
+| `module_turn_fits` | `H'245848` | 56 | 260 |
+| `sew_limits_apply` | `H'207DAA` | 0 | 236 |
+| `module_key` | `H'237E3C` | 236 | 71 |
+| `module_hoop_screen` | `H'22C24C` | 209 | 85 |
+| `touch_hit` | `H'210EE2` | 202 | 8 |
+
+A zero on one side means that stretch has no counterpart in the other build
+at all. The embroidery module's screens dominate the list, which fits: that is
+where the two versions of the machine differ in what they can do.
+
+## How this tree was made
+
+`tools/` holds it, and it is worth keeping rather than being scaffolding:
+pointed at any two builds it does the same job again.
+
+| | |
+| --- | --- |
+| `align.py` | lines the two disassemblies up instruction by instruction, patience-style, and writes the address map and the stretches that did not line up |
+| `classify.py` | turns those stretches into a list of functions, using the V3 `routines.json` to say what owns what |
+| `shiftmap.py` | boils the address map down to blocks of constant shift, so an address the map never saw can still be placed |
+| `translate.py` | rewrites the V3 C for the V2 layout |
+| `remap_cases.py` | moves the 6,811 V3 test cases onto the V2 build |
+
+Nothing here guesses. An address the shift model cannot place is left where
+it was and reported, because a variable put somewhere plausible and wrong is
+the one outcome worth avoiding: the code would build, run, and quietly
+corrupt something.
+
+## What is not done
+
+- **The 112 functions in `analysis/functions.txt`.** They currently hold V3
+  logic with V2 addresses, which is wrong in whatever way the two versions
+  differ. This is the bulk of the remaining work.
+- **13 addresses in `analysis/unplaceable.txt`**, each sitting in a narrow gap
+  between two blocks that moved by different amounts. They are left at their
+  V3 values and need reading out of the V2 disassembly by hand.
+- **101 addresses in the test fills** are dropped for the same reason, which
+  makes those cases seed slightly less of memory than the V3 ones did.
+- **105 of the 108 differing functions.** Three are done. The work is
+  clustered: the embroidery module's screens are most of the top of the list.
+  `module_sizes_screen`, the largest, is rewritten -- 45 of its 49 cases pass
+  against 1 before, and `analysis/module_sizes_screen.md` says what its 25
+  arms turned out to be. Its four remaining failures look like callees that
+  have not been reached yet.
+
+  `module_turn_fits` went with it. This build's takes one argument where V3's
+  takes three, steps six degrees down and only down, and has exactly one
+  caller in the whole image -- the rotate key on screen H'16. V3 generalised
+  it into (turn, up, by) and calls it six times, all of them from
+  `module_hoop_screen`. It has no cases of its own; it is only reached
+  through its caller.
+
+  **`module_hoop_turn_key` is knowingly wrong until `module_hoop_screen` is
+  done.** It is a static inside that screen and it calls `module_turn_fits`
+  three times with V3's arguments; those calls are cut down to what the
+  routine now takes so the build stands, and V2 plainly does that key some
+  other way, since it does not call the routine at all. The note sits on the
+  code.
+- **Data tables have not been looked at.** `mergeapp` splices the built code
+  over the V2 image and leaves everything above it alone, so the tables above
+  `H'2310EB` are V2's own; the ones the C carries are still V3's. At least one
+  table is known to differ -- `H'24B92C` in V3 against `H'24978A` in V2 -- and
+  nothing has been done about it.

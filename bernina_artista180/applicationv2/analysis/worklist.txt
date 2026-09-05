@@ -1,0 +1,134 @@
+What to fix, in the order worth fixing it.
+
+Routines whose own code differs AND whose cases fail. These are
+the ones where rewriting the C is what fixes the failure.
+
+routine                            failing cases
+module_sizes_screen                           48
+module_panel_screen                           44
+panel_strip_box                               35
+panel_strip_choose                            26
+module_state_machine                          24
+module_menu_screen                            16
+module_sew_screen                             16
+list_arrows                                   15
+module_key                                    14
+module_colour_run                             13
+module_run_step                               12
+screen_dispatch                               12
+queue_edit_screen                             12
+module_screen_tick                            12
+module_run_fetch                              11
+module_page_back                              11
+module_fetch_step                             10
+module_count_label                             9
+module_run_control                             9
+panel_field_update                             9
+picker_strip_screen                            9
+status_bar_refresh                             8
+picture_choice_screen                          8
+module_turn_screen                             8
+module_minutes_left                            7
+needle_choice_screen                           7
+module_sew_step                                7
+module_step_picture                            6
+stitch_length_shown                            6
+stitch_length_choose                           6
+help_picture                                   5
+help_picture_module                            5
+queue_strip_arrows                             5
+module_thumb_page_back                         5
+module_page_on                                 5
+width_strip_draw                               4
+pattern_reset_current                          4
+module_colour_check                            4
+module_design_outline                          4
+module_screen_step                             3
+pattern_state_reset                            3
+module_busy                                    3
+module_thumb_page_on                           3
+module_box4_press                              3
+module_fault_report                            3
+module_scale_show                              3
+panel_switch                                   2
+module_page_arrow_back                         2
+module_page_arrow_on                           2
+module_list_arrow_on                           2
+module_list_arrow_back                         2
+pointer_table_init                             1
+screen_store1_clear                            1
+sew_picture_box                                1
+queue_make_room                                1
+cold_start                                     1
+queue_panel_draw                               1
+module_label_right_foot                        1
+module_area_restore                            1
+embroidery_panel_save                          1
+embroidery_panel_save_b                        1
+
+
+Routines that fail but whose own code matches: 408.
+These fail through something they call, or through a table the
+two builds lay out differently. Fixing the list above should
+take most of them with it.
+
+screen_touch                                 101
+number_keypad_screen                          44
+panel_marks_screen                            27
+str_to_long                                   27
+module_hoop_pictures                          14
+stitch_number_screen                          14
+screen_body_30                                12
+help_page_draw                                11
+beep_settings_screen                          11
+screen_body_42                                11
+module_pattern_add                            10
+queue_entry_reset                              9
+queue_edit_press                               9
+stitch_length_screen                           9
+module_colours_show                            9
+module_grid_draw                               9
+module_extra_screen                            9
+module_number_centred                          9
+screen_back_out                                8
+screen_request                                 8
+screen_body_03                                 8
+needle_position_screen                         8
+pattern_strip_restore                          7
+panel_strip_draw                               7
+queue_strip_screen                             7
+module_list_back                               7
+module_list_delete                             7
+screen_body_46                                 6
+screen_body_2B                                 6
+module_list_forward                            6
+module_pattern_screen                          6
+label_percent                                  5
+picker_preview                                 5
+menu_repick                                    5
+screen_body_41                                 5
+screen_body_31                                 5
+screen_body_1F                                 5
+screen_body_38                                 5
+needle_number_draw                             4
+choice_screen_17A                              4
+choice_screen_1E3                              4
+touch_cal_screen                               4
+queue_entry_delete                             4
+screen_body_37                                 4
+screen_body_24                                 4
+module_reset_walk                              4
+screen_body_23                                 4
+screen_body_4E                                 4
+screen_body_16                                 4
+screen_body_15                                 4
+module_pick_screen                             4
+module_pick_screen_b                           4
+screen_body_12                                 4
+key_and_diag                                   3
+motor_1_step                                   3
+motor_4_step                                   3
+speed_number_draw                              3
+stitch_stroke_toggle                           3
+stroke_pick_screen_b                           3
+module_letter_box                              3

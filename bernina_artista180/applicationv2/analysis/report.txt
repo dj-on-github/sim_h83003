@@ -1,0 +1,9 @@
+V3 instructions      102890
+V2 instructions      100028
+aligned              90393  (87.9% of V3)
+unaligned stretches  810
+code addresses mapped 90549
+data addresses mapped 1343
+constant changes      0
+
+Constants that changed inside otherwise identical instructions:

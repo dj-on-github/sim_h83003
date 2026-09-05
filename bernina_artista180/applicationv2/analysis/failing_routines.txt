@@ -1,0 +1,469 @@
+bar_length picture flag=00
+bar_length picture flag=10
+bar_length value=00 fresh
+bar_length value=20 fresh
+bar_length value=63 fresh
+bar_length value=64 fresh
+bar_length value=65 fresh
+bar_length value=C8 fresh
+beep_defaults_write
+beep_settings_screen
+box5_draw lit=00 kind=01
+box5_draw lit=01 kind=00
+box5_draw lit=01 kind=01
+box5_draw lit=01 kind=02
+choice_screen_17A
+choice_screen_1E3
+cold_start
+config_block_check
+diag_screen
+display_init -- the whole of sub_2105C4
+drawing_reset
+embroidery_panel_save
+embroidery_panel_save H'11F4E6=00
+embroidery_panel_save_b
+foot_calibration_save
+foot_offset_apply
+foot_pressure_screen
+goto_number_screen
+hall_step_settle count=0B
+hall_target_save
+help_page_draw
+help_picture
+help_picture_module
+hitbox_fill_from_list
+hitbox_fill_from_list value=01
+hitbox_fill_from_list value=02
+hitbox_fill_from_list value=04
+hitbox_paint index=1
+hitbox_select_current preview numbers differ
+hitbox_select_current screen H'44 second half
+hitbox_select_current with the preview
+hitbox_set_state what=03 style=04 was=05
+hitbox_set_state what=05 style=03 was=00
+hitbox_set_state what=05 style=03 was=01
+hitbox_set_state what=05 style=03 was=02
+hitbox_set_state what=05 style=03 was=05
+hitbox_set_state what=05 style=04 was=00
+hitbox_set_state what=05 style=04 was=01
+hitbox_set_state what=05 style=04 was=02
+hitbox_set_state what=05 style=04 was=05
+hoop_nudge_screen
+image_load
+isr_motor_3 state=00 target=20
+isr_motor_3 state=01 target=20
+isr_motor_3 state=01 target=3E
+isr_motor_3 state=01 target=3F
+isr_motor_3 state=01 target=41
+isr_motor_3 state=01 target=42
+isr_motor_3 state=01 target=60
+isr_motor_3 state=01 target=FC
+isr_motor_3 state=01 target=FD
+isr_motor_3 state=01 target=FF
+isr_motor_3 state=02 target=20
+isr_motor_3 state=03 target=20
+isr_motor_3 state=05 target=20
+isr_motor_3 state=06 target=20
+isr_motor_4 state=00 target=20
+isr_motor_4 state=01 target=20
+isr_motor_4 state=01 target=3E
+isr_motor_4 state=01 target=3F
+isr_motor_4 state=01 target=41
+isr_motor_4 state=01 target=42
+isr_motor_4 state=01 target=60
+isr_motor_4 state=01 target=FC
+isr_motor_4 state=01 target=FD
+isr_motor_4 state=01 target=FF
+isr_motor_4 state=02 target=20
+isr_motor_4 state=03 target=20
+isr_motor_4 state=05 target=20
+isr_motor_4 state=06 target=20
+isr_motors_12 feed state=00 target=20
+isr_motors_12 feed state=01 target=20
+isr_motors_12 feed state=01 target=21
+isr_motors_12 feed state=01 target=23
+isr_motors_12 feed state=01 target=3E
+isr_motors_12 feed state=01 target=42
+isr_motors_12 feed state=01 target=60
+isr_motors_12 feed state=01 target=FC
+isr_motors_12 feed state=01 target=FD
+isr_motors_12 feed state=01 target=FF
+isr_motors_12 feed state=02 target=20
+isr_motors_12 feed state=03 target=20
+isr_motors_12 feed state=05 target=20
+isr_motors_12 feed state=06 target=20
+isr_motors_12 feed state=08 target=20
+isr_motors_12 feed state=09 target=20
+isr_motors_12 needle state=00 target=20
+isr_motors_12 needle state=01 target=20
+isr_motors_12 needle state=01 target=3E
+isr_motors_12 needle state=01 target=3F
+isr_motors_12 needle state=01 target=41
+isr_motors_12 needle state=01 target=42
+isr_motors_12 needle state=01 target=60
+isr_motors_12 needle state=01 target=FC
+isr_motors_12 needle state=01 target=FD
+isr_motors_12 needle state=01 target=FF
+isr_motors_12 needle state=02 target=20
+isr_motors_12 needle state=03 target=20
+isr_motors_12 needle state=04 target=20
+isr_motors_12 needle state=05 target=20
+isr_motors_12 needle state=06 target=20
+isr_sci0_txi msg=02 i=02
+isr_sci0_txi msg=02 i=10
+isr_sci0_txi msg=05 sub=0B i=03
+isr_sci0_txi msg=05 sub=0B i=09
+item_descriptor_copy
+item_flags_clear
+item_preview cat=01
+item_preview cat=04
+item_preview cat=05
+item_preview cat=0F
+item_preview cat=10
+item_preview cat=11
+item_preview_plain
+item_preview_stitch
+item_records_copy
+item_run_length_set length=1
+itu1_borrow
+key_and_diag
+key_scan start key, module busy
+label_percent
+list_arrows
+list_delete
+list_insert
+main_menu_screen
+max_speed_screen
+mem_copy
+mem_copy_long
+mem_move no overlap
+mem_move overlap, down
+mem_move overlap, up
+mem_move touching
+menu_repick
+module_area_restore
+module_area_save
+module_arrow_10 lit=00
+module_arrow_10 lit=01
+module_arrow_11 lit=00
+module_arrow_11 lit=01
+module_arrow_back_1 lit=00
+module_arrow_back_1 lit=01
+module_arrow_back_2 lit=00
+module_arrow_back_2 lit=01
+module_arrow_fwd_2 lit=00
+module_arrow_fwd_2 lit=01
+module_arrow_fwd_3 lit=00
+module_arrow_fwd_3 lit=01
+module_box4_press
+module_boxA_grey
+module_buffers_clear want=00 slot=03
+module_buffers_clear want=04 slot=00
+module_buffers_clear want=11 slot=07
+module_busy
+module_colour_check
+module_colour_run
+module_colour_step_service
+module_colours_show
+module_count_label
+module_design_outline
+module_extra_screen
+module_fault_report
+module_fetch_step
+module_fixed_box mode=01
+module_grid_draw
+module_home_request asked, at five, latch set
+module_home_request asked, at rest
+module_hoop_check
+module_hoop_down
+module_hoop_down_left
+module_hoop_down_right
+module_hoop_left
+module_hoop_pictures
+module_hoop_reset
+module_hoop_right
+module_hoop_up
+module_hoop_up_left
+module_hoop_up_right
+module_key
+module_label_right_foot
+module_letter_box
+module_link_lost
+module_list_arrow_back
+module_list_arrow_on
+module_list_back
+module_list_delete
+module_list_forward
+module_menu_screen
+module_minutes_left
+module_number_centred
+module_page_arrow_back
+module_page_arrow_on
+module_page_back
+module_page_on
+module_panel_blink first tick
+module_panel_blink mid on
+module_panel_box state=02 mode=01
+module_panel_box state=03 mode=01
+module_panel_box state=04 mode=01
+module_panel_box state=05 mode=01
+module_panel_box state=06 mode=01
+module_panel_box state=07 mode=01
+module_panel_box state=08 mode=01
+module_panel_box state=09 mode=01
+module_panel_screen
+module_pattern_add
+module_pattern_screen
+module_pick_screen
+module_pick_screen_b
+module_reset_hook
+module_reset_wait
+module_reset_walk
+module_restart answer, state 0
+module_restart answer, state 4
+module_restart answer, state 6
+module_restart no answer
+module_run_control
+module_run_fetch
+module_run_step
+module_scale_show
+module_screen_step
+module_screen_tick
+module_sew_screen
+module_sew_step
+module_size_labels
+module_sizes_screen
+module_slots_clear
+module_state_clear slot=00
+module_state_clear slot=01
+module_state_clear slot=09
+module_state_machine
+module_step_picture
+module_talk_end state=04
+module_talk_end state=06
+module_talk_end state=07
+module_thumb_page_back
+module_thumb_page_on
+module_turn_screen
+module_version_screen
+motor_1_step
+motor_1_step_home
+motor_2_step
+motor_2_step_home
+motor_3_step
+motor_3_step_home
+motor_4_step
+motor_4_step_home
+motor_a_init
+motor_b_init
+motor_c_init
+motor_d_init
+motor_pwm_tick
+motors_and_timers_init
+needle_choice_screen
+needle_number_draw
+needle_position_screen
+number_draw
+number_keypad_screen
+panel_field_update
+panel_marks_match
+panel_marks_screen
+panel_strip_box
+panel_strip_choose
+panel_strip_draw
+panel_strips_add_45
+panel_strips_drop_45
+panel_switch
+pattern_params_publish
+pattern_reset_current
+pattern_settings_store
+pattern_slot_begin want=01 da1=5A d8c=00
+pattern_slot_begin want=01 da1=5A d8c=1B
+pattern_slot_begin want=03 da1=77 d8c=FE
+pattern_slot_begin want=0A da1=01 d8c=36
+pattern_slot_begin want=40 da1=AB d8c=1A
+pattern_state_reset
+pattern_strip_restore
+picker_arrows at the end fresh=00 was=0000
+picker_arrows at the end fresh=00 was=0101
+picker_arrows at the end fresh=01 was=0000
+picker_arrows at the end fresh=01 was=0101
+picker_arrows at the start fresh=00 was=0000
+picker_arrows at the start fresh=00 was=0101
+picker_arrows at the start fresh=01 was=0000
+picker_arrows at the start fresh=01 was=0101
+picker_arrows in the middle fresh=00 was=0000
+picker_arrows in the middle fresh=01 was=0000
+picker_arrows in the middle fresh=01 was=0101
+picker_arrows only one fresh=00 was=0101
+picker_arrows only one fresh=01 was=0000
+picker_arrows only one fresh=01 was=0101
+picker_back
+picker_draw_range
+picker_forward
+picker_goto
+picker_preview
+picker_range_close
+picker_range_mark
+picker_strip_restore
+picker_strip_screen
+picture_choice_screen
+pointer_table_init
+queue_clear_to_flash
+queue_edit_press
+queue_edit_screen
+queue_entry_delete
+queue_entry_reset
+queue_items_renumber
+queue_make_room
+queue_panel_draw
+queue_remove_record
+queue_save_ranges
+queue_strip_arrows
+queue_strip_screen
+sci0_module_init
+screen_action screen=02 value=0
+screen_action screen=02 value=131
+screen_action screen=02 value=22
+screen_action screen=15 value=01
+screen_action screen=15 value=02
+screen_action screen=15 value=03
+screen_action screen=15 value=04
+screen_action screen=15 value=05
+screen_action screen=15 value=06
+screen_action screen=15 value=07
+screen_action screen=15 value=08
+screen_action screen=15 value=09
+screen_action screen=15 value=0A
+screen_action screen=15 value=0B
+screen_action screen=15 value=0C
+screen_action screen=15 value=0D
+screen_action screen=15 value=0E
+screen_action screen=15 value=0F
+screen_action screen=15 value=10
+screen_action screen=15 value=11
+screen_action screen=15 value=12
+screen_action screen=15 value=13
+screen_action screen=15 value=14
+screen_action screen=15 value=15
+screen_action screen=15 value=16
+screen_action screen=15 value=17
+screen_action screen=15 value=18
+screen_action screen=16 value=01
+screen_action screen=16 value=05
+screen_action screen=16 value=06
+screen_action screen=16 value=07
+screen_action screen=16 value=08
+screen_action screen=16 value=09
+screen_action screen=16 value=0A
+screen_action screen=16 value=0B
+screen_action screen=16 value=0C
+screen_action screen=16 value=0D
+screen_action screen=16 value=0E
+screen_action screen=16 value=0F
+screen_action screen=16 value=10
+screen_action screen=16 value=11
+screen_action screen=16 value=12
+screen_action screen=16 value=13
+screen_action screen=16 value=14
+screen_action screen=16 value=15
+screen_action screen=20 value=3FE second=0
+screen_action screen=23 value=01
+screen_action screen=23 value=02
+screen_action screen=23 value=04
+screen_action screen=23 value=05
+screen_action screen=23 value=06
+screen_action screen=23 value=08
+screen_action screen=23 value=09
+screen_action screen=23 value=0B
+screen_action screen=37 value=01
+screen_action screen=41 value=3FE second=0
+screen_action screen=41 value=99
+screen_back_out
+screen_body_03
+screen_body_08
+screen_body_09
+screen_body_0A
+screen_body_0C
+screen_body_0D
+screen_body_0F
+screen_body_10
+screen_body_11
+screen_body_12
+screen_body_13
+screen_body_14
+screen_body_15
+screen_body_16
+screen_body_17
+screen_body_18
+screen_body_19
+screen_body_1A
+screen_body_1B
+screen_body_1E
+screen_body_1F
+screen_body_21
+screen_body_23
+screen_body_24
+screen_body_29
+screen_body_2A
+screen_body_2B
+screen_body_2E
+screen_body_30
+screen_body_31
+screen_body_33
+screen_body_34
+screen_body_35
+screen_body_36
+screen_body_37
+screen_body_38
+screen_body_3A
+screen_body_3F
+screen_body_41
+screen_body_42
+screen_body_43
+screen_body_46
+screen_body_4B
+screen_body_4E
+screen_dispatch
+screen_request
+screen_slot_two_screen
+screen_store1_clear
+screen_touch
+service_exit
+service_pass
+service_readings
+service_tick
+setting_toggle_C6
+setting_toggle_C7
+settings_save clear=0
+settings_save clear=1
+sew_counters_service
+sew_params_writeback
+sew_picture_box
+sew_settings_screen
+speed_number_draw
+status_bar_refresh
+stitch_database_open
+stitch_length_choose
+stitch_length_screen
+stitch_length_shown
+stitch_number_screen
+stitch_records_clear
+stitch_reset_current slot=00 attr=00
+stitch_reset_current slot=00 attr=08
+stitch_reset_current slot=01 attr=00
+stitch_reset_current slot=01 attr=08
+stitch_reset_current slot=02 attr=00
+stitch_reset_current slot=02 attr=08
+stitch_reset_current slot=0A attr=00
+stitch_reset_current slot=0A attr=08
+stitch_stroke_toggle
+stitch_working_save
+str_compare
+str_copy_n
+str_to_long
+stroke_pick_screen_b
+touch_cal_screen
+trim_screen
+user_items_reset
+width_strip_draw
