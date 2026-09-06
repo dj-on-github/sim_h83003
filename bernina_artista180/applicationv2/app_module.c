@@ -250,8 +250,8 @@ void stitch_reset_current(void)
     REG8(PAT_A(0x06)) = 0x24;
     REG8(PAT_A(0x07)) = 0x32;
     REG8(PAT_A(0x08)) = 0x32;
-    REG8(PAT_A(0x0B)) = 0x00;
-    REG8(PAT_A(0x0A)) = 0x00;
+    /* H'230772. V3 puts bytes H'0A and H'0B of the slot down here as well;
+     * this build leaves them where they are. */
     REG8(0x0011F2D7UL) = 0x32;
     REG8(0x0011F2D8UL) = 0x32;
     REG16(0x0011F090UL) = 0x0000;
@@ -848,56 +848,44 @@ u8 module_flash_step(u8 what)
 /* H'2411C2. How many minutes are left, worked out in floating point and
  * drawn in the third left-hand label only when the number changes.
  *
- * Two ways round, by H'114D51. One divides the stitches done by the total;
- * the other scales by a second pair of counters first. Either way the answer
- * is the pattern's own rate times what is left to do, plus one.
+ * The pattern's own rate times what is left to do, plus one: the stitches
+ * done are in H'11A360 and the total in H'11A35C, and the counter is stepped
+ * by two on the way in.
  *
- * [mode] H'00 forgets the last number and draws nothing, H'01 refuses to say
- * nought, H'02 always says nought.
+ * [mode] is only ever asked whether it is nought, and nought forgets the
+ * last number and draws nothing. A number that comes out at nought is not
+ * drawn either.
  *
- * The ROM leaves its working slot alone when H'114D51 is neither nought nor
- * one, and converts whatever the stack happened to hold. That cannot be
- * written down, so this starts the slot at nought; no case goes there.
+ * V3's H'242FEA is more than twice the size. It steps a second counter at
+ * H'11A65C as well, it has a second way round the sum for when H'114D96 is
+ * one -- scaling by a further pair of counters first -- and its [mode] does
+ * more: H'02 forces the answer to nought and H'01 refuses to say nought.
+ * None of that is here; this build has one sum and one test.
  */
 void module_minutes_left(u8 mode)
 {
-    float left = 0.0f;
+    float left;
     u16 rate;
 
     if (mode == 0) { REG16(0x0011F37CUL) = 0x0000; return; }
 
     REG32(0x0011A360UL) = REG32(0x0011A360UL) + 2;
-    REG32(0x0011A368UL) = REG32(0x0011A368UL) + 2;
 
     rate = REG16(0x00104C36UL +
                  (u32)(long)(short)(u16)((u16)REG8(PAT_B(0x00)) << 1));
 
-    if (REG8(0x00114D51UL) == 0x01) {
-        left = (float)(u32)rate
-             * (1.0f - (float)(u32)REG32(0x0011A360UL)
-                     / (float)(u32)REG32(0x0011A35CUL))
-             + 1.0f;
-    } else if (REG8(0x00114D51UL) == 0x00) {
-        const float part = (float)(u32)rate
-                         * (float)(u32)REG32(0x0011A364UL)
-                         / (float)(u32)REG32(0x0011A35CUL);
-
-        left = part * (1.0f - (float)(u32)REG32(0x0011A368UL)
-                            / (float)(u32)REG32(0x0011A364UL))
-             + 1.0f;
-    }
+    left = (float)(u32)rate
+         * (1.0f - (float)(u32)REG32(0x0011A360UL)
+                 / (float)(u32)REG32(0x0011A35CUL))
+         + 1.0f;
 
     REG16(0x0011F2E2UL) = (u16)(int)left;
 
-    if (mode == 0x02) REG16(0x0011F2E2UL) = 0x0000;
-    else if (mode == 0x01) {
-        if (REG16(0x0011F2E2UL) == 0) REG16(0x0011F2E2UL) = 0x0001;
-    }
+    if (REG16(0x0011F2E2UL) == 0) return;
+    if (REG16(0x0011F2E2UL) == REG16(0x0011F37CUL)) return;
 
-    if (REG16(0x0011F2E2UL) != REG16(0x0011F37CUL)) {
-        label_minutes((short)REG16(0x0011F2E2UL));
-        REG16(0x0011F37CUL) = REG16(0x0011F2E2UL);
-    }
+    label_minutes((short)REG16(0x0011F2E2UL));
+    REG16(0x0011F37CUL) = REG16(0x0011F2E2UL);
 }
 
 /* H'2410FE. Message H'04/H'0E sent and then, on the next pass, the estimate
@@ -3090,9 +3078,12 @@ void module_slots_clear(void)
         REG8(0x00119F6CUL + e) = 0x24;
         REG8(0x00119F6DUL + e) = 0x32;
         REG8(0x00119F6EUL + e) = 0x32;
-        REG8(0x00119F6FUL + e) = 0x00;
-        REG8(0x00119F70UL + e) = 0x00;
-        REG8(0x00119F71UL + e) = 0x00;
+        /* H'23F82C. The last three go to H'01, H'5A and H'02 here, where V3
+         * leaves all three at nought -- the same three bytes
+         * module_state_clear fills the same way. */
+        REG8(0x00119F6FUL + e) = 0x01;
+        REG8(0x00119F70UL + e) = 0x5A;
+        REG8(0x00119F71UL + e) = 0x02;
     }
 
     REG8(0x0011A34CUL) = 0x00;
@@ -3690,7 +3681,7 @@ u8 module_run_fetch(u16 which)
             REG8(0x00114D4FUL) = 0x00;
             REG8(0x00114D4EUL) = 0xFF;
             REG8(0x0011F2E4UL) = 0x01;
-            REG8(0x00114D30UL) = 0x01;
+            REG8(0x00114D30UL) = 0x04;   /* H'24108E; V3 writes H'01 */
         } else {
             REG8(0x00114D4FUL) = 0x01;
             REG8(0x00114D4EUL) = 0xFF;

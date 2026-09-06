@@ -1,7 +1,4 @@
    8 queue_entry_reset
-   7 module_minutes_left
-   5 module_run_step
-   4 module_run_fetch
    4 module_hoop_screen
    4 choice_screen_1E3
    4 choice_screen_17A
@@ -21,36 +18,17 @@
    2 module_fetch_step
    2 module_design_outline
    2 module_busy
-   1 stitch_reset_current slot=0A attr=08
-   1 stitch_reset_current slot=0A attr=00
-   1 stitch_reset_current slot=02 attr=08
-   1 stitch_reset_current slot=02 attr=00
-   1 stitch_reset_current slot=01 attr=08
-   1 stitch_reset_current slot=01 attr=00
-   1 stitch_reset_current slot=00 attr=08
-   1 stitch_reset_current slot=00 attr=00
    1 service_exit
    1 screen_store1_clear
    1 screen_body_37
    1 queue_make_room
-   1 pattern_slot_begin want=0A da1=01 d8c=36
-   1 pattern_slot_begin want=03 da1=77 d8c=FE
-   1 pattern_slot_begin want=01 da1=5A d8c=1B
-   1 pattern_slot_begin want=01 da1=5A d8c=00
    1 panel_strip_choose
    1 module_thumb_page_back
-   1 module_talk_end state=07
-   1 module_talk_end state=06
-   1 module_talk_end state=04
-   1 module_slots_clear
    1 module_sizes_screen
-   1 module_restart answer, state 6
-   1 module_restart answer, state 4
    1 module_reset_hook
    1 module_page_back
    1 lcd_controller_init
    1 key_scan start key, module busy
-   1 itu1_borrow
    1 item_preview_plain
    1 item_preview cat=0F
    1 item_preview cat=05

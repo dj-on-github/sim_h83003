@@ -673,9 +673,10 @@ void module_run_step(u8 *step)
         if (!module_link_quiet()) { module_panel_blink(0x01); return; }
 
         if (REG8(0x00114D10UL) & 0x08) {
+            /* H'241476. V3 asks H'11F531 first and puts it down afterwards;
+             * this build just raises the byte. */
             REG8(0x00114D10UL) &= (u8)~0x08;
-            if (REG8(0x0011F32FUL) == 0) REG8(0x0011F332UL) = 0x01;
-            REG8(0x0011F32FUL) = 0x00;
+            REG8(0x0011F332UL) = 0x01;
         }
         module_run_control(0x00);
         if (REG8(0x0011F37EUL) == 0) {

@@ -65,3 +65,23 @@ So those twelve cases now carry `"exclude": ["11FF00:0100"]` -- the top
 two hundred and fifty-six bytes of RAM, which is stack and nothing else.
 Nothing in the V2 image names an address in H'11FFxx at all; anything that
 reaches there is a runaway pointer, in both builds equally.
+
+# Ten cases that were comparing a copy of a running timer
+
+itu1_borrow (H'24296A) puts ITU1's counter away before it takes the timer
+over:
+
+    H'2429A2  MOV.W @H'FFFF72:16,R6
+    H'2429A6  MOV.W R6,@H'11F0E0:24
+
+H'FFFF72 is TCNT1. The harness already leaves the five timer counters out of
+every comparison, for the reason written down beside that list: what a
+free-running counter holds depends on how many instructions have gone by, and
+the two sides never execute the same number. The copy in RAM is the same
+value and just as unknowable, but it was not excluded, so ten cases failed on
+H'11F0E0 and H'11F0E1 and nothing else -- itu1_borrow itself, and the three
+routines that reach it: module_talk_end, module_restart and module_run_step.
+
+Those four families now carry `"exclude": ["11F0E0:0002"]`. It is not put in
+the tool's global list beside H'FFFF71-H'FFFF74 because the RAM word is at a
+different address in each build, and that list is shared with the V3 spec.
