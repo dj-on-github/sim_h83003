@@ -560,7 +560,7 @@ void pattern_state_reset(void)
 
     if (REG8(ITEM_TABLE +
              (u32)(u16)(ITEM_STRIDE * REG16(0x00FFFEE0UL)) + 0x17) == 0x16) {
-        REG8(0x00FFFEFDUL) = 0x00;
+        REG8(0x00FFFEFDUL) = 0x01;   /* H'22316C; V3 writes nought */
     }
 
     REG8(0x00FFFEFCUL) = 0x00;

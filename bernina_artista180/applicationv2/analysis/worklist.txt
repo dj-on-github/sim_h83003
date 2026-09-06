@@ -1,8 +1,5 @@
    8 queue_entry_reset
    3 screen_body_18
-   3 pattern_state_reset
-   3 module_screen_step
-   3 module_fault_report
    2 service_pass
    2 screen_body_17
    2 screen_body_10

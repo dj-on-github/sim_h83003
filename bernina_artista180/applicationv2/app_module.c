@@ -2982,25 +2982,31 @@ void module_colours_show(void)
     }
 }
 
-/* H'2448F8. A message from the module that takes the screen away.
+/* H'2448F8. What to do about a fault, by the state in H'114D4C and the code
+ * handed over.
  *
- * Only four of the twelve states listen at all, and H'07 listens to one code
- * only. H'80 and H'81 want something to report; H'82 and H'84 want H'11F332
- * up, which is what says a stop has been asked for. The two numbers left in
- * H'11F330 and H'11F331 are what the screen that follows draws.
+ * States four, eight and nine take the three codes below; state seven takes
+ * only H'83 and goes to the report screen; every other state, and every
+ * other code, is nothing to do.
+ *
+ * V3's H'246654 is nineteen instructions longer. It has a fourth code, H'84,
+ * which is H'82's arm with H'81's choice of H'11F331; it lets a state of
+ * seven fall through into the code arms when the code is not H'83; and its
+ * H'81 arm asks only whether there is something to report, where this one
+ * also lets H'11F332 through.
  */
 u8 module_fault_report(u8 code)
 {
     const u8 state = REG8(0x00114D4CUL);
 
     if (!(state == 0x04 || (state >= 0x08 && state < 0x0A))) {
+        /* H'2449C8. Nothing but state seven with code H'83 gets any further. */
         if (state != 0x07) return 0x00;
-        if (code == 0x83) {
-            REG8(0x0011F330UL) = 0x07;
-            REG8(0x0011F331UL) = 0x07;
-            module_go_report();
-            return 0x01;
-        }
+        if (code != 0x83) return 0x00;
+        REG8(0x0011F330UL) = 0x07;
+        REG8(0x0011F331UL) = 0x07;
+        module_go_report();
+        return 0x01;
     }
 
     if (code == 0x80) {
@@ -3012,7 +3018,10 @@ u8 module_fault_report(u8 code)
     }
 
     if (code == 0x81) {
-        if (module_nothing_to_report() != 0) return 0x00;
+        /* H'24494A. Either way through: nothing to report, or H'11F332 up. */
+        if (module_nothing_to_report() != 0 && REG8(0x0011F332UL) == 0) {
+            return 0x00;
+        }
         REG8(0x0011F332UL) = 0x00;
         REG8(0x0011F330UL) = REG8(0x00114D4CUL);
         if (REG8(0x00114D5BUL) == 0x01) REG8(0x0011F331UL) = 0x03;
@@ -3027,17 +3036,6 @@ u8 module_fault_report(u8 code)
         REG8(0x0011F332UL) = 0x00;
         REG8(0x0011F330UL) = REG8(0x00114D4CUL);
         REG8(0x0011F331UL) = REG8(0x00114D4CUL);
-        module_go_check();
-        return 0x01;
-    }
-
-    if (code == 0x84) {
-        if (REG8(0x0011F332UL) == 0) return 0x00;
-        REG8(0x00114D46UL) = 0x01;
-        REG8(0x0011F332UL) = 0x00;
-        REG8(0x0011F330UL) = REG8(0x00114D4CUL);
-        if (REG8(0x00114D5BUL) == 0x01) REG8(0x0011F331UL) = 0x03;
-        else                            REG8(0x0011F331UL) = 0x02;
         module_go_check();
         return 0x01;
     }

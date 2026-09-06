@@ -15,12 +15,10 @@ key_scan start key, module busy
 lcd_controller_init
 module_busy
 module_design_outline
-module_fault_report
 module_fetch_step
 module_key
 module_page_back
 module_reset_hook
-module_screen_step
 module_sew_step
 module_sizes_screen
 module_thumb_page_back
@@ -28,7 +26,6 @@ module_thumb_page_on
 panel_strip_choose
 panel_switch
 pattern_reset_current
-pattern_state_reset
 queue_entry_reset
 queue_make_room
 screen_body_10

@@ -1484,14 +1484,27 @@ void module_state_machine(void)
     }
 }
 
-/* H'230314. Which screen the module wants next, by H'114D48. State four is
- * the only one that does not clear the request afterwards. */
+/* H'230314. Which screen the module wants next, by H'114D48.
+ *
+ * Four states and a default, where V3's H'2315A4 has six: it has a state
+ * three that goes to screen H'16 and a state four that goes to H'37 and
+ * marks the pattern ready, and neither is here. Every state this build has
+ * clears the request afterwards; V3's state four does not.
+ */
 void module_screen_step(void)
 {
     switch (REG8(0x00114D48UL)) {
     case 0x01:
         screen_switch(0x15, 0x01, 0x00);
-        REG8(0x00114D30UL) = 0x01;
+        /* H'230330. The same question module_run_control asks, and the same
+         * call to H'22FC60, which is one RTS. V3 puts H'01 in H'114D30 and
+         * asks nothing. */
+        if (REG8(0x0011F2E4UL) == 0x00) {
+            REG8(0x00114D30UL) = 0x04;
+            REG8(0x0011F2E4UL) = 0x01;
+        } else {
+            REG8(0x00114D30UL) = 0x01;
+        }
         REG8(0x00114D48UL) = 0x00;
         break;
 
@@ -1501,18 +1514,6 @@ void module_screen_step(void)
         REG8(0x00114D3CUL) = 0x01;
         if (REG8(0x00114D56UL) == 0) REG8(0x00114D67UL) = 0x01;
         REG8(0x00114D48UL) = 0x00;
-        break;
-
-    case 0x03:
-        screen_switch(0x16, 0x01, 0x00);
-        REG8(0x00114D30UL) = 0x02;
-        REG8(0x00114D48UL) = 0x00;
-        break;
-
-    case 0x04:
-        REG8(0x00114D30UL) = 0x3E;
-        screen_switch(0x37, 0x01, 0x00);
-        pattern_mark_ready();
         break;
 
     case 0x05:
