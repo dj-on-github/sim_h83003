@@ -63,57 +63,6 @@ queue_edit_press
 queue_entry_delete
 queue_entry_reset
 queue_make_room
-screen_action screen=15 value=01
-screen_action screen=15 value=02
-screen_action screen=15 value=03
-screen_action screen=15 value=04
-screen_action screen=15 value=05
-screen_action screen=15 value=06
-screen_action screen=15 value=07
-screen_action screen=15 value=08
-screen_action screen=15 value=09
-screen_action screen=15 value=0A
-screen_action screen=15 value=0B
-screen_action screen=15 value=0C
-screen_action screen=15 value=0D
-screen_action screen=15 value=0E
-screen_action screen=15 value=0F
-screen_action screen=15 value=10
-screen_action screen=15 value=11
-screen_action screen=15 value=12
-screen_action screen=15 value=13
-screen_action screen=15 value=14
-screen_action screen=15 value=15
-screen_action screen=15 value=16
-screen_action screen=15 value=17
-screen_action screen=15 value=18
-screen_action screen=16 value=01
-screen_action screen=16 value=05
-screen_action screen=16 value=06
-screen_action screen=16 value=07
-screen_action screen=16 value=08
-screen_action screen=16 value=09
-screen_action screen=16 value=0A
-screen_action screen=16 value=0B
-screen_action screen=16 value=0C
-screen_action screen=16 value=0D
-screen_action screen=16 value=0E
-screen_action screen=16 value=0F
-screen_action screen=16 value=10
-screen_action screen=16 value=11
-screen_action screen=16 value=12
-screen_action screen=16 value=13
-screen_action screen=16 value=14
-screen_action screen=16 value=15
-screen_action screen=23 value=01
-screen_action screen=23 value=02
-screen_action screen=23 value=04
-screen_action screen=23 value=05
-screen_action screen=23 value=06
-screen_action screen=23 value=08
-screen_action screen=23 value=09
-screen_action screen=23 value=0B
-screen_action screen=37 value=01
 screen_body_09
 screen_body_0A
 screen_body_10
