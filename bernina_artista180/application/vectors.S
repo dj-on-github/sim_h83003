@@ -50,10 +50,23 @@
     .endr
 
 /* The identity block, at H'200100. The configuration screen reads these
- * strings out of here, so they are placed rather than merely linked. */
+ * strings out of here, so they are placed rather than merely linked.
+ *
+ * The version has to be the original's. Two pieces of code compare against
+ * it. config_block_check tests this string against the copy in flash at
+ * H'57FFB0 and calls settings_save when they differ, which erases and
+ * reprograms the settings block and the whole pattern queue behind it -- so
+ * a build carrying anything else reflashes on every start-up.
+ * module_identify tests the five bytes at H'200103 against the head of the
+ * module's reply, and "NMMV05.01" put a '5' where the module sends a '3',
+ * so it never matched and module_kind_screen gave up with a claim of H'0B
+ * instead of going on to the screen.
+ *
+ * The signature is still here, in the maker field. Only the version, which
+ * is the field the code actually compares, is the original's. */
     .section .appinfo, "a"
 appinfo_start:
-    .asciz  "NMMV05.01"
+    .asciz  "NMMV03.01"
     .asciz  "English     "
     .asciz  "Deadhat Hackings  "
     .asciz  "Aug 26 "
