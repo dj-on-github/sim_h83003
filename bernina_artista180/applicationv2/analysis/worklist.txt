@@ -2,32 +2,18 @@
    3 screen_body_18
    2 screen_body_17
    2 screen_body_10
-   2 pattern_reset_current
-   2 panel_switch
    2 module_thumb_page_on
-   2 module_sew_step
    2 module_design_outline
-   2 module_busy
    1 screen_store1_clear
    1 screen_body_37
    1 queue_make_room
-   1 panel_strip_choose
+   1 pattern_reset_current
    1 module_thumb_page_back
-   1 module_sizes_screen
    1 module_reset_hook
    1 module_page_back
-   1 lcd_controller_init
    1 key_scan start key, module busy
    1 item_preview_plain
    1 item_preview cat=0F
    1 item_preview cat=05
    1 isr_sci0_txi msg=05 sub=0B i=09
    1 isr_sci0_txi msg=05 sub=0B i=03
-   1 first_item_of_category
-   1 filter_unlisted
-   1 display_init -- the whole of sub_2105C4
-   1 bus_init
-   1 adc_start_conversion
-   1 adc_sequence_step
-   1 adc_get_result
-   1 adc_convert_polled

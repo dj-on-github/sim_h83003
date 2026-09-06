@@ -1564,12 +1564,14 @@ u8 module_busy(void)
         break;
 
     case 0x09:
+        /* H'244670. Five tests, ending on H'114D71. V3 has six: it asks
+         * H'11A63A, the word this build's H'11A346 stands for, and this one
+         * does not. */
         if (REG8(0x00114D0EUL) & 0x20) busy = 0x01;
         if (REG8(0x00104078UL) != 0)   busy = 0x01;
         if (REG8(0x00114D30UL) != 0)   busy = 0x01;
         if (REG8(0x0011A349UL) != 0)   busy = 0x01;
-        /* V3 asks about H'114D71 here as well; this build does not. */
-        if (REG16(0x0011A346UL) != 0)  busy = 0x01;
+        if (REG8(0x00114D71UL) != 0)   busy = 0x01;
         break;
 
     case 0x0A:
@@ -4490,8 +4492,10 @@ u8 module_sew_step(u8 which)
         if (REG8(0x0011F352UL) == 0x01) {
             REG8(0x00114D4FUL) = 0x00;
             REG8(0x00114D4EUL) = 0xFF;
-            if (REG8(0x001040B9UL) == 0) REG8(0x0011F2E4UL) = 0x01;
-            REG8(0x00114D30UL) = 0x01;
+            /* H'23B14C. V3 asks H'1040B9 first -- a byte this build has not
+             * got -- and puts H'01 in H'114D30 rather than H'04. */
+            REG8(0x0011F2E4UL) = 0x01;
+            REG8(0x00114D30UL) = 0x04;
         } else {
             REG8(0x00114D4FUL) = 0x01;
             REG8(0x00114D4EUL) = 0xFF;

@@ -221,9 +221,12 @@ void main(List<String> argv) {
 
   final bootSteps = c['boot'] as int? ?? 0;
   // See compare_routines.dart: the rebuilt side may need its own step count
-  // to stand at the same point in the start-up.
+  // to stand at the same point in the start-up, and the spec-level default
+  // goes only with the spec-level "boot".
   final bootRebuilt = (c['bootRebuilt'] as int?) ??
-      (spec['bootRebuilt'] as int?) ?? bootSteps;
+      ((spec['bootRebuilt'] != null && bootSteps == (spec['boot'] as int?))
+          ? spec['bootRebuilt'] as int
+          : bootSteps);
   final seed = <Seed>[];
   (c['seed'] as Map<String, dynamic>? ?? const {})
       .forEach((k, v) => seed.add(Seed(hex(k), hex(v))));

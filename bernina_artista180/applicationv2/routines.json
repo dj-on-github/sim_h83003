@@ -1,6 +1,7 @@
 {
  "originalImage": "bernina_artista180/MemoryDump-SewingMachine-NMMV02.08-2026-08-26_20-18-31.bin",
  "rebuiltImage": "/tmp/appv2_merged.bin",
+ "boot": 1900000,
  "bootRebuilt": 2384000,
  "symbols": "bernina_artista180/applicationv2/app.sym",
  "cases": [

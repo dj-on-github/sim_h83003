@@ -292,7 +292,9 @@ void main(List<String> args) {
     // See compare_routines.dart: the rebuilt side may need its own step
     // count to stand at the same point in the start-up.
     final bootRebuilt = (c['bootRebuilt'] as int?) ??
-        (spec['bootRebuilt'] as int?) ?? boot;
+        ((spec['bootRebuilt'] != null && boot == (spec['boot'] as int?))
+            ? spec['bootRebuilt'] as int
+            : boot);
     final seed = <Seed>[];
     (c['seed'] as Map<String, dynamic>? ?? const {}).forEach((addr, value) {
       seed.add(Seed(hex(addr), hex(value)));

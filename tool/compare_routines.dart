@@ -280,11 +280,17 @@ void main(List<String> args) {
     // The two images do not reach the same point in the start-up after the
     // same number of steps -- the rebuild is a different compiler's code for
     // the same work -- so the count that lands just after the display is up
-    // is not the same on both sides. "bootRebuilt", per case or once at the
-    // top of the spec, names the rebuilt side's; without it both sides use
-    // "boot" as before.
+    // is not the same on both sides. "bootRebuilt" names the rebuilt side's.
+    //
+    // Per case it stands on its own. Once at the top of the spec it is a pair
+    // with the spec's "boot", and applies only to cases booted for exactly
+    // that many steps: a case with a boot of its own, or with none at all --
+    // and the ones that start from reset have none -- keeps both sides on the
+    // same count, which is the whole point of starting from reset.
     final bootRebuilt = (c['bootRebuilt'] as int?) ??
-        (spec['bootRebuilt'] as int?) ?? boot;
+        ((spec['bootRebuilt'] != null && boot == (spec['boot'] as int?))
+            ? spec['bootRebuilt'] as int
+            : boot);
     final seed = <Seed>[];
     (c['seed'] as Map<String, dynamic>? ?? const {}).forEach((addr, value) {
       seed.add(Seed(hex(addr), hex(value)));

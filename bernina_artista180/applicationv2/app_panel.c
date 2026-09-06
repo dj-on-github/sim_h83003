@@ -1453,7 +1453,7 @@ u16 panel_switch(u8 key, u16 box, u8 step, u8 clear)
 
     case 0x46:
         if (clear != 0) {
-            REG8(0x00FFFEFDUL) = 0x00;
+            REG8(0x00FFFEFDUL) = 0x01;   /* H'215500; V3 writes nought */
             return 0x0000;
         }
         if (step != 0) {
@@ -1969,7 +1969,7 @@ void panel_strip_choose(void)
     case 0x13:
         if (REG32(0x00119EA6UL) != 0x0057EFA2UL) {
             /* this one puts the two bits back before it fills, not after */
-            REG8(0x00FFFEFDUL) = 0x00;
+            REG8(0x00FFFEFDUL) = 0x01;   /* H'2200CC; V3 writes nought */
             REG8(0x00FFFEF8UL) &= (u8)~0x01;
             hitbox_fill_from_list(0x0019, 0x001E, 0x0001, 0x0057EFA2UL);
             panel_strip_draw(0x0019, 0x001E, 0x01);

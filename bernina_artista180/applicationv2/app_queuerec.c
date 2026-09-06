@@ -1449,7 +1449,7 @@ void pattern_reset_current(void)
     if (REG8(ITEM_TABLE +
              (u32)(u16)(ITEM_STRIDE * REG16(0x00FFFEE0UL)) +
              ITEM_CATEGORY) == 0x16) {
-        REG8(0x00FFFEFDUL) = 0x00;
+        REG8(0x00FFFEFDUL) = 0x01;   /* H'2230D4; V3 writes nought */
     }
 
     REG8(0x00FFFEFCUL) = 0x00;
