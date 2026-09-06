@@ -1,6 +1,4 @@
   99 screen_touch
-  16 module_menu_screen
-  14 module_key
   12 module_colour_run
    9 stitch_length_screen
    9 screen_dispatch
@@ -8,14 +6,12 @@
    9 queue_edit_press
    9 module_sew_screen
    9 module_screen_tick
-   9 module_run_fetch
    9 module_run_control
    9 module_extra_screen
    8 screen_body_30
    8 queue_edit_screen
    8 needle_position_screen
    7 pattern_strip_restore
-   7 module_sew_step
    7 module_minutes_left
    7 module_hoop_screen
    6 stitch_length_shown
@@ -41,7 +37,7 @@
    4 panel_strip_draw
    4 panel_marks_screen
    4 module_sizes_screen
-   4 module_reset_walk
+   4 module_run_fetch
    4 choice_screen_1E3
    4 choice_screen_17A
    3 stroke_pick_screen_b
@@ -57,6 +53,7 @@
    3 pattern_state_reset
    3 pattern_settings_store
    3 pattern_params_publish
+   3 module_sew_step
    3 module_screen_step
    3 module_scale_show
    3 module_fault_report
@@ -85,10 +82,7 @@
    2 number_keypad_screen
    2 motor_pwm_tick
    2 module_thumb_page_on
-   2 module_reset_wait
-   2 module_pick_screen_b
-   2 module_pick_screen
-   2 module_link_lost
+   2 module_key
    2 module_fetch_step
    2 module_design_outline
    2 module_busy
@@ -186,18 +180,12 @@
    1 module_talk_end state=07
    1 module_talk_end state=06
    1 module_talk_end state=04
-   1 module_state_clear slot=09
-   1 module_state_clear slot=01
-   1 module_state_clear slot=00
    1 module_slots_clear
    1 module_restart answer, state 6
    1 module_restart answer, state 4
    1 module_reset_hook
    1 module_page_back
    1 module_label_right_foot
-   1 module_buffers_clear want=11 slot=07
-   1 module_buffers_clear want=04 slot=00
-   1 module_buffers_clear want=00 slot=03
    1 module_area_save
    1 module_area_restore
    1 mem_move touching

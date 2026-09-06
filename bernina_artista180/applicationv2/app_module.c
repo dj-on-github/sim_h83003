@@ -325,7 +325,7 @@ void module_state_clear(void)
     REG8(0x00100243UL) = 0x3E;
     REG8(0x00100240UL) = 0x00;
     REG8(0x00100241UL) = 0x00;
-    REG16(0x0011F100UL) = 0x007D;
+    REG16(0x0011F100UL) = 0x0046;   /* H'242630; V3 writes H'7D */
     REG8(0x00114D56UL) = 0x01;
     link_counters_clear();
     module_reset_hook();
@@ -342,9 +342,10 @@ void module_state_clear(void)
     REG8(PAT_A(0x06)) = 0x24;
     REG8(PAT_A(0x07)) = 0x32;
     REG8(PAT_A(0x08)) = 0x32;
-    REG8(PAT_A(0x09)) = 0x00;
-    REG8(PAT_A(0x0A)) = 0x00;
-    REG8(PAT_A(0x0B)) = 0x00;
+    /* H'24278A, H'2427A6, H'2427C2. V3 leaves these three at nought. */
+    REG8(PAT_A(0x09)) = 0x01;
+    REG8(PAT_A(0x0A)) = 0x5A;
+    REG8(PAT_A(0x0B)) = 0x02;
 
     REG8(PAT_B(0x00)) = 0x00;
     REG8(PAT_B(0x01)) = 0x00;
@@ -386,7 +387,8 @@ void module_buffers_clear(void)
     short i;
 
     pattern_slot_begin();
-    for (i = 0; i < 0x003D; i++) REG8(0x00114D38UL + (u16)i) = 0x00;
+    /* H'24256A.  V3 clears H'3D bytes here; this build H'37. */
+    for (i = 0; i < 0x0037; i++) REG8(0x00114D38UL + (u16)i) = 0x00;
     for (i = 0; i < 0x00AC; i++) REG8(0x00104C38UL + (u16)i) = 0x00;
     for (i = 0; i < 0x0400; i++) REG8(0x000FFE40UL + (u16)i) = 0x00;
     module_state_clear();

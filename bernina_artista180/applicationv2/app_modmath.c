@@ -1649,40 +1649,38 @@ void module_reset_wait(void)
 
 /* H'23666A. A key press while the embroidery module is attached.
  *
- * Twelve keys in a reversed jump table at H'237E7A: the codes H'21F8B4
- * hands over. Most of them share the same two guards -- H'114D36 at H'EE
+ * Eight codes, tested one after another rather than through a table, and
+ * every one of them but H'74 behind the same two guards: H'114D36 at H'EE
  * means the module is mid-something, and bit 0 of H'FFFEC4 means it is
- * really there -- and then wait a pass for the hardware to settle.
+ * really there.
  *
- * Key H'6D is the one that does the work: it is the button that leaves the
- * embroidery screens, and where it goes depends on H'114D4C. Eight or nine
- * puts the panel away and goes to screen H'37; four or five stops the run
- * first; one to three asks the module to name itself and only goes on if it
- * answers.
+ * H'114D46 and H'11F103 are put down on the way in and raised again only by
+ * H'73 and H'79.
+ *
+ * V3's H'237E3C is more than twice the size and works from a reversed
+ * twelve-entry jump table at H'237E7A. It has three keys this build has not
+ * got -- H'6D, the button that leaves the embroidery screens and the biggest
+ * arm in the routine, H'81, and a longer H'74 that sends the module a
+ * message and waits for the link before setting H'114D4C. Here H'74 just
+ * clears up, and nothing in the routine touches the link at all.
  */
 void module_key(u8 key)
 {
+    REG8(0x00114D46UL) = 0x00;
+    REG8(0x0011F103UL) = 0x00;
+
     switch (key) {
     case 0x74:
         if (REG8(0x00114D36UL) <= 0x01) return;
 
         module_wait_pass();
-        if (REG8(0x00114D36UL) == 0xEE) {
-            module_restart();
-            screen_store1_clear();
-        }
+        /* V3 calls screen_store1_clear after this; this build does not. */
+        if (REG8(0x00114D36UL) == 0xEE) module_restart();
+
         if ((REG8(0x00114D0DUL) & 0x08) || REG8(0x00114D57UL) != 0)
             module_reset_wait();
         else
             module_buffers_clear();
-
-        if (module_link_quiet() && (REG8(0x00114D0FUL) & 0x40)) {
-            REG8(0x0011F09FUL) = 0x07;
-            REG8(0x00114D0FUL) &= (u8)~0x40;
-            link_send_start();
-            while (!module_link_quiet()) rom_host_service();
-        }
-        REG8(0x00114D4CUL) = 0x01;
         return;
 
     case 0x70: case 0x71: case 0x72: case 0x78: case 0x7D:
@@ -1736,63 +1734,6 @@ void module_key(u8 key)
         REG8(0x00114D42UL) = 0x01;
         return;
 
-    case 0x6D:
-        if (REG8(0x00114D36UL) == 0xEE) return;
-        if (!(REG8(0x00FFFEC4UL) & 0x01)) return;
-        if (module_home_request() != 0) return;
-        if (REG8(0x00114D30UL) != 0) return;
-        if (!module_link_quiet()) return;
-
-        REG8(0x001040BAUL) = REG8(0x00114D4CUL);
-
-        if (REG8(0x00114D4CUL) >= 0x08 && REG8(0x00114D4CUL) <= 0x09) {
-            embroidery_panel_save();
-            REG8(0x00114D4CUL) = 0x07;
-            REG8(0x00114D30UL) = 0x06;
-            screen_switch(0x37, 0x01, 0x00);
-            pattern_mark_ready();
-            return;
-        }
-
-        if (REG8(0x00114D4CUL) >= 0x04 && REG8(0x00114D4CUL) <= 0x05) {
-            if (REG8(0x00114D66UL) != 0) return;
-
-            REG8(0x00114D4FUL) = 0x00;
-            module_home_request();
-            REG8(0x00114D53UL) = 0x00;
-            REG8(0x0011F10CUL) = 0x00;
-            REG8(0x00114D4CUL) = 0x00;
-
-            if (REG8(0x00FFFEC6UL) != 0) { REG8(0x00114D48UL) = 0x04; return; }
-            if (!module_link_quiet()) return;
-
-            REG8(0x00114D30UL) = 0x3E;
-            screen_switch(0x37, 0x01, 0x00);
-            pattern_mark_ready();
-            return;
-        }
-
-        if (REG8(0x00114D4CUL) >= 0x01 && REG8(0x00114D4CUL) <= 0x03) {
-            if (module_identify() == 0) { link_claim(0x0B); return; }
-
-            REG8(0x0011A348UL) = 0x00;
-            REG8(0x0011F2E4UL) = 0x00;
-            REG8(0x00114D51UL) = 0x00;
-            REG8(0x0011F332UL) = 0x00;
-            REG8(0x00114D53UL) = 0x00;
-            stitch_reset_current();
-            REG16(0x0011F090UL) = 0x0000;
-            REG8(0x00114D47UL) = 0x00;
-            REG16(0x0011F2DAUL) = 0x0000;
-            REG16(0x0011F2DCUL) = 0x0000;
-            REG8(0x00114D4CUL) = 0x00;
-            REG8(0x00114D30UL) = 0x3F;
-            screen_switch(0x37, 0x01, 0x00);
-            pattern_mark_ready();
-        }
-        return;
-
-    case 0x81:
     default:
         return;
     }

@@ -984,26 +984,26 @@ u8 max_speed_screen(u8 first_pass)
     return 0x00;
 }
 
-/* H'22F3BE. The two boxes on the module's own menu, and the eleven ways the
- * second one can go.
+/* H'22F3BE. The two boxes on the module's own menu.
  *
- * H'11F331 is what the module last said it was doing, and it decides where
- * box 2 leads: H'07 is a pattern in hand, and then H'114D65 says whether it
- * came back H'08, H'04 or something else; H'08 and H'09 are the two hoop
- * screens; H'02 to H'04 are a pattern being sewn, which is the long branch;
- * and everything else is a machine that has lost its place, so the buffers
- * are cleared and the screen goes back to H'12.
+ * Box one always goes the same way: the machine is put in state H'07, H'3E
+ * goes into H'114D30, the screen changes to H'37 and the pattern is marked
+ * ready.
  *
- * The long branch takes the waiting slot, puts two bytes into its second
- * record, picks the screen by H'114D4C and then sends the module two
- * messages -- H'07 only if bit 6 of H'114D0F is up, then H'01 -- waiting
- * for the link to go quiet after each. Both waits are the whole of
- * H'242D46's quiet test spelled out twice over, the same as everywhere
- * else in this cluster.
+ * Box two is decided by H'11F331, what the module last said it was doing,
+ * which is also copied into H'114D4C on the way past. H'08 and H'09 are the
+ * two hoop screens; H'02 and H'03 are a pattern being sewn, which takes the
+ * waiting slot and puts two bytes into its second record; anything else is a
+ * machine that has lost its place, so the buffers are cleared and the screen
+ * goes back to H'12.
+ *
+ * V3's H'2303EE is more than twice the size. It has a whole arm for H'07 --
+ * a pattern in hand, with H'114D65 saying whether it came back H'08, H'04 or
+ * something else -- it takes H'04 as a sewing state as well as H'02 and
+ * H'03, it raises H'114D42 when H'114D65 is H'0F, and after the sewing arm
+ * it sends the module two messages and waits for the link to go quiet after
+ * each. None of that is here. This build only picks a screen.
  */
-void link_send_start(void);
-void pattern_mark_ready(void);
-
 void module_menu_screen(void)
 {
     u16 value = 0, index = 0;
@@ -1013,20 +1013,10 @@ void module_menu_screen(void)
     message_show_held(index);
 
     if (value == 0x0001) {
-        if (REG8(0x0011F331UL) == 0x07) {
-            REG8(0x00114D4CUL) = 0x07;
-            screen_switch(0x37, 0x01, 0x00);
-            REG8(0x00114D90UL) = 0x01;
-            REG8(0x00114D65UL) = 0x00;
-            REG8(0x00119E87UL) = 0x01;
-        } else {
-            REG8(0x00114D4CUL) = 0x07;
-            REG8(0x00114D30UL) = 0x3E;
-            screen_switch(0x37, 0x01, 0x00);
-            pattern_mark_ready();
-        }
-        REG8(0x00114D65UL) = 0x00;
-        REG8(0x0011F332UL) = 0x01;
+        REG8(0x00114D4CUL) = 0x07;
+        REG8(0x00114D30UL) = 0x3E;
+        screen_switch(0x37, 0x01, 0x00);
+        pattern_mark_ready();
         screen_stack_pop();
         return;
     }
@@ -1036,30 +1026,13 @@ void module_menu_screen(void)
     kind = REG8(0x0011F331UL);
     REG8(0x00114D4CUL) = kind;
 
-    if (kind == 0x07) {
-        const u8 back = REG8(0x00114D65UL);
-
-        if (back == 0x08) {
-            REG8(0x00114D90UL) = 0x08;
-            screen_switch(0x37, 0x01, 0x00);
-        } else if (back == 0x04) {
-            REG8(0x00114D90UL) = 0x04;
-            screen_switch(0x37, 0x01, 0x00);
-        } else {
-            REG8(0x00114D4CUL) = 0x07;
-            screen_switch(0x37, 0x01, 0x00);
-            REG8(0x00119E87UL) = 0x01;
-        }
-        REG8(0x00114D65UL) = 0x00;
-    } else if (kind == 0x08) {
+    if (kind == 0x08) {
         screen_switch(0x15, 0x01, 0x00);
         REG8(0x00119E87UL) = 0x01;
-        if (REG8(0x00114D65UL) == 0x0F) REG8(0x00114D42UL) = 0x01;
     } else if (kind == 0x09) {
         screen_switch(0x16, 0x01, 0x00);
         REG8(0x00119E87UL) = 0x01;
-        if (REG8(0x00114D65UL) == 0x0F) REG8(0x00114D42UL) = 0x01;
-    } else if (kind >= 0x02 && kind <= 0x04) {
+    } else if (kind >= 0x02 && kind <= 0x03) {
         pattern_slot_begin();
         REG8(PAT_B(0x03)) = REG8(0x00114D5BUL);
         REG8(PAT_B(0x05)) = (u8)(REG8(0x00114D4AUL) / 0x1B);
@@ -1069,19 +1042,6 @@ void module_menu_screen(void)
 
         REG8(0x00114D3CUL) = 0x01;
         if (REG8(0x00114D56UL) == 0) REG8(0x00114D67UL) = 0x01;
-        REG8(0x00114D53UL) = 0x00;
-
-        if (module_link_quiet() && (REG8(0x00114D0FUL) & 0x40)) {
-            REG8(0x0011F09FUL) = 0x07;
-            REG8(0x00114D0FUL) &= (u8)~0x40;
-            link_send_start();
-            while (!module_link_quiet()) loop_tick();
-        }
-        if (module_link_quiet()) {
-            REG8(0x0011F09FUL) = 0x01;
-            link_send_start();
-            while (!module_link_quiet()) loop_tick();
-        }
     } else {
         module_buffers_clear();
         REG8(0x00114D4CUL) = 0x01;
@@ -1089,8 +1049,6 @@ void module_menu_screen(void)
         screen_switch(0x12, 0x01, 0x00);
     }
 
-    REG8(0x00114D65UL) = 0x00;
-    REG8(0x00114D0FUL) &= (u8)~0x40;
     screen_stack_pop();
 }
 

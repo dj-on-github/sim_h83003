@@ -444,10 +444,11 @@ void pedal_hold_service(void)
     u8 flags = PEDAL_FLAGS;
     u8 v;
 
-    if (!(flags & 0x01) || (flags & 0x20) || (SPEED_FLAGS & 0x01) ||
-        !(MACHINE_FLAGS & 0x08)) {
-        flags = PEDAL_FLAGS;
-        if ((flags & 0x01) && !(flags & 0x20)) return;
+    /* V3 has a fourth way in here -- bit 3 of H'FFFEC1 down -- and then reads
+     * H'FFFEC4 a second time and returns without clearing when the pedal is
+     * still down. This build has neither: three tests, and the clearing is
+     * unconditional once one of them fires. */
+    if (!(flags & 0x01) || (flags & 0x20) || (SPEED_FLAGS & 0x01)) {
         SPEED_STATE &= (u8)~0x02;
         SPEED_STATE &= (u8)~0x04;
         return;

@@ -44,9 +44,6 @@ module_area_restore
 module_area_save
 module_box4_press
 module_boxA_grey
-module_buffers_clear want=00 slot=03
-module_buffers_clear want=04 slot=00
-module_buffers_clear want=11 slot=07
 module_busy
 module_colour_run
 module_design_outline
@@ -56,15 +53,9 @@ module_fetch_step
 module_hoop_screen
 module_key
 module_label_right_foot
-module_link_lost
-module_menu_screen
 module_minutes_left
 module_page_back
-module_pick_screen
-module_pick_screen_b
 module_reset_hook
-module_reset_wait
-module_reset_walk
 module_restart answer, state 4
 module_restart answer, state 6
 module_run_control
@@ -77,9 +68,6 @@ module_sew_screen
 module_sew_step
 module_sizes_screen
 module_slots_clear
-module_state_clear slot=00
-module_state_clear slot=01
-module_state_clear slot=09
 module_talk_end state=04
 module_talk_end state=06
 module_talk_end state=07
