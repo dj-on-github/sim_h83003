@@ -277,6 +277,14 @@ void main(List<String> args) {
     }
 
     final boot = (c['boot'] as int?) ?? 0;
+    // The two images do not reach the same point in the start-up after the
+    // same number of steps -- the rebuild is a different compiler's code for
+    // the same work -- so the count that lands just after the display is up
+    // is not the same on both sides. "bootRebuilt", per case or once at the
+    // top of the spec, names the rebuilt side's; without it both sides use
+    // "boot" as before.
+    final bootRebuilt = (c['bootRebuilt'] as int?) ??
+        (spec['bootRebuilt'] as int?) ?? boot;
     final seed = <Seed>[];
     (c['seed'] as Map<String, dynamic>? ?? const {}).forEach((addr, value) {
       seed.add(Seed(hex(addr), hex(value)));
@@ -353,7 +361,8 @@ void main(List<String> args) {
     final a =
         comparer.run(load(originalPath, boot, analog, serial), originalSide, seed);
     final b =
-        comparer.run(load(rebuiltPath, boot, analog, serial), rebuiltSide, seed);
+        comparer.run(load(rebuiltPath, bootRebuilt, analog, serial),
+            rebuiltSide, seed);
     final result = comparer.compare(name, a, b);
 
     if (result.passed) {

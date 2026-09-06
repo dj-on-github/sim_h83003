@@ -1,14 +1,11 @@
-  42 screen_touch
   12 module_colour_run
    9 stitch_length_screen
-   9 queue_entry_reset
    9 queue_edit_press
    9 module_sew_screen
    9 module_screen_tick
    9 module_run_control
    9 module_extra_screen
-   8 queue_edit_screen
-   8 needle_position_screen
+   8 queue_entry_reset
    7 pattern_strip_restore
    7 module_minutes_left
    7 module_hoop_screen
@@ -19,6 +16,7 @@
    5 module_run_step
    5 label_percent
    4 touch_cal_screen
+   4 screen_touch
    4 screen_body_4E
    4 screen_body_37
    4 screen_body_24
@@ -27,7 +25,6 @@
    4 screen_body_15
    4 screen_body_12
    4 queue_entry_delete
-   4 pattern_reset_current
    4 panel_marks_screen
    4 module_sizes_screen
    4 module_run_fetch
@@ -42,8 +39,7 @@
    3 picker_range_close
    3 pattern_state_reset
    3 pattern_settings_store
-   3 pattern_params_publish
-   3 module_sew_step
+   3 number_keypad_screen
    3 module_screen_step
    3 module_scale_show
    3 module_fault_report
@@ -51,6 +47,7 @@
    3 item_records_copy
    3 item_descriptor_copy
    2 stitch_working_save
+   2 stitch_state_init
    2 sew_settings_screen
    2 setting_toggle_C7
    2 setting_toggle_C6
@@ -63,21 +60,18 @@
    2 queue_save_ranges
    2 queue_items_renumber
    2 picker_strip_screen
+   2 pattern_reset_current
    2 panel_switch
    2 panel_strips_drop_45
-   2 number_keypad_screen
-   2 motor_pwm_tick
    2 module_thumb_page_on
-   2 module_key
+   2 module_sew_step
    2 module_fetch_step
    2 module_design_outline
    2 module_busy
    2 module_boxA_grey
-   2 list_delete
    2 goto_number_screen
    1 user_items_reset
    1 trim_screen
-   1 str_compare
    1 stitch_reset_current slot=0A attr=08
    1 stitch_reset_current slot=0A attr=00
    1 stitch_reset_current slot=02 attr=08
@@ -87,15 +81,13 @@
    1 stitch_reset_current slot=00 attr=08
    1 stitch_reset_current slot=00 attr=00
    1 stitch_records_clear
-   1 stitch_database_open
-   1 sew_params_writeback
    1 sew_counters_service
    1 settings_save clear=1
    1 settings_save clear=0
    1 service_exit
    1 screen_store1_clear
-   1 screen_request
    1 screen_body_4B
+   1 screen_body_2C
    1 screen_body_0A
    1 screen_action screen=37 value=01
    1 screen_action screen=23 value=0B
@@ -174,7 +166,7 @@
    1 mem_copy
    1 max_speed_screen
    1 main_menu_screen
-   1 list_insert
+   1 lcd_controller_init
    1 key_scan start key, module busy
    1 itu1_borrow
    1 item_run_length_set length=1
@@ -188,10 +180,15 @@
    1 hall_step_settle count=0B
    1 foot_pressure_screen
    1 foot_calibration_save
+   1 first_item_of_category
    1 embroidery_panel_save_b
    1 embroidery_panel_save H'11F4E6=00
    1 embroidery_panel_save
-   1 config_block_check
-   1 cold_start
+   1 display_init -- the whole of sub_2105C4
+   1 bus_init
    1 beep_settings_screen
    1 beep_defaults_write
+   1 adc_start_conversion
+   1 adc_sequence_step
+   1 adc_get_result
+   1 adc_convert_polled

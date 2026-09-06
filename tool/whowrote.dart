@@ -289,6 +289,10 @@ void main(List<String> args) {
     }
 
     final boot = (c['boot'] as int?) ?? 0;
+    // See compare_routines.dart: the rebuilt side may need its own step
+    // count to stand at the same point in the start-up.
+    final bootRebuilt = (c['bootRebuilt'] as int?) ??
+        (spec['bootRebuilt'] as int?) ?? boot;
     final seed = <Seed>[];
     (c['seed'] as Map<String, dynamic>? ?? const {}).forEach((addr, value) {
       seed.add(Seed(hex(addr), hex(value)));
@@ -371,7 +375,7 @@ void main(List<String> args) {
     final cpuA = load(originalPath, boot, analog, serial);
     if (watchArg != null) cpuA.writeWatches.add((wFrom, wTo));
     final a = comparer.run(cpuA, originalSide, seed);
-    final cpuB = load(rebuiltPath, boot, analog, serial);
+    final cpuB = load(rebuiltPath, bootRebuilt, analog, serial);
     if (watchArg != null) cpuB.writeWatches.add((wFrom, wTo));
     final b = comparer.run(cpuB, rebuiltSide, seed);
 

@@ -309,18 +309,21 @@ u8 memory_check(void)
  */
 void cold_start(void)
 {
-    fill16(0xF5A8, 0x0011F5A8);   /* fills nothing */
-    fill16(0xF5A8, 0x0011F5A8);   /* fills nothing */
-    fill32(0x0011F5A8, 0x0011F5A8); /* fills nothing */
+    fill16(0xF392, 0x0011F392);   /* fills nothing */
+    fill16(0xF392, 0x0011F392);   /* fills nothing */
+    fill32(0x0011F392, 0x0011F392); /* fills nothing */
 
-    fill32(0x0011A24A, 0x0011F5A8);
+    fill32(0x00119F56, 0x0011F392);
     fill32(0x00FFFD40, 0x00FFFD40); /* fills nothing */
     fill32(0x00FFFEC0, 0x00FFFF10);
 
     fill32(0x000E0000, 0x000E1800);
     fill32(0x000E4000, 0x000E8010);
-    fill32(0x000FFE00, 0x00114D4A);
-    fill32(0x00114D4A, 0x00114DC2);
+    /* The two stop and start either side of H'114D07, which is the one byte
+     * in the middle of this that the clear leaves alone. V3 runs them to
+     * H'114D4A and H'114DC2 and leaves no gap. */
+    fill32(0x000FFE00, 0x00114D07);
+    fill32(0x00114D08, 0x00114D7A);
     fill32(0x000E8010, 0x000FFC13);
 
     fill32(0x00040000, 0x00044B00); /* frame buffer */
