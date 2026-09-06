@@ -1,41 +1,54 @@
-# Twenty cases where the original does not return either
+# Twenty cases that were drawing a picture that is not there (fixed)
 
-These twenty fail with "the original did not return" *and* "the rebuild did
-not return". They are not evidence about the C: the V2 ROM itself runs past
-eight million steps without coming back, so there is nothing for the
-comparison to compare.
+These twenty used to fail with "the original did not return" *and* "the
+rebuild did not return": the V2 ROM itself ran past eight million steps
+without coming back, so there was nothing for the comparison to compare.
 
-    item_preview_plain
-    item_preview cat=05 (plain)
-    item_preview cat=0F (plain)
-    queue_entry_reset                       (and seven more of its family)
-    pattern_reset_current (the dialog is up)
-    screen_body_10 (just arrived)           (and the other stitch set)
-    screen_body_17 (just arrived)           (and a plain pass)
-    screen_body_18 (just arrived)           (and two more)
-    screen_body_37 (a press on a colour box)
+The reason was not the item numbers. Every one of these cases builds its own
+descriptor table in RAM -- at H'0E5000 for the item_preview family, at
+H'0E9000 and H'115876 for the rest -- and fills the picture pointers in it
+with literal addresses. Those addresses were carried over from the V3 spec
+untouched: the remapping put the H'11xxxx and H'0Exxxx working store right
+and left the ROM pointers alone. Five of them appear, between them 187,728
+times across 401 fills:
 
-All twenty reach item_preview_plain, which is 99 instructions and lines up
-with V3's exactly:
+    V3        V2        w x h
+    H'34C6CD  H'349881  98 x 70
+    H'34C8D3  H'349A87  34 x 34
+    H'34BA1B  H'348BCF  103 x 13
+    H'34BAE7  H'348C9B  103 x 13
+    H'343D40  H'340EF4  (not a picture: a block of stitch data)
 
-    const u32 src = REG32(item_descriptor(item) + 0x0C);
-    const u16 w = header_word_0(src), h = header_word_1(src);
-    const u16 x0 = 0x009A - w / 2, y0 = 0x0014 - h / 2;
-    bitmap_draw(x0, y0, w + x0, h + y0, src, LCD_FRAME_A);
+The V2 addresses were found by content: the bytes at the V3 address, taken
+long enough to be unique, appear once in the V2 image. All five land in one
+run of identical data -- V3 H'325CB5 to H'34D127 is byte for byte the same
+as V2 H'322E69 to H'34A2DB -- so all five move by the same H'2E4C, which is
+what makes the answer believable rather than a coincidence of five separate
+searches.
 
-y0 is unsigned. A picture more than H'28 pixels tall makes it wrap to near
-H'FFFF, and bitmap_draw then walks sixty-five thousand rows. The machine
-would hang the same way; nothing here is wrong with the reconstruction.
+Read through V2 the old pointers were not pictures at all. H'34C8D3 in V2
+holds H'1204, H'4E2F where the header should be, so item_preview_plain's
 
-What is wrong is the case. The item number each one seeds was chosen against
-V3's pattern data, and in this image the descriptor at that number points at
-a picture of a different size. Putting them right means picking item numbers
-out of the V2 catalogue rather than translating V3's, which is a data job
-rather than a code one and has not been done.
+    y0 = 0x14 - h / 2
 
-They are left in the spec, and counted as failures, rather than removed:
-removing them would flatter the score for a reason that has nothing to do
-with the C being right.
+wrapped -- y0 is unsigned -- and bitmap_draw walked sixty-five thousand
+rows. The machine would hang the same way if anything ever pointed it there;
+nothing does.
+
+The twentieth case, screen_body_37 (a press on a colour box), needed one
+thing more. With the pictures right it still did not return, and neither did
+the ROM: the press reaches module_colour_run, which is a for(;;) waiting on
+the module over the link, and no module ever answers in the harness. V3's
+copy of that routine has fifteen instructions V2's has not, two of which
+turn back before the wait starts, and one of those fires on the seeded state
+-- which is why the V3 spec's version of this case returns in 213,696 steps
+and V2's did not return in four hundred million.
+
+That is a real difference between the builds and is written down in the C.
+The case now seeds H'114D0F to nought so that V2's own first test -- the one
+before the loop -- sends it back. It exercises screen body H'37, touch_hit,
+module_busy and message_show_held as it was meant to, and comes back in
+213,640 steps against V3's 213,696.
 
 # Twelve cases that were comparing the top of the stack
 

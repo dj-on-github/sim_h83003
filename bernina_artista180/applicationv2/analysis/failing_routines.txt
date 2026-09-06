@@ -1,9 +1,0 @@
-item_preview cat=05
-item_preview cat=0F
-item_preview_plain
-pattern_reset_current
-queue_entry_reset
-screen_body_10
-screen_body_17
-screen_body_18
-screen_body_37

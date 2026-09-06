@@ -1,9 +1,7 @@
-Nothing left on it.
+Nothing left on it, and nothing left failing either.
 
-The twenty cases still counted as failures are the ones written up in
-vacuous_cases.md: the V2 ROM does not return from them either, so there is
-nothing to compare. Every routine that failed on a real difference has been
-worked through.
+    pass 6729   FAIL 0   of 6729
 
-    pass 6709   FAIL 20   of 6729
-    9 distinct routines, all of them in that list
+The twenty cases that used to be counted as failures because neither build
+returned from them are fixed; what was wrong with them is written up in
+vacuous_cases.md.
