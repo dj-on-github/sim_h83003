@@ -2773,8 +2773,12 @@ u8 module_slot_is_plain(void)
  * the pattern has: H'104071 says which of the two counts is the live one.
  *
  * Four is taken off the number all the way through -- the first four
- * messages are not colours. H'104070 keeps the answer whatever happens and
- * H'1040B9 keeps it only while it is inside the count. */
+ * messages are not colours. H'104070 keeps the answer whatever happens.
+ *
+ * V3 keeps a second copy in H'1040B9, set only while the number is inside
+ * the count, and thirteen instructions here do that. This build has no such
+ * byte -- it is one of the three the shift model could not place, for the
+ * good reason that it does not exist -- and no code for it. */
 u8 module_colour_check(u8 asked)
 {
     const u8 count = (REG8(0x00104071UL) == 0x01) ? REG8(0x0010406EUL)
@@ -2785,9 +2789,6 @@ u8 module_colour_check(u8 asked)
 
     if ((short)n > 0x000F) return 0x01;
     if ((short)n > (short)((u16)count + 1)) return 0x01;
-
-    if ((short)n > (short)(u16)count) REG8(0x001040B9UL) = 0x00;
-    else                              REG8(0x001040B9UL) = (u8)(asked - 4);
     return 0x00;
 }
 
@@ -3301,8 +3302,8 @@ void module_measure_second(void)
     REG8(0x00104070UL) = 0x00;
     REG8(0x00104071UL) = 0x04;
     module_colours_show();
-    REG8(0x00104077UL) = 0x00;
-    REG8(0x001040B9UL) = 0x00;
+    /* V3 clears H'104077 and H'1040B9 here. This build has neither: the
+     * store is not in its code and H'1040B9 is not one of its bytes. */
 }
 
 void module_measure_first(void)
@@ -3339,8 +3340,8 @@ void module_measure_first(void)
     REG8(0x00104070UL) = 0x00;
     REG8(0x00104071UL) = 0x01;
     module_colours_show();
-    REG8(0x00104077UL) = 0x00;
-    REG8(0x001040B9UL) = 0x00;
+    /* V3 clears H'104077 and H'1040B9 here. This build has neither: the
+     * store is not in its code and H'1040B9 is not one of its bytes. */
 }
 
 /* H'2321B4. Another single RTS, between the two label routines. */
@@ -4225,7 +4226,7 @@ void module_screen_tick(void)
     case 0x04:
         if (REG8(0x00114D44UL) != 0) return;
         box5_draw(REG8(0x00114D51UL));
-        label_percent();
+        /* V3 draws the percentage here too; this build does not. */
         pause_button_draw(REG8(0x0011F10CUL));
         module_link_wake();
         REG8(0x00114D20UL) = 0x0A;
@@ -4240,7 +4241,7 @@ void module_screen_tick(void)
                            (short)REG16(0x0011F2E0UL));
         label_minutes((short)REG16(0x0011F2E2UL));
         REG8(0x0011F2E4UL) = 0x00;
-        module_boxA_grey();
+        /* and V3 greys box A here, which this build does not. */
         break;
 
     case 0x05:
@@ -4282,12 +4283,9 @@ void module_screen_tick(void)
             if (REG8(0x00104071UL) == 0x01) module_box34_pick(0x00);
             else                            module_box34_pick(0x01);
         }
-        if (REG8(0x001040B9UL) != 0) {
-            hitbox_repress((u8)(REG8(0x001040B9UL) + 4));
-            module_strip_press((u8)(REG8(0x001040B9UL) + 4));
-            module_colours_show();
-            module_start_step(0x09);
-        }
+        /* V3 presses the colour strip back where H'1040B9 says it was.
+         * This build has no such byte and none of the eleven instructions
+         * that go with it. */
         module_box3_grey();
         break;
 
@@ -4579,10 +4577,9 @@ void module_colour_run(void)
         if (!(REG8(0x00114D0FUL) & 0x01)) return;
     }
 
-    if ((REG8(0x00114D13UL) & 0x04) && REG8(0x00104071UL) == 0x04) {
-        (void)link_claim(0x21);
-        return;
-    }
+    /* V3 turns back here when bit 2 of H'114D13 is up and H'104071 is 4,
+     * claiming the link as it goes. Twelve instructions, none of them in
+     * this build. */
     if (REG8(0x0011A126UL) == 0x00) return;
 
     for (;;) {
@@ -4718,11 +4715,10 @@ void module_colour_run(void)
                 REG8(0x0011F332UL) = 0x00;
                 module_slots_clear();
 
-                REG8(0x001040B9UL) = REG8(0x0011F359UL);
+                /* V3 keeps the colour in H'1040B9 and presses the strip
+                 * back to it. This build has neither the byte nor the eight
+                 * instructions. */
                 (void)module_colour_check((u8)(REG8(0x0011F359UL) + 0x04));
-                module_strip_press((u8)(REG8(0x001040B9UL) + 0x04));
-                module_colours_show();
-                module_start_step(0x09);
                 REG8(0x00104073UL) = (u8)(REG8(0x00104073UL) + 1);
             }
         } else {

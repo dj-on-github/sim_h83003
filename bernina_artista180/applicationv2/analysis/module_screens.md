@@ -244,3 +244,35 @@ instructions, so arm one lost its whole tail: the `H'11F2E4` branch that
 decides whether `H'114D30` gets 4 or 1, and the fall-through into arm two
 when the link is busy. It built, and it passed half its cases. Read the arm
 to its end before writing it.
+
+## The H'1040B9 family — a variable V3 added
+
+`checkaddr.py` found 31 functions using an address their V2 routine never
+mentions. Nine of them shared three bytes: **H'1040B9, H'1040BA and
+H'1040BB**, which are also three of the thirteen in `unplaceable.txt`.
+
+They could not be placed for the good reason that they do not exist. The
+shift over that region is -64 up to `H'1040B8` and -66 from `H'1040BC`, and
+the three bytes in the gap are where V3 inserted them. `module_colour_check`
+settles it: V3 is 45 instructions and V2 is 32, and the thirteen V3 has on
+top are the block that writes `H'1040B9`.
+
+So the fix for these is not a better translation. It is to take out the code,
+the same way `touch_hit` lost its remote-press path and for the same reason:
+V3 added a feature and this build has no trace of it.
+
+    module_colour_check       10 of 10   thirteen instructions removed
+    module_measure_first       3 of 3    one store removed
+    module_measure_second      2 of 2    one store removed
+
+`H'104077` goes with them: it translates cleanly but the store is not in V2's
+code either.
+
+Two more V3-only calls came out of the same reading. In `module_screen_tick`
+V3 draws the percentage in state four and greys box A in state five, and this
+build does neither. In `module_colour_run` V3 turns back early when bit 2 of
+`H'114D13` is up with `H'104071` at four, and keeps the colour in `H'1040B9`
+to press the strip back to it; neither is here.
+
+Both of those routines still fail on drawing that happens below them, so the
+removals are right without being enough.

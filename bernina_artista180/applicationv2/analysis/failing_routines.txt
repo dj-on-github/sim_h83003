@@ -129,7 +129,6 @@ module_buffers_clear want=00 slot=03
 module_buffers_clear want=04 slot=00
 module_buffers_clear want=11 slot=07
 module_busy
-module_colour_check
 module_colour_run
 module_colour_step_service
 module_count_label

@@ -27,10 +27,10 @@ a map of what is left, not a finished reconstruction.
 | of those, done | 6 — `touch_hit`, `module_hoop_screen`, `module_sizes_screen`,
 `module_turn_fits`, `module_panel_screen`, `module_busy` |
 | test cases carried over from V3 | 6,751 of 6,811 |
-| **cases this tree passes against the V2 image** | **5,708 of 6,751 — 84.6%** |
-| distinct routines with a failing case | 377 (`analysis/failing_routines.txt`) |
+| **cases this tree passes against the V2 image** | **5,717 of 6,751 — 84.7%** |
+| distinct routines with a failing case | 376 (`analysis/failing_routines.txt`) |
 
-The 377 is larger than the 108 for the reason it should be: a routine whose
+The 376 is larger than the 108 for the reason it should be: a routine whose
 own code is identical still fails if something it calls is not, and a routine
 that reads one of the tables the two builds lay out differently fails without
 any code being wrong at all. `analysis/functions.txt` is the list to work
