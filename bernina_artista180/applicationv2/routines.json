@@ -446,6 +446,35 @@
    }
   },
   {
+   "name": "plot_pixel x=0 y=334 colour=3 (the row offset wraps)",
+   "seed": {
+    "040040": "00",
+    "050040": "00"
+   },
+   "original": {
+    "addr": "20E5C6",
+    "regs": {
+     "er6": "0"
+    },
+    "stack": {
+     "4": "2:334",
+     "6": "4:40000",
+     "A": "2:3"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_plot_pixel",
+    "regs": {
+     "er0": "0",
+     "er1": "334",
+     "er2": "40000"
+    },
+    "stack": {
+     "4": "4:3"
+    }
+   }
+  },
+  {
    "name": "scan_items (the menu index)",
    "original": {
     "addr": "2122A2"
@@ -5455,6 +5484,27 @@
     "symbol": "_sew_service"
    },
    "fillBase": "f691"
+  },
+  {
+   "name": "sew_service (the pin down, the flag not set)",
+   "boot": 1900000,
+   "seed": {
+    "114D8A": "00",
+    "114D8B": "50",
+    "114D8C": "00",
+    "114D8D": "00"
+   },
+   "original": {
+    "addr": "2061D6"
+   },
+   "rebuilt": {
+    "symbol": "_sew_service"
+   },
+   "fillBase": "f691",
+   "fill": {
+    "FFFEE3:1": "02",
+    "114D85:1": "04"
+   }
   },
   {
    "name": "mode_code",

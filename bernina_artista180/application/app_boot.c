@@ -649,6 +649,16 @@ u8 adc_start_channel(u8 channel, u8 mode)
  * routine happened to need them first.
  */
 
+/* H'20E154. One pixel, four to a byte, two bits each.
+ *
+ * The row offset is worked out in sixteen bits and stays in sixteen: at
+ * H'20E1C0 the original multiplies H'50 by y with MULXU.W, which gives a
+ * longword, and then throws the top half away again with EXTU.L before
+ * adding the buffer. The column offset is the same -- SHLL.W then EXTU.L.
+ * So a y past H'0333 does not run off the end of the buffer, it wraps round
+ * to the top of it, and every caller that hands over a y outside the screen
+ * depends on that without knowing it. text_draw is one: it asks for a row
+ * at H'FC96 and the picture lands back inside the frame. */
 void plot_pixel(u16 x, u16 y, u32 buffer, u8 colour)
 {
     volatile u8 *p;
@@ -656,8 +666,8 @@ void plot_pixel(u16 x, u16 y, u32 buffer, u8 colour)
 
     service_hook();
 
-    p = (volatile u8 *)(buffer + (u32)y * LCD_BYTES_PER_LINE +
-                        ((u32)(x >> 3) << 1) + ((x & 7) >> 2));
+    p = (volatile u8 *)(buffer + (u16)((u16)y * LCD_BYTES_PER_LINE) +
+                        (u16)((u16)(x >> 3) << 1) + ((x & 7) >> 2));
     shift = (u8)(6 - 2 * (x & 3));
 
     *p = (u8)((*p & ~(3 << shift)) | ((colour & 3) << shift));

@@ -258,10 +258,15 @@ void sew_service(void)
         REG8(0xFFFEFAUL) |= 0x08;
     }
 
+    /* H'206222 and H'20622C both go to the same clear at H'20623A: the bit
+     * goes up only when both are set and comes down otherwise, so the second
+     * test needs an else of its own. */
     if (!(REG8(0xFFFEE3UL) & 0x02)) {
         REG8(0x114DCDUL) &= (u8)~0x04;
     } else if (REG8(0x114DC6UL) & 0x80) {
         REG8(0x114DCDUL) |= 0x04;
+    } else {
+        REG8(0x114DCDUL) &= (u8)~0x04;
     }
 
     if ((REG8(0x114DCAUL) & 0x02) && !(REG8(0x114DC6UL) & 0x80)) {
