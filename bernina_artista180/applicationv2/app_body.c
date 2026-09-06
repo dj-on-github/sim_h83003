@@ -367,12 +367,18 @@ void needle_number_draw(void)
 /* H'21C68E and H'22A0D0. Two more of the yes-and-no screens, but these do
  * not save anything: box one and box two set a RAM byte and go straight back
  * to the slot-four screen. The second sets H'11ADB7 as well, and sets it on
- * both answers rather than only on the yes. */
-u8 choice_screen_17A(void)
+ * both answers rather than only on the yes.
+ *
+ * Neither hands anything back. Both end POP.L ER6 / RTS, so whatever the
+ * caller had in ER6 comes out in R6L, and both callers throw it away. They
+ * are void here and their cases no longer compare a result. (The V3 build
+ * has them returning u8 and its cases pass, but only because the byte the
+ * boot happens to leave in ER6 is nought there and H'35 here.) */
+void choice_screen_17A(void)
 {
     u16 value = 0, index = 0;
 
-    if (touch_hit(0x0001, 0x0002, &value, &index) != 0x03) return 0x00;
+    if (touch_hit(0x0001, 0x0002, &value, &index) != 0x03) return;
 
     message_show_held(index);
 
@@ -387,14 +393,13 @@ u8 choice_screen_17A(void)
         screen_from_slot(0x04);
         REG8(0x00119E89UL) = 0x01;
     }
-    return 0x00;
 }
 
-u8 choice_screen_1E3(void)
+void choice_screen_1E3(void)
 {
     u16 value = 0, index = 0;
 
-    if (touch_hit(0x0001, 0x0002, &value, &index) != 0x03) return 0x00;
+    if (touch_hit(0x0001, 0x0002, &value, &index) != 0x03) return;
 
     message_show_held(index);
 
@@ -411,7 +416,6 @@ u8 choice_screen_1E3(void)
         screen_from_slot(0x04);
         REG8(0x00119E89UL) = 0x01;
     }
-    return 0x00;
 }
 
 /* H'22F30A, H'2182F0 and H'21C5E0. Three menu screens of the same shape: a
@@ -2350,7 +2354,7 @@ void screen_body_48(void)
         REG8(0x0011ADB6UL) = 0x00;
     }
 
-    (void)choice_screen_17A();
+    choice_screen_17A();
 }
 
 /* H'2250C4, screen H'10: twelve boxes and a picture chosen by H'11AE0C.
@@ -2449,7 +2453,7 @@ u8 screen_body_49(void)
         return 0x01;
     }
 
-    (void)choice_screen_1E3();
+    choice_screen_1E3();
     return 0x00;
 }
 

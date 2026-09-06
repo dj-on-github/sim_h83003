@@ -2844,15 +2844,18 @@ void module_area_restore(void)
 
 /* H'217C4E. Box four lit or put back, and lit again from scratch when it was
  * in the kind that does not repaint. */
+/* H'217C4E. V3 works box four; this build works box H'17, which is the same
+ * box on a panel whose boxes are numbered differently -- the hoop screen's
+ * run from five to H'6A here and from one to H'19 there. */
 void module_box4_press(u8 on)
 {
     if (on != 0) {
-        if (hitbox_kind(0x0004) == 0x01) {
-            hitbox_set_state(0x0004, 0x0004, 0x00, 0);
+        if (hitbox_kind(0x0017) == 0x01) {
+            hitbox_set_state(0x0017, 0x0017, 0x00, 0);
         }
-        hitbox_set_state(0x0004, 0x0004, 0x01, 0);
+        hitbox_set_state(0x0017, 0x0017, 0x01, 0);
     } else {
-        hitbox_set_state(0x0004, 0x0004, 0x00, 0);
+        hitbox_set_state(0x0017, 0x0017, 0x00, 0);
     }
 }
 

@@ -115,6 +115,14 @@ def main():
     v3 = starts[name]
     code = {int(k, 16): int(v, 16)
             for k, v in json.load(open(f'{ANALYSIS}/map.json'))['code'].items()}
+    # overrides.json wins over the alignment, the same way it does for
+    # translate.py -- without this a routine the alignment could not pair, or
+    # paired wrongly, is compared against whatever it happened to land on.
+    try:
+        code.update({int(k, 16): int(v, 16) for k, v in
+                     json.load(open(f'{ANALYSIS}/overrides.json'))['code'].items()})
+    except (FileNotFoundError, KeyError):
+        pass
     v2 = code.get(v3)
     if v2 is None:
         print(f"{name}: V3 H'{v3:06X} has no mapped V2 address")

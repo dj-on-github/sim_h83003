@@ -54111,12 +54111,10 @@
     "FFFF95:3"
    ],
    "original": {
-    "addr": "21C68E",
-    "result": "r6l"
+    "addr": "21C68E"
    },
    "rebuilt": {
-    "symbol": "_choice_screen_17A",
-    "result": "r0l"
+    "symbol": "_choice_screen_17A"
    },
    "fillBase": "f146"
   },
@@ -54136,12 +54134,10 @@
     "FFFF95:3"
    ],
    "original": {
-    "addr": "21C68E",
-    "result": "r6l"
+    "addr": "21C68E"
    },
    "rebuilt": {
-    "symbol": "_choice_screen_17A",
-    "result": "r0l"
+    "symbol": "_choice_screen_17A"
    },
    "fillBase": "f146"
   },
@@ -54161,12 +54157,10 @@
     "FFFF95:3"
    ],
    "original": {
-    "addr": "21C68E",
-    "result": "r6l"
+    "addr": "21C68E"
    },
    "rebuilt": {
-    "symbol": "_choice_screen_17A",
-    "result": "r0l"
+    "symbol": "_choice_screen_17A"
    },
    "fillBase": "f146"
   },
@@ -54183,12 +54177,10 @@
     "FFFF95:3"
    ],
    "original": {
-    "addr": "22A0D0",
-    "result": "r6l"
+    "addr": "22A0D0"
    },
    "rebuilt": {
-    "symbol": "_choice_screen_1E3",
-    "result": "r0l"
+    "symbol": "_choice_screen_1E3"
    },
    "fillBase": "f146"
   },
@@ -54208,12 +54200,10 @@
     "FFFF95:3"
    ],
    "original": {
-    "addr": "22A0D0",
-    "result": "r6l"
+    "addr": "22A0D0"
    },
    "rebuilt": {
-    "symbol": "_choice_screen_1E3",
-    "result": "r0l"
+    "symbol": "_choice_screen_1E3"
    },
    "fillBase": "f146"
   },
@@ -54233,12 +54223,10 @@
     "FFFF95:3"
    ],
    "original": {
-    "addr": "22A0D0",
-    "result": "r6l"
+    "addr": "22A0D0"
    },
    "rebuilt": {
-    "symbol": "_choice_screen_1E3",
-    "result": "r0l"
+    "symbol": "_choice_screen_1E3"
    },
    "fillBase": "f146"
   },
@@ -54255,12 +54243,10 @@
     "FFFF95:3"
    ],
    "original": {
-    "addr": "21C68E",
-    "result": "r6l"
+    "addr": "21C68E"
    },
    "rebuilt": {
-    "symbol": "_choice_screen_17A",
-    "result": "r0l"
+    "symbol": "_choice_screen_17A"
    },
    "fillBase": "f524"
   },
@@ -54277,12 +54263,10 @@
     "FFFF95:3"
    ],
    "original": {
-    "addr": "22A0D0",
-    "result": "r6l"
+    "addr": "22A0D0"
    },
    "rebuilt": {
-    "symbol": "_choice_screen_1E3",
-    "result": "r0l"
+    "symbol": "_choice_screen_1E3"
    },
    "fillBase": "f524"
   },

@@ -1,12 +1,8 @@
    8 queue_entry_reset
-   4 module_hoop_screen
-   4 choice_screen_1E3
-   4 choice_screen_17A
    3 screen_body_18
    3 pattern_state_reset
    3 module_screen_step
    3 module_fault_report
-   3 module_box4_press
    2 service_pass
    2 screen_body_17
    2 screen_body_10

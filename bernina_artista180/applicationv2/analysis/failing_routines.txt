@@ -3,8 +3,6 @@ adc_get_result
 adc_sequence_step
 adc_start_conversion
 bus_init
-choice_screen_17A
-choice_screen_1E3
 display_init -- the whole of sub_2105C4
 filter_unlisted
 first_item_of_category
@@ -15,12 +13,10 @@ item_preview cat=0F
 item_preview_plain
 key_scan start key, module busy
 lcd_controller_init
-module_box4_press
 module_busy
 module_design_outline
 module_fault_report
 module_fetch_step
-module_hoop_screen
 module_key
 module_page_back
 module_reset_hook
