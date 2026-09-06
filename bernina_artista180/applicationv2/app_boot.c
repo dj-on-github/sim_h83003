@@ -343,12 +343,12 @@ void cold_start(void)
     copy16(0x0024B2D0UL, 0xB2D0, 0x0011F392UL);   /* copies nothing */
     copy32(0x0024B2D0UL, 0x0024B2D0UL, 0x0011F392UL); /* nor this */
 
-    copy32(0x0024B2D0UL, 0x00250758UL, 0x00114D7AUL);
+    copy32(0x0024B2D0UL, 0x0024E31AUL, 0x00114D7AUL);
 
     {
-        u32 at = 0x00250758UL;
+        u32 at = 0x0024E31AUL;
 
-        while (at != 0x00250758UL) {
+        while (at != 0x0024E31AUL) {
             const u32 from = REG32(at);
             const u32 to = REG32(at + 4);
 
@@ -357,7 +357,7 @@ void cold_start(void)
         }
     }
 
-    copy32(0x00250AE8UL, 0x00250AE8UL, 0x0011F392UL); /* nor this */
+    copy32(0x0024E69AUL, 0x0024E69AUL, 0x0011F392UL); /* nor this */
 }
 
 /* H'20E4D4. Fifteen register writes and no loops. The last one enables the

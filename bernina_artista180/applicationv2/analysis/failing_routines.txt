@@ -8,13 +8,10 @@ choice_screen_17A
 choice_screen_1E3
 cold_start
 config_block_check
-diag_screen
-drawing_reset
 embroidery_panel_save
 embroidery_panel_save H'11F4E6=00
 embroidery_panel_save_b
 foot_calibration_save
-foot_offset_apply
 foot_pressure_screen
 goto_number_screen
 hall_step_settle count=0B
@@ -23,9 +20,7 @@ hitbox_fill_from_list
 hitbox_fill_from_list value=01
 hitbox_fill_from_list value=02
 hitbox_fill_from_list value=04
-hitbox_select_current preview numbers differ
 hitbox_select_current screen H'44 second half
-hitbox_select_current with the preview
 image_load
 isr_motor_3 state=00 target=20
 isr_motor_3 state=01 target=20
@@ -86,24 +81,16 @@ isr_motors_12 needle state=03 target=20
 isr_motors_12 needle state=04 target=20
 isr_motors_12 needle state=05 target=20
 isr_motors_12 needle state=06 target=20
-isr_sci0_txi msg=02 i=02
-isr_sci0_txi msg=02 i=10
 isr_sci0_txi msg=05 sub=0B i=03
 isr_sci0_txi msg=05 sub=0B i=09
 item_descriptor_copy
 item_flags_clear
-item_preview cat=01
-item_preview cat=04
 item_preview cat=05
 item_preview cat=0F
-item_preview cat=10
-item_preview cat=11
 item_preview_plain
-item_preview_stitch
 item_records_copy
 item_run_length_set length=1
 itu1_borrow
-key_and_diag
 key_scan start key, module busy
 label_percent
 list_delete
@@ -116,7 +103,6 @@ mem_move no overlap
 mem_move overlap, down
 mem_move overlap, up
 mem_move touching
-menu_repick
 module_area_restore
 module_area_save
 module_arrow_back_2 lit=00
@@ -131,29 +117,18 @@ module_buffers_clear want=11 slot=07
 module_busy
 module_colour_run
 module_colour_step_service
-module_count_label
 module_design_outline
 module_extra_screen
 module_fault_report
 module_fetch_step
 module_home_request asked, at five, latch set
 module_home_request asked, at rest
-module_hoop_down
-module_hoop_down_left
-module_hoop_down_right
-module_hoop_left
-module_hoop_right
 module_hoop_screen
-module_hoop_up
-module_hoop_up_left
-module_hoop_up_right
 module_key
 module_label_right_foot
-module_letter_box
 module_link_lost
 module_menu_screen
 module_minutes_left
-module_number_centred
 module_page_back
 module_panel_screen
 module_pick_screen
@@ -173,7 +148,6 @@ module_screen_step
 module_screen_tick
 module_sew_screen
 module_sew_step
-module_size_labels
 module_sizes_screen
 module_slots_clear
 module_state_clear slot=00
@@ -185,7 +159,6 @@ module_talk_end state=06
 module_talk_end state=07
 module_thumb_page_back
 module_thumb_page_on
-module_version_screen
 motor_1_step
 motor_1_step_home
 motor_2_step
@@ -200,13 +173,9 @@ motor_c_init
 motor_d_init
 motor_pwm_tick
 motors_and_timers_init
-needle_number_draw
 needle_position_screen
-number_draw
 number_keypad_screen
-panel_field_update
 panel_marks_screen
-panel_strip_box
 panel_strip_choose
 panel_strip_draw
 panel_strips_add_45
@@ -219,7 +188,6 @@ pattern_slot_begin want=01 da1=5A d8c=00
 pattern_slot_begin want=01 da1=5A d8c=1B
 pattern_slot_begin want=03 da1=77 d8c=FE
 pattern_slot_begin want=0A da1=01 d8c=36
-pattern_slot_begin want=40 da1=AB d8c=1A
 pattern_state_reset
 pattern_strip_restore
 picker_back
@@ -228,7 +196,6 @@ picker_forward
 picker_goto
 picker_preview
 picker_range_close
-picker_strip_restore
 picker_strip_screen
 pointer_table_init
 queue_clear_to_flash
@@ -241,9 +208,6 @@ queue_make_room
 queue_remove_record
 queue_save_ranges
 sci0_module_init
-screen_action screen=02 value=0
-screen_action screen=02 value=131
-screen_action screen=02 value=22
 screen_action screen=15 value=01
 screen_action screen=15 value=02
 screen_action screen=15 value=03
@@ -286,7 +250,6 @@ screen_action screen=16 value=12
 screen_action screen=16 value=13
 screen_action screen=16 value=14
 screen_action screen=16 value=15
-screen_action screen=20 value=3FE second=0
 screen_action screen=23 value=01
 screen_action screen=23 value=02
 screen_action screen=23 value=04
@@ -296,9 +259,6 @@ screen_action screen=23 value=08
 screen_action screen=23 value=09
 screen_action screen=23 value=0B
 screen_action screen=37 value=01
-screen_action screen=41 value=3FE second=0
-screen_action screen=41 value=99
-screen_back_out
 screen_body_03
 screen_body_09
 screen_body_0A
@@ -313,17 +273,11 @@ screen_body_15
 screen_body_16
 screen_body_17
 screen_body_18
-screen_body_19
-screen_body_1A
-screen_body_1B
 screen_body_1E
 screen_body_1F
 screen_body_23
 screen_body_24
-screen_body_29
-screen_body_2A
 screen_body_2B
-screen_body_2E
 screen_body_30
 screen_body_31
 screen_body_33
@@ -332,7 +286,6 @@ screen_body_35
 screen_body_36
 screen_body_37
 screen_body_38
-screen_body_46
 screen_body_4B
 screen_body_4E
 screen_dispatch
@@ -342,7 +295,6 @@ screen_store1_clear
 screen_touch
 service_exit
 service_pass
-service_readings
 service_tick
 setting_toggle_C6
 setting_toggle_C7
@@ -351,7 +303,6 @@ settings_save clear=1
 sew_counters_service
 sew_params_writeback
 sew_settings_screen
-speed_number_draw
 stitch_database_open
 stitch_length_choose
 stitch_length_screen

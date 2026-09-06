@@ -1,0 +1,14 @@
+Strings and small tables in H'24E000-H'251000 that no aligned
+instruction pins down, so they still hold their V3 value.
+
+This region sits inside what align.py calls code, so translate.py
+never touched it and datamap.py's floor was above it. The ones
+below are referenced only from code that itself differs, so there
+is no aligned pair to read the answer off.
+
+  H'250776
+  H'25077C
+  H'25077E
+  H'250780
+  H'250783
+  H'250AE4

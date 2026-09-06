@@ -27,10 +27,10 @@ a map of what is left, not a finished reconstruction.
 | of those, done | 6 — `touch_hit`, `module_hoop_screen`, `module_sizes_screen`,
 `module_turn_fits`, `module_panel_screen`, `module_busy` |
 | test cases carried over from V3 | 6,751 of 6,811 |
-| **cases this tree passes against the V2 image** | **5,717 of 6,751 — 84.7%** |
-| distinct routines with a failing case | 376 (`analysis/failing_routines.txt`) |
+| **cases this tree passes against the V2 image** | **5,901 of 6,751 — 87.4%** |
+| distinct routines with a failing case | 327 (`analysis/failing_routines.txt`) |
 
-The 376 is larger than the 108 for the reason it should be: a routine whose
+The 327 is larger than the 108 for the reason it should be: a routine whose
 own code is identical still fails if something it calls is not, and a routine
 that reads one of the tables the two builds lay out differently fails without
 any code being wrong at all. `analysis/functions.txt` is the list to work
@@ -215,6 +215,22 @@ corrupt something.
   systematic thing to work through, and it is likely worth more than any
   single function on the worklist -- the flash-pointer fix was found the same
   way.
+
+- **Strings live inside what the aligner calls code, and were missed twice.**
+  The application's strings and small tables sit at `H'24E000`-`H'251000`,
+  above the code and below the pattern data. `align.py` calls that range code,
+  so `translate.py` left it alone; `datamap.py`'s floor was `H'251000`, so it
+  never looked either. Fifteen such pointers kept their V3 values, and one of
+  them -- `H'250ADD` in `module_letter_box` -- was the whole of the drawing
+  difference under `panel_strip_box`.
+
+  Nine are pinned down by an aligned instruction that references them, and
+  those are applied. The six in `analysis/unpaired_tail.txt` are referenced
+  only from code that itself differs, so there is no aligned pair to read the
+  answer off, and they are left alone.
+
+  The shifts here are not all the same -- -9278 for one group and -9290 and
+  -9294 for another -- which is what strings of changed length do.
 
 - **Data tables have not been looked at.** `mergeapp` splices the built code
   over the V2 image and leaves everything above it alone, so the tables above
