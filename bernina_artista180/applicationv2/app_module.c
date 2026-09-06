@@ -4599,10 +4599,10 @@ void module_colour_run(void)
         if (!(REG8(0x00114D0FUL) & 0x01)) return;
     }
 
-    /* V3 turns back here when bit 2 of H'114D13 is up and H'104071 is 4,
-     * claiming the link as it goes. Twelve instructions, none of them in
-     * this build. */
-    if (REG8(0x0011A126UL) == 0x00) return;
+    /* V3 has fifteen more instructions before the walk starts, none of them
+     * here: it turns back when bit 2 of H'114D13 is up and H'104071 is 4,
+     * claiming the link as it goes, and again when H'11A126 is nought. This
+     * build goes straight to the step. */
 
     for (;;) {
         const u8 st = REG8(0x00104073UL);
@@ -4669,9 +4669,8 @@ void module_colour_run(void)
                 REG8(0x00104073UL) = (u8)(REG8(0x00104073UL) + 1);
             }
         } else if (st == 0x04) {
-            REG8(0x0011F332UL) = 0x00;
-            REG8(0x00114D0FUL) &= (u8)~0x40;
-
+            /* V3 puts H'11F534 down and clears bit 6 of H'114D51 on the way
+             * into this step. Neither is here. */
             if (tick == 0x000A)
                 hitbox_paint((u16)(REG8(0x0011F359UL) + 0x0005), 0x01);
             if (tick == 0x0014)
@@ -4733,18 +4732,19 @@ void module_colour_run(void)
                                                   : pct));
 
                 REG8(0x00104070UL) = 0x00;
-                REG8(0x00104075UL) = 0x00;
+                /* V3 clears H'1040B5 here, then empties the slots, presses
+                 * the strip back to the colour it keeps in H'1040B9 and
+                 * shows the colours again -- eight instructions and five
+                 * calls. This build reads the same byte instead of clearing
+                 * it and only raises H'11F102 when it is set. */
+                if (REG8(0x00104075UL) != 0x00) REG8(0x0011F102UL) = 0x01;
                 REG8(0x0011F332UL) = 0x00;
-                module_slots_clear();
-
-                /* V3 keeps the colour in H'1040B9 and presses the strip
-                 * back to it. This build has neither the byte nor the eight
-                 * instructions. */
-                (void)module_colour_check((u8)(REG8(0x0011F359UL) + 0x04));
                 REG8(0x00104073UL) = (u8)(REG8(0x00104073UL) + 1);
             }
         } else {
-            REG8(0x00104073UL) = (u8)(st + 1);
+            /* H'23B83C. V3 steps the walk on here; this build does not, so
+             * a step past six stays where it is. */
+            (void)st;
         }
 
         rom_host_service();

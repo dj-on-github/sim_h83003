@@ -1,11 +1,9 @@
-  12 module_colour_run
    9 stitch_length_screen
    9 queue_edit_press
-   9 module_sew_screen
    9 module_screen_tick
-   9 module_run_control
    9 module_extra_screen
    8 queue_entry_reset
+   8 module_sew_screen
    7 pattern_strip_restore
    7 module_minutes_left
    7 module_hoop_screen

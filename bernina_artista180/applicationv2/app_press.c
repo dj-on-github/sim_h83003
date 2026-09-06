@@ -160,6 +160,8 @@ u8 module_send_0B(void)
     return 0x00;
 }
 
+void link_send_start(void);
+
 /* H'241B36. The run control the two big machines share. What arrives says
  * what to do: H'00 arms it, H'01 starts it, and anything else runs one pass
  * of the sub-machine in H'11F32B.
@@ -208,12 +210,20 @@ u8 module_run_control(u8 what)
         if (REG8(0x0011F32AUL) == 0) return 0x01;
 
         if (REG8(0x00114D0DUL) & 0x20) {
-            REG8(0x0011F32FUL) = 0x01;
-            REG8(0x00114D31UL) = 0x01;
+            /* H'241C0A. V3 raises two bytes here that this build has not
+             * got, and it caps the count at H'63 before stepping it. This
+             * one sends the module message H'0E when the link is quiet,
+             * steps the count whatever it holds, and draws it up to H'64
+             * rather than below it. */
             REG8(0x00114D0DUL) &= (u8)~0x20;
-            v = REG8(0x0011F32EUL);
-            if (v < 0x63) { v = (u8)(v + 1); REG8(0x0011F32EUL) = v; }
-            if (v < 0x64) label_percent_left(v);
+            if (REG8(0x0011F09CUL) == 0 && REG8(0x0011F0B4UL) == 0) {
+                REG8(0x0011F09FUL) = 0x0E;
+                REG8(0x0011F0A0UL) |= 0x08;
+                link_send_start();
+            }
+            v = (u8)(REG8(0x0011F32EUL) + 1);
+            REG8(0x0011F32EUL) = v;
+            if (v <= 0x64) label_percent_left(v);
         }
 
         if (!(REG8(0x00FFFEDBUL) & 0x04)) return 0x01;
@@ -284,7 +294,16 @@ u8 module_run_control(u8 what)
             REG8(0x00114D4FUL) = 0x00;
             REG8(0x00114D53UL) = 0x00;
             REG8(0x0011F10CUL) = 0x00;
-            REG8(0x00114D30UL) = 0x01;
+            /* H'241E24. V3 raises H'114D72 and goes straight on; this build
+             * asks H'11F2E4 first and picks H'04 or H'01 for H'114D30 by
+             * the answer. The call at H'241E2C is to H'22FC60, which is one
+             * RTS on its own and does nothing. */
+            if (REG8(0x0011F2E4UL) == 0x00) {
+                REG8(0x00114D30UL) = 0x04;
+                REG8(0x0011F2E4UL) = 0x01;
+            } else {
+                REG8(0x00114D30UL) = 0x01;
+            }
             module_to_screen_15();
         } else {
             REG8(0x0011F32AUL) = 0x00;

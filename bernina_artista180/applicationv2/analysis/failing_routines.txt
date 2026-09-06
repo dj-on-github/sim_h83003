@@ -39,7 +39,6 @@ module_area_save
 module_box4_press
 module_boxA_grey
 module_busy
-module_colour_run
 module_design_outline
 module_extra_screen
 module_fault_report
@@ -51,7 +50,6 @@ module_page_back
 module_reset_hook
 module_restart answer, state 4
 module_restart answer, state 6
-module_run_control
 module_run_fetch
 module_run_step
 module_scale_show
