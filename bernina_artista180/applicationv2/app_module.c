@@ -2701,7 +2701,9 @@ void module_label_right_low(const char *str)
 
 void module_label_right_foot(const char *str)
 {
-    text_draw(str, 0x00F1, 0x00D5, 0x010C, 0x00DE, 0x0001, 0x02,
+    /* H'21754C, H'217558. The box is seven pixels further right than V3's,
+     * which puts it at H'F8 to H'113 rather than H'F1 to H'10C. */
+    text_draw(str, 0x00F8, 0x00D5, 0x0113, 0x00DE, 0x0001, 0x02,
               (const u8 *)0x00119776UL);
 }
 
@@ -2845,11 +2847,9 @@ void module_go_report(void)
  * up instead, which is what asks for it. */
 void module_area_restore(void)
 {
-    if (REG8(0x0011F2E4UL) == 0) {
-        REG8(0x00114D0EUL) |= 0x10;
-        REG8(0x0011F2E4UL) = 0x01;
-        return;
-    }
+    /* H'2302D0. V3 has seven instructions in front of this: with H'11F4E6
+     * down it raises bit 4 of H'114D50, puts H'11F4E6 up and copies nothing.
+     * This build copies whatever the byte says. */
     region_copy(0x0026, 0x0053, 0x00C1, 0x00EA, 0x0053,
                 0x000ECB10UL, LCD_FRAME_A);
 }
@@ -2925,7 +2925,8 @@ void link_line_release(void)
  * once. */
 void module_area_save(void)
 {
-    if (REG8(0x0011F2E4UL) == 0) return;
+    /* H'22FBD8. V3 does nothing unless H'11F4E6 is up; this build always
+     * copies. */
     region_copy(0x0026, 0x0053, 0x00C1, 0x00EA, 0x0053,
                 LCD_FRAME_A, 0x000ECB10UL);
 }
@@ -2947,36 +2948,13 @@ void module_go_settings(void)
     REG8(0x00114D4CUL) = 0x01;
 }
 
-/* H'2321B6. The label under the speed bar: the slot's own byte at H'119F70
- * divided by five, or the word "off" when it is nought. The buffer starts as
- * six bytes copied out of H'24E32C, which are all nought. */
-void module_label_speed(void)
-{
-    const u32 e = (u32)(long)(short)(u16)((u16)((u16)REG8(0x0011A36CUL) << 4));
-    char text[6];
-    u8 k;
+/* V3 writes the speed under the bar at H'2321B6 -- H'119F70 over five, or
+ * the word "off" when it is nought. Its one caller, module_scale_show, does
+ * not call it here, no routine in the V2 image draws its box, and the "off"
+ * string is not in the image either: H'250AE3 pairs with H'24E699 and
+ * H'250AE8 with H'24E69A, with nothing in between. So it is not here.
+ */
 
-    for (k = 0; k < 3; k++) {
-        REG16((u32)(text) + 2u * k) = REG16(0x0024E32CUL + 2u * k);
-    }
-
-    if (REG8(0x00119F70UL + e) != 0) {
-        int_to_decimal((short)(u16)(REG8(0x00119F70UL + e) / 5), text);
-    } else {
-        /* V3 copies the word "off" from H'250AE4.  This build has no such
-         * string: the four bytes are simply not in its table -- H'250AE3
-         * pairs with H'24E699 and H'250AE8 with H'24E69A, with nothing
-         * between them -- and no routine in the V2 image draws this label's
-         * box either, so its own counterpart has not been found.  The empty
-         * string at H'24E695, which the V2 image does use for "nothing to
-         * draw", stands in; the alternative is to copy from an address that
-         * holds a run of bitmap bytes and overrun the buffer. */
-        str_copy(text, (const char *)0x0024E695UL);
-    }
-
-    text_draw(text, 0x00F3, 0x00A8, 0x0111, 0x00B4, 0x0001, 0x02,
-              (const u8 *)0x00119776UL);
-}
 
 /* H'23A9D6. The colour strip: fifteen boxes, one for each colour the pattern
  * has, each painted for whether it is inside the count. The one the module
@@ -3341,11 +3319,6 @@ void module_measure_first(void)
      * store is not in its code and H'1040B9 is not one of its bytes. */
 }
 
-/* H'2321B4. Another single RTS, between the two label routines. */
-void module_label_hook(void)
-{
-}
-
 /* H'231450 and H'22FF5C. The two ways the hoop's own numbers are shown.
  *
  * The first puts how big the design is -- the two bytes of the slot's block
@@ -3369,9 +3342,12 @@ void module_size_show(u16 across, u16 down)
     module_label_right_top((const char *)0x0011F0D4UL);
 
     int_to_decimal((short)REG16(0x0011F090UL), (char *)0x0011F0D4UL);
-    REG8(0x0011F092UL) = 0x67;
+    /* H'230292. The weight's unit is H'B0 here and H'67 -- "g" -- in V3, and
+     * nothing appends it: V3 calls str_append between these two lines and
+     * this build does not, so the two bytes are written and never read. Left
+     * as they stand, because the ROM writes them. */
+    REG8(0x0011F092UL) = 0xB0;
     REG8(0x0011F093UL) = 0x00;
-    str_append((char *)0x0011F0D4UL, (const char *)0x0011F092UL);
     module_label_right_foot((const char *)0x0011F0D4UL);
 
     module_size_labels((short)across, (short)down);
@@ -3413,8 +3389,9 @@ void module_scale_show(u16 across, u16 down)
     module_label_right_mid((const char *)0x0011F0D4UL);
 
     module_size_labels((short)across, (short)down);
-    module_label_speed();
-    module_label_hook();
+    /* H'230108. V3 calls its two label routines here -- H'2321B6, which
+     * writes the speed, and H'2321B4, which is one RTS -- and this build
+     * calls neither. */
     module_area_save();
 }
 

@@ -17,3 +17,8 @@ is no aligned pair to read the answer off.
         module_label_speed (V3 H'2321B6) has not been found in V2 either --
         nothing in the image draws its box (H'F3,H'A8)-(H'111,H'B4) -- so the
         C stands the empty string at H'24E695 in its place.
+
+        SETTLED: module_label_speed is not in this build at all. Its one
+        caller, module_scale_show, goes straight from module_size_labels to
+        module_area_save at H'230108, where V3 calls H'2321B6 and H'2321B4.
+        The routine and the stand-in string are gone from the C.

@@ -355,16 +355,14 @@ void screen_store1_clear(void)
  * H'233B7A -- so it is written twice here as well. */
 void embroidery_panel_save(void)
 {
-    if (REG8(0x0011F2E4UL) == 0) return;
-
+    /* No test on H'11F2E4 here, where V3 has one. */
     region_copy(0x0026, 0x0053, 0x00C1, 0x00EA, 0x0053,
                 LCD_FRAME_A, 0x000ECB10UL);
 }
 
 void embroidery_panel_save_b(void)
 {
-    if (REG8(0x0011F2E4UL) == 0) return;
-
+    /* Nor here. */
     region_copy(0x0026, 0x0053, 0x00C1, 0x00EA, 0x0053,
                 LCD_FRAME_A, 0x000ECB10UL);
 }
