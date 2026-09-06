@@ -375,6 +375,12 @@ void main(List<String> args) {
     if (watchArg != null) cpuB.writeWatches.add((wFrom, wTo));
     final b = comparer.run(cpuB, rebuiltSide, seed);
 
+    if (args.contains('--dump')) {
+      for (final w in cpuA.writeLog) {
+        print('    ${h6(w.addr)}=${h2(w.value)} from ${h6(w.pc)}');
+      }
+    }
+
     if (args.contains('--sequence')) {
       final xs = cpuA.writeLog, ys = cpuB.writeLog;
       final n = xs.length < ys.length ? xs.length : ys.length;
