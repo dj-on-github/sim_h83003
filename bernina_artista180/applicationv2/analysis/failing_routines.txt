@@ -1,16 +1,8 @@
-isr_sci0_txi msg=05 sub=0B i=03
-isr_sci0_txi msg=05 sub=0B i=09
 item_preview cat=05
 item_preview cat=0F
 item_preview_plain
-key_scan start key, module busy
-module_design_outline
-module_page_back
-module_thumb_page_back
-module_thumb_page_on
 pattern_reset_current
 queue_entry_reset
-queue_make_room
 screen_body_10
 screen_body_17
 screen_body_18

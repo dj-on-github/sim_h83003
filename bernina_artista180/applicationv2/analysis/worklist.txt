@@ -1,19 +1,9 @@
-   8 queue_entry_reset
-   3 screen_body_18
-   2 screen_body_17
-   2 screen_body_10
-   2 module_thumb_page_on
-   2 module_design_outline
-   1 screen_store1_clear
-   1 screen_body_37
-   1 queue_make_room
-   1 pattern_reset_current
-   1 module_thumb_page_back
-   1 module_reset_hook
-   1 module_page_back
-   1 key_scan start key, module busy
-   1 item_preview_plain
-   1 item_preview cat=0F
-   1 item_preview cat=05
-   1 isr_sci0_txi msg=05 sub=0B i=09
-   1 isr_sci0_txi msg=05 sub=0B i=03
+Nothing left on it.
+
+The twenty cases still counted as failures are the ones written up in
+vacuous_cases.md: the V2 ROM does not return from them either, so there is
+nothing to compare. Every routine that failed on a real difference has been
+worked through.
+
+    pass 6709   FAIL 20   of 6729
+    9 distinct routines, all of them in that list

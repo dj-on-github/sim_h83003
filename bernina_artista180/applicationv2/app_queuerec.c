@@ -227,7 +227,8 @@ void queue_make_room(u16 at)
     short i;
     u16 put = at;
 
-    if ((short)(REG16(0x0011AEF6UL) + run) > 0x003C) {
+    /* H'210F3E. The list holds H'64 stitches here, sixty in V3. */
+    if ((short)(REG16(0x0011AEF6UL) + run) > 0x0064) {
         REG8(0x00119E9AUL) = 0x01;
         return;
     }

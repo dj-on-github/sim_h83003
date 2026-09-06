@@ -179,8 +179,10 @@ void key_scan(void)
     if (REG8(0x00FFFEDBUL) & 0x02) { REG16(0x0011AE1CUL) = KEY_FRAME; return; }
     if (REG8(0x00FFFEDCUL) & 0x10) { REG16(0x0011AE1CUL) = KEY_SMART; return; }
 
-    if (REG8(0x00FFFEDBUL) & 0x08 &&
-        (!(REG8(0x00FFFEC4UL) & 0x01) || module_ready() != 0)) {
+    /* H'21FA3A. The start key is reported here whenever it is down. V3
+     * first looks at H'FFFEC4 bit 0 and, when the module is fitted, asks
+     * whether it is ready, and lets the key go by if it is not. */
+    if (REG8(0x00FFFEDBUL) & 0x08) {
         REG16(0x0011AE1CUL) = KEY_75;
         REG8(0x00119E7FUL) = 0x01;
         return;
@@ -2270,7 +2272,9 @@ void module_thumb_page_back(void)
     region_copy(0x0006, 0x002A, 0x00C5, 0x0074, 0x0051,
                 LCD_FRAME_A, LCD_FRAME_A);
 
-    left = (u16)((u16)module_thumb_total() - (u16)MOD_PAGE);
+    /* H'238E94 and H'238EF2. One more than the difference, both times; V3
+     * takes the difference as it stands. */
+    left = (u16)((u16)((u16)module_thumb_total() - (u16)MOD_PAGE) + 1);
     room = (short)left;
     if (room > 0x0005) room = 0x0005;
     if (room >= 0) module_thumb_row_draw(0x00, (u16)MOD_PAGE, (u8)room);
@@ -2278,7 +2282,8 @@ void module_thumb_page_back(void)
     if (MOD_PAGE != 0) module_page_arrow_back(0x01);
     else               module_page_arrow_back(0x00);
 
-    if ((short)((u16)module_thumb_total() - (u16)MOD_PAGE) > 0x000F) {
+    if ((short)((u16)((u16)module_thumb_total() - (u16)MOD_PAGE) + 1)
+        > 0x000F) {
         module_page_arrow_on(0x01);
     } else {
         module_page_arrow_on(0x00);
@@ -2290,13 +2295,17 @@ void module_thumb_page_on(void)
     u16 left;
     short room;
 
-    if ((short)((u16)module_thumb_total() - (u16)MOD_PAGE) <= 0x000F) return;
+    /* H'238F4A, H'238FC0 and H'239024. Every one of the three differences is
+     * a byte further on here than in V3, which takes them as they stand: the
+     * middle one comes out as a subtraction of nine rather than ten. */
+    if ((short)((u16)((u16)module_thumb_total() - (u16)MOD_PAGE) + 1)
+        <= 0x000F) return;
     MOD_PAGE = (u8)(MOD_PAGE + 5);
 
     region_copy(0x0006, 0x0051, 0x00C5, 0x009B, 0x002A,
                 LCD_FRAME_A, LCD_FRAME_A);
 
-    left = (u16)((u16)module_thumb_total() - (u16)((u16)MOD_PAGE + 0x000A));
+    left = (u16)((u16)module_thumb_total() - (u16)((u16)MOD_PAGE + 0x0009));
     room = (short)left;
     if (room > 0x0005) room = 0x0005;
     if (room >= 0) {
@@ -2306,7 +2315,8 @@ void module_thumb_page_on(void)
     if (MOD_PAGE != 0) module_page_arrow_back(0x01);
     else               module_page_arrow_back(0x00);
 
-    if ((short)((u16)module_thumb_total() - (u16)MOD_PAGE) > 0x000F) {
+    if ((short)((u16)((u16)module_thumb_total() - (u16)MOD_PAGE) + 1)
+        > 0x000F) {
         module_page_arrow_on(0x01);
     } else {
         module_page_arrow_on(0x00);
@@ -3931,22 +3941,19 @@ void module_design_outline(void)
     if (REG8(0x00119E87UL) == 0) {
         if (link_idle3() == 0) { REG8(0x0011F389UL) = 0x00; return; }
 
-        if (REG8(0x00114D6AUL) != 0) {
-            if (REG8(0x0011F389UL) <= 0x46) {
-                REG8(0x0011F389UL) = (u8)(REG8(0x0011F389UL) + 1);
-                return;
-            }
-        } else {
-            if (REG8(0x0011F389UL) <= 0x02) {
-                REG8(0x0011F389UL) = (u8)(REG8(0x0011F389UL) + 1);
-                return;
-            }
+        /* H'245014. There is one wait here, of H'46. V3 has a second and
+         * much shorter one of two, chosen by a flag byte (H'114DB0 there,
+         * which is H'114D6A here) that V2 never reads at all. */
+        if (REG8(0x0011F389UL) <= 0x46) {
+            REG8(0x0011F389UL) = (u8)(REG8(0x0011F389UL) + 1);
+            return;
         }
 
         REG8(0x0011F389UL) = 0x00;
         if (REG8(0x00114D4CUL) == 0x0B) {
+            /* H'245042. V3 clears H'1040BB as well on the way out of here;
+             * V2 branches to the exit straight after the BCLR. */
             REG8(0x00114D0EUL) = (u8)(REG8(0x00114D0EUL) & (u8)~0x10);
-            REG8(0x001040BBUL) = 0x00;
             return;
         }
     }
@@ -6432,7 +6439,8 @@ void module_page_back(void)
 
     if (REG8(0x00114D49UL) == 0) return;
 
-    for (k = 0x01; k < 0x0A; k++) {
+    /* H'237BB4. Three turns of the loop here, nine in V3. */
+    for (k = 0x01; k < 0x04; k++) {
         const u16 top   = (u16)((u16)0x001B * (u16)k);
         const u16 first = (u16)REG8(0x00114D49UL);
 
@@ -6455,12 +6463,15 @@ void module_page_back(void)
                 LCD_FRAME_A, LCD_FRAME_A);
 
     {
-        short rows = (short)(u16)((u16)REG8(0x000FFE40UL)
-                                  - (u16)REG8(0x00114D49UL));
+        /* H'237C70. The count of rows is worked out and tested in eight bits
+         * here -- SUB.B into R4H, CMP.B against three -- where V3 widens both
+         * bytes first and does it in sixteen. */
+        signed char rows = (signed char)(u8)((u8)REG8(0x000FFE40UL)
+                                             - (u8)REG8(0x00114D49UL));
         const u8 row = (u8)(REG8(0x00114D49UL) - REG8(0x00114D4AUL));
 
-        if (rows > 0x0003) rows = 0x0003;
-        if (rows >= 0) module_pick_row(0x00, (u16)row, (u16)rows, 0x0000);
+        if (rows > 0x03) rows = 0x03;
+        if (rows >= 0) module_pick_row(0x00, (u16)row, (u16)(u8)rows, 0x0000);
     }
 
     module_arrow_10(REG8(0x00114D49UL) != 0 ? 0x01 : 0x00);
@@ -6473,12 +6484,13 @@ void module_page_on(void)
 {
     u8 k;
 
-    if (!((short)(u16)((u16)REG8(0x000FFE40UL)
-                       - (u16)REG8(0x00114D49UL)) > 0x0009)) {
+    /* H'237D06 and H'237D12. Eight bits again, and three turns of the loop. */
+    if (!((signed char)(u8)((u8)REG8(0x000FFE40UL)
+                            - (u8)REG8(0x00114D49UL)) > 0x09)) {
         return;
     }
 
-    for (k = 0x01; k < 0x0A; k++) {
+    for (k = 0x01; k < 0x04; k++) {
         const u16 top   = (u16)((u16)0x001B * (u16)k);
         const u16 first = (u16)REG8(0x00114D49UL);
 
@@ -6499,13 +6511,14 @@ void module_page_on(void)
                 LCD_FRAME_A, LCD_FRAME_A);
 
     {
-        short rows = (short)(u16)((u16)REG8(0x000FFE40UL)
-                                  - (u16)((u16)REG8(0x00114D49UL) + 0x0006));
+        /* H'237DC2. Eight bits here too. */
+        signed char rows = (signed char)(u8)((u8)REG8(0x000FFE40UL)
+                                - (u8)((u8)REG8(0x00114D49UL) + 0x06));
         const u8 row = (u8)((u8)(REG8(0x00114D49UL)
                                  - REG8(0x00114D4AUL)) + 0x06);
 
-        if (rows > 0x0003) rows = 0x0003;
-        if (rows >= 0) module_pick_row(0x02, (u16)row, (u16)rows, 0x0000);
+        if (rows > 0x03) rows = 0x03;
+        if (rows >= 0) module_pick_row(0x02, (u16)row, (u16)(u8)rows, 0x0000);
     }
 
     module_arrow_10(REG8(0x00114D49UL) != 0 ? 0x01 : 0x00);

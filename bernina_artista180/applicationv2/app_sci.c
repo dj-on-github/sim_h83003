@@ -808,8 +808,10 @@ static void tx_blk_sub11(void)
         u16 total = (u16)prod;
 
         REG16(0x0011F0A6UL) = total;
-        if (prod > 0x00011940UL) {
-            total = 0x1940;
+        /* H'231E0E. The ceiling is H'13880 here and the length it is cut
+         * down to H'3880; V3 has H'11940 and H'1940. */
+        if (prod > 0x00013880UL) {
+            total = 0x3880;
             REG16(0x0011F0A6UL) = total;
             REG16(0x00114D0AUL) = (u16)(REG16(0x00114D0AUL) | 0x0020);
         }
@@ -819,7 +821,8 @@ static void tx_blk_sub11(void)
         tx_length_low();
         link_gap_100();
     } else {
-        tx_block_byte(0x0004D2D0UL, 3);
+        /* H'231EB0. The block is read from H'44E00, not V3's H'4D2D0. */
+        tx_block_byte(0x00044E00UL, 3);
         link_gap_100b();
     }
 }
@@ -1261,7 +1264,8 @@ static void rx_blk_sub11(void)
 
         rx_length_low();
         total = (u32)(u16)(rx_block_offset() + REG16(0x0011F0BEUL));
-        if (total > 0x00011940UL) {
+        /* H'2332A6. H'13880, as on the sending side; V3 has H'11940. */
+        if (total > 0x00013880UL) {
             REG16(0x0011F0BEUL) = 0x0001;
             REG16(0x00114D0AUL) = (u16)(REG16(0x00114D0AUL) | 0x0020);
         }
