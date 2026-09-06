@@ -381,7 +381,10 @@ void main(List<String> args) {
 
     if (args.contains('--dump')) {
       for (final w in cpuA.writeLog) {
-        print('    ${h6(w.addr)}=${h2(w.value)} from ${h6(w.pc)}');
+        print('    original ${h6(w.addr)}=${h2(w.value)} from ${h6(w.pc)}');
+      }
+      for (final w in cpuB.writeLog) {
+        print('    rebuild  ${h6(w.addr)}=${h2(w.value)} from ${h6(w.pc)}');
       }
     }
 
