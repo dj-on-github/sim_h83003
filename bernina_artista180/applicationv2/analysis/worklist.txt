@@ -1,10 +1,9 @@
 What to fix, in the order worth fixing it.
 
-Routines whose own code differs AND whose cases fail. These are
-the ones where rewriting the C is what fixes the failure.
+Routines whose own code differs AND whose cases fail. Rewriting
+the C is what fixes these.
 
 routine                            failing cases
-module_sizes_screen                           48
 module_panel_screen                           44
 panel_strip_box                               35
 panel_strip_choose                            26
@@ -31,6 +30,7 @@ module_turn_screen                             8
 module_minutes_left                            7
 needle_choice_screen                           7
 module_sew_step                                7
+module_hoop_screen                             7
 module_step_picture                            6
 stitch_length_shown                            6
 stitch_length_choose                           6
@@ -50,6 +50,7 @@ module_thumb_page_on                           3
 module_box4_press                              3
 module_fault_report                            3
 module_scale_show                              3
+module_sizes_screen                            3
 panel_switch                                   2
 module_page_arrow_back                         2
 module_page_arrow_on                           2
@@ -68,9 +69,8 @@ embroidery_panel_save_b                        1
 
 
 Routines that fail but whose own code matches: 408.
-These fail through something they call, or through a table the
-two builds lay out differently. Fixing the list above should
-take most of them with it.
+These fail through something they call, or through a table the two
+builds lay out differently.
 
 screen_touch                                 101
 number_keypad_screen                          44

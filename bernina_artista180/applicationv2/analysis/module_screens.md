@@ -201,3 +201,46 @@ have here, this build counts from the way out:
     V3           8   2 3 4   9 A B   C   D  E  F   10 11 12   19
 
 46 of its 49 cases pass. `module_hoop_screen` passes 124 of 131.
+
+## module_panel_screen, H'22EBCC — and module_busy with it
+
+Seven boxes against V3's eleven. The four V3 has on top are a second way
+out, the two keys that walk the three speed bytes at `H'114DBE`, and the one
+that goes to screen `H'4E`; none of them is here, and neither is the
+`H'114DBE` block they work on. V3 dispatches this screen with an if-chain
+and this build with a jump table of seven, which is why so little of it
+lined up.
+
+The numbering moved by one. V3 counts from the key that starts the sewing;
+this build counts from the way out, which V3 puts at box six:
+
+    this build   1   2   3 4   5   6   7
+    V3           6   1   2 3   4   5   7
+
+Two smaller differences, both real: the held message goes out at the top of
+every arm here where V3 shows it only while the link is quiet, and box six
+lights box *six* through `box5_draw` where V3's box five lights box five --
+same routine either side, different box number inside it.
+
+**It could not be finished without `module_busy`.** The screen writes its
+number into `H'114D4C` and then asks `module_busy`, which switches on that
+byte, so a wrong answer for screen four turns the whole screen away. V3 has
+two checks this build has not got:
+
+    case 4   if (REG8(H'114D20) < H'0A) busy = 1
+    case 9   if (REG8(H'114D71) != 0)   busy = 1
+
+With those left in, every arm of the panel screen returned before it began.
+`module_busy` now passes 58 of its 60 cases and the panel screen 48 of 55,
+against 11 before.
+
+Everything else that differs between the two `module_busy` routines is jump
+table entries, which is what relocated arms look like.
+
+### One mistake worth recording
+
+The first version of this screen was written from a listing truncated at 34
+instructions, so arm one lost its whole tail: the `H'11F2E4` branch that
+decides whether `H'114D30` gets 4 or 1, and the fall-through into arm two
+when the link is busy. It built, and it passed half its cases. Read the arm
+to its end before writing it.

@@ -24,9 +24,10 @@ a map of what is left, not a finished reconstruction.
 | addresses that could not be placed | 13 (listed in `analysis/unplaceable.txt`) |
 | **functions whose code genuinely differs** | **108** (listed in `analysis/functions.txt`) |
 | of those, failing their cases too | **61** — the actual work order, in `analysis/worklist.txt` |
-| of those, done | 4 — `touch_hit`, `module_hoop_screen`, `module_sizes_screen`, `module_turn_fits` |
+| of those, done | 6 — `touch_hit`, `module_hoop_screen`, `module_sizes_screen`,
+`module_turn_fits`, `module_panel_screen`, `module_busy` |
 | test cases carried over from V3 | 6,751 of 6,811 |
-| **cases this tree passes against the V2 image** | **5,299 of 6,751 — 78.5%** |
+| **cases this tree passes against the V2 image** | **5,336 of 6,751 — 79.0%** |
 | distinct routines with a failing case | 470 (`analysis/failing_routines.txt`) |
 
 The 470 is larger than the 108 for the reason it should be: a routine whose
@@ -155,7 +156,7 @@ corrupt something.
   V3 values and need reading out of the V2 disassembly by hand.
 - **101 addresses in the test fills** are dropped for the same reason, which
   makes those cases seed slightly less of memory than the V3 ones did.
-- **104 of the 108 differing functions.** Four are done. The work is
+- **102 of the 108 differing functions.** Six are done. The work is
   clustered: the embroidery module's screens are most of the top of the list.
   `analysis/module_screens.md` covers the two that are finished --
   `module_hoop_screen` (124 of 131 cases) and `module_sizes_screen` (46 of

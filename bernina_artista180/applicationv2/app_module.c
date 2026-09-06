@@ -1551,7 +1551,9 @@ u8 module_busy(void)
         if (REG8(0x00114D0DUL) & 0x02) busy = 0x01;
         if (REG8(0x00114D71UL) != 0)   busy = 0x01;
         if (REG8(0x00FFFEC6UL) == 0 && module_link_quiet() == 0) busy = 0x01;
-        if (REG8(0x00114D20UL) < 0x0A) busy = 0x01;
+        /* V3 also asks whether H'114D20 has reached H'0A. This build does
+         * not, and screen four is the panel, so the check would hold the
+         * whole of it busy. */
         break;
 
     case 0x05:
@@ -1590,7 +1592,7 @@ u8 module_busy(void)
         if (REG8(0x00104078UL) != 0)   busy = 0x01;
         if (REG8(0x00114D30UL) != 0)   busy = 0x01;
         if (REG8(0x0011A349UL) != 0)   busy = 0x01;
-        if (REG8(0x00114D71UL) != 0)   busy = 0x01;
+        /* V3 asks about H'114D71 here as well; this build does not. */
         if (REG16(0x0011A346UL) != 0)  busy = 0x01;
         break;
 
@@ -5255,9 +5257,9 @@ void module_colour_step_service(void)
     }
 }
 
-/* Two of screen H'23's arms are also the tails of two others: box six falls
- * into box seven's body when the link is busy, and box eight into box ten's,
- * which is the same shared-tail trick the jump table itself uses. */
+/* Screen H'23's own pause, which box seven is and nothing else reaches.
+ * V3 has this shared as the tail of box six as well, for when the link is
+ * busy; here box six has no such tail. */
 static void module_panel_pause(void)
 {
     REG8(0x00114D3BUL) = 0x00;
@@ -5266,52 +5268,14 @@ static void module_panel_pause(void)
     module_pause_toggle();
 }
 
-static void module_panel_box10(u16 index)
-{
-    REG8(0x00114D4FUL) = 0x01;
-    if (module_home_request() != 0) return;
-    if (module_box10_live() != 0) screen_switch(0x4E, 0x01, 0x00);
-    message_show_held(index);
-}
-
-/* H'22EBCC. Screen H'23's press: the module's sewing panel, eleven boxes.
- *
- * H'01 starts the sewing, and is the only arm that asks the two reports
- * whether the screen should be taken away instead. H'02 and H'03 step the
- * colour on and back -- the same message with bit 6 of H'11A324 between
- * them. H'04 goes to the turning screen, H'05 toggles the needle, H'06 and
- * H'08 are the two ways out, H'07 pauses, H'0A goes to screen H'4E, and
- * H'09 and H'0B walk the three speed bytes at H'114D76 down and up.
- *
- * Unlike the other presses in this cluster the held message is shown inside
- * each arm and only while the link is quiet, so an arm reached with a
- * message going out draws nothing.
- *
- * Two of the eleven arms have tails no press can reach. Box six falls into
- * box seven's body, and box eight into box ten's, when H'FFFEC6 is nought
- * and the link is busy -- but that is one of the things H'2443FA calls busy
- * on screen four, so the routine has already turned back before the arm is
- * entered. Both tails are here because the original has them.
- *
- * The three clamps on the speed bytes are written the way the original
- * writes them: H'114D77 is put to H'38 when it is under H'38 and H'114D78 to
- * H'C8 when it is over H'C8, so at the boundary itself the clamp writes the
- * value that is already there. Widening either test by one is a mutation no
- * case can see.
- */
-void module_panel_screen(void)
-{
-    u16 value = 0, index = 0;
-
-    if (touch_hit(0x0001, 0x000B, &value, &index) != 0x03) return;
-
-    REG8(0x00114D4CUL) = 0x04;
-    if (module_busy() != 0) return;
-
-    if ((u16)(value - 1) > 0x000A) return;
-
-    if (value == 0x0001) {
-        if (module_link_quiet()) message_show_held(index);
+/* H'22ED14, the key that starts the sewing. A routine of its own
+ * because box one falls into it: with the link busy, the way out
+ * runs this instead, which is the shared-tail trick the ROM uses
+ * all over this cluster. V3 has the same trick here but the other
+ * way up, its box six falling into box seven. */
+static void module_panel_start(u16 index)
+{                  /* H'22ED14, V3's box one */
+        message_show_held(index);
 
         if (REG8(0x00114D66UL) != 0) { module_link_lost(); return; }
         if (REG8(0x00114D59UL) != 0 || REG8(0x00114D57UL) != 0) {
@@ -5343,11 +5307,78 @@ void module_panel_screen(void)
         } else {
             REG8(0x00114D48UL) = 0x02;
         }
+}
+
+/* H'22EBCC. Screen H'23's press: the module's sewing panel, seven boxes.
+ *
+ * V3's has eleven, and the four it has on top of these are a second way out,
+ * the two keys that walk the three speed bytes at H'114DBE, and the one that
+ * goes to screen H'4E. None of them is here, and neither is the H'114DBE
+ * block they work on.
+ *
+ * The numbering moved by one. V3 counts from the key that starts the sewing;
+ * this build counts from the way out, which V3 puts at box six:
+ *
+ *     this build   1   2   3 4   5   6   7
+ *     V3           6   1   2 3   4   5   7
+ *
+ * Two smaller differences, both of them real:
+ *
+ *   - The held message goes out at the top of every arm here. V3 shows it
+ *     only while the link is quiet, so an arm reached with a message going
+ *     out draws nothing.
+ *   - Box six lights box *six* through box5_draw, where V3's box five lights
+ *     box five. The routine is the same one either side; the box number in
+ *     it is not.
+ *
+ * V3 dispatches this screen with an if-chain and this build with a jump
+ * table of seven, which is why so little of it lines up.
+ */
+void module_panel_screen(void)
+{
+    u16 value = 0, index = 0;
+
+    if (touch_hit(0x0001, 0x0007, &value, &index) != 0x03) return;
+
+    REG8(0x00114D4CUL) = 0x04;
+    if (module_busy() != 0) return;
+
+    if ((u16)(value - 1) > 0x0006) return;
+
+    if (value == 0x0001) {                  /* H'22EC54, V3's box six */
+        message_show_held(index);
+
+        if (REG8(0x00114D66UL) != 0) return;
+
+        REG8(0x00114D4FUL) = 0x00;
+        (void)module_home_request();
+        REG8(0x00114D53UL) = 0x00;
+        REG8(0x00114D4CUL) = 0x00;
+        REG8(0x0011F10CUL) = 0x00;
+
+        if (REG8(0x00FFFEC6UL) != 0) { REG8(0x00114D48UL) = 0x01; return; }
+
+        /* The link busy: this box runs the start key's body instead. */
+        if (module_link_quiet() == 0) { module_panel_start(index); return; }
+
+        screen_switch(0x15, 0x01, 0x00);
+        if (REG8(0x0011F2E4UL) != 0) {
+            REG8(0x00114D30UL) = 0x01;
+        } else {
+            /* A call to H'22FC60, which is one RTS and nothing else. */
+            REG8(0x00114D30UL) = 0x04;
+            REG8(0x0011F2E4UL) = 0x01;
+        }
         return;
     }
 
-    if (value == 0x0002) {
-        if (module_link_quiet()) message_show_held(index);
+    if (value == 0x0002) {                  /* H'22ED14, V3's box one */
+        module_panel_start(index);
+        return;
+    }
+
+    if (value == 0x0003) {                  /* H'22EE18, V3's box two */
+        message_show_held(index);
 
         if (module_machine_running() == 0) return;
         REG8(0x00114D3BUL) = 0x00;
@@ -5369,8 +5400,8 @@ void module_panel_screen(void)
         return;
     }
 
-    if (value == 0x0003) {
-        if (module_link_quiet()) message_show_held(index);
+    if (value == 0x0004) {                  /* H'22EF04, V3's box three */
+        message_show_held(index);
 
         if (module_machine_running() == 0) return;
         if (module_hoop_fits() == 0) return;
@@ -5390,8 +5421,8 @@ void module_panel_screen(void)
         return;
     }
 
-    if (value == 0x0004) {
-        if (module_link_quiet()) message_show_held(index);
+    if (value == 0x0005) {                  /* H'22EFE6, V3's box four */
+        message_show_held(index);
 
         REG8(0x00114D3BUL) = 0x00;
         if (module_hoop_fits() == 0) return;
@@ -5404,6 +5435,8 @@ void module_panel_screen(void)
         REG16(0x0011F2DCUL) = 0x0000;
 
         if (REG8(0x00FFFEC6UL) == 0) {
+            /* A call to H'22FC60, which is one RTS and nothing else. It is
+             * here because the ROM has it; V3 does not make the call. */
             REG8(0x00114D30UL) = 0x2D;
             screen_switch(0x24, 0x01, 0x00);
         } else {
@@ -5412,7 +5445,7 @@ void module_panel_screen(void)
         return;
     }
 
-    if (value == 0x0005) {
+    if (value == 0x0006) {                  /* H'22F066, V3's box five */
         REG8(0x00114D3BUL) = 0x00;
         REG8(0x00114D4FUL) = 0x01;
         if (module_home_request() != 0) return;
@@ -5423,89 +5456,8 @@ void module_panel_screen(void)
         return;
     }
 
-    if (value == 0x0006) {
-        if (module_link_quiet()) message_show_held(index);
-
-        if (REG8(0x00114D66UL) != 0) return;
-
-        REG8(0x00114D4FUL) = 0x00;
-        (void)module_home_request();
-        REG8(0x00114D53UL) = 0x00;
-        REG8(0x00114D4CUL) = 0x00;
-        REG8(0x0011F10CUL) = 0x00;
-
-        if (REG8(0x00FFFEC6UL) != 0) { REG8(0x00114D48UL) = 0x01; return; }
-        if (module_link_quiet()) {
-            screen_switch(0x15, 0x01, 0x00);
-            REG8(0x00114D30UL) = 0x01;
-            return;
-        }
-        module_panel_pause();          /* the link busy: box seven's body */
-        return;
-    }
-
-    if (value == 0x0007) {
+    if (value == 0x0007) {                  /* H'22F0A6 */
         module_panel_pause();
-        return;
-    }
-
-    if (value == 0x0008) {
-        if (module_link_quiet()) message_show_held(index);
-
-        if (REG8(0x00114D66UL) != 0) return;
-
-        REG8(0x00114D4FUL) = 0x00;
-        (void)module_home_request();
-        REG8(0x00114D53UL) = 0x00;
-        REG8(0x00114D4CUL) = 0x00;
-        REG8(0x0011F10CUL) = 0x00;
-
-        if (REG8(0x00FFFEC6UL) != 0) { REG8(0x00114D48UL) = 0x03; return; }
-        if (module_link_quiet()) {
-            screen_switch(0x16, 0x01, 0x00);
-            REG8(0x00114D30UL) = 0x02;
-            return;
-        }
-        module_panel_box10(index);     /* the link busy: box ten's body */
-        return;
-    }
-
-    if (value == 0x0009) {
-        REG8(0x00114D4FUL) = 0x01;
-        if (module_home_request() != 0) return;
-
-        if (REG8(0x00114D76UL) > 0x12) {
-            REG8(0x00114D76UL) = (u8)(REG8(0x00114D76UL) + 0xF6);
-            REG8(0x00114D77UL) = (u8)(REG8(0x00114D77UL) + 0xFB);
-            REG8(0x00114D78UL) = (u8)(REG8(0x00114D78UL) + 0x19);
-        }
-        if (REG8(0x00114D76UL) < 0x12) REG8(0x00114D76UL) = 0x12;
-        if (REG8(0x00114D77UL) < 0x38) REG8(0x00114D77UL) = 0x38;
-        if (REG8(0x00114D78UL) > 0xC8) REG8(0x00114D78UL) = 0xC8;
-
-        label_percent();
-        message_show_held(index);
-        return;
-    }
-
-    if (value == 0x000A) {
-        module_panel_box10(index);
-        return;
-    }
-
-    if (value == 0x000B) {
-        REG8(0x00114D4FUL) = 0x01;
-        if (module_home_request() != 0) return;
-
-        if (REG8(0x00114D76UL) < 0x3E && REG8(0x00114D77UL) < 0xFA &&
-            REG8(0x00114D78UL) > 0x19) {
-            REG8(0x00114D76UL) = (u8)(REG8(0x00114D76UL) + 0x0A);
-            REG8(0x00114D77UL) = (u8)(REG8(0x00114D77UL) + 0x05);
-            REG8(0x00114D78UL) = (u8)(REG8(0x00114D78UL) + 0xE7);
-        }
-
-        label_percent();
-        message_show_held(index);
         return;
     }
 }
