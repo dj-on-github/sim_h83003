@@ -5044,13 +5044,12 @@ void module_sew_screen(void)
 
     switch (value) {
     case 0x0001:
+        /* V3 puts H'08 in H'114D8F here, asks module_fault_report about H'80
+         * and H'82, and puts the panel away before it goes. None of that is
+         * in this build: H'22F60A goes straight to the two walks. */
         message_show_held(index);
-        REG8(0x00114D65UL) = 0x08;
-        if (module_fault_report(0x80) != 0) return;
-        if (module_fault_report(0x82) != 0) return;
         if (module_sew_step((u8)value) != 0) return;
         if (module_run_fetch(value) != 0) return;
-        embroidery_panel_save();
         REG8(0x00114D30UL) = 0x01;
         screen_switch(0x15, 0x01, 0x00);
         return;
@@ -5074,14 +5073,12 @@ void module_sew_screen(void)
         return;
 
     case 0x0015:
+        /* The same three things missing here as in box one, and the panel is
+         * not put away either -- H'22F6AE. */
         message_show_held(index);
-        REG8(0x00114D65UL) = 0x04;
-        if (module_fault_report(0x80) != 0) return;
-        if (module_fault_report(0x82) != 0) return;
         if (module_sew_step((u8)value) != 0) return;
         if (module_run_fetch(value) != 0) return;
         if (module_link_quiet() == 0) return;
-        embroidery_panel_save();
         screen_switch(0x23, 0x01, 0x00);
         REG8(0x00114D24UL) = 0x01;
         REG8(0x00114D20UL) = 0x00;

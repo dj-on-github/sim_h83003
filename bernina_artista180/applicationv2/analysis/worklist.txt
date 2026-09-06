@@ -1,5 +1,4 @@
    8 queue_entry_reset
-   8 module_sew_screen
    8 module_screen_tick
    7 module_minutes_left
    7 module_hoop_screen

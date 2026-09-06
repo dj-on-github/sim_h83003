@@ -39,7 +39,6 @@ module_run_step
 module_scale_show
 module_screen_step
 module_screen_tick
-module_sew_screen
 module_sew_step
 module_sizes_screen
 module_slots_clear
