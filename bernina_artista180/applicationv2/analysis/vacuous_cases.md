@@ -36,3 +36,32 @@ rather than a code one and has not been done.
 They are left in the spec, and counted as failures, rather than removed:
 removing them would flatter the score for a reason that has nothing to do
 with the C being right.
+
+# Twelve cases that were comparing the top of the stack
+
+queue_edit_press (eight) and queue_entry_delete (four) failed on H'11FF7C and
+above and nowhere else. Below that they agree byte for byte -- 4,585 and
+4,778 addresses each, every one the same.
+
+What puts anything up there is list_delete:
+
+    n = (REG16(base) - at) << 1;
+    mem_copy(slot, slot + 2, n);
+
+When `at` is past the count -- which queue_entry_delete arranges, because it
+calls list_delete `run` times with the same position and the count comes down
+each time -- the subtraction wraps and `n` is most of a sixty-four kilobyte
+copy. It runs off the end of the list at H'11AFC0 and up through RAM to the
+top of it. The V2 ROM does it too: both sides make exactly 320 writes into
+H'11FF60-H'11FFFF, from their own copy loops.
+
+What lands there is therefore whatever the source held, and above H'11FF7C
+the source is the application's own stack, which the two boots leave
+differently: they run different code to do the same work, so they push
+different things. That is the last of the 124 bytes of H'110000-H'11FFFF the
+two boots still disagree about, and it cannot be made to agree.
+
+So those twelve cases now carry `"exclude": ["11FF00:0100"]` -- the top
+two hundred and fifty-six bytes of RAM, which is stack and nothing else.
+Nothing in the V2 image names an address in H'11FFxx at all; anything that
+reaches there is a runaway pointer, in both builds equally.

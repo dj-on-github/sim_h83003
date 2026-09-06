@@ -1,11 +1,9 @@
    8 queue_entry_reset
-   8 queue_edit_press
    8 module_sew_screen
    8 module_screen_tick
    7 module_minutes_left
    7 module_hoop_screen
    5 module_run_step
-   4 queue_entry_delete
    4 module_sizes_screen
    4 module_run_fetch
    4 choice_screen_1E3

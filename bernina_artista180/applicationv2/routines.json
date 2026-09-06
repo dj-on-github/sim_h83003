@@ -115281,7 +115281,10 @@
    "rebuilt": {
     "symbol": "_queue_edit_press"
    },
-   "fillBase": "f933"
+   "fillBase": "f933",
+   "exclude": [
+    "11FF00:0100"
+   ]
   },
   {
    "name": "lzw_step (the first code H'00)",
@@ -123335,7 +123338,10 @@
     "symbol": "_queue_entry_delete",
     "result": "r0"
    },
-   "fillBase": "f255"
+   "fillBase": "f255",
+   "exclude": [
+    "11FF00:0100"
+   ]
   },
   {
    "name": "queue_entry_delete (a position of its own)",
@@ -123357,7 +123363,10 @@
     "symbol": "_queue_entry_delete",
     "result": "r0"
    },
-   "fillBase": "f255"
+   "fillBase": "f255",
+   "exclude": [
+    "11FF00:0100"
+   ]
   },
   {
    "name": "queue_entry_delete (the position that carries a run)",
@@ -123379,7 +123388,10 @@
     "symbol": "_queue_entry_delete",
     "result": "r0"
    },
-   "fillBase": "f255"
+   "fillBase": "f255",
+   "exclude": [
+    "11FF00:0100"
+   ]
   },
   {
    "name": "queue_entry_delete (the position just past a run)",
@@ -123401,7 +123413,10 @@
     "symbol": "_queue_entry_delete",
     "result": "r0"
    },
-   "fillBase": "f255"
+   "fillBase": "f255",
+   "exclude": [
+    "11FF00:0100"
+   ]
   },
   {
    "name": "queue_entry_delete (the last position)",
@@ -123423,7 +123438,10 @@
     "symbol": "_queue_entry_delete",
     "result": "r0"
    },
-   "fillBase": "f255"
+   "fillBase": "f255",
+   "exclude": [
+    "11FF00:0100"
+   ]
   },
   {
    "name": "queue_entry_delete (nothing selected)",
@@ -123445,7 +123463,10 @@
     "symbol": "_queue_entry_delete",
     "result": "r0"
    },
-   "fillBase": "f255"
+   "fillBase": "f255",
+   "exclude": [
+    "11FF00:0100"
+   ]
   },
   {
    "name": "item_descriptor_copy (20 to 21)",
@@ -123658,7 +123679,10 @@
    "rebuilt": {
     "symbol": "_queue_edit_press"
    },
-   "fillBase": "f096"
+   "fillBase": "f096",
+   "exclude": [
+    "11FF00:0100"
+   ]
   },
   {
    "name": "queue_edit_press (the strip, nothing selected)",
@@ -123678,7 +123702,10 @@
    "rebuilt": {
     "symbol": "_queue_edit_press"
    },
-   "fillBase": "f096"
+   "fillBase": "f096",
+   "exclude": [
+    "11FF00:0100"
+   ]
   },
   {
    "name": "queue_edit_press (the strip, no box carries it)",
@@ -123699,7 +123726,10 @@
    "rebuilt": {
     "symbol": "_queue_edit_press"
    },
-   "fillBase": "f096"
+   "fillBase": "f096",
+   "exclude": [
+    "11FF00:0100"
+   ]
   },
   {
    "name": "queue_edit_press (the strip, the first box)",
@@ -123719,7 +123749,10 @@
    "rebuilt": {
     "symbol": "_queue_edit_press"
    },
-   "fillBase": "f096"
+   "fillBase": "f096",
+   "exclude": [
+    "11FF00:0100"
+   ]
   },
   {
    "name": "queue_edit_press (the strip, the first box and a greyed second)",
@@ -123740,7 +123773,10 @@
    "rebuilt": {
     "symbol": "_queue_edit_press"
    },
-   "fillBase": "f096"
+   "fillBase": "f096",
+   "exclude": [
+    "11FF00:0100"
+   ]
   },
   {
    "name": "queue_edit_press (the strip, the last box)",
@@ -123760,7 +123796,10 @@
    "rebuilt": {
     "symbol": "_queue_edit_press"
    },
-   "fillBase": "f096"
+   "fillBase": "f096",
+   "exclude": [
+    "11FF00:0100"
+   ]
   },
   {
    "name": "queue_edit_press (the strip, the box told apart by the second number)",
@@ -123781,7 +123820,10 @@
    "rebuilt": {
     "symbol": "_queue_edit_press"
    },
-   "fillBase": "f096"
+   "fillBase": "f096",
+   "exclude": [
+    "11FF00:0100"
+   ]
   },
   {
    "name": "queue_edit_press (the strip, the cursor on the last position)",
@@ -123801,7 +123843,10 @@
    "rebuilt": {
     "symbol": "_queue_edit_press"
    },
-   "fillBase": "f096"
+   "fillBase": "f096",
+   "exclude": [
+    "11FF00:0100"
+   ]
   },
   {
    "name": "queue_edit_press (the screen it is already on)",
@@ -123822,7 +123867,10 @@
    "rebuilt": {
     "symbol": "_queue_edit_press"
    },
-   "fillBase": "f096"
+   "fillBase": "f096",
+   "exclude": [
+    "11FF00:0100"
+   ]
   },
   {
    "name": "queue_edit_press (the done key)",
@@ -123845,7 +123893,10 @@
    "rebuilt": {
     "symbol": "_queue_edit_press"
    },
-   "fillBase": "f096"
+   "fillBase": "f096",
+   "exclude": [
+    "11FF00:0100"
+   ]
   },
   {
    "name": "queue_edit_press (the done key, with a stack and a remembered screen)",
@@ -123862,7 +123913,10 @@
    "rebuilt": {
     "symbol": "_queue_edit_press"
    },
-   "fillBase": "f967"
+   "fillBase": "f967",
+   "exclude": [
+    "11FF00:0100"
+   ]
   },
   {
    "name": "queue_edit_press (the renumber key)",
@@ -123885,7 +123939,10 @@
    "rebuilt": {
     "symbol": "_queue_edit_press"
    },
-   "fillBase": "f096"
+   "fillBase": "f096",
+   "exclude": [
+    "11FF00:0100"
+   ]
   },
   {
    "name": "queue_edit_press (the third key)",
@@ -123908,7 +123965,10 @@
    "rebuilt": {
     "symbol": "_queue_edit_press"
    },
-   "fillBase": "f096"
+   "fillBase": "f096",
+   "exclude": [
+    "11FF00:0100"
+   ]
   },
   {
    "name": "queue_edit_press (a press on none of them)",
@@ -123931,7 +123991,10 @@
    "rebuilt": {
     "symbol": "_queue_edit_press"
    },
-   "fillBase": "f096"
+   "fillBase": "f096",
+   "exclude": [
+    "11FF00:0100"
+   ]
   },
   {
    "name": "queue_edit_press (no press at all)",
@@ -123952,7 +124015,10 @@
    "rebuilt": {
     "symbol": "_queue_edit_press"
    },
-   "fillBase": "f096"
+   "fillBase": "f096",
+   "exclude": [
+    "11FF00:0100"
+   ]
   },
   {
    "name": "queue_edit_press (a screen asked for that is not the strip)",
@@ -123974,7 +124040,10 @@
    "rebuilt": {
     "symbol": "_queue_edit_press"
    },
-   "fillBase": "f096"
+   "fillBase": "f096",
+   "exclude": [
+    "11FF00:0100"
+   ]
   },
   {
    "name": "screen_body_30 (the queue screen, just arrived)",

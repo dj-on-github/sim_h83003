@@ -56,8 +56,6 @@ pattern_slot_begin want=01 da1=5A d8c=1B
 pattern_slot_begin want=03 da1=77 d8c=FE
 pattern_slot_begin want=0A da1=01 d8c=36
 pattern_state_reset
-queue_edit_press
-queue_entry_delete
 queue_entry_reset
 queue_make_room
 screen_body_10
