@@ -100,15 +100,16 @@ keeps that at `H'114DDC`. The two layouts simply part company here.
 ## How much of this is checked
 
 These are differences between two reconstructions, each compared against its
-own ROM by its own case list -- applicationv2 at 6,731 of 6,731, application
-at 6,650 of 6,813.
+own ROM by its own case list, and both lists now pass in full --
+applicationv2 6,731 of 6,731, application 6,813 of 6,813.
 
-Six of that build's 163 failures do land here: `module_kind_screen`, six of
-its fourteen cases. It is not a difference between the builds -- the routine
-is the same code in both, and applicationv2 passes all fourteen -- but it is
-a piece of the V3 side not standing on a passing test, and anything read out
-of it should be read with that in mind. The other 157 are elsewhere;
-forty-six are `screen_touch`.
+Six of application's failures used to land here, on `module_kind_screen`, and
+finding out why is what closed the last of that build's 163. The identity
+block at H'200100 carried "NMMV05.01" where the ROM has "NMMV03.01", so the
+five bytes `module_identify` compares never matched, it spun out, and the
+routine gave up with a claim of H'0B. The same string drove
+`config_block_check` to reflash the settings block on every start-up, which
+was the other 157.
 
 Every routine named above carries cases in both specs, in equal numbers:
 
@@ -121,6 +122,16 @@ Every routine named above carries cases in both specs, in equal numbers:
 `module_link_quiet`, `link_idle3`, `module_give_up`, `module_lost_home` and
 `module_link_lost` have no case of their own; they are reached through the
 fifty and the fifty-seven.
+
+One caveat on the applicationv2 side. Its eight `module_kind_screen` "kind"
+cases seed the module's reply at `H'104C90`, which is where the reply buffer
+is in V3; here `module_reply_buffer` returns `H'104D00`, so the seed lands
+nowhere, `module_identify` spins out and both sides take the same H'0B
+bail-out. They pass, and four differently named cases report the same
+4,655,196 steps and twelve bytes, which is what that looks like. Seeding
+`H'104D00` with "V02.0" instead brings them down to about a thousand steps
+and seventeen to thirty bytes, and all fourteen still pass -- so the arm is
+right, it just was not being reached. Not applied.
 
 
 ## One thing not settled
