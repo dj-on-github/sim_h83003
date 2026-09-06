@@ -1143,14 +1143,19 @@ static void module_give_up(void)
     module_screen_step();
 }
 
-/* The failure every state of H'23442A shares: bit H'0200 of H'114D0A up,
- * and the module asked to go home. */
+/* The failure every state of H'23442A shares, written out four times over at
+ * H'234CE8, H'234F5C, H'235074 and H'2350F2: the H'20 request bit in
+ * H'FFFEC4, bit H'0200 of H'114D0A, and the state machine stood right down.
+ *
+ * V3 does something else here: it leaves H'FFFEC4 alone, raises H'114D94 and
+ * H'114D93 instead of clearing the state, and calls the homing request.  This
+ * build never asks the module to home on a failure -- it just stops. */
 static void module_lost_home(void)
 {
+    REG8(0x00FFFEC4UL) |= 0x20;
     REG16(0x00114D0AUL) |= 0x0200;
-    /* V3 raises H'114D94 here, a byte this build has not got. */
-    REG8(0x00114D4FUL) = 0x01;
-    module_home_request();
+    REG8(0x00114D20UL) = 0x00;
+    REG8(0x00114D24UL) = 0x00;
 }
 
 /* H'23442A. The module's own state machine: eighteen states in H'114D20,
@@ -1238,7 +1243,8 @@ void module_state_machine(void)
             REG8(0x0011F09FUL) = 0x04;
             REG8(0x0011F0A0UL) = 0x02;
             link_send_start();
-            REG8(0x0011F338UL) = 0x7D;
+            /* H'2346DE.  V3 waits H'7D ticks for the reply; this build H'46. */
+            REG8(0x0011F338UL) = 0x46;
             REG8(0x00114D54UL) = 0x00;
             module_flash_step(0x01);
             REG8(0x00114D20UL) = (u8)(REG8(0x00114D20UL) + 1);
@@ -1270,7 +1276,7 @@ void module_state_machine(void)
         REG8(0x00114D4DUL) = 0x01;
         label_colours();
         box5_draw(REG8(0x00114D51UL));
-        label_percent();
+        /* V3 draws the percentage here as well; this build does not. */
         module_arrow_back_2(0x00);
         module_arrow_fwd_3(0x01);
         {

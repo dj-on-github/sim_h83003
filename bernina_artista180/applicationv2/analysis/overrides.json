@@ -13,7 +13,8 @@
   "V2 routines below. The box counts agree too -- 25 for the hoop screen in",
   "both builds -- while V2's sizes screen has 15 boxes against V3's 22.",
   "",
-  "noCounterpart lists V3 addresses that have no V2 address at all. The shift model will pair anything it can, and a single sighting is enough for it to put a byte V3 added on top of a byte V2 uses -- H'114D94 landed on H'114D20, which belongs to V3's H'114D62, so four stores went to a live variable and one of them undid the store two lines above it. Anything here is a byte to take the code out for, not to translate."
+  "noCounterpart lists V3 addresses that have no V2 address at all. The shift model will pair anything it can, and a single sighting is enough for it to put a byte V3 added on top of a byte V2 uses -- H'114D94 landed on H'114D20, which belongs to V3's H'114D62, so four stores went to a live variable and one of them undid the store two lines above it. Anything here is a byte to take the code out for, not to translate.",
+  "H'11F538 and H'11F53A are the last two entries of the pointer table at H'0FFE00, which V3 fills with sixteen addresses and V2 with fourteen. The alignment paired them with V2's thirteenth and fourteenth, H'104CEA and H'103FF6, on one sighting each -- addresses the C already reaches by another route. Neither variable exists in this build: the length H'11F53A holds is the constant H'104CE9 here, and the flag byte H'11F538 has no counterpart found yet."
  ],
  "code": {
   "22C24C": "22C392",
@@ -30,6 +31,8 @@
   "11F549",
   "11A1A0",
   "11A1A1",
-  "11A1A2"
+  "11A1A2",
+  "11F538",
+  "11F53A"
  ]
 }

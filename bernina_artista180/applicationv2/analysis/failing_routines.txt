@@ -1,9 +1,5 @@
 beep_defaults_write
 beep_settings_screen
-box5_draw lit=00 kind=01
-box5_draw lit=01 kind=00
-box5_draw lit=01 kind=01
-box5_draw lit=01 kind=02
 choice_screen_17A
 choice_screen_1E3
 cold_start
@@ -22,65 +18,6 @@ hitbox_fill_from_list value=02
 hitbox_fill_from_list value=04
 hitbox_select_current screen H'44 second half
 image_load
-isr_motor_3 state=00 target=20
-isr_motor_3 state=01 target=20
-isr_motor_3 state=01 target=3E
-isr_motor_3 state=01 target=3F
-isr_motor_3 state=01 target=41
-isr_motor_3 state=01 target=42
-isr_motor_3 state=01 target=60
-isr_motor_3 state=01 target=FC
-isr_motor_3 state=01 target=FD
-isr_motor_3 state=01 target=FF
-isr_motor_3 state=02 target=20
-isr_motor_3 state=03 target=20
-isr_motor_3 state=05 target=20
-isr_motor_3 state=06 target=20
-isr_motor_4 state=00 target=20
-isr_motor_4 state=01 target=20
-isr_motor_4 state=01 target=3E
-isr_motor_4 state=01 target=3F
-isr_motor_4 state=01 target=41
-isr_motor_4 state=01 target=42
-isr_motor_4 state=01 target=60
-isr_motor_4 state=01 target=FC
-isr_motor_4 state=01 target=FD
-isr_motor_4 state=01 target=FF
-isr_motor_4 state=02 target=20
-isr_motor_4 state=03 target=20
-isr_motor_4 state=05 target=20
-isr_motor_4 state=06 target=20
-isr_motors_12 feed state=00 target=20
-isr_motors_12 feed state=01 target=20
-isr_motors_12 feed state=01 target=21
-isr_motors_12 feed state=01 target=23
-isr_motors_12 feed state=01 target=3E
-isr_motors_12 feed state=01 target=42
-isr_motors_12 feed state=01 target=60
-isr_motors_12 feed state=01 target=FC
-isr_motors_12 feed state=01 target=FD
-isr_motors_12 feed state=01 target=FF
-isr_motors_12 feed state=02 target=20
-isr_motors_12 feed state=03 target=20
-isr_motors_12 feed state=05 target=20
-isr_motors_12 feed state=06 target=20
-isr_motors_12 feed state=08 target=20
-isr_motors_12 feed state=09 target=20
-isr_motors_12 needle state=00 target=20
-isr_motors_12 needle state=01 target=20
-isr_motors_12 needle state=01 target=3E
-isr_motors_12 needle state=01 target=3F
-isr_motors_12 needle state=01 target=41
-isr_motors_12 needle state=01 target=42
-isr_motors_12 needle state=01 target=60
-isr_motors_12 needle state=01 target=FC
-isr_motors_12 needle state=01 target=FD
-isr_motors_12 needle state=01 target=FF
-isr_motors_12 needle state=02 target=20
-isr_motors_12 needle state=03 target=20
-isr_motors_12 needle state=04 target=20
-isr_motors_12 needle state=05 target=20
-isr_motors_12 needle state=06 target=20
 isr_sci0_txi msg=05 sub=0B i=03
 isr_sci0_txi msg=05 sub=0B i=09
 item_descriptor_copy
@@ -105,10 +42,6 @@ mem_move overlap, up
 mem_move touching
 module_area_restore
 module_area_save
-module_arrow_back_2 lit=00
-module_arrow_back_2 lit=01
-module_arrow_fwd_3 lit=00
-module_arrow_fwd_3 lit=01
 module_box4_press
 module_boxA_grey
 module_buffers_clear want=00 slot=03
@@ -116,7 +49,6 @@ module_buffers_clear want=04 slot=00
 module_buffers_clear want=11 slot=07
 module_busy
 module_colour_run
-module_colour_step_service
 module_design_outline
 module_extra_screen
 module_fault_report
@@ -128,16 +60,13 @@ module_link_lost
 module_menu_screen
 module_minutes_left
 module_page_back
-module_panel_screen
 module_pick_screen
 module_pick_screen_b
 module_reset_hook
 module_reset_wait
 module_reset_walk
-module_restart answer, state 0
 module_restart answer, state 4
 module_restart answer, state 6
-module_restart no answer
 module_run_control
 module_run_fetch
 module_run_step
@@ -151,26 +80,12 @@ module_slots_clear
 module_state_clear slot=00
 module_state_clear slot=01
 module_state_clear slot=09
-module_state_machine
 module_talk_end state=04
 module_talk_end state=06
 module_talk_end state=07
 module_thumb_page_back
 module_thumb_page_on
-motor_1_step
-motor_1_step_home
-motor_2_step
-motor_2_step_home
-motor_3_step
-motor_3_step_home
-motor_4_step
-motor_4_step_home
-motor_a_init
-motor_b_init
-motor_c_init
-motor_d_init
 motor_pwm_tick
-motors_and_timers_init
 needle_position_screen
 number_keypad_screen
 panel_marks_screen
@@ -195,7 +110,6 @@ picker_goto
 picker_preview
 picker_range_close
 picker_strip_screen
-pointer_table_init
 queue_clear_to_flash
 queue_edit_press
 queue_edit_screen
@@ -205,7 +119,6 @@ queue_items_renumber
 queue_make_room
 queue_remove_record
 queue_save_ranges
-sci0_module_init
 screen_action screen=15 value=01
 screen_action screen=15 value=02
 screen_action screen=15 value=03
@@ -318,7 +231,6 @@ stitch_reset_current slot=0A attr=08
 stitch_working_save
 str_compare
 str_copy_n
-str_to_long
 stroke_pick_screen_b
 touch_cal_screen
 trim_screen

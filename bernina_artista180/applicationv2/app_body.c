@@ -4168,7 +4168,7 @@ u8 goto_pattern_number(u16 number)
  * set back to where the string began not only when no digit was found but
  * also when the value overflowed.
  */
-#define CTYPE_TABLE   0x00250783UL
+#define CTYPE_TABLE   0x0024E339UL
 #define CTYPE_UPPER   0x01
 #define CTYPE_ALNUM   0x07
 #define CTYPE_DIGIT   0x04

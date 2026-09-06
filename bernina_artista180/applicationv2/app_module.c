@@ -449,15 +449,18 @@ void module_fixed_box(u8 mode)
         draw_rect(0x00F1, 0x002C, 0x0113, 0x004E, LCD_FRAME_A, 0x02, 0x01);
 }
 
-/* H'217BF2. Box five lit or not, the same shape as H'248186. */
+/* H'217BF2. The same shape as H'248186, one box lit or not.  V3 uses box
+ * five here; this build's module panel carries an extra box on that row, so
+ * every index along it is one higher and this one works box six.  The name
+ * is kept to match the V3 source. */
 void box5_draw(u8 lit)
 {
     if (lit != 0) {
-        if (hitbox_kind(0x0005) == 0x01) hitbox_set_state(0x0005, 0x0005, 0x00, 0);
-        hitbox_set_state(0x0005, 0x0005, 0x01, 0);
+        if (hitbox_kind(0x0006) == 0x01) hitbox_set_state(0x0006, 0x0006, 0x00, 0);
+        hitbox_set_state(0x0006, 0x0006, 0x01, 0);
         return;
     }
-    hitbox_set_state(0x0005, 0x0005, 0x00, 0);
+    hitbox_set_state(0x0006, 0x0006, 0x00, 0);
 }
 
 /* H'230A4C. A number with "min" after it, in the third left-hand label. The
@@ -672,16 +675,18 @@ void module_dots_small(u16 x0, u16 y0) { module_dots(x0, y0, 0x0034); }
 void module_dots_large(u16 x0, u16 y0) { module_dots(x0, y0, 0x0056); }
 
 /* H'2478E8, H'247934, H'247980, H'2479CC. Four arrows, each a box and a
- * picture: the forward arrow in boxes three and two, the back arrow in boxes
- * two and one. */
+ * picture: the forward arrow in boxes four and two, the back arrow in boxes
+ * three and one.  V3 has the first pair a box lower, at three and two -- the
+ * same shift by one along the row that box5_draw shows.  The names are the V3
+ * ones and no longer describe the box. */
 void module_arrow_fwd_3(u8 lit)
 {
-    hitbox_blit(0x0003, LCD_FRAME_A, lit ? ARROW_FWD_LIT : ARROW_FWD_DIM);
+    hitbox_blit(0x0004, LCD_FRAME_A, lit ? ARROW_FWD_LIT : ARROW_FWD_DIM);
 }
 
 void module_arrow_back_2(u8 lit)
 {
-    hitbox_blit(0x0002, LCD_FRAME_A, lit ? ARROW_BACK_LIT : ARROW_BACK_DIM);
+    hitbox_blit(0x0003, LCD_FRAME_A, lit ? ARROW_BACK_LIT : ARROW_BACK_DIM);
 }
 
 void module_arrow_fwd_2(u8 lit)
@@ -1142,9 +1147,9 @@ void label_percent(void)
     char buf[18];
     float sum;
 
-    REG16((u32)(unsigned long)&buf[0]) = REG16(0x0025077CUL);
-    REG16((u32)(unsigned long)&buf[2]) = REG16(0x0025077EUL);
-    REG16((u32)(unsigned long)&buf[4]) = REG16(0x00250780UL);
+    REG16((u32)(unsigned long)&buf[0]) = REG16(0x0024E332UL);
+    REG16((u32)(unsigned long)&buf[2]) = REG16(0x0024E334UL);
+    REG16((u32)(unsigned long)&buf[4]) = REG16(0x0024E336UL);
 
     sum = (float)(u32)REG8(0x00114D76UL) / 10.0f
         + (float)(u32)REG8(0x00114D77UL);
@@ -2916,6 +2921,13 @@ void module_box3_grey(void)
     hitbox_set_state(0x0003, 0x0003, 0x04, 0);
 }
 
+/* UNRESOLVED. H'11F538 is a V3 address: this build's pointer table stops two
+ * entries short of it and nothing in the V2 image names it (see
+ * analysis/overrides.json). The V2 counterparts of this routine and of
+ * module_box10_live have not been found -- both V3 sites, H'2323F4 and
+ * H'23E464, are in stretches the alignment could not pair. The test is left
+ * as V3 wrote it and reads a byte that means nothing here; settle it when
+ * module_run_control, its only caller, is worked through. */
 void module_boxA_grey(void)
 {
     if (REG8(0x0011F538UL) & 0x01) return;
@@ -2968,13 +2980,21 @@ void module_label_speed(void)
     u8 k;
 
     for (k = 0; k < 3; k++) {
-        REG16((u32)(text) + 2u * k) = REG16(0x00250776UL + 2u * k);
+        REG16((u32)(text) + 2u * k) = REG16(0x0024E32CUL + 2u * k);
     }
 
     if (REG8(0x00119F70UL + e) != 0) {
         int_to_decimal((short)(u16)(REG8(0x00119F70UL + e) / 5), text);
     } else {
-        str_copy(text, (const char *)0x00250AE4UL);
+        /* V3 copies the word "off" from H'250AE4.  This build has no such
+         * string: the four bytes are simply not in its table -- H'250AE3
+         * pairs with H'24E699 and H'250AE8 with H'24E69A, with nothing
+         * between them -- and no routine in the V2 image draws this label's
+         * box either, so its own counterpart has not been found.  The empty
+         * string at H'24E695, which the V2 image does use for "nothing to
+         * draw", stands in; the alternative is to copy from an address that
+         * holds a run of bitmap bytes and overrun the buffer. */
+        str_copy(text, (const char *)0x0024E695UL);
     }
 
     text_draw(text, 0x00F3, 0x00A8, 0x0111, 0x00B4, 0x0001, 0x02,

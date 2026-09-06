@@ -671,7 +671,7 @@ static void tx_blk_sub7(void)
     }
 
     if (i == 0x0001) {
-        u32 at, end;
+        u32 at;
 
         REG16(0x0011F0A6UL) = 0x0000;
 
@@ -708,10 +708,12 @@ static void tx_blk_sub7(void)
             }
         }
 
+        /* H'23207A.  V3 works the last address out from a length it keeps
+         * in H'11F53A; this build has no such variable and compares against
+         * the fixed H'104CE9 instead. */
         at  = 0x00104CE8UL + (u32)(long)(short)tx_block_offset();
-        end = REG32(0x11F53AUL) + 0x00104CE8UL;
         REG32(0x0011F0A8UL) = at;
-        if (end < at) {
+        if (at > 0x00104CE9UL) {
             REG16(0x00114D0AUL) = (u16)(REG16(0x00114D0AUL) | 0x0020);
             REG16(0x0011F0A6UL) = 0x0000;
         }

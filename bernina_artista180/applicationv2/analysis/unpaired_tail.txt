@@ -12,3 +12,8 @@ is no aligned pair to read the answer off.
   H'250780
   H'250783
   H'250AE4
+250AE4  "off\0"  -- absent from the V2 image.  H'250AE3 -> H'24E699 and
+        H'250AE8 -> H'24E69A, so the four bytes have no counterpart at all.
+        module_label_speed (V3 H'2321B6) has not been found in V2 either --
+        nothing in the image draws its box (H'F3,H'A8)-(H'111,H'B4) -- so the
+        C stands the empty string at H'24E695 in its place.

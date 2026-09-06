@@ -481,23 +481,28 @@ void input_state_init(void)
     REG8(0xFFFF0FUL) = 0x00;
 }
 
-/* H'241A68. Sixteen pointers into RAM, laid out at H'0FFE00.
+/* H'241A66. Fourteen pointers into RAM, laid out at H'0FFE00.
  *
  * A table of where things are rather than of what to do: the addresses are
  * all in the application's own variables, and the code that works on the
  * embroidery link reaches them through here.
+ *
+ * V3 lays out sixteen, the last two H'11F538 and H'11F53A at H'0FFE38 and
+ * H'0FFE3C.  This build stops at H'0FFE34 and has neither variable: the
+ * length H'11F53A holds is a constant here (see tx_blk_sub7) and the flag
+ * byte H'11F538 has gone with the box it greyed.
  */
 void pointer_table_init(void)
 {
-    static const u32 addresses[16] = {
+    static const u32 addresses[14] = {
         0x00114D76UL, 0x00114D0AUL, 0x0011A346UL, 0x0010406EUL,
         0x0011A36CUL, 0x0011A126UL, 0x000FFE40UL, 0x00114D1AUL,
         0x0011A36EUL, 0x00114D38UL, 0x00119F66UL, 0x0011A31EUL,
-        0x00104CEAUL, 0x00103FF6UL, 0x0011F538UL, 0x0011F53AUL,
+        0x00104CEAUL, 0x00103FF6UL,
     };
     int i;
 
-    for (i = 0; i < 16; i++) {
+    for (i = 0; i < 14; i++) {
         REG32(0x000FFE00UL + 4 * i) = addresses[i];
     }
 }
