@@ -28,7 +28,6 @@ item_records_copy
 item_run_length_set length=1
 itu1_borrow
 key_scan start key, module busy
-label_percent
 lcd_controller_init
 main_menu_screen
 max_speed_screen
@@ -37,10 +36,8 @@ mem_copy_long
 module_area_restore
 module_area_save
 module_box4_press
-module_boxA_grey
 module_busy
 module_design_outline
-module_extra_screen
 module_fault_report
 module_fetch_step
 module_hoop_screen
@@ -161,7 +158,6 @@ screen_body_31
 screen_body_37
 screen_body_38
 screen_body_4B
-screen_body_4E
 screen_slot_two_screen
 screen_store1_clear
 screen_touch

@@ -1137,34 +1137,15 @@ void module_size_labels(short across, short down)
     module_count_label();
 }
 
-/* H'217BF2. How far through, as a percentage with a "%" after it, drawn low
- * on the right. The sum is H'114D76 tenths plus H'114D77, and the answer is
- * five thousand seven hundred and eighty over that -- H'57.8 times a hundred,
- * multiplied out at run time rather than folded.
+/* V3 has a routine at H'23228A that draws how far through as a percentage
+ * with a "%" after it, low on the right. It is called from six places in V3
+ * -- H'230086, H'2300F0, H'235EA8, H'246CE8, H'247FE4 and H'24821A -- and
+ * this build has the call at none of them, so it is not here either.
  *
- * Six bytes are copied out of H'24E332 into the buffer first and then
- * written straight over by the number. Reproduced because it is there. */
-void label_percent(void)
-{
-    char buf[18];
-    float sum;
+ * The map put it on H'217BF2, which is box5_draw: the two are next to each
+ * other in V3 and only one of them survived.
+ */
 
-    REG16((u32)(unsigned long)&buf[0]) = REG16(0x0024E332UL);
-    REG16((u32)(unsigned long)&buf[2]) = REG16(0x0024E334UL);
-    REG16((u32)(unsigned long)&buf[4]) = REG16(0x0024E336UL);
-
-    sum = (float)(u32)REG8(0x00114D76UL) / 10.0f
-        + (float)(u32)REG8(0x00114D77UL);
-
-    int_to_decimal((short)(int)(57.8f * 100.0f / sum), buf);
-
-    REG8(0x0011F092UL) = 0x25;   /* '%' */
-    REG8(0x0011F093UL) = 0x00;
-    str_append(buf, (const char *)0x0011F092UL);
-
-    text_draw(buf, 0x00F2, 0x00A3, 0x0112, 0x00AE, 0x0001, 0x02,
-              (const u8 *)0x00119776UL);
-}
 
 /* H'239F9E. The check before a pattern is sewn: the module is asked for its
  * hoop, and the answer compared against the three stitch-record bytes it was
@@ -2923,19 +2904,13 @@ void module_box3_grey(void)
     hitbox_set_state(0x0003, 0x0003, 0x04, 0);
 }
 
-/* UNRESOLVED. H'11F538 is a V3 address: this build's pointer table stops two
- * entries short of it and nothing in the V2 image names it (see
- * analysis/overrides.json). The V2 counterparts of this routine and of
- * module_box10_live have not been found -- both V3 sites, H'2323F4 and
- * H'23E464, are in stretches the alignment could not pair. The test is left
- * as V3 wrote it and reads a byte that means nothing here; settle it when
- * module_run_control, its only caller, is worked through. */
-void module_boxA_grey(void)
-{
-    if (REG8(0x0011F538UL) & 0x01) return;
-    hitbox_set_state(0x000A, 0x000A, 0x02, 0);
-    hitbox_set_state(0x000A, 0x000A, 0x04, 0);
-}
+/* V3 greys box ten at H'2323F0, behind bit 0 of H'11F538. All four of its
+ * callers -- H'23CEE4, H'247F6A, H'247FF4 and H'2482B4 -- have no call in
+ * this build, and H'11F538 is not a byte this build has (see
+ * analysis/overrides.json), so neither the routine nor module_box10_live,
+ * which reads the same bit, is here.
+ */
+
 
 /* H'233BF4. Bit 2 of the byte at H'FFFD1C put down. What the bit drives is
  * not visible from here; it is cleared before a byte goes into the transmit
@@ -4305,10 +4280,10 @@ void module_screen_tick(void)
             if (REG8(0x00104071UL) == 0x01) module_box34_pick(0x00);
             else                            module_box34_pick(0x01);
         }
-        /* V3 presses the colour strip back where H'1040B9 says it was.
-         * This build has no such byte and none of the eleven instructions
-         * that go with it. */
-        module_box3_grey();
+        /* V3 presses the colour strip back where H'1040B9 says it was and
+         * then greys box three. This build has neither the byte nor any of
+         * the twelve instructions that go with it -- H'24640E goes straight
+         * to the tail. */
         break;
 
     case 0x08:
@@ -4553,7 +4528,7 @@ u8 module_sew_step(u8 which)
             REG8(0x00114D4EUL) = 0xFF;
             REG8(0x00114D23UL) = 0x00;
             REG8(0x00114D24UL) = 0x01;
-            module_boxA_grey();
+            /* H'23B17E. V3 greys box ten here; this build does not. */
         }
         REG8(0x00104078UL) = 0x00;
         module_panel_blink(0x00);
@@ -5208,13 +5183,6 @@ void module_turn_screen(void)
 }
 
 
-/* H'23E464. Whether box ten is one the panel offers: bit 0 of H'11F538, the
- * same bit H'2478E8 reads before it greys the box. */
-u8 module_box10_live(void)
-{
-    if (REG8(0x0011F538UL) & 0x01) return 0x01;
-    return 0x00;
-}
 
 /* H'238430. The colour picture rubbed out with a checkerboard: every other
  * pixel of the box from H'CB,H'12 to H'E1,H'22 put to black in the front
@@ -5480,39 +5448,11 @@ void module_panel_screen(void)
     }
 }
 
-/* H'22DA2A. Screen H'4E's press, and there is nothing under it.
- *
- * The hit test covers boxes one to H'17 and the jump table twenty-five
- * values, and every one of the twenty-five arms is the same two
- * instructions: the answer put to nought and a branch to the return. So the
- * whole of what this routine does is mark the screen state, show the held
- * message and ask whether the module is busy -- and even that question is
- * dead, because H'2443FA answers "not busy" for every state past H'0B and
- * this one is H'10.
- *
- * It is written out because the table is really there: twenty-five entries
- * pointing at twenty-five distinct stubs, which is a screen someone laid out
- * and never filled in.
- *
- * Nothing after the busy question can be seen from outside, and mutation
- * testing says so: inverting that question, and widening the range test by
- * one, are the two mutations of seven that no case kills. Both of them only
- * gate arms that do nothing, so there is nothing for a case to see.
+/* V3 has a screen H'10 for the module at H'22F82A -- twenty-five arms, all
+ * of them stubs -- reached only from its screen H'4E. This build's screen
+ * table has no H'4E, so the screen is not here.
  */
-void module_extra_screen(void)
-{
-    u16 value = 0, index = 0;
 
-    if (touch_hit(0x0001, 0x0017, &value, &index) != 0x03) return;
-
-    REG8(0x00114D4CUL) = 0x10;
-    message_show_held(index);
-    if (module_busy() != 0) return;
-
-    if ((u16)(value - 1) > 0x0018) return;
-
-    /* Every arm of the table returns without doing anything. */
-}
 
 /* H'2384F0. The size the hoop is being held to, brought down to the slot's
  * own when the slot is the smaller.

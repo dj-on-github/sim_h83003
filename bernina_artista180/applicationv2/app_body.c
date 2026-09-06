@@ -3809,7 +3809,7 @@ void screen_dispatch(void)
     screen_request();
     screen_put_away();
 
-    if (REG8(0x00119E79UL) <= 0x4E) {
+    if (REG8(0x00119E79UL) <= 0x4D) {
         switch (REG8(0x00119E79UL)) {
         case 0x02:
         case 0x07:
@@ -3945,9 +3945,6 @@ void screen_dispatch(void)
             break;
         case 0x23:
             screen_body_23();
-            break;
-        case 0x4E:
-            screen_body_4E();
             break;
         case 0x09:
             screen_body_09();
@@ -4762,12 +4759,19 @@ void screen_body_23(void)
     module_panel_screen();
 }
 
-/* H'225A44, screen H'4E: the screen behind box ten of the sewing panel.
- *
- * The same plain lay-out as H'1F, H'23, H'24, H'37 and H'38, with the block
- * at H'1178D0, and then H'22DA2A -- which does nothing at all.
+/* V3 has a screen H'4E as well, behind box ten of the sewing panel: the
+ * same plain lay-out with the block at H'1178D0 and H'22F82A after it. This
+ * build's dispatch table stops at H'4D and has no such arm, so neither the
+ * screen nor module_extra_screen is here.
  */
-void screen_body_4E(void)
+
+
+/* H'225A44, screen H'16: the module's size and speed settings.
+ *
+ * The same plain lay-out as the rest of the cluster, with the block at
+ * H'1178D0, and then the whole of the screen is H'22DA2A.
+ */
+void screen_body_16(void)
 {
     if (REG8(0x0011ADB6UL) != 0) {
         u32 src = 0x001178D0UL;
@@ -4789,48 +4793,18 @@ void screen_body_4E(void)
         REG8(0x0011ADB6UL) = 0x00;
     }
 
-    module_extra_screen();
+    module_sizes_screen();
 }
 
-/* H'22599E, screen H'16: the module's size and speed settings.
+/* H'22599E, screen H'15: where the design sits in the hoop.
  *
  * The same plain lay-out as the rest of the cluster, with the block at
  * H'1177A0, and then the whole of the screen is H'22C392.
  */
-void screen_body_16(void)
-{
-    if (REG8(0x0011ADB6UL) != 0) {
-        u32 src = 0x001177A0UL;
-        u32 dst = 0x0011ADBCUL;
-        u8 n;
-
-        for (n = 4; n != 0; n--) {
-            REG32(dst) = REG32(src);
-            src += 4;
-            dst += 4;
-        }
-
-        hitbox_reset_all();
-        image_load(REG32(0x0011ADBCUL), LCD_SCRATCH);
-        lcd_buffer_fill(LCD_FRAME_B, 0x00);
-        region_copy(REG16(0x0011ADC0UL), REG16(0x0011ADC2UL),
-                    REG16(0x0011ADC4UL), REG16(0x0011ADC6UL),
-                    REG16(0x0011ADC2UL), LCD_SCRATCH, LCD_FRAME_A);
-        REG8(0x0011ADB6UL) = 0x00;
-    }
-
-    module_sizes_screen();
-}
-
-/* H'2257A6, screen H'15: where the design sits in the hoop.
- *
- * The same plain lay-out as the rest of the cluster, with the block at
- * H'1179CA, and then the whole of the screen is H'22C24C.
- */
 void screen_body_15(void)
 {
     if (REG8(0x0011ADB6UL) != 0) {
-        u32 src = 0x001179CAUL;
+        u32 src = 0x001177A0UL;
         u32 dst = 0x0011ADBCUL;
         u8 n;
 

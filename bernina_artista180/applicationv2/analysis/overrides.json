@@ -14,11 +14,15 @@
   "both builds -- while V2's sizes screen has 15 boxes against V3's 22.",
   "",
   "noCounterpart lists V3 addresses that have no V2 address at all. The shift model will pair anything it can, and a single sighting is enough for it to put a byte V3 added on top of a byte V2 uses -- H'114D94 landed on H'114D20, which belongs to V3's H'114D62, so four stores went to a live variable and one of them undid the store two lines above it. Anything here is a byte to take the code out for, not to translate.",
-  "H'11F538 and H'11F53A are the last two entries of the pointer table at H'0FFE00, which V3 fills with sixteen addresses and V2 with fourteen. The alignment paired them with V2's thirteenth and fourteenth, H'104CEA and H'103FF6, on one sighting each -- addresses the C already reaches by another route. Neither variable exists in this build: the length H'11F53A holds is the constant H'104CE9 here, and the flag byte H'11F538 has no counterpart found yet."
+  "H'11F538 and H'11F53A are the last two entries of the pointer table at H'0FFE00, which V3 fills with sixteen addresses and V2 with fourteen. The alignment paired them with V2's thirteenth and fourteenth, H'104CEA and H'103FF6, on one sighting each -- addresses the C already reaches by another route. Neither variable exists in this build: the length H'11F53A holds is the constant H'104CE9 here, and the flag byte H'11F538 has no counterpart found yet.",
+  "noRoutine lists V3 routines this build has not got at all. The alignment pairs a routine that is gone with whichever one took its place, and every case written for it then compares two different routines and fails for a reason that has nothing to do with the C. Each entry says what settled it.",
+  "The screen bodies for H'15 and H'16 are in the code map because the alignment walked them one place out: V3 lays its screen H'4E body between them and this build has no such screen, so V3's H'15 kept its own address and H'16 took H'15's. The screen table settles it -- V2's H'15 is H'22599E and calls the hoop screen, its H'16 is H'225A44 and calls the sizes screen."
  ],
  "code": {
   "22C24C": "22C392",
-  "22DBFA": "22DA2A"
+  "22DBFA": "22DA2A",
+  "2257A6": "22599E",
+  "22584C": "225A44"
  },
  "noCounterpart": [
   "1040B9",
@@ -34,5 +38,12 @@
   "11A1A2",
   "11F538",
   "11F53A"
- ]
+ ],
+ "noRoutine": {
+  "22F82A": "module_extra_screen -- reached only from V3's screen H'4E, which this build's dispatch table does not have (it stops at H'4D).",
+  "2258F2": "V3's screen H'4E body, for the same reason.",
+  "23228A": "label_percent -- none of its six V3 call sites has a call here.",
+  "2323F0": "module_boxA_grey -- none of its four V3 call sites has a call here, and the byte it reads, H'11F538, is not in this build.",
+  "23E464": "module_box10_live -- reads the same byte, and its one caller H'22FFE8 has no counterpart."
+ }
 }

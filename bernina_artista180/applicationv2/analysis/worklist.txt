@@ -1,9 +1,8 @@
    9 stitch_length_screen
    9 queue_edit_press
-   9 module_screen_tick
-   9 module_extra_screen
    8 queue_entry_reset
    8 module_sew_screen
+   8 module_screen_tick
    7 pattern_strip_restore
    7 module_minutes_left
    7 module_hoop_screen
@@ -12,10 +11,8 @@
    5 screen_body_31
    5 screen_body_1F
    5 module_run_step
-   5 label_percent
    4 touch_cal_screen
    4 screen_touch
-   4 screen_body_4E
    4 screen_body_37
    4 screen_body_24
    4 screen_body_23
@@ -66,7 +63,6 @@
    2 module_fetch_step
    2 module_design_outline
    2 module_busy
-   2 module_boxA_grey
    2 goto_number_screen
    1 user_items_reset
    1 trim_screen

@@ -886,7 +886,6 @@ void module_cursor_erase(void);
 void module_fixed_box(u8 mode);
 void box5_draw(u8 lit);
 void label_colours(void);
-void label_percent(void);
 void label_colours_picture(void);
 void label_minutes(short value);
 void module_size_labels(short across, short down);
