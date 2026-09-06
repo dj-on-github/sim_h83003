@@ -1148,7 +1148,7 @@ static void module_give_up(void)
 static void module_lost_home(void)
 {
     REG16(0x00114D0AUL) |= 0x0200;
-    REG8(0x00114D20UL) = 0x01;
+    /* V3 raises H'114D94 here, a byte this build has not got. */
     REG8(0x00114D4FUL) = 0x01;
     module_home_request();
 }
@@ -1189,7 +1189,7 @@ void module_state_machine(void)
                         REG8(0x00114D23UL) = (u8)(REG8(0x00114D23UL) + 1);
                 }
             }
-            if (REG8(0x00114D20UL) != 0) return;
+            /* V3 turns back here when H'114D94 is up; not in this build. */
             /* otherwise on into the states */
         } else if (k == 0x02) {
             if (REG8(0x00FFFEC0UL) == 0x07) {
@@ -1219,7 +1219,7 @@ void module_state_machine(void)
             return;
         } else {
             link_delay(0x0014);
-            REG8(0x00114D20UL) = 0x00;
+            /* and clears H'114D94, which is not here either. */
             REG8(0x00114D23UL) = (u8)(REG8(0x00114D23UL) + 1);
 
             if (REG8(0x00114D23UL) == 0xC8) module_give_up();

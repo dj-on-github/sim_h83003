@@ -1,20 +1,35 @@
 {
-  "_comment": [
-    "Corrections to the code map, applied after align.py and kept out of it.",
-    "",
-    "The alignment walks both images forwards and pairs code by shape. Where a",
-    "routine has no counterpart it can still pair the routine after it with the",
-    "one that took its place, and two screen handlers that look alike are",
-    "exactly where that happens. These are the pairs settled by other evidence,",
-    "and they win over whatever the alignment produced.",
-    "",
-    "The evidence here is the screen byte each handler stores in H'114D8E:",
-    "V3's hoop screen writes 8 and its sizes screen writes 9, and so do the two",
-    "V2 routines below. The box counts agree too -- 25 for the hoop screen in",
-    "both builds -- while V2's sizes screen has 15 boxes against V3's 22."
-  ],
-  "code": {
-    "22C24C": "22C392",
-    "22DBFA": "22DA2A"
-  }
+ "_comment": [
+  "Corrections to the code map, applied after align.py and kept out of it.",
+  "",
+  "The alignment walks both images forwards and pairs code by shape. Where a",
+  "routine has no counterpart it can still pair the routine after it with the",
+  "one that took its place, and two screen handlers that look alike are",
+  "exactly where that happens. These are the pairs settled by other evidence,",
+  "and they win over whatever the alignment produced.",
+  "",
+  "The evidence here is the screen byte each handler stores in H'114D8E:",
+  "V3's hoop screen writes 8 and its sizes screen writes 9, and so do the two",
+  "V2 routines below. The box counts agree too -- 25 for the hoop screen in",
+  "both builds -- while V2's sizes screen has 15 boxes against V3's 22.",
+  "",
+  "noCounterpart lists V3 addresses that have no V2 address at all. The shift model will pair anything it can, and a single sighting is enough for it to put a byte V3 added on top of a byte V2 uses -- H'114D94 landed on H'114D20, which belongs to V3's H'114D62, so four stores went to a live variable and one of them undid the store two lines above it. Anything here is a byte to take the code out for, not to translate."
+ ],
+ "code": {
+  "22C24C": "22C392",
+  "22DBFA": "22DA2A"
+ },
+ "noCounterpart": [
+  "1040B9",
+  "1040BA",
+  "1040BB",
+  "104077",
+  "114D94",
+  "11F547",
+  "11F548",
+  "11F549",
+  "11A1A0",
+  "11A1A1",
+  "11A1A2"
+ ]
 }

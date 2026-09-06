@@ -27,10 +27,10 @@ a map of what is left, not a finished reconstruction.
 | of those, done | 6 — `touch_hit`, `module_hoop_screen`, `module_sizes_screen`,
 `module_turn_fits`, `module_panel_screen`, `module_busy` |
 | test cases carried over from V3 | 6,751 of 6,811 |
-| **cases this tree passes against the V2 image** | **5,901 of 6,751 — 87.4%** |
-| distinct routines with a failing case | 327 (`analysis/failing_routines.txt`) |
+| **cases this tree passes against the V2 image** | **5,910 of 6,751 — 87.5%** |
+| distinct routines with a failing case | 325 (`analysis/failing_routines.txt`) |
 
-The 327 is larger than the 108 for the reason it should be: a routine whose
+The 325 is larger than the 108 for the reason it should be: a routine whose
 own code is identical still fails if something it calls is not, and a routine
 that reads one of the tables the two builds lay out differently fails without
 any code being wrong at all. `analysis/functions.txt` is the list to work
@@ -215,6 +215,22 @@ corrupt something.
   systematic thing to work through, and it is likely worth more than any
   single function on the worklist -- the flash-pointer fix was found the same
   way.
+
+- **A byte V3 added, mapped on top of one V2 uses.** The shift model pairs
+  what it can, and a single sighting is enough. V3's `H'114D94` has no V2
+  counterpart at all -- V3 names it eight times, V2 names nothing -- but the
+  model put it on `H'114D20`, which is where V3's `H'114D62` really goes. So
+  four stores in the C went to a live variable, and in `app_press.c` one of
+  them undid the store two lines above it.
+
+  `overrides.json` now carries a `noCounterpart` list. Anything on it is a
+  byte to take the code out for, not one to translate, and nothing should map
+  onto it. The eleven there are the three `H'1040Bx`, `H'104077`, `H'114D94`,
+  the three remote-press bytes and the three `H'11A1Ax`.
+
+  This is the third boundary the model has got wrong, after the flash data
+  and the string tail. The pattern is the same each time: a rule that is
+  right almost everywhere, applied where there was no evidence.
 
 - **Strings live inside what the aligner calls code, and were missed twice.**
   The application's strings and small tables sit at `H'24E000`-`H'251000`,

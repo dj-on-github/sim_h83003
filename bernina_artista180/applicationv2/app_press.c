@@ -400,7 +400,9 @@ u8 module_home_request(void)
             REG8(0x00114D24UL) = 0x01;
             REG8(0x00114D20UL) = 0x08;
             REG8(0x00114D23UL) = 0x00;
-            REG8(0x00114D20UL) = 0x00;
+            /* V3 clears H'114D94 here. The shift model had put that byte on
+             * top of this one, so the store landed here and undid the H'08
+             * two lines up. There is no such byte in this build. */
             if (REG8(0x00114D50UL) != 0) {
                 REG8(0x00114D50UL) = 0x00;
                 REG8(0x00114D0EUL) &= (u8)~0x01;

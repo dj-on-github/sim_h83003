@@ -3,21 +3,19 @@ What to fix, in the order worth fixing it.
 Routines whose own code differs AND whose cases fail. Check the
 routine really differs before rewriting it: jump-table bytes put
 routines on this list that are identical apart from where their
-arms sit.
+arms sit, and a failure is as often a callee or a pointer left at
+its V3 value.
 
 routine                            failing cases
-panel_strip_choose                            26
 module_state_machine                          23
 module_menu_screen                            16
 module_key                                    14
-module_colour_run                             13
-module_sew_screen                             13
-module_run_fetch                              11
-module_screen_tick                            11
-module_count_label                             9
+module_colour_run                             12
+module_screen_tick                            10
 module_run_control                             9
-panel_field_update                             9
 screen_dispatch                                9
+module_run_fetch                               9
+module_sew_screen                              9
 queue_edit_screen                              8
 module_minutes_left                            7
 module_sew_step                                7
@@ -27,8 +25,6 @@ stitch_length_shown                            6
 stitch_length_choose                           6
 module_run_step                                5
 pattern_reset_current                          4
-module_colour_check                            4
-module_design_outline                          4
 module_sizes_screen                            4
 module_screen_step                             3
 pattern_state_reset                            3
@@ -37,12 +33,13 @@ module_fault_report                            3
 module_scale_show                              3
 module_fetch_step                              2
 panel_switch                                   2
-panel_strip_box                                2
 module_busy                                    2
 picker_strip_screen                            2
 module_thumb_page_on                           2
+module_design_outline                          2
 pointer_table_init                             1
 screen_store1_clear                            1
+panel_strip_choose                             1
 queue_make_room                                1
 cold_start                                     1
 module_thumb_page_back                         1
@@ -53,38 +50,32 @@ embroidery_panel_save_b                        1
 module_page_back                               1
 
 
-Fail but their own code matches: 332
+Fail but their own code matches: 286
 
-screen_touch                                 101
-number_keypad_screen                          44
+screen_touch                                  99
+number_keypad_screen                          39
 str_to_long                                   27
-panel_marks_screen                            20
-stitch_number_screen                          14
-beep_settings_screen                          11
 queue_entry_reset                              9
 queue_edit_press                               9
 stitch_length_screen                           9
 module_extra_screen                            9
-module_number_centred                          9
-screen_back_out                                8
-screen_request                                 8
+stitch_number_screen                           9
 screen_body_30                                 8
 needle_position_screen                         8
 pattern_strip_restore                          7
-panel_strip_draw                               6
 screen_body_03                                 6
 screen_body_2B                                 6
 label_percent                                  5
 picker_preview                                 5
-menu_repick                                    5
 screen_body_31                                 5
 screen_body_1F                                 5
 screen_body_38                                 5
-needle_number_draw                             4
 choice_screen_17A                              4
 choice_screen_1E3                              4
 touch_cal_screen                               4
+panel_strip_draw                               4
 queue_entry_delete                             4
+panel_marks_screen                             4
 screen_body_37                                 4
 screen_body_24                                 4
 module_reset_walk                              4
@@ -93,19 +84,14 @@ screen_body_4E                                 4
 screen_body_16                                 4
 screen_body_15                                 4
 screen_body_12                                 4
-key_and_diag                                   3
 motor_1_step                                   3
 motor_4_step                                   3
-speed_number_draw                              3
 stroke_pick_screen_b                           3
-module_letter_box                              3
 pattern_params_publish                         3
 item_descriptor_copy                           3
 item_records_copy                              3
-screen_body_1A                                 3
 screen_body_33                                 3
 screen_body_35                                 3
-screen_body_46                                 3
 screen_body_18                                 3
 pattern_settings_store                         3
 picker_range_close                             3
@@ -115,3 +101,14 @@ screen_body_11                                 3
 screen_body_09                                 3
 picker_draw_range                              2
 service_pass                                   2
+motor_2_step                                   2
+motor_3_step                                   2
+motor_1_step_home                              2
+motor_4_step_home                              2
+motor_pwm_tick                                 2
+module_link_lost                               2
+module_reset_wait                              2
+setting_toggle_C6                              2
+setting_toggle_C7                              2
+list_delete                                    2
+queue_save_ranges                              2

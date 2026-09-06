@@ -121,8 +121,6 @@ module_design_outline
 module_extra_screen
 module_fault_report
 module_fetch_step
-module_home_request asked, at five, latch set
-module_home_request asked, at rest
 module_hoop_screen
 module_key
 module_label_right_foot
