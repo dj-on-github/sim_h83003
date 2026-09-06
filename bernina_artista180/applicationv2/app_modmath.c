@@ -866,7 +866,6 @@ void module_run_step(u8 *step)
 u8 touch_hit(u16 first, u16 last, u16 *out_value, u16 *out_index);
 u8 module_home_request(void);
 void module_restart(void);
-void screen_store1_clear(void);
 void embroidery_panel_save(void);
 u8 module_identify(void);
 void stitch_reset_current(void);

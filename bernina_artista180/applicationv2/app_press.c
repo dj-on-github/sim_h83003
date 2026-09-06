@@ -338,16 +338,12 @@ u32 module_reply_buffer(void)
     return 0x00104D00UL;
 }
 
-/* H'242A0C. The first screen store emptied, a word at a time, all H'2580 of
- * them -- one whole screen. */
-void screen_store1_clear(void)
-{
-    u32 p;
-    long n;
+/* V3 empties the first screen store at H'230E6E -- H'2580 words at
+ * H'0ECB10 -- from one place, its module_key's H'74 arm. This build's H'74
+ * arm does not call it, and nothing in the V2 image walks that many words
+ * anywhere, so the routine is not here.
+ */
 
-    p = 0x000ECB10UL;
-    for (n = 0; n < 0x2580L; n++) { REG16(p) = 0x0000; p += 2; }
-}
 
 /* H'22FBD8 and H'22FC1C. The embroidery panel put away into the first store:
  * a box from H'26,H'53 to H'C1,H'EA, and only when H'11F2E4 says there is

@@ -48,6 +48,8 @@
   "2323F0": "module_boxA_grey -- none of its four V3 call sites has a call here, and the byte it reads, H'11F538, is not in this build.",
   "23E464": "module_box10_live -- reads the same byte, and its one caller H'22FFE8 has no counterpart.",
   "2321B6": "module_label_speed -- its one caller, module_scale_show, does not call it at H'230108, no routine in the V2 image draws its box, and the \"off\" string it copies is not in the image: H'250AE3 pairs with H'24E699 and H'250AE8 with H'24E69A with nothing between them.",
-  "2321B4": "module_label_hook -- one RTS, and not called here either."
+  "2321B4": "module_label_hook -- one RTS, and not called here either.",
+  "23E462": "module_reset_hook -- one RTS in V3 too, and this build's module_state_clear does not call it: H'23F8D6 there is link_counters_clear, which V3 calls just before it.",
+  "230E6E": "screen_store1_clear -- V3 calls it from one place, its module_key's H'74 arm, and this build's arm does not. Nothing in the V2 image walks H'2580 words anywhere."
  }
 }

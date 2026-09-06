@@ -33385,17 +33385,6 @@
    "fillBase": "f089"
   },
   {
-   "name": "module_reset_hook",
-   "boot": 1900000,
-   "original": {
-    "addr": "23F8D6"
-   },
-   "rebuilt": {
-    "symbol": "_module_reset_hook"
-   },
-   "fillBase": "f089"
-  },
-  {
    "name": "pattern_store_clear",
    "boot": 1900000,
    "original": {
@@ -35119,17 +35108,6 @@
     "result": "er0"
    },
    "fillBase": "f851"
-  },
-  {
-   "name": "screen_store1_clear",
-   "boot": 1900000,
-   "original": {
-    "addr": "242A0C"
-   },
-   "rebuilt": {
-    "symbol": "_screen_store1_clear"
-   },
-   "fillBase": "f852"
   },
   {
    "name": "embroidery_panel_save H'11F4E6=00",

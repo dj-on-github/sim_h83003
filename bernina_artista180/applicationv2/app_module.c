@@ -296,11 +296,6 @@ void link_counters_clear(void)
     REG16(0x0011F0F2UL) = 0x0000;
 }
 
-/* H'23F8D6. A single RTS. Something used to happen here. */
-void module_reset_hook(void)
-{
-}
-
 /* H'242A8E. The pattern store, H'104D07 up to but not including H'10C237,
  * zeroed a byte at a time. */
 void pattern_store_clear(void)
@@ -328,7 +323,8 @@ void module_state_clear(void)
     REG16(0x0011F100UL) = 0x0046;   /* H'242630; V3 writes H'7D */
     REG8(0x00114D56UL) = 0x01;
     link_counters_clear();
-    module_reset_hook();
+    /* V3 calls a second routine here, H'23E462, which is one RTS. This build
+     * has neither the call nor the routine. */
     REG16(0x0011F0EAUL) = 0x0024;
 
     REG16(PAT_A(0x0C)) = 0x0000;
