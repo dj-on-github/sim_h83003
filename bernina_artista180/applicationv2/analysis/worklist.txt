@@ -1,10 +1,8 @@
 What to fix, in the order worth fixing it.
 
-Routines whose own code differs AND whose cases fail. Rewriting
-the C is what fixes these.
+Routines whose own code differs AND whose cases fail.
 
 routine                            failing cases
-module_panel_screen                           44
 panel_strip_box                               35
 panel_strip_choose                            26
 module_state_machine                          24
@@ -30,6 +28,7 @@ module_turn_screen                             8
 module_minutes_left                            7
 needle_choice_screen                           7
 module_sew_step                                7
+module_panel_screen                            7
 module_hoop_screen                             7
 module_step_picture                            6
 stitch_length_shown                            6
@@ -43,15 +42,15 @@ width_strip_draw                               4
 pattern_reset_current                          4
 module_colour_check                            4
 module_design_outline                          4
+module_sizes_screen                            4
 module_screen_step                             3
 pattern_state_reset                            3
-module_busy                                    3
 module_thumb_page_on                           3
 module_box4_press                              3
 module_fault_report                            3
 module_scale_show                              3
-module_sizes_screen                            3
 panel_switch                                   2
+module_busy                                    2
 module_page_arrow_back                         2
 module_page_arrow_on                           2
 module_list_arrow_on                           2
@@ -68,9 +67,7 @@ embroidery_panel_save                          1
 embroidery_panel_save_b                        1
 
 
-Routines that fail but whose own code matches: 408.
-These fail through something they call, or through a table the two
-builds lay out differently.
+Fail but their own code matches: 408
 
 screen_touch                                 101
 number_keypad_screen                          44

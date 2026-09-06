@@ -1,11 +1,3 @@
-bar_length picture flag=00
-bar_length picture flag=10
-bar_length value=00 fresh
-bar_length value=20 fresh
-bar_length value=63 fresh
-bar_length value=64 fresh
-bar_length value=65 fresh
-bar_length value=C8 fresh
 beep_defaults_write
 beep_settings_screen
 box5_draw lit=00 kind=01
@@ -17,7 +9,6 @@ choice_screen_1E3
 cold_start
 config_block_check
 diag_screen
-display_init -- the whole of sub_2105C4
 drawing_reset
 embroidery_panel_save
 embroidery_panel_save H'11F4E6=00
@@ -28,27 +19,13 @@ foot_pressure_screen
 goto_number_screen
 hall_step_settle count=0B
 hall_target_save
-help_page_draw
-help_picture
-help_picture_module
 hitbox_fill_from_list
 hitbox_fill_from_list value=01
 hitbox_fill_from_list value=02
 hitbox_fill_from_list value=04
-hitbox_paint index=1
 hitbox_select_current preview numbers differ
 hitbox_select_current screen H'44 second half
 hitbox_select_current with the preview
-hitbox_set_state what=03 style=04 was=05
-hitbox_set_state what=05 style=03 was=00
-hitbox_set_state what=05 style=03 was=01
-hitbox_set_state what=05 style=03 was=02
-hitbox_set_state what=05 style=03 was=05
-hitbox_set_state what=05 style=04 was=00
-hitbox_set_state what=05 style=04 was=01
-hitbox_set_state what=05 style=04 was=02
-hitbox_set_state what=05 style=04 was=05
-hoop_nudge_screen
 image_load
 isr_motor_3 state=00 target=20
 isr_motor_3 state=01 target=20
@@ -129,7 +106,6 @@ itu1_borrow
 key_and_diag
 key_scan start key, module busy
 label_percent
-list_arrows
 list_delete
 list_insert
 main_menu_screen
@@ -143,16 +119,8 @@ mem_move touching
 menu_repick
 module_area_restore
 module_area_save
-module_arrow_10 lit=00
-module_arrow_10 lit=01
-module_arrow_11 lit=00
-module_arrow_11 lit=01
-module_arrow_back_1 lit=00
-module_arrow_back_1 lit=01
 module_arrow_back_2 lit=00
 module_arrow_back_2 lit=01
-module_arrow_fwd_2 lit=00
-module_arrow_fwd_2 lit=01
 module_arrow_fwd_3 lit=00
 module_arrow_fwd_3 lit=01
 module_box4_press
@@ -164,23 +132,17 @@ module_busy
 module_colour_check
 module_colour_run
 module_colour_step_service
-module_colours_show
 module_count_label
 module_design_outline
 module_extra_screen
 module_fault_report
 module_fetch_step
-module_fixed_box mode=01
-module_grid_draw
 module_home_request asked, at five, latch set
 module_home_request asked, at rest
-module_hoop_check
 module_hoop_down
 module_hoop_down_left
 module_hoop_down_right
 module_hoop_left
-module_hoop_pictures
-module_hoop_reset
 module_hoop_right
 module_hoop_screen
 module_hoop_up
@@ -190,31 +152,11 @@ module_key
 module_label_right_foot
 module_letter_box
 module_link_lost
-module_list_arrow_back
-module_list_arrow_on
-module_list_back
-module_list_delete
-module_list_forward
 module_menu_screen
 module_minutes_left
 module_number_centred
-module_page_arrow_back
-module_page_arrow_on
 module_page_back
-module_page_on
-module_panel_blink first tick
-module_panel_blink mid on
-module_panel_box state=02 mode=01
-module_panel_box state=03 mode=01
-module_panel_box state=04 mode=01
-module_panel_box state=05 mode=01
-module_panel_box state=06 mode=01
-module_panel_box state=07 mode=01
-module_panel_box state=08 mode=01
-module_panel_box state=09 mode=01
 module_panel_screen
-module_pattern_add
-module_pattern_screen
 module_pick_screen
 module_pick_screen_b
 module_reset_hook
@@ -239,13 +181,11 @@ module_state_clear slot=00
 module_state_clear slot=01
 module_state_clear slot=09
 module_state_machine
-module_step_picture
 module_talk_end state=04
 module_talk_end state=06
 module_talk_end state=07
 module_thumb_page_back
 module_thumb_page_on
-module_turn_screen
 module_version_screen
 motor_1_step
 motor_1_step_home
@@ -261,13 +201,11 @@ motor_c_init
 motor_d_init
 motor_pwm_tick
 motors_and_timers_init
-needle_choice_screen
 needle_number_draw
 needle_position_screen
 number_draw
 number_keypad_screen
 panel_field_update
-panel_marks_match
 panel_marks_screen
 panel_strip_box
 panel_strip_choose
@@ -285,30 +223,14 @@ pattern_slot_begin want=0A da1=01 d8c=36
 pattern_slot_begin want=40 da1=AB d8c=1A
 pattern_state_reset
 pattern_strip_restore
-picker_arrows at the end fresh=00 was=0000
-picker_arrows at the end fresh=00 was=0101
-picker_arrows at the end fresh=01 was=0000
-picker_arrows at the end fresh=01 was=0101
-picker_arrows at the start fresh=00 was=0000
-picker_arrows at the start fresh=00 was=0101
-picker_arrows at the start fresh=01 was=0000
-picker_arrows at the start fresh=01 was=0101
-picker_arrows in the middle fresh=00 was=0000
-picker_arrows in the middle fresh=01 was=0000
-picker_arrows in the middle fresh=01 was=0101
-picker_arrows only one fresh=00 was=0101
-picker_arrows only one fresh=01 was=0000
-picker_arrows only one fresh=01 was=0101
 picker_back
 picker_draw_range
 picker_forward
 picker_goto
 picker_preview
 picker_range_close
-picker_range_mark
 picker_strip_restore
 picker_strip_screen
-picture_choice_screen
 pointer_table_init
 queue_clear_to_flash
 queue_edit_press
@@ -317,11 +239,8 @@ queue_entry_delete
 queue_entry_reset
 queue_items_renumber
 queue_make_room
-queue_panel_draw
 queue_remove_record
 queue_save_ranges
-queue_strip_arrows
-queue_strip_screen
 sci0_module_init
 screen_action screen=02 value=0
 screen_action screen=02 value=131
@@ -382,12 +301,10 @@ screen_action screen=41 value=3FE second=0
 screen_action screen=41 value=99
 screen_back_out
 screen_body_03
-screen_body_08
 screen_body_09
 screen_body_0A
 screen_body_0C
 screen_body_0D
-screen_body_0F
 screen_body_10
 screen_body_11
 screen_body_12
@@ -402,7 +319,6 @@ screen_body_1A
 screen_body_1B
 screen_body_1E
 screen_body_1F
-screen_body_21
 screen_body_23
 screen_body_24
 screen_body_29
@@ -417,11 +333,6 @@ screen_body_35
 screen_body_36
 screen_body_37
 screen_body_38
-screen_body_3A
-screen_body_3F
-screen_body_41
-screen_body_42
-screen_body_43
 screen_body_46
 screen_body_4B
 screen_body_4E
@@ -440,10 +351,8 @@ settings_save clear=0
 settings_save clear=1
 sew_counters_service
 sew_params_writeback
-sew_picture_box
 sew_settings_screen
 speed_number_draw
-status_bar_refresh
 stitch_database_open
 stitch_length_choose
 stitch_length_screen
@@ -458,7 +367,6 @@ stitch_reset_current slot=02 attr=00
 stitch_reset_current slot=02 attr=08
 stitch_reset_current slot=0A attr=00
 stitch_reset_current slot=0A attr=08
-stitch_stroke_toggle
 stitch_working_save
 str_compare
 str_copy_n
@@ -467,4 +375,3 @@ stroke_pick_screen_b
 touch_cal_screen
 trim_screen
 user_items_reset
-width_strip_draw

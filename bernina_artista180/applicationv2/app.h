@@ -66,7 +66,7 @@
 #define TABLE_114FDA    0x00114F8AUL
 #define TABLE_115066    0x0011500EUL
 #define TABLE_1150D6    0x0011507EUL
-#define TABLE_3D4250    0x003D4250UL   /* in the pattern data */
+#define TABLE_3D4250    0x003D069EUL   /* in the pattern data */
 #define TABLE_11510E    0x001150B6UL
 #define TABLE_115122    0x001150CAUL
 #define TABLE_11518E    0x00115136UL
@@ -523,7 +523,7 @@ typedef struct {
  * fill sits inside the border the picture drew. That asymmetry is in the
  * original and both are reproduced.
  */
-#define HITBOX_PICTURE  0x0034C8D3UL
+#define HITBOX_PICTURE  0x00349A87UL
 
 /* ---- the module's slate wiped clean -----------------------------------
  * H'24255A is called from sixteen places, all of them the start of some
@@ -543,10 +543,10 @@ typedef struct {
     + (u32)(long)(short)(u16)(0x12 * (u16)REG8(0x0011A36CUL)) + (u32)(off))
 
 /* Pictures for the two arrows, the same four H'229866 uses. */
-#define ARROW_BACK_LIT  0x0034E390UL
-#define ARROW_BACK_DIM  0x0034E3C7UL
-#define ARROW_FWD_LIT   0x0034E3FEUL
-#define ARROW_FWD_DIM   0x0034E435UL
+#define ARROW_BACK_LIT  0x0034B50AUL
+#define ARROW_BACK_DIM  0x0034B541UL
+#define ARROW_FWD_LIT   0x0034B578UL
+#define ARROW_FWD_DIM   0x0034B5AFUL
 
 /* ---- the module's floating point ---------------------------------------
  * The embroidery maths needs a square root, a sine, a cosine and an arc
@@ -606,10 +606,10 @@ typedef union { float f; u32 u; } f32bits;
  * pair is only repainted when it changes -- unless [fresh] is set, when both
  * go down whatever they were.
  */
-#define ARROW_BACK_ON   0x0034E390UL
-#define ARROW_BACK_OFF  0x0034E3C7UL
-#define ARROW_ON_ON     0x0034E3FEUL
-#define ARROW_ON_OFF    0x0034E435UL
+#define ARROW_BACK_ON   0x0034B50AUL
+#define ARROW_BACK_OFF  0x0034B541UL
+#define ARROW_ON_ON     0x0034B578UL
+#define ARROW_ON_OFF    0x0034B5AFUL
 
 /* ---- what a press does ------------------------------------------------
  * H'21568A. Every press that reaches it ends up choosing one help record,

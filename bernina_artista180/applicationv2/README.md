@@ -27,10 +27,10 @@ a map of what is left, not a finished reconstruction.
 | of those, done | 6 — `touch_hit`, `module_hoop_screen`, `module_sizes_screen`,
 `module_turn_fits`, `module_panel_screen`, `module_busy` |
 | test cases carried over from V3 | 6,751 of 6,811 |
-| **cases this tree passes against the V2 image** | **5,336 of 6,751 — 79.0%** |
-| distinct routines with a failing case | 470 (`analysis/failing_routines.txt`) |
+| **cases this tree passes against the V2 image** | **5,708 of 6,751 — 84.6%** |
+| distinct routines with a failing case | 377 (`analysis/failing_routines.txt`) |
 
-The 470 is larger than the 108 for the reason it should be: a routine whose
+The 377 is larger than the 108 for the reason it should be: a routine whose
 own code is identical still fails if something it calls is not, and a routine
 that reads one of the tables the two builds lay out differently fails without
 any code being wrong at all. `analysis/functions.txt` is the list to work
@@ -175,6 +175,29 @@ corrupt something.
   resemble each other are exactly where this goes wrong, and the map is not
   evidence about itself -- so before rewriting anything, confirm the pairing
   against something the alignment did not produce.
+
+- **Pointers into the flash data are paired now, and that was worth more
+  than any single function.** `align.py` pairs code addresses and RAM
+  addresses and nothing else, so a constant like `H'34C8D3` -- a bitmap in
+  the graphics data above the code -- fell through as an unexplained
+  difference and the C kept V3's value. Pointed at the V2 image that lands in
+  the wrong bitmap, which shows up as the wrong pixels and nothing else: no
+  crash, no wrong branch, just a picture that is not the one the ROM draws.
+
+  They pair easily once you look in the right place. A routine that is
+  otherwise identical differs in one instruction, the two instructions have
+  the same shape, and the only thing between them is the constant.
+  `datamap.py` collects those and `applydata.py` puts them into the C. 54
+  pointers, 78 uses, and the graphics turn out to have moved in two blocks of
+  about 12 KB.
+
+  It took the pass count from 5,336 to 5,708 on its own -- more than the six
+  hand-written functions put together.
+
+  The 45 in `analysis/unpaired_data.txt` are left alone. They fall outside
+  every block, and most are in the `H'57xxxx` data flash, which is the
+  machine's own storage rather than the build's: they appear the same number
+  of times in both images, so they did not move.
 
 - **Data tables have not been looked at.** `mergeapp` splices the built code
   over the V2 image and leaves everything above it alone, so the tables above

@@ -444,7 +444,7 @@ void module_fixed_box(u8 mode)
         draw_rect(0x00F1, 0x002C, 0x0113, 0x004E, LCD_FRAME_A, 0x00, 0x01);
     else if (mode == 0x01)
         bitmap_draw(0x00F1, 0x002C, 0x0113, 0x004E,
-                    (const u8 *)0x0034C148UL, LCD_FRAME_A);
+                    (const u8 *)0x003492FCUL, LCD_FRAME_A);
     else if (mode == 0x02)
         draw_rect(0x00F1, 0x002C, 0x0113, 0x004E, LCD_FRAME_A, 0x02, 0x01);
 }
@@ -648,7 +648,7 @@ void module_panel_box(u8 mode)
                   LCD_FRAME_A, 0x00, 0x01);
     else if (mode == 0x01)
         bitmap_draw(x, y, (u16)(x + 0x22), (u16)(y + 0x22),
-                    (const u8 *)0x0034C148UL, LCD_FRAME_A);
+                    (const u8 *)0x003492FCUL, LCD_FRAME_A);
     else if (mode == 0x02)
         draw_rect(x, y, (u16)(x + 0x22), (u16)(y + 0x22),
                   LCD_FRAME_A, 0x02, 0x01);
@@ -1968,14 +1968,14 @@ void module_box_clear(u16 x0, u16 y0, u16 x1, u16 y1)
  * other two walk the strip. */
 void module_page_arrow_back(u8 on)
 {
-    if (on != 0) hitbox_blit(0x0010, LCD_FRAME_A, 0x0034E46CUL);
-    else         hitbox_blit(0x0010, LCD_FRAME_A, 0x0034E4A8UL);
+    if (on != 0) hitbox_blit(0x0010, LCD_FRAME_A, 0x0034B5E6UL);
+    else         hitbox_blit(0x0010, LCD_FRAME_A, 0x0034B622UL);
 }
 
 void module_page_arrow_on(u8 on)
 {
-    if (on != 0) hitbox_blit(0x0011, LCD_FRAME_A, 0x0034E4E4UL);
-    else         hitbox_blit(0x0011, LCD_FRAME_A, 0x0034E520UL);
+    if (on != 0) hitbox_blit(0x0011, LCD_FRAME_A, 0x0034B65EUL);
+    else         hitbox_blit(0x0011, LCD_FRAME_A, 0x0034B69AUL);
 }
 
 void module_list_arrow_on(u8 on)
@@ -6314,14 +6314,14 @@ u8 module_pick_past_end(u8 n)
  * given names of their own. */
 void module_arrow_10(u8 lit)
 {
-    if (lit != 0) hitbox_blit(0x000A, LCD_FRAME_A, 0x0034E46CUL);
-    else          hitbox_blit(0x000A, LCD_FRAME_A, 0x0034E4A8UL);
+    if (lit != 0) hitbox_blit(0x000A, LCD_FRAME_A, 0x0034B5E6UL);
+    else          hitbox_blit(0x000A, LCD_FRAME_A, 0x0034B622UL);
 }
 
 void module_arrow_11(u8 lit)
 {
-    if (lit != 0) hitbox_blit(0x000B, LCD_FRAME_A, 0x0034E4E4UL);
-    else          hitbox_blit(0x000B, LCD_FRAME_A, 0x0034E520UL);
+    if (lit != 0) hitbox_blit(0x000B, LCD_FRAME_A, 0x0034B65EUL);
+    else          hitbox_blit(0x000B, LCD_FRAME_A, 0x0034B69AUL);
 }
 
 /* H'238B9C. The stitch stream and the marks that go with it put back to

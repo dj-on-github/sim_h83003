@@ -190,7 +190,7 @@ void bar_length(u16 value, u8 fresh, u32 buffer, u8 colour)
         if (flag != REG16(0x0011A584UL)) {
             bitmap_draw(0x00D2, 0x0006, 0x0139, 0x0013,
                         (const u8 *)((REG8(0xFFFEF8UL) & 0x10)
-                                     ? 0x0034BAE7UL : 0x0034BA1BUL),
+                                     ? 0x00348C9BUL : 0x00348BCFUL),
                         LCD_FRAME_A);
             REG16(0x0011A584UL) = (u16)(u8)(REG8(0xFFFEF8UL) & 0x10);
         }
@@ -379,7 +379,7 @@ void hitbox_fill(u16 index, u32 buffer)
 /* H'217EAC. Either of the two, into the second buffer, chosen by a flag. */
 void hitbox_paint(u16 index, u8 with_picture)
 {
-    if (with_picture) hitbox_blit(index, LCD_FRAME_B, 0x0034C8D3UL);
+    if (with_picture) hitbox_blit(index, LCD_FRAME_B, 0x00349A87UL);
     else              hitbox_fill(index, LCD_FRAME_B);
 }
 
@@ -1028,8 +1028,8 @@ void queue_panel_draw(u16 which)
                 hitbox_set_state(0x0015, 0x0015, 0x00, 0);
                 hitbox_blit(0x0015, LCD_FRAME_A,
                     queue_get_top3(REG16(0x00119ED8UL)) != 0
-                        ? 0x0034E55CUL
-                        : 0x0034E5EDUL);
+                        ? 0x0034B6D6UL
+                        : 0x0034B767UL);
             } else if (pattern_is_16(
                     queue_entry_number(REG16(0x00119ED8UL)))) {
                 REG16(hitbox_at(0x0015) + 0x08) = 0x0046;

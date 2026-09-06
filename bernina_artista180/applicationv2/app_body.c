@@ -20,7 +20,7 @@ void sew_picture_box(void)
 {
     draw_rect(0x006B, 0x0051, 0x00CD, 0x0097, LCD_FRAME_B, 0x00, 0x01);
     bitmap_draw(0x006B, 0x0051, 0x00CD, 0x0097,
-                (const u8 *)0x0034C6CDUL, LCD_FRAME_A);
+                (const u8 *)0x00349881UL, LCD_FRAME_A);
 }
 
 /* H'213CBC. The little needle-stop picture, one of two by bit 5 of
@@ -81,7 +81,7 @@ void width_strip_draw(u8 fresh)
                           ((u16)((u16)REG8(0x00FFFEEAUL)) << 3);
 
             bitmap_draw(REG16(e), REG16(e + 2), REG16(e + 4), REG16(e + 6),
-                        (const u8 *)0x0034BD2DUL, LCD_FRAME_B);
+                        (const u8 *)0x00348EE1UL, LCD_FRAME_B);
         }
         REG16(0x0011B0CEUL) = (u16)REG8(0x00FFFEEAUL);
     }
@@ -99,7 +99,7 @@ void width_strip_draw(u8 fresh)
                           ((u16)((u16)REG8(0x00FFFEEAUL)) << 3);
 
             bitmap_draw(REG16(e), REG16(e + 2), REG16(e + 4), REG16(e + 6),
-                        (const u8 *)0x0034BD2DUL, LCD_FRAME_B);
+                        (const u8 *)0x00348EE1UL, LCD_FRAME_B);
         }
         REG16(0x0011B0CEUL) = (u16)REG8(0x00FFFEEAUL);
     }
@@ -131,12 +131,12 @@ void list_arrows(u16 index, u16 span, u16 back_box, u16 fwd_box, u8 fresh)
         if (v == 0x0001) {
             if (REG8(0x0011ADB8UL) != 0) {
                 REG8(0x0011ADB8UL) = 0x00;
-                hitbox_blit(back_box, LCD_FRAME_A, 0x0034E4A8UL);
+                hitbox_blit(back_box, LCD_FRAME_A, 0x0034B622UL);
             }
         } else if ((short)v > (short)0x0001) {
             if (REG8(0x0011ADB8UL) == 0) {
                 REG8(0x0011ADB8UL) = 0x01;
-                hitbox_blit(back_box, LCD_FRAME_A, 0x0034E46CUL);
+                hitbox_blit(back_box, LCD_FRAME_A, 0x0034B5E6UL);
             }
         }
     }
@@ -147,12 +147,12 @@ void list_arrows(u16 index, u16 span, u16 back_box, u16 fwd_box, u8 fresh)
         if (end > top) {
             if (REG8(0x0011ADB9UL) != 0) {
                 REG8(0x0011ADB9UL) = 0x00;
-                hitbox_blit(fwd_box, LCD_FRAME_A, 0x0034E520UL);
+                hitbox_blit(fwd_box, LCD_FRAME_A, 0x0034B69AUL);
             }
         } else {
             if (REG8(0x0011ADB9UL) == 0) {
                 REG8(0x0011ADB9UL) = 0x01;
-                hitbox_blit(fwd_box, LCD_FRAME_A, 0x0034E4E4UL);
+                hitbox_blit(fwd_box, LCD_FRAME_A, 0x0034B65EUL);
             }
         }
     }
@@ -1150,7 +1150,7 @@ void status_bar_refresh(u8 redraw_all)
     if (STATUS_E2_2 != REG16(0x0011B0EEUL)) {
         if (REG8(0x00FFFEE2UL) & 0x04) {
             bitmap_draw(0x0036, 0x000B, 0x0046, 0x001B,
-                        (const u8 *)0x0034B898UL, LCD_FRAME_A);
+                        (const u8 *)0x00348A4CUL, LCD_FRAME_A);
         }
         REG16(0x0011B0EEUL) = STATUS_E2_2;
     }
@@ -1158,7 +1158,7 @@ void status_bar_refresh(u8 redraw_all)
     if (STATUS_FA_4 != REG16(0x0011B0F6UL)) {
         if (REG8(0x00FFFEFAUL) & 0x10) {
             bitmap_draw(0x0036, 0x0005, 0x0046, 0x001B,
-                        (const u8 *)0x0034B96FUL, LCD_FRAME_A);
+                        (const u8 *)0x00348B23UL, LCD_FRAME_A);
         }
         REG16(0x0011B0F6UL) = STATUS_FA_4;
     }
@@ -1166,7 +1166,7 @@ void status_bar_refresh(u8 redraw_all)
     if (STATUS_FA_3 != REG16(0x0011B0F8UL)) {
         if (REG8(0x00FFFEFAUL) & 0x08) {
             bitmap_draw(0x0036, 0x0008, 0x0046, 0x0018,
-                        (const u8 *)0x0034B9BAUL, LCD_FRAME_A);
+                        (const u8 *)0x00348B6EUL, LCD_FRAME_A);
         }
         REG16(0x0011B0F8UL) = STATUS_FA_3;
     }
@@ -1175,7 +1175,7 @@ void status_bar_refresh(u8 redraw_all)
         if (REG8(0x00FFFEFAUL) & 0x80) {
             status_mark_clear();
             bitmap_draw(0x0032, 0x001E, 0x0046, 0x0025,
-                        (const u8 *)0x0034B8CFUL, LCD_FRAME_A);
+                        (const u8 *)0x00348A83UL, LCD_FRAME_A);
         } else if (!(REG8(0x00FFFEF7UL) & 0x08)) {
             status_mark_clear();
         }
@@ -1186,7 +1186,7 @@ void status_bar_refresh(u8 redraw_all)
         if (REG8(0x00FFFEF7UL) & 0x08) {
             status_mark_clear();
             bitmap_draw(0x0032, 0x0020, 0x0046, 0x0025,
-                        (const u8 *)0x0034B920UL, LCD_FRAME_A);
+                        (const u8 *)0x00348AD4UL, LCD_FRAME_A);
         } else if (!(REG8(0x00FFFEFAUL) & 0x80)) {
             status_mark_clear();
         }
@@ -1386,12 +1386,12 @@ static u32 help_picture_at(u32 table, u16 entry, u16 part)
 
 u32 help_picture(u16 entry, u16 part)
 {
-    return help_picture_at(0x003CFA2CUL, entry, part);
+    return help_picture_at(0x003CBE7AUL, entry, part);
 }
 
 u32 help_picture_module(u16 entry, u16 part)
 {
-    return help_picture_at(0x003D2024UL, entry, part);
+    return help_picture_at(0x003CE472UL, entry, part);
 }
 
 /* H'21C378. The version string drawn where H'21BF46 draws it, and with the
@@ -2197,8 +2197,8 @@ void screen_body_19(void)
         lcd_buffer_fill(LCD_FRAME_A, 0x00);
         lcd_buffer_fill(LCD_FRAME_B, 0x00);
 
-        if (STITCH_SET == 0xB4) image_load(0x0032B7D0UL, LCD_SCRATCH);
-        else                    image_load(0x0032CDA2UL, LCD_SCRATCH);
+        if (STITCH_SET == 0xB4) image_load(0x00328984UL, LCD_SCRATCH);
+        else                    image_load(0x00329F56UL, LCD_SCRATCH);
 
         region_copy(REG16(0x0011ADC0UL), REG16(0x0011ADC2UL),
                     REG16(0x0011ADC4UL), REG16(0x0011ADC6UL),
@@ -2231,7 +2231,7 @@ static void plain_picture_lay_out(u32 picture)
 void screen_body_1A(void)
 {
     if (REG8(0x0011ADB6UL) != 0) {
-        plain_picture_lay_out(0x0032E100UL);
+        plain_picture_lay_out(0x0032B2B4UL);
         REG8(0x0011ADB6UL) = 0x00;
     }
 
@@ -2242,7 +2242,7 @@ void screen_body_1A(void)
 void screen_body_1B(void)
 {
     if (REG8(0x0011ADB6UL) != 0) {
-        plain_picture_lay_out(0x0032E610UL);
+        plain_picture_lay_out(0x0032B7C4UL);
         REG8(0x0011ADB6UL) = 0x00;
     }
 
@@ -2282,7 +2282,7 @@ void screen_body_1E(void)
         lcd_buffer_fill(LCD_FRAME_A, 0x00);
         lcd_buffer_fill(LCD_FRAME_B, 0x00);
         bitmap_draw(0x000B, 0x0011, 0x0027, 0x0026,
-                    (const u8 *)0x0034C08CUL, LCD_FRAME_A);
+                    (const u8 *)0x00349240UL, LCD_FRAME_A);
         REG8(0x0011ADB6UL) = 0x00;
     }
 
@@ -3413,7 +3413,7 @@ void screen_body_3F(void)
                             LCD_SCRATCH);
             }
         } else {
-            image_load(0x0030ADC0UL, LCD_SCRATCH);
+            image_load(0x00308720UL, LCD_SCRATCH);
 
             if (REG8(0x00119E85UL) != 0) {
                 bitmap_draw(0x0004, 0x0028, 0x0114, 0x00C7,
@@ -3479,7 +3479,7 @@ void screen_body_21(void)
         lcd_buffer_fill(LCD_FRAME_A, 0x00);
         lcd_buffer_fill(LCD_FRAME_B, 0x00);
         bitmap_draw(0x0008, 0x0013, 0x0024, 0x0025,
-                    (const u8 *)0x0034C0C9UL, LCD_FRAME_A);
+                    (const u8 *)0x0034927DUL, LCD_FRAME_A);
 
         REG8(0x0011ADB6UL) = 0x00;
         (void)module_version_press(0x01);
@@ -4917,12 +4917,12 @@ void screen_body_14(void)
         hitbox_reset_all();
         image_load(REG32(0x0011ADBCUL), LCD_SCRATCH);
         bitmap_draw(0x0007, 0x0002, 0x0027, 0x0025,
-                    (const u8 *)0x0034BE0BUL, LCD_SCRATCH);
+                    (const u8 *)0x00348FBFUL, LCD_SCRATCH);
         lcd_buffer_fill(LCD_FRAME_B, 0x00);
         region_copy(REG16(0x0011ADC0UL), REG16(0x0011ADC2UL),
                     REG16(0x0011ADC4UL), REG16(0x0011ADC6UL),
                     REG16(0x0011ADC2UL), LCD_SCRATCH, LCD_FRAME_A);
-        hitbox_blit(0x000D, LCD_FRAME_A, 0x0034BFC7UL);
+        hitbox_blit(0x000D, LCD_FRAME_A, 0x0034917BUL);
         REG8(0x0011ADB6UL) = 0x00;
     }
 
@@ -4951,12 +4951,12 @@ void screen_body_13(void)
         hitbox_reset_all();
         image_load(REG32(0x0011ADBCUL), LCD_SCRATCH);
         bitmap_draw(0x0009, 0x0004, 0x004C, 0x0023,
-                    (const u8 *)0x0034BD38UL, LCD_SCRATCH);
+                    (const u8 *)0x00348EECUL, LCD_SCRATCH);
         lcd_buffer_fill(LCD_FRAME_B, 0x00);
         region_copy(REG16(0x0011ADC0UL), REG16(0x0011ADC2UL),
                     REG16(0x0011ADC4UL), REG16(0x0011ADC6UL),
                     REG16(0x0011ADC2UL), LCD_SCRATCH, LCD_FRAME_A);
-        hitbox_blit(0x000D, LCD_FRAME_A, 0x0034BF08UL);
+        hitbox_blit(0x000D, LCD_FRAME_A, 0x003490BCUL);
         REG8(0x0011ADB6UL) = 0x00;
     }
 

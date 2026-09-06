@@ -1627,7 +1627,7 @@ void queue_edit_screen(u8 fresh)
 
     if (fresh != 0) {
         if (STITCH_SET == 0xB4) {
-            hitbox_blit(0x000A, LCD_FRAME_A, 0x0034EB35UL);
+            hitbox_blit(0x000A, LCD_FRAME_A, 0x0034BCAFUL);
         } else {
             hitbox_set_state(0x000A, 0x000A, 0x02, 0);
         }
@@ -1904,7 +1904,7 @@ void picker_strip_screen(u16 mode)
     if (mode == 0x0001) {
         REG8(0x0011F07EUL) = 0x00;
         REG8(0x0011F07FUL) = 0x01;
-        hitbox_blit(0x0010, LCD_FRAME_A, 0x0034E4A8UL);
+        hitbox_blit(0x0010, LCD_FRAME_A, 0x0034B622UL);
         REG16(0x00119EFAUL) = 0x0001;
         REG16(0x0011B1D2UL) = REG16(0x00119EDAUL);
         REG8(0x00119EF0UL) = 0x01;
@@ -1970,11 +1970,11 @@ void picker_strip_screen(u16 mode)
 
         if ((short)REG16(0x00119EF8UL) < 0x0006) {
             REG8(0x0011F07EUL) = 0x00;
-            hitbox_blit(0x0010, LCD_FRAME_A, 0x0034E4A8UL);
+            hitbox_blit(0x0010, LCD_FRAME_A, 0x0034B622UL);
         }
         if (REG8(0x0011F07FUL) == 0) {
             REG8(0x0011F07FUL) = 0x01;
-            hitbox_blit(0x0011, LCD_FRAME_A, 0x0034E4E4UL);
+            hitbox_blit(0x0011, LCD_FRAME_A, 0x0034B65EUL);
         }
         return;
     }
@@ -2001,11 +2001,11 @@ void picker_strip_screen(u16 mode)
 
         if (REG16(0x00119EF8UL) == 0x00F1) {
             REG8(0x0011F07FUL) = 0x00;
-            hitbox_blit(0x0011, LCD_FRAME_A, 0x0034E520UL);
+            hitbox_blit(0x0011, LCD_FRAME_A, 0x0034B69AUL);
         }
         if (REG8(0x0011F07EUL) == 0) {
             REG8(0x0011F07EUL) = 0x01;
-            hitbox_blit(0x0010, LCD_FRAME_A, 0x0034E46CUL);
+            hitbox_blit(0x0010, LCD_FRAME_A, 0x0034B5E6UL);
         }
         return;
     }

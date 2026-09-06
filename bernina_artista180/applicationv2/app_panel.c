@@ -1263,7 +1263,7 @@ void panel_field_update(u16 which, u8 fresh)
         const u16 v = (u16)(REG8(0x00FFFEF5UL) & 0x04);
 
         if (REG16(0x0011B110UL) != v) {
-            module_letter_box(v != 0 ? 0x0034E55CUL : 0x0034E5EDUL);
+            module_letter_box(v != 0 ? 0x0034B6D6UL : 0x0034B767UL);
             REG16(0x0011B110UL) = v;
         }
         break;
@@ -1740,7 +1740,7 @@ void panel_strip_box(u8 key, u16 box, u8 fresh)
         const u16 v = (u16)(REG8(0x00FFFEF5UL) & 0x04);
 
         if (REG16(0x0011B0E6UL) != v) {
-            strip_patch(box, entry, v != 0 ? 0x0034E55CUL : 0x0034E5EDUL);
+            strip_patch(box, entry, v != 0 ? 0x0034B6D6UL : 0x0034B767UL);
             REG16(0x0011B0E6UL) = v;
         }
         break;
@@ -2038,13 +2038,13 @@ u8 picture_choice_screen(void)
         REG8(0x0011ADB7UL) = 0x01;
         break;
 
-    case 0x0088: picture_choice(index, 0x0034F208UL, 0x00); break;
-    case 0x0089: picture_choice(index, 0x0034F33CUL, 0x01); break;
-    case 0x008A: picture_choice(index, 0x0034F463UL, 0x02); break;
-    case 0x008B: picture_choice(index, 0x0034F570UL, 0x03); break;
-    case 0x008C: picture_choice(index, 0x0034F69CUL, 0x04); break;
-    case 0x008D: picture_choice(index, 0x0034F7C8UL, 0x05); break;
-    case 0x008E: picture_choice(index, 0x0034F8D5UL, 0x06); break;
+    case 0x0088: picture_choice(index, 0x0034C382UL, 0x00); break;
+    case 0x0089: picture_choice(index, 0x0034C4B6UL, 0x01); break;
+    case 0x008A: picture_choice(index, 0x0034C5DDUL, 0x02); break;
+    case 0x008B: picture_choice(index, 0x0034C6EAUL, 0x03); break;
+    case 0x008C: picture_choice(index, 0x0034C816UL, 0x04); break;
+    case 0x008D: picture_choice(index, 0x0034C942UL, 0x05); break;
+    case 0x008E: picture_choice(index, 0x0034CA4FUL, 0x06); break;
 
     default:
         break;
@@ -2084,8 +2084,8 @@ u8 needle_choice_screen(void)
 
     if (value >= 0x0083 && value <= 0x0087) {
         static const u32 picture[5] = {
-            0x0034EC3AUL, 0x0034ED6EUL, 0x0034EE94UL,
-            0x0034EFBBUL, 0x0034F0E2UL
+            0x0034BDB4UL, 0x0034BEE8UL, 0x0034C00EUL,
+            0x0034C135UL, 0x0034C25CUL
         };
 
         message_show_held(index);
@@ -2840,15 +2840,15 @@ void module_step_picture(u8 which, u8 on)
 {
     if (which == 0x01) {
         bitmap_draw(0x0004, 0x002D, 0x0020, 0x0050,
-                    (const u8 *)(on != 0 ? 0x0034C1FDUL : 0x0034C312UL),
+                    (const u8 *)(on != 0 ? 0x003493B1UL : 0x003494C6UL),
                     LCD_FRAME_A);
     } else if (which == 0x02) {
         bitmap_draw(0x0004, 0x005B, 0x001C, 0x0074,
-                    (const u8 *)(on != 0 ? 0x0034C427UL : 0x0034C4ECUL),
+                    (const u8 *)(on != 0 ? 0x003495DBUL : 0x003496A0UL),
                     LCD_FRAME_A);
     } else if (which == 0x03) {
         bitmap_draw(0x0004, 0x007E, 0x001B, 0x008C,
-                    (const u8 *)(on != 0 ? 0x0034C5B1UL : 0x0034C62CUL),
+                    (const u8 *)(on != 0 ? 0x00349765UL : 0x003497E0UL),
                     LCD_FRAME_A);
     }
 }
