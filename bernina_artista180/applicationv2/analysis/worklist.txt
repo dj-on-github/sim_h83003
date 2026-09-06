@@ -1,27 +1,21 @@
-  99 screen_touch
+  42 screen_touch
   12 module_colour_run
    9 stitch_length_screen
-   9 screen_dispatch
    9 queue_entry_reset
    9 queue_edit_press
    9 module_sew_screen
    9 module_screen_tick
    9 module_run_control
    9 module_extra_screen
-   8 screen_body_30
    8 queue_edit_screen
    8 needle_position_screen
    7 pattern_strip_restore
    7 module_minutes_left
    7 module_hoop_screen
-   6 stitch_length_shown
-   6 stitch_length_choose
    6 screen_body_2B
-   6 screen_body_03
    5 screen_body_38
    5 screen_body_31
    5 screen_body_1F
-   5 picker_preview
    5 module_run_step
    5 label_percent
    4 touch_cal_screen
@@ -34,16 +28,12 @@
    4 screen_body_12
    4 queue_entry_delete
    4 pattern_reset_current
-   4 panel_strip_draw
    4 panel_marks_screen
    4 module_sizes_screen
    4 module_run_fetch
    4 choice_screen_1E3
    4 choice_screen_17A
-   3 stroke_pick_screen_b
    3 stitch_number_screen
-   3 screen_body_35
-   3 screen_body_33
    3 screen_body_18
    3 screen_body_14
    3 screen_body_13
@@ -67,16 +57,12 @@
    2 service_tick
    2 service_pass
    2 screen_slot_two_screen
-   2 screen_body_36
-   2 screen_body_34
    2 screen_body_1E
    2 screen_body_17
    2 screen_body_10
-   2 screen_body_0D
    2 queue_save_ranges
    2 queue_items_renumber
    2 picker_strip_screen
-   2 picker_draw_range
    2 panel_switch
    2 panel_strips_drop_45
    2 number_keypad_screen
@@ -91,7 +77,6 @@
    2 goto_number_screen
    1 user_items_reset
    1 trim_screen
-   1 str_copy_n
    1 str_compare
    1 stitch_reset_current slot=0A attr=08
    1 stitch_reset_current slot=0A attr=00
@@ -111,7 +96,6 @@
    1 screen_store1_clear
    1 screen_request
    1 screen_body_4B
-   1 screen_body_0C
    1 screen_body_0A
    1 screen_action screen=37 value=01
    1 screen_action screen=23 value=0B
@@ -164,11 +148,9 @@
    1 screen_action screen=15 value=03
    1 screen_action screen=15 value=02
    1 screen_action screen=15 value=01
-   1 queue_remove_record
    1 queue_make_room
    1 queue_clear_to_flash
-   1 picker_goto
-   1 picker_forward
+   1 picker_draw_range
    1 picker_back
    1 pattern_slot_begin want=0A da1=01 d8c=36
    1 pattern_slot_begin want=03 da1=77 d8c=FE
@@ -188,10 +170,6 @@
    1 module_label_right_foot
    1 module_area_save
    1 module_area_restore
-   1 mem_move touching
-   1 mem_move overlap, up
-   1 mem_move overlap, down
-   1 mem_move no overlap
    1 mem_copy_long
    1 mem_copy
    1 max_speed_screen
@@ -206,12 +184,6 @@
    1 item_flags_clear
    1 isr_sci0_txi msg=05 sub=0B i=09
    1 isr_sci0_txi msg=05 sub=0B i=03
-   1 image_load
-   1 hitbox_select_current screen H'44 second half
-   1 hitbox_fill_from_list value=04
-   1 hitbox_fill_from_list value=02
-   1 hitbox_fill_from_list value=01
-   1 hitbox_fill_from_list
    1 hall_target_save
    1 hall_step_settle count=0B
    1 foot_pressure_screen

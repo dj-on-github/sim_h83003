@@ -329,9 +329,9 @@ void cold_start(void)
     /* And then the other half of a C runtime's start-up, which is where the
      * variables that are not zero get their values.
      *
-     * H'24913E to H'24E31A is the original's initialised data -- H'5488
+     * H'24913E to H'24E31A is the original's initialised data -- H'51DC
      * bytes of it -- and it goes to H'114D7A, which is exactly where the
-     * zero fill above stopped and exactly H'5488 below where the next one
+     * zero fill above stopped and exactly H'51DC below where the next one
      * started. The reconstruction reads that RAM by absolute address, so it
      * needs the same bytes in the same places; the block itself sits above
      * everything rebuilt so far, so it is still the original's.
@@ -339,11 +339,11 @@ void cold_start(void)
      * Four of the six calls copy nothing, and the table walk between them
      * has nothing in it. They are the original's, kept for the same reason
      * the no-op fills above are kept. */
-    copy16(0x0024B2D0UL, 0xB2D0, 0x0011F392UL);   /* copies nothing */
-    copy16(0x0024B2D0UL, 0xB2D0, 0x0011F392UL);   /* copies nothing */
-    copy32(0x0024B2D0UL, 0x0024B2D0UL, 0x0011F392UL); /* nor this */
+    copy16(0x0024913EUL, 0x913E, 0x0011F392UL);   /* copies nothing */
+    copy16(0x0024913EUL, 0x913E, 0x0011F392UL);   /* copies nothing */
+    copy32(0x0024913EUL, 0x0024913EUL, 0x0011F392UL); /* nor this */
 
-    copy32(0x0024B2D0UL, 0x0024E31AUL, 0x00114D7AUL);
+    copy32(0x0024913EUL, 0x0024E31AUL, 0x00114D7AUL);
 
     {
         u32 at = 0x0024E31AUL;

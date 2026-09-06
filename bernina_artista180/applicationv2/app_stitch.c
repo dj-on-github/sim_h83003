@@ -290,18 +290,22 @@ u8 bus_byte_11(void) { return REG8(0x0E0011UL); }
  * the block byte at H'0E0010; the screen works in whole units. The two are
  * the round trip: fifteen-hundredths out with rounding, and back the other
  * way with the flags that say the pattern has been changed.
+ *
+ * The offset goes the other way round here than in V3. This build adds the
+ * block byte on the way out (H'2066CE) and takes it off on the way back
+ * (H'2066E6); V3 subtracts at H'2066C0 and adds at H'2066D8.
  */
 u8 stitch_length_shown(void)
 {
     const short scaled =
         (short)((short)(0x0F * (u16)REG8(0x0011A4B8UL)) + 0x0032);
 
-    return (u8)((u8)((short)scaled / 100) - bus_byte_10());
+    return (u8)(bus_byte_10() + (u8)((short)scaled / 100));
 }
 
 void stitch_length_choose(u8 shown)
 {
-    const u8 raw = (u8)(shown + bus_byte_10());
+    const u8 raw = (u8)(shown - bus_byte_10());
     const short scaled = (short)((short)(0x64 * (u16)raw) + 0x0007);
 
     REG8(0x0011A4B8UL) = (u8)((u8)((short)scaled / 15) + 0xFE);
