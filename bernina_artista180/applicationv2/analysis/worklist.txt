@@ -1,114 +1,237 @@
-What to fix, in the order worth fixing it.
-
-Routines whose own code differs AND whose cases fail. Check the
-routine really differs before rewriting it: jump-table bytes put
-routines on this list that are identical apart from where their
-arms sit, and a failure is as often a callee or a pointer left at
-its V3 value.
-
-routine                            failing cases
-module_state_machine                          23
-module_menu_screen                            16
-module_key                                    14
-module_colour_run                             12
-module_screen_tick                            10
-module_run_control                             9
-screen_dispatch                                9
-module_run_fetch                               9
-module_sew_screen                              9
-queue_edit_screen                              8
-module_minutes_left                            7
-module_sew_step                                7
-module_panel_screen                            7
-module_hoop_screen                             7
-stitch_length_shown                            6
-stitch_length_choose                           6
-module_run_step                                5
-pattern_reset_current                          4
-module_sizes_screen                            4
-module_screen_step                             3
-pattern_state_reset                            3
-module_box4_press                              3
-module_fault_report                            3
-module_scale_show                              3
-module_fetch_step                              2
-panel_switch                                   2
-module_busy                                    2
-picker_strip_screen                            2
-module_thumb_page_on                           2
-module_design_outline                          2
-pointer_table_init                             1
-screen_store1_clear                            1
-panel_strip_choose                             1
-queue_make_room                                1
-cold_start                                     1
-module_thumb_page_back                         1
-module_label_right_foot                        1
-module_area_restore                            1
-embroidery_panel_save                          1
-embroidery_panel_save_b                        1
-module_page_back                               1
-
-
-Fail but their own code matches: 286
-
-screen_touch                                  99
-number_keypad_screen                          39
-str_to_long                                   27
-queue_entry_reset                              9
-queue_edit_press                               9
-stitch_length_screen                           9
-module_extra_screen                            9
-stitch_number_screen                           9
-screen_body_30                                 8
-needle_position_screen                         8
-pattern_strip_restore                          7
-screen_body_03                                 6
-screen_body_2B                                 6
-label_percent                                  5
-picker_preview                                 5
-screen_body_31                                 5
-screen_body_1F                                 5
-screen_body_38                                 5
-choice_screen_17A                              4
-choice_screen_1E3                              4
-touch_cal_screen                               4
-panel_strip_draw                               4
-queue_entry_delete                             4
-panel_marks_screen                             4
-screen_body_37                                 4
-screen_body_24                                 4
-module_reset_walk                              4
-screen_body_23                                 4
-screen_body_4E                                 4
-screen_body_16                                 4
-screen_body_15                                 4
-screen_body_12                                 4
-motor_1_step                                   3
-motor_4_step                                   3
-stroke_pick_screen_b                           3
-pattern_params_publish                         3
-item_descriptor_copy                           3
-item_records_copy                              3
-screen_body_33                                 3
-screen_body_35                                 3
-screen_body_18                                 3
-pattern_settings_store                         3
-picker_range_close                             3
-screen_body_14                                 3
-screen_body_13                                 3
-screen_body_11                                 3
-screen_body_09                                 3
-picker_draw_range                              2
-service_pass                                   2
-motor_2_step                                   2
-motor_3_step                                   2
-motor_1_step_home                              2
-motor_4_step_home                              2
-motor_pwm_tick                                 2
-module_link_lost                               2
-module_reset_wait                              2
-setting_toggle_C6                              2
-setting_toggle_C7                              2
-list_delete                                    2
-queue_save_ranges                              2
+  99 screen_touch
+  16 module_menu_screen
+  14 module_key
+  12 module_colour_run
+   9 stitch_length_screen
+   9 screen_dispatch
+   9 queue_entry_reset
+   9 queue_edit_press
+   9 module_sew_screen
+   9 module_screen_tick
+   9 module_run_fetch
+   9 module_run_control
+   9 module_extra_screen
+   8 screen_body_30
+   8 queue_edit_screen
+   8 needle_position_screen
+   7 pattern_strip_restore
+   7 module_sew_step
+   7 module_minutes_left
+   7 module_hoop_screen
+   6 stitch_length_shown
+   6 stitch_length_choose
+   6 screen_body_2B
+   6 screen_body_03
+   5 screen_body_38
+   5 screen_body_31
+   5 screen_body_1F
+   5 picker_preview
+   5 module_run_step
+   5 label_percent
+   4 touch_cal_screen
+   4 screen_body_4E
+   4 screen_body_37
+   4 screen_body_24
+   4 screen_body_23
+   4 screen_body_16
+   4 screen_body_15
+   4 screen_body_12
+   4 queue_entry_delete
+   4 pattern_reset_current
+   4 panel_strip_draw
+   4 panel_marks_screen
+   4 module_sizes_screen
+   4 module_reset_walk
+   4 choice_screen_1E3
+   4 choice_screen_17A
+   3 stroke_pick_screen_b
+   3 stitch_number_screen
+   3 screen_body_35
+   3 screen_body_33
+   3 screen_body_18
+   3 screen_body_14
+   3 screen_body_13
+   3 screen_body_11
+   3 screen_body_09
+   3 picker_range_close
+   3 pattern_state_reset
+   3 pattern_settings_store
+   3 pattern_params_publish
+   3 module_screen_step
+   3 module_scale_show
+   3 module_fault_report
+   3 module_box4_press
+   3 item_records_copy
+   3 item_descriptor_copy
+   2 stitch_working_save
+   2 sew_settings_screen
+   2 setting_toggle_C7
+   2 setting_toggle_C6
+   2 service_tick
+   2 service_pass
+   2 screen_slot_two_screen
+   2 screen_body_36
+   2 screen_body_34
+   2 screen_body_1E
+   2 screen_body_17
+   2 screen_body_10
+   2 screen_body_0D
+   2 queue_save_ranges
+   2 queue_items_renumber
+   2 picker_strip_screen
+   2 picker_draw_range
+   2 panel_switch
+   2 panel_strips_drop_45
+   2 number_keypad_screen
+   2 motor_pwm_tick
+   2 module_thumb_page_on
+   2 module_reset_wait
+   2 module_pick_screen_b
+   2 module_pick_screen
+   2 module_link_lost
+   2 module_fetch_step
+   2 module_design_outline
+   2 module_busy
+   2 module_boxA_grey
+   2 list_delete
+   2 goto_number_screen
+   1 user_items_reset
+   1 trim_screen
+   1 str_copy_n
+   1 str_compare
+   1 stitch_reset_current slot=0A attr=08
+   1 stitch_reset_current slot=0A attr=00
+   1 stitch_reset_current slot=02 attr=08
+   1 stitch_reset_current slot=02 attr=00
+   1 stitch_reset_current slot=01 attr=08
+   1 stitch_reset_current slot=01 attr=00
+   1 stitch_reset_current slot=00 attr=08
+   1 stitch_reset_current slot=00 attr=00
+   1 stitch_records_clear
+   1 stitch_database_open
+   1 sew_params_writeback
+   1 sew_counters_service
+   1 settings_save clear=1
+   1 settings_save clear=0
+   1 service_exit
+   1 screen_store1_clear
+   1 screen_request
+   1 screen_body_4B
+   1 screen_body_0C
+   1 screen_body_0A
+   1 screen_action screen=37 value=01
+   1 screen_action screen=23 value=0B
+   1 screen_action screen=23 value=09
+   1 screen_action screen=23 value=08
+   1 screen_action screen=23 value=06
+   1 screen_action screen=23 value=05
+   1 screen_action screen=23 value=04
+   1 screen_action screen=23 value=02
+   1 screen_action screen=23 value=01
+   1 screen_action screen=16 value=15
+   1 screen_action screen=16 value=14
+   1 screen_action screen=16 value=13
+   1 screen_action screen=16 value=12
+   1 screen_action screen=16 value=11
+   1 screen_action screen=16 value=10
+   1 screen_action screen=16 value=0F
+   1 screen_action screen=16 value=0E
+   1 screen_action screen=16 value=0D
+   1 screen_action screen=16 value=0C
+   1 screen_action screen=16 value=0B
+   1 screen_action screen=16 value=0A
+   1 screen_action screen=16 value=09
+   1 screen_action screen=16 value=08
+   1 screen_action screen=16 value=07
+   1 screen_action screen=16 value=06
+   1 screen_action screen=16 value=05
+   1 screen_action screen=16 value=01
+   1 screen_action screen=15 value=18
+   1 screen_action screen=15 value=17
+   1 screen_action screen=15 value=16
+   1 screen_action screen=15 value=15
+   1 screen_action screen=15 value=14
+   1 screen_action screen=15 value=13
+   1 screen_action screen=15 value=12
+   1 screen_action screen=15 value=11
+   1 screen_action screen=15 value=10
+   1 screen_action screen=15 value=0F
+   1 screen_action screen=15 value=0E
+   1 screen_action screen=15 value=0D
+   1 screen_action screen=15 value=0C
+   1 screen_action screen=15 value=0B
+   1 screen_action screen=15 value=0A
+   1 screen_action screen=15 value=09
+   1 screen_action screen=15 value=08
+   1 screen_action screen=15 value=07
+   1 screen_action screen=15 value=06
+   1 screen_action screen=15 value=05
+   1 screen_action screen=15 value=04
+   1 screen_action screen=15 value=03
+   1 screen_action screen=15 value=02
+   1 screen_action screen=15 value=01
+   1 queue_remove_record
+   1 queue_make_room
+   1 queue_clear_to_flash
+   1 picker_goto
+   1 picker_forward
+   1 picker_back
+   1 pattern_slot_begin want=0A da1=01 d8c=36
+   1 pattern_slot_begin want=03 da1=77 d8c=FE
+   1 pattern_slot_begin want=01 da1=5A d8c=1B
+   1 pattern_slot_begin want=01 da1=5A d8c=00
+   1 panel_strips_add_45
+   1 panel_strip_choose
+   1 module_thumb_page_back
+   1 module_talk_end state=07
+   1 module_talk_end state=06
+   1 module_talk_end state=04
+   1 module_state_clear slot=09
+   1 module_state_clear slot=01
+   1 module_state_clear slot=00
+   1 module_slots_clear
+   1 module_restart answer, state 6
+   1 module_restart answer, state 4
+   1 module_reset_hook
+   1 module_page_back
+   1 module_label_right_foot
+   1 module_buffers_clear want=11 slot=07
+   1 module_buffers_clear want=04 slot=00
+   1 module_buffers_clear want=00 slot=03
+   1 module_area_save
+   1 module_area_restore
+   1 mem_move touching
+   1 mem_move overlap, up
+   1 mem_move overlap, down
+   1 mem_move no overlap
+   1 mem_copy_long
+   1 mem_copy
+   1 max_speed_screen
+   1 main_menu_screen
+   1 list_insert
+   1 key_scan start key, module busy
+   1 itu1_borrow
+   1 item_run_length_set length=1
+   1 item_preview_plain
+   1 item_preview cat=0F
+   1 item_preview cat=05
+   1 item_flags_clear
+   1 isr_sci0_txi msg=05 sub=0B i=09
+   1 isr_sci0_txi msg=05 sub=0B i=03
+   1 image_load
+   1 hitbox_select_current screen H'44 second half
+   1 hitbox_fill_from_list value=04
+   1 hitbox_fill_from_list value=02
+   1 hitbox_fill_from_list value=01
+   1 hitbox_fill_from_list
+   1 hall_target_save
+   1 hall_step_settle count=0B
+   1 foot_pressure_screen
+   1 foot_calibration_save
+   1 embroidery_panel_save_b
+   1 embroidery_panel_save H'11F4E6=00
+   1 embroidery_panel_save
+   1 config_block_check
+   1 cold_start
+   1 beep_settings_screen
+   1 beep_defaults_write

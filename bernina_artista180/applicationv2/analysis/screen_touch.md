@@ -52,3 +52,34 @@ to whatever should define that table, not here.
 
 The number to watch is not 99. It is how many of the 99 survive once the
 worklist is worked.
+
+## Second look, after the ROM-table fix
+
+The failures have changed shape. They used to be scattered; now all 99 say the
+same thing: `H'119EAF: original B9, rebuild 06`, sometimes repeated at
+H'11AE2F, H'11AFC3 and H'FFFEE1, which are copies of the same byte.
+
+H'119EAE is where touch_hit puts the id of the box the touch landed in
+(H'21161E in the V2 ROM). The id comes out of the descriptor two ways: the
+long at descriptor+H'0C is a table pointer, and when it is nought the id is
+the word at descriptor+H'08, otherwise it is
+`*(word *)(table + 2 * word_at(+8))`. The original takes the second path and
+reads H'B9; the rebuild reads 6.
+
+The descriptor list itself is not the difference. The list base at the time of
+the call is H'0E2000 (touch_hit reads it from H'11ADC8, which screen_touch
+fills in), and after 1,900,000 boot steps H'0E2000-H'0E2400 is byte for byte
+the same in both images, as is H'0E9000-H'0E92FF. So the table the descriptor
+points at is what differs, and that lives in the application's own RAM, where
+6,963 bytes of H'110000-H'11FFFF still differ after the boot.
+
+Finding the first divergence in that RAM by stepping both images together does
+not work and cannot be made to work: the rebuilt routines are the same
+routines but not the same instructions, so the two runs are out of phase from
+the first application call and a difference at step N in one is not at step N
+in the other. Anything that syncs on step count reports the stack.
+
+So this stays where it was: downstream of some other routine still being
+wrong, and the way to it is to keep fixing routines, not to chase it directly.
+The candidate to look at first is pattern_strip_restore, which fails seven of
+its own cases and builds exactly this kind of per-pattern table.
