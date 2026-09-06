@@ -199,6 +199,23 @@ corrupt something.
   machine's own storage rather than the build's: they appear the same number
   of times in both images, so they did not move.
 
+- **Two more tools, and a lead worth following.** `tools/callees.py <name>`
+  walks down from a routine and says which of the things it reaches differ or
+  are failing, so the search stops at the routine that has to change rather
+  than at the one whose cases happen to fail. `tools/checkaddr.py <name>
+  <file>` reads the addresses out of a C function and out of the V2 routine
+  it stands for and says which appear in one and not the other -- a
+  translation can be wrong in one place and right everywhere else, and the
+  result builds, runs, and quietly reads the wrong variable.
+
+  Run over the whole tree, `checkaddr` finds **31 functions using an address
+  their V2 routine never mentions**. Some are the thirteen in
+  `unplaceable.txt`, which are known to be wrong and were left at their V3
+  values on purpose; the rest have not been looked at. That list is the next
+  systematic thing to work through, and it is likely worth more than any
+  single function on the worklist -- the flash-pointer fix was found the same
+  way.
+
 - **Data tables have not been looked at.** `mergeapp` splices the built code
   over the V2 image and leaves everything above it alone, so the tables above
   `H'2310EB` are V2's own; the ones the C carries are still V3's. At least one
