@@ -85,3 +85,23 @@ routines that reach it: module_talk_end, module_restart and module_run_step.
 Those four families now carry `"exclude": ["11F0E0:0002"]`. It is not put in
 the tool's global list beside H'FFFF71-H'FFFF74 because the RAM word is at a
 different address in each build, and that list is shared with the V3 spec.
+
+# Two cases that were comparing a millisecond counter
+
+module_key (73, moving) and (79, moving) failed on H'114D94 and nothing else.
+ms_counters_tick, the millisecond interrupt's counter routine at H'20AF84,
+steps six words there -- H'11A3E4, H'114D92, H'114D96, H'114D98, H'114D9A,
+H'114D9C down, and H'114D94 up by two -- so what any of them holds is a count
+of how many interrupts have fired, which is a count of cycles. The two boots
+never agree on that: H'114D93 is written ten times in the original's boot and
+two hundred and forty-five times in the rebuild's.
+
+pedal_hold_service puts H'114D94 back to nought, correctly and in both, but
+the original's high byte was already nought and the rebuild's was not, so
+only one of them counts as a change. The module_key family excludes
+H'114D94:0002 for it.
+
+That is the last of the boot difference worth naming. H'110000-H'11FF7F is
+down to twenty-eight bytes and every one of them is a counter of this kind:
+H'114D92-H'114D9D, H'11A3E5 and H'11A55F are the millisecond words, and the
+H'11A52E-H'11A55B block is the readings taken with them.

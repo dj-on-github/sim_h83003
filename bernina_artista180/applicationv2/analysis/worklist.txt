@@ -1,17 +1,13 @@
    8 queue_entry_reset
    3 screen_body_18
-   2 service_pass
    2 screen_body_17
    2 screen_body_10
    2 pattern_reset_current
    2 panel_switch
    2 module_thumb_page_on
    2 module_sew_step
-   2 module_key
-   2 module_fetch_step
    2 module_design_outline
    2 module_busy
-   1 service_exit
    1 screen_store1_clear
    1 screen_body_37
    1 queue_make_room

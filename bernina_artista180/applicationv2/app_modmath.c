@@ -436,7 +436,9 @@ void module_fetch_step(u8 *step)
         REG8(0x0011F375UL) = 0x00;
 
         if (REG8(0x00114D4CUL) == 0x04) {
-            int_to_decimal((short)((short)(signed char)REG8(0x0011F375UL) + 1),
+            /* H'23FD0C. V3 draws one more than the byte; this build draws
+             * the byte. */
+            int_to_decimal((short)(signed char)REG8(0x0011F375UL),
                            (char *)0x0011F0D4UL);
             REG8(0x0011F0D6UL) = 0x00;
             text_top_CB((const char *)0x0011F0D4UL);
@@ -485,13 +487,11 @@ void module_fetch_step(u8 *step)
             label_percent_left((u8)(int)pct);
 
             if (REG8(0x00114D4CUL) == 0x04) {
-                if ((short)(u16)REG8(0x0011A34CUL)
-                    > (short)(signed char)REG8(0x0011F375UL))
-                    int_to_decimal((short)((short)(signed char)v + 1),
-                                   (char *)0x0011F0D4UL);
-                else
-                    int_to_decimal((short)(signed char)v,
-                                   (char *)0x0011F0D4UL);
+                /* H'23FEE6. V3 asks whether H'11A34C is past the byte and
+                 * draws one more when it is; this build always draws the
+                 * byte itself. */
+                int_to_decimal((short)(signed char)REG8(0x0011F375UL),
+                               (char *)0x0011F0D4UL);
                 REG8(0x0011F0D6UL) = 0x00;
                 text_top_CB((const char *)0x0011F0D4UL);
             }

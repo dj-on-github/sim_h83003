@@ -258,10 +258,15 @@ void sew_service(void)
         REG8(0xFFFEFAUL) |= 0x08;
     }
 
+    /* H'206232 and H'20623C both go to the same clear at H'20624A: the bit
+     * goes up only when both are set and comes down otherwise, so the second
+     * test needs an else of its own. */
     if (!(REG8(0xFFFEE3UL) & 0x02)) {
         REG8(0x00114D85UL) &= (u8)~0x04;
     } else if (REG8(0x00114D7EUL) & 0x80) {
         REG8(0x00114D85UL) |= 0x04;
+    } else {
+        REG8(0x00114D85UL) &= (u8)~0x04;
     }
 
     if ((REG8(0x00114D82UL) & 0x02) && !(REG8(0x00114D7EUL) & 0x80)) {
@@ -1380,7 +1385,9 @@ void pattern_make_current(void)
             REG8(0xFFFEFAUL) = (u8)(REG8(0xFFFEFAUL) | 0x60);
         }
 
-        v = (u8)(bus_byte_10() + stitch_length_limit());
+        /* H'206C14. The block byte comes off here, as it does in
+         * stitch_length_choose; V3 adds it on at H'206C06. */
+        v = (u8)(stitch_length_limit() - bus_byte_10());
         REG8(0x0011A4B8UL) =
             (u8)((short)((short)(u16)((u16)((u16)0x64 * (u16)v) + 7)
                          / (short)15));

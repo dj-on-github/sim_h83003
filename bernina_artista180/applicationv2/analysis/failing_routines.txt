@@ -15,8 +15,6 @@ key_scan start key, module busy
 lcd_controller_init
 module_busy
 module_design_outline
-module_fetch_step
-module_key
 module_page_back
 module_reset_hook
 module_sew_step
@@ -33,5 +31,3 @@ screen_body_17
 screen_body_18
 screen_body_37
 screen_store1_clear
-service_exit
-service_pass
