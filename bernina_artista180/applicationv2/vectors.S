@@ -50,10 +50,21 @@
     .endr
 
 /* The identity block, at H'200100. The configuration screen reads these
- * strings out of here, so they are placed rather than merely linked. */
+ * strings out of here, so they are placed rather than merely linked.
+ *
+ * The version has to be the original's. config_block_check compares this
+ * string against the copy in flash at H'57FFB0, and when they differ it
+ * calls settings_save, which erases and reprograms the settings block and
+ * the whole pattern queue behind it. The V3 build carries "NMMV05.01" here
+ * and reflashes on every start-up because of it; this one would too, and
+ * it showed up as 76 cases failing on the page buffer at H'0FFC14 and on
+ * everything downstream of a settings block that had just been rewritten.
+ *
+ * The signature is still here, in the maker field. Only the version, which
+ * is the field the code actually compares, is the original's. */
     .section .appinfo, "a"
 appinfo_start:
-    .asciz  "NMMV05.01"
+    .asciz  "NMMV02.08"
     .asciz  "English     "
     .asciz  "Deadhat Hackings  "
     .asciz  "Aug 26 "

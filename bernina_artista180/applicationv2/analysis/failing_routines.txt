@@ -2,8 +2,6 @@ adc_convert_polled
 adc_get_result
 adc_sequence_step
 adc_start_conversion
-beep_defaults_write
-beep_settings_screen
 bus_init
 choice_screen_17A
 choice_screen_1E3
@@ -11,28 +9,16 @@ display_init -- the whole of sub_2105C4
 embroidery_panel_save
 embroidery_panel_save H'11F4E6=00
 embroidery_panel_save_b
+filter_unlisted
 first_item_of_category
-foot_calibration_save
-foot_pressure_screen
-goto_number_screen
-hall_step_settle count=0B
-hall_target_save
 isr_sci0_txi msg=05 sub=0B i=03
 isr_sci0_txi msg=05 sub=0B i=09
-item_descriptor_copy
-item_flags_clear
 item_preview cat=05
 item_preview cat=0F
 item_preview_plain
-item_records_copy
-item_run_length_set length=1
 itu1_borrow
 key_scan start key, module busy
 lcd_controller_init
-main_menu_screen
-max_speed_screen
-mem_copy
-mem_copy_long
 module_area_restore
 module_area_save
 module_box4_press
@@ -41,6 +27,7 @@ module_design_outline
 module_fault_report
 module_fetch_step
 module_hoop_screen
+module_key
 module_label_right_foot
 module_minutes_left
 module_page_back
@@ -61,14 +48,9 @@ module_talk_end state=06
 module_talk_end state=07
 module_thumb_page_back
 module_thumb_page_on
-number_keypad_screen
-panel_marks_screen
 panel_strip_choose
-panel_strips_add_45
-panel_strips_drop_45
 panel_switch
 pattern_reset_current
-pattern_settings_store
 pattern_slot_begin want=01 da1=5A d8c=00
 pattern_slot_begin want=01 da1=5A d8c=1B
 pattern_slot_begin want=03 da1=77 d8c=FE
@@ -77,15 +59,10 @@ pattern_state_reset
 pattern_strip_restore
 picker_back
 picker_draw_range
-picker_range_close
-picker_strip_screen
-queue_clear_to_flash
 queue_edit_press
 queue_entry_delete
 queue_entry_reset
-queue_items_renumber
 queue_make_room
-queue_save_ranges
 screen_action screen=15 value=01
 screen_action screen=15 value=02
 screen_action screen=15 value=03
@@ -148,31 +125,17 @@ screen_body_15
 screen_body_16
 screen_body_17
 screen_body_18
-screen_body_1E
 screen_body_1F
 screen_body_23
 screen_body_24
 screen_body_2B
-screen_body_2C
 screen_body_31
 screen_body_37
 screen_body_38
-screen_body_4B
-screen_slot_two_screen
 screen_store1_clear
-screen_touch
 service_exit
 service_pass
-service_tick
-setting_toggle_C6
-setting_toggle_C7
-settings_save clear=0
-settings_save clear=1
-sew_counters_service
-sew_settings_screen
 stitch_length_screen
-stitch_number_screen
-stitch_records_clear
 stitch_reset_current slot=00 attr=00
 stitch_reset_current slot=00 attr=08
 stitch_reset_current slot=01 attr=00
@@ -181,8 +144,3 @@ stitch_reset_current slot=02 attr=00
 stitch_reset_current slot=02 attr=08
 stitch_reset_current slot=0A attr=00
 stitch_reset_current slot=0A attr=08
-stitch_state_init
-stitch_working_save
-touch_cal_screen
-trim_screen
-user_items_reset
