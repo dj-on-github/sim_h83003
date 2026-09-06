@@ -220,6 +220,10 @@ void main(List<String> argv) {
           orElse: () => throw FormatException('no case "${args[1]}"'));
 
   final bootSteps = c['boot'] as int? ?? 0;
+  // See compare_routines.dart: the rebuilt side may need its own step count
+  // to stand at the same point in the start-up.
+  final bootRebuilt = (c['bootRebuilt'] as int?) ??
+      (spec['bootRebuilt'] as int?) ?? bootSteps;
   final seed = <Seed>[];
   (c['seed'] as Map<String, dynamic>? ?? const {})
       .forEach((k, v) => seed.add(Seed(hex(k), hex(v))));
@@ -257,7 +261,8 @@ void main(List<String> argv) {
 
   final out = <List<List<int>>>[];
   for (final path in [spec['originalImage'], spec['rebuiltImage']]) {
-    final cpu = boot(path as String, bootSteps);
+    final cpu = boot(path as String,
+        path == spec['originalImage'] ? bootSteps : bootRebuilt);
     seedFill(cpu, composeFill(
         c, spec['fills'] as Map<String, dynamic>? ?? const {}));
     final side = buildSide(

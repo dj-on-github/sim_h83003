@@ -1,6 +1,6 @@
 {
  "originalImage": "bernina_artista180/MemoryDump-SewingMachine-NMMV02.08-2026-08-26_20-18-31.bin",
- "rebuiltImage": "/tmp/app_merged.bin",
+ "rebuiltImage": "/tmp/appv2_merged.bin",
  "bootRebuilt": 2384000,
  "symbols": "bernina_artista180/applicationv2/app.sym",
  "cases": [
@@ -9305,6 +9305,46 @@
     "stack": {
      "4": "4:00000005",
      "8": "4:000E1000",
+     "0C": "4:00040000"
+    }
+   },
+   "fillBase": "f273"
+  },
+  {
+   "name": "bitmap_draw (a negative top)",
+   "boot": 1900000,
+   "seed": {
+    "114D8A": "00",
+    "114D8B": "50",
+    "114D8C": "00",
+    "114D8D": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20F604",
+    "regs": {
+     "er6": "008A"
+    },
+    "stack": {
+     "4": "2:FC96",
+     "6": "2:008A",
+     "8": "2:0096",
+     "0A": "4:00000000",
+     "0E": "4:00040000"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_bitmap_draw",
+    "regs": {
+     "er0": "8A",
+     "er1": "FC96",
+     "er2": "8A"
+    },
+    "stack": {
+     "4": "4:00000096",
+     "8": "4:00000000",
      "0C": "4:00040000"
     }
    },
