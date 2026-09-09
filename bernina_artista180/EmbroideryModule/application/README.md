@@ -1376,7 +1376,7 @@ memory, and compares **every byte each side changed**.
 | `flash_routines.json` | 55 |
 | `cardleaf_routines.json` | 81 |
 | `move_routines.json` | 103 |
-| `frame_routines.json` | 755 |
+| `frame_routines.json` | 836 |
 | `dispatch_routines.json` | 83 |
 | `ports_routines.json` | 97 |
 | `ready_routines.json` | 48 |
@@ -1389,7 +1389,7 @@ memory, and compares **every byte each side changed**.
 | `settings_routines.json` | 30 |
 | `scramble_routines.json` | 8 |
 
-**2,857 cases, all passing**, plus `harness_selftest.json`'s 10 and the boot
+**2,938 cases, all passing**, plus `harness_selftest.json`'s 10 and the boot
 ROM's 9 slot cases and its 19-of-19 protocol replay next door.
 
 `stitch_routines.json` seeds a whole small design — ordinary pairs and one of
@@ -3358,6 +3358,136 @@ explore. **The routine is verified by 116 passing comparison cases; the
 mutant coverage behind that is thin, and this says so.**
 
 
+## The satin step (`app_outline.c`)
+
+| | | |
+| --- | --- | --- |
+| `H'225F4A` | `satin_step` | frame_hub's arm for `H'04E69E` |
+
+`outline_step`'s sibling, and it lives in the same file because they share
+three things exactly: the three-deep history shift, the two table indices,
+and the closing-angle measurement at the end of the accept path. What
+differs is what they test on the way. The outline arm compares ANGLES
+against two windows; this one compares the step's LENGTH against the last
+one's -- as a ratio and as a difference, both taken smaller-over-larger --
+and it leaves a REASON CODE in `H'04E6F6` rather than only a shortfall: 1
+for a break the length tests found, 2 for one the fallback at the bottom
+found.
+
+Three details are worth having down:
+
+- **there are two length tables and they are not interchangeable.**
+  `H'059EB6` is the plan's own length for the step; `H'059EAE` is what the
+  wide arm compares against when it decides how far back to rewind. Using
+  one where the original uses the other fails 22 cases in one place and
+  none at all in another, which is the sort of asymmetry that makes a
+  transcription error survive.
+- **the turn has to be near pi, but not TOO near.** The arm only runs at
+  all when `|turn - pi|` is inside `H'05EDFA`, and then it breaks the run
+  if that same quantity is under a hundredth. A step that doubles back
+  exactly is not a satin step.
+- **the rewind is one step or two.** `H'04E6D6` starts at the step count
+  less one and drops to less two if the length changed by more than 2.0 or
+  by more than a factor of 0.6 -- and that 0.6 is compared as a SIGNED LONG
+  against the float's bit pattern, not through the float comparison.
+
+### The cases were seeding the cursor to zero
+
+The first thirty-nine cases passed and measured almost nothing: probes put
+the accept path at ZERO cases reached. Two seeding faults were behind it,
+and the second is worth knowing about.
+
+The first was ordinary: `H'04E6E2` defaulted to 1.0 against a plan length
+of 10, so the length ratio came out at a tenth and broke the run before
+anything interesting.
+
+The second was not. The cases clear sixteen bytes of the turn table at
+`H'05BDF6` -- and **the turn table's entry for block 1, pass 1 IS the
+cursor**. `turn_ix()` is `(block << 3) + (pass << 2)`, which for (1, 1) is
+twelve, and `H'05BDF6 + 12` is `H'05BE02`: the pass word itself. Clearing
+the table after setting the cursor left the cursor at zero, so `blk_ix()`
+was zero in every case and every table read pointed at entry 0. The seeder
+now sets the cursor LAST and says why.
+
+That overlap is in the firmware's own layout, not in the reconstruction --
+both sides write it identically, so the comparison never saw it -- but it
+means a real run of this arm on block 1 pass 1 scribbles its closing angle
+over the cursor it is about to advance. It is written down here rather than
+left as a surprise.
+
+With both fixed, the accept path is reached by 24 cases, its closing block
+by 22, the wide arm by 20, `H'220B20` by 17 and the reason-2 fallback by 9.
+
+### Fifty-six negative controls
+
+| mutant | cases failed |
+| --- | --- |
+| the wide gate is the other way round | 76 |
+| the curl's two arms are swapped | 54 |
+| the running curl folds the wrong way | 53 |
+| the curl's second arm tests the other sign | 50 |
+| the wide gate measures from 2*pi | 50 |
+| the hundredth test is inverted | 33 |
+| the wide length is measured to the wrong point | 32 |
+| the wide turn window is inverted | 32 |
+| the satin answer word is not cleared | 31 |
+| the flag table is not set | 29 |
+| the history is not shifted | 29 |
+| the hundredth is a tenth | 29 |
+| the point is not carried forward | 29 |
+| the run counter is not advanced | 29 |
+| the step counter keeps its own value | 29 |
+| the E70A gate does not raise the flag | 28 |
+| the rewind starts two back | 28 |
+| the wide gate is not made absolute | 26 |
+| the satin answer is one, not H'FFFF | 21 |
+| the running curl uses the plan angle the other way | 7 |
+| the fallback's ratio is the other way | 4 |
+| the length ratio is taken the wrong way | 4 |
+| the curl's first arm tests the other sign | 3 |
+| the length ratio uses the rewind table | 3 |
+| the rewind uses the plan table | 3 |
+| the fallback reason is one, not two | 2 |
+| the length ratio test is > | 2 |
+| the rewind's bound is a tenth | 2 |
+| the satin closing test is > | 2 |
+| the wide flag table is set, not cleared | 2 |
+| the angle window's angle is not wrapped | 1 |
+| the angle window's second end is dropped | 1 |
+| the carried angle comes from E724 | 1 |
+| the length difference is not made absolute | 1 |
+| the two E70A gates are ORed | 1 |
+| the wide closing angle is not made absolute | 1 |
+| the wide shortfall uses the step counter | 1 |
+| the H'220B20 coordinates are swapped | **0** |
+| the angle window's two angles are swapped | **0** |
+| the answer word is not tested | **0** |
+| the curl decision is inverted | **0** |
+| the curl flag is not cleared | **0** |
+| the curl seed folds by 2*pi | **0** |
+| the curl seed's two angles are swapped | **0** |
+| the fallback compares the plan table | **0** |
+| the hundredth test is > | **0** |
+| the length difference test is >= | **0** |
+| the previous index is not one back | **0** |
+| the previous index's two halves are swapped | **0** |
+| the rewind is one step, never two | **0** |
+| the rewind ratio bound is 0.5 | **0** |
+| the rewind ratio is compared as a float | **0** |
+| the wide closing angle's ends are swapped | **0** |
+| the wide closing test is >= | **0** |
+| the wide gate is >= | **0** |
+| the wide turn window's low end is > | **0** |
+
+**Thirty-seven fail cases; nineteen do not.** That is better than
+`outline_step`'s ratio and still not good. The nineteen divide into three
+groups: boundary tests wanting an exact-equality case (`>` against `>=`,
+0.5 against 0.6), the previous-block index and the six arguments it feeds
+`H'220B20` -- which only bite when the block before this one has
+coordinates the cases do not give it -- and the curl seed, whose two
+angles the cases never make differ in a way the routine's own fold can
+see. All nineteen are named above.
+
 ## Next
 
 Re-measured after the card leaves went in, with `tool/_reach.dart` -- which
@@ -3519,7 +3649,7 @@ showed the pass never got there. Every one of them sets it now, and the
   fails the case, and widening it to cover the page as well gains nothing,
   so it is both needed and minimal.
 
-### 2. The `H'22D228` screen block -- 34 of the 59
+### 2. The `H'22D228` screen block -- 35 of the 59
 
 `screen_frame_update` is rebuilt, and so are the move planner under it
 (`app_move.c`), all four of its direct callees (`app_frame.c`), the step
@@ -3529,16 +3659,16 @@ above leans on (`app_geom.c`: `H'223B32`, `H'220A14`, `H'2281F6`,
 `H'22F268`, `H'2276EE`, `H'22F82C`) and the whole of the step's direction
 (`app_angle.c`: `H'21E404`, `H'22F1FC`, `H'22F8F4`) and the stitch placer
 (`app_place.c`: `H'22AC02`) and the outline step (`app_outline.c`:
-`H'2225FE`). That is about 9,260 instructions of the block's 9,950 -- but
-see the caveat in that section: its negative controls are unfinished.
+`H'2225FE`, `H'225F4A`). That is about 9,875 instructions of the block's
+9,950 -- but see the caveats in those two sections: their negative controls
+are the thinnest in the tree.
 
 What is left is the routines the hub and the smoother call, all of them
 still the original's on both sides of every comparison:
 
 | | | | | | |
 | --- | --- | --- | --- | --- | --- |
-| `H'225F4A` | 615 | `H'22B854` | 453 | `H'21EE46` | 400 |
-| `H'223DD4` | 316 |  |  |  |  |
+| `H'22B854` | 453 | `H'21EE46` | 400 | `H'223DD4` | 316 |
 | `H'2259D6` | 300 | `H'22F48C` | 267 | `H'22FB94` | 256 |
 | `H'2237BC` | 228 | `H'2269AA` | 115 | `H'22952A` | 96 |
 | `H'220BB0` | 43 | `H'220A8A` | 34 | `H'220B20` | 33 |
@@ -3550,9 +3680,13 @@ it; nothing in the conclusions changed. `app_outline.c`'s table is no
 longer withheld, and its twenty-six undecided mutants are the thinnest
 coverage in the tree.
 
-`H'225F4A` (615) is the largest left, then `H'22B854` (453),
-`H'21EE46` (400) and `H'223DD4` (316) -- the other three of the hub's four
-arms and the one under them.
+`H'22B854` (453) is the largest left, then `H'21EE46` (400) and
+`H'223DD4` (316) -- the last of the hub's four arms and the two under
+them. `H'21EE46` calls `H'22B854`, so those two want doing together.
+
+Before any of that: `outline_step` has twenty-six mutants that fail no
+case and `satin_step` nineteen. Both are listed by name in their sections.
+Closing them is worth more than another routine.
 
 The three small ones left are `H'220BB0`, `H'220A8A` and `H'220B20` (43,
 34 and 33), all under the hub rather than under anything already rebuilt.

@@ -1,4 +1,20 @@
-/* H'2225FE, the outline step, rebuilt in C.
+/* The two of frame_hub's four arms that carry a run on, rebuilt in C.
+ *
+ *   H'2225FE  outline_step  the arm for H'04E6A2 / H'04E70A
+ *   H'225F4A  satin_step    the arm for H'04E69E
+ *
+ * They are siblings: both answer "does this step continue the run?" in the
+ * word their caller points them at, both shift the same three-deep history
+ * down by one when they accept, and both end by measuring the closing
+ * angle against H'05EE02. What differs is what they test on the way -- the
+ * outline arm compares ANGLES against two windows, the satin arm compares
+ * the step's LENGTH against the last one's and keeps a reason code in
+ * H'04E6F6 for the hub to read.
+ *
+ * H'2269AA (115) and H'220B20 (33) are still the original's.
+ */
+
+/* H'2225FE, the outline step.
  *
  * This is the first of the four arms `frame_hub` dispatches a step to, and
  * the one it takes when a run is already under way -- H'04E6A2 or H'04E70A
@@ -52,6 +68,43 @@ static void shortfall_from_ce(void)
         (u16)(REG16(0x0004E6D8UL) - REG16(0x0004E6CEUL));
 }
 
+/* The three-deep history moves down by one. Both arms do this, with the
+ * same five tables and the same two-iteration loop; the word pair has a
+ * stride of two and the four longword pairs a stride of four. */
+static void history_shift(void)
+{
+    s16 r2, r3;
+
+    for (r2 = 1; !((s32)r2 > 2); r2++) {
+        r3 = (s16)(r2 - 1);
+        REG16(0x0004E6CEUL + (u32)(s32)(r3 * 2)) =
+            REG16(0x0004E6D0UL + (u32)(s32)(r3 * 2));
+        REG32(0x0004E6B6UL + (u32)(s32)(r3 * 4)) =
+            REG32(0x0004E6BAUL + (u32)(s32)(r3 * 4));
+        REG32(0x0004E6C2UL + (u32)(s32)(r3 * 4)) =
+            REG32(0x0004E6C6UL + (u32)(s32)(r3 * 4));
+        REG32(0x0004E710UL + (u32)(s32)(r3 * 4)) =
+            REG32(0x0004E714UL + (u32)(s32)(r3 * 4));
+        REG32(0x0004E6AAUL + (u32)(s32)(r3 * 4)) =
+            REG32(0x0004E6AEUL + (u32)(s32)(r3 * 4));
+    }
+}
+
+/* The two indices the per-step tables are addressed by: the flag table at
+ * H'056800 and H'0577A0 uses a word stride, the coordinate tables a
+ * longword one. */
+static u32 flag_ix(void)
+{
+    return (u32)(s32)(s16)(u16)((u16)((u16)REG16(0x0004E6F4UL) << 2)
+                                + (u16)((u16)REG16(0x0004E6F2UL) << 1));
+}
+
+static u32 turn_ix(void)
+{
+    return (u32)(s32)(s16)(u16)((u16)((u16)REG16(0x0004E6F4UL) << 3)
+                                + (u16)((u16)REG16(0x0004E6F2UL) << 2));
+}
+
 /* pi with its sign turned over -- the original builds it inline, guarding
  * the flip on the high word being non-zero so a zero stays positive. */
 static u32 minus_pi(void)
@@ -81,8 +134,6 @@ void outline_step(u32 out)
     u32 f1C = 0, f24 = 0, f28, f2C, f30, f34, f38, f3C, f40, f44;
     u32 f48, f4C, f50, f54, f58, f20;
     u32 t;
-    s16 r2, r3;
-
     REG16(out) = 0;
     f50 = fp_multiply(REG32(0x0004E7DAUL), F20);
     f20 = fp_multiply(REG32(0x0004E7DAUL), F45);
@@ -279,30 +330,14 @@ check:
         }
     }
 
-    /* The history shifts down by one. */
-    for (r2 = 1; !((s32)r2 > 2); r2++) {
-        r3 = (s16)(r2 - 1);
-        REG16(0x0004E6CEUL + (u32)(s32)(r3 * 2)) =
-            REG16(0x0004E6D0UL + (u32)(s32)(r3 * 2));
-        REG32(0x0004E6B6UL + (u32)(s32)(r3 * 4)) =
-            REG32(0x0004E6BAUL + (u32)(s32)(r3 * 4));
-        REG32(0x0004E6C2UL + (u32)(s32)(r3 * 4)) =
-            REG32(0x0004E6C6UL + (u32)(s32)(r3 * 4));
-        REG32(0x0004E710UL + (u32)(s32)(r3 * 4)) =
-            REG32(0x0004E714UL + (u32)(s32)(r3 * 4));
-        REG32(0x0004E6AAUL + (u32)(s32)(r3 * 4)) =
-            REG32(0x0004E6AEUL + (u32)(s32)(r3 * 4));
-    }
+    history_shift();
 
     REG32(0x0004E6BEUL) = REG32(0x0004E6DAUL);
     REG32(0x0004E6CAUL) = REG32(0x0004E6DEUL);
     REG32(0x0004E718UL) = REG32(0x0004E724UL);
     REG16(0x0004E73CUL) = REG16(0x0004E6D2UL);
     REG16(0x0004E6D2UL) = (u16)(REG16(0x0004E6D8UL) - 1);
-    REG16(0x00056800UL
-          + (u32)(s32)(s16)(u16)((u16)((u16)REG16(0x0004E6F4UL) << 2)
-                                 + (u16)((u16)REG16(0x0004E6F2UL) << 1)))
-        = 0x0001;
+    REG16(0x00056800UL + flag_ix()) = 0x0001;
 
     if ((s16)REG16(0x0004E6D4UL) >= 3) {
         step_angle(REG32(0x0004E6B6UL), REG32(0x0004E6C2UL),
@@ -310,10 +345,7 @@ check:
         if (!(fp_cmp(REG32(0x0004E6AAUL), TWO_PI) > 0)) {
             t = fp_subtract(REG32(0x0004E6B2UL), REG32(0x0004E6AAUL))
                 & 0x7FFFFFFFUL;
-            REG32(0x0005BDF6UL
-                  + (u32)(s32)(s16)(u16)((u16)((u16)REG16(0x0004E6F4UL) << 3)
-                                         + (u16)((u16)REG16(0x0004E6F2UL)
-                                                 << 2))) = t;
+            REG32(0x0005BDF6UL + turn_ix()) = t;
             REG32(0x0004E720UL) = t;
             if (!(fp_cmp(t, REG32(0x0005EE1EUL)) < 0)
                 && !(fp_cmp(fp_subtract(TWO_PI, REG32(0x0005EE1EUL)),
@@ -419,5 +451,257 @@ give_up:
      * three branches all land on the store below. */
 
 fail:
+    REG16(out) = 0xFFFF;
+}
+
+/* ---- H'225F4A: the satin step ----------------------------------------
+ *
+ * frame_hub's third arm, taken when H'04E69E is set. Where outline_step
+ * measures angles against two windows, this one measures the step's
+ * LENGTH against the last one's -- as a ratio and as a difference, both
+ * ways round so the smaller is always over the larger -- and it leaves a
+ * REASON CODE in H'04E6F6 rather than only a shortfall: 1 for a break the
+ * length tests found, 2 for one the fallback at the bottom found.
+ *
+ * There are two length tables and it matters which is which: H'059EB6 is
+ * the plan's own length for the step, H'059EAE is the one this arm
+ * compares against when it is deciding how far BACK to give up to.
+ *
+ * The wide arm at the top -- taken when the turn is too far from pi -- is
+ * where H'04E6D6 comes from: the step to rewind to, one back normally and
+ * two back if the length changed by more than 2.0 or by more than a
+ * factor of 0.6.
+ */
+#define D_HUNDREDTH_HI 0x3F847AE1UL
+#define D_HUNDREDTH_LO 0x47AE147BUL
+#define F0_6 0x3F19999AUL
+
+static const u32 D_HUNDREDTH[2] = { D_HUNDREDTH_HI, D_HUNDREDTH_LO };
+static const u32 D_TWO[2] = { 0x40000000UL, 0x00000000UL };
+
+/* The index of the step BEFORE this one, which is the only place in the
+ * tree that indexes the coordinate tables by block minus one. */
+static u32 prev_ix(void)
+{
+    return (u32)(s32)(s16)(u16)(
+        (u16)((u16)(REG16(0x0005BE04UL) - 1) << 3)
+        + (u16)((u16)REG16(0x0005BE02UL) << 2));
+}
+
+/* Is |a - b| more than the double `bound`? */
+static int wider_than(u32 a, u32 b, const u32 *bound)
+{
+    u32 dv[2];
+
+    d_from_float(dv, fp_subtract(a, b) & 0x7FFFFFFFUL);
+    return nat_dcmp_gt((u32)dv, (u32)bound);
+}
+
+void satin_step(u32 out)
+{
+    u32 f00, f04, f08 = 0, t;
+
+    REG16(out) = 0;
+
+    /* The turn has to be within a hundredth of a half-circle for this arm
+     * to carry the run on at all. */
+    t = fp_subtract(REG32(0x0004E700UL), PI) & 0x7FFFFFFFUL;
+    if (!(fp_cmp(t, REG32(0x0005EDFAUL)) < 0))
+        goto wide;
+
+    /* Which way the run is curling, decided once and then held -- the same
+     * shape outline_step has, on a different pair of flags. */
+    if (REG16(0x000577A6UL) != 0) {
+        f00 = fp_subtract(REG32(0x0004E74EUL), REG32(0x0004E74AUL));
+        if ((s32)f00 < 0)
+            f00 = fp_add_sub(f00, PI);
+        else
+            f00 = fp_subtract(f00, PI);
+        REG16(0x0005EE7EUL) = ((s32)f00 < 0) ? 0x0001 : 0x0000;
+        REG16(0x000577A6UL) = 0;
+    }
+
+    f00 = fp_subtract(REG32(0x0004E74AUL),
+                      REG32(0x0005297AUL + blk_ix()));
+    if ((s32)f00 < 0)
+        f00 = fp_add_sub(f00, PI);
+    else
+        f00 = fp_subtract(f00, PI);
+
+    if (REG16(0x0005EE7EUL) != 0) {
+        if ((s32)f00 < 0)
+            goto wide;
+        REG16(0x0005EE7EUL) = 0;
+    } else {
+        if ((s32)f00 > 0)
+            goto wide;
+        REG16(0x0005EE7EUL) = 0x0001;
+    }
+
+    /* A turn within a hundredth of pi is no turn at all. */
+    {
+        u32 dv[2];
+
+        d_from_float(dv, fp_subtract(REG32(0x0004E700UL), PI) & 0x7FFFFFFFUL);
+        if (!nat_dcmp_ge((u32)dv, (u32)D_HUNDREDTH)) {
+            REG16(0x0004E6F6UL) = 0x0001;
+            goto other_reason;
+        }
+    }
+
+    /* The step's length against the last one's, smaller over larger. */
+    if (fp_cmp(REG32(0x00059EB6UL + blk_ix()), REG32(0x0004E6E2UL)) > 0) {
+        if (fp_cmp(fp_divide(REG32(0x0004E6E2UL),
+                             REG32(0x00059EB6UL + blk_ix())),
+                   REG32(0x0005EE2EUL)) < 0) {
+            REG16(0x0004E6F6UL) = 0x0001;
+            goto other_reason;
+        }
+    } else {
+        if (fp_cmp(fp_divide(REG32(0x00059EB6UL + blk_ix()),
+                             REG32(0x0004E6E2UL)),
+                   REG32(0x0005EE2EUL)) < 0) {
+            REG16(0x0004E6F6UL) = 0x0001;
+            goto other_reason;
+        }
+    }
+
+    /* And as a plain difference. */
+    t = fp_subtract(REG32(0x00059EB6UL + blk_ix()), REG32(0x0004E6E2UL))
+        & 0x7FFFFFFFUL;
+    if (fp_cmp(t, REG32(0x0005EE2AUL)) > 0) {
+        REG16(0x0004E6F6UL) = 0x0001;
+        goto other_reason;
+    }
+
+    f04 = fp_subtract(REG32(0x0004E6E6UL), REG32(0x0004E6FCUL));
+    if ((s32)f04 < 0)
+        f04 = fp_add_sub(f04, TWO_PI);
+    if (fp_cmp(f04, REG32(0x0005EE32UL)) > 0
+        && fp_cmp(fp_subtract(TWO_PI, REG32(0x0005EE32UL)), f04) > 0) {
+        REG16(0x0004E6F6UL) = 0x0001;
+        goto other_reason;
+    }
+
+    nat_a(0x002269AAUL, out);
+    if ((s16)REG16(out) < 0) {
+        REG16(0x0004E6F6UL) = 0x0001;
+        goto other_reason;
+    }
+
+    /* ---- the step is accepted ---------------------------------------- */
+    REG16(0x0004E6D4UL) = (u16)(REG16(0x0004E6D4UL) + 1);
+    history_shift();
+
+    REG32(0x0004E6BEUL) = REG32(0x0004E6DAUL);
+    REG32(0x0004E6CAUL) = REG32(0x0004E6DEUL);
+    REG32(0x0004E718UL) = REG32(0x0004E71CUL);
+    REG16(0x0004E73CUL) = REG16(0x0004E6D2UL);
+    REG16(0x0004E6D2UL) = (u16)(REG16(0x0004E6D8UL) - 1);
+    REG16(0x00056800UL + flag_ix()) = 0x0001;
+
+    if ((s16)REG16(0x0004E6D4UL) >= 3) {
+        step_angle(REG32(0x0004E6B6UL), REG32(0x0004E6C2UL),
+                   REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E6B2UL);
+        if (!(fp_cmp(REG32(0x0004E6AAUL), TWO_PI) > 0)) {
+            t = fp_subtract(REG32(0x0004E6B2UL), REG32(0x0004E6AAUL))
+                & 0x7FFFFFFFUL;
+            REG32(0x0005BDF6UL + turn_ix()) = t;
+            REG32(0x0004E720UL) = t;
+            if (!(fp_cmp(t, REG32(0x0005EE02UL)) < 0)
+                && !(fp_cmp(fp_subtract(TWO_PI, REG32(0x0005EE02UL)),
+                            REG32(0x0004E720UL)) < 0)) {
+                REG16(0x000577A0UL + flag_ix()) = 0;
+                REG16(0x00058748UL
+                      + (u32)(s32)(s16)(u16)((u16)REG16(0x0004E6F2UL) << 1)) =
+                    (u16)(REG16(0x00058748UL
+                                + (u32)(s32)(s16)(u16)(
+                                      (u16)REG16(0x0004E6F2UL) << 1)) + 1);
+            }
+        }
+    }
+    return;
+
+    /* ---- the turn is too far from a half-circle ---------------------- */
+wide:
+    REG16(0x0004E6D6UL) = (u16)(REG16(0x0004E6D8UL) - 1);
+
+    if (wider_than(REG32(0x0004E6E2UL),
+                   REG32(0x00059EAEUL + blk_ix()), D_TWO))
+        REG16(0x0004E6D6UL) = (u16)(REG16(0x0004E6D8UL) - 2);
+
+    if (fp_cmp(REG32(0x00059EAEUL + blk_ix()), REG32(0x0004E6E2UL)) > 0) {
+        if (!((s32)fp_divide(REG32(0x0004E6E2UL),
+                             REG32(0x00059EAEUL + blk_ix())) >= (s32)F0_6))
+            REG16(0x0004E6D6UL) = (u16)(REG16(0x0004E6D8UL) - 2);
+    } else {
+        if (!((s32)fp_divide(REG32(0x00059EAEUL + blk_ix()),
+                             REG32(0x0004E6E2UL)) >= (s32)F0_6))
+            REG16(0x0004E6D6UL) = (u16)(REG16(0x0004E6D8UL) - 2);
+    }
+
+    if (!(fp_cmp(REG32(0x0004E6AEUL), TWO_PI) > 0)) {
+        step_angle(REG32(0x0004E6BAUL), REG32(0x0004E6C6UL),
+                   REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), (u32)&f08);
+        t = fp_subtract(f08, REG32(0x0004E6AEUL)) & 0x7FFFFFFFUL;
+        REG32(0x0005BDF6UL + turn_ix()) = t;
+        REG32(0x0004E720UL) = t;
+        if (!(fp_cmp(t, REG32(0x0005EE02UL)) < 0)
+            && !(fp_cmp(fp_subtract(TWO_PI, REG32(0x0005EE02UL)),
+                        REG32(0x0004E720UL)) < 0)) {
+            REG16(0x000577A0UL + flag_ix()) = 0;
+            REG16(0x00058748UL
+                  + (u32)(s32)(s16)(u16)((u16)REG16(0x0004E6F2UL) << 1)) =
+                (u16)(REG16(0x00058748UL
+                            + (u32)(s32)(s16)(u16)(
+                                  (u16)REG16(0x0004E6F2UL) << 1)) + 1);
+        }
+    }
+
+    step_length(REG32(0x0004E6BAUL), REG32(0x0004E6C6UL),
+                REG32(0x0004E6BEUL), REG32(0x0004E6CAUL), 0x0004E706UL);
+
+    if (!(fp_cmp(REG32(0x0004E700UL), REG32(0x0005EE0EUL)) >= 0
+          && fp_cmp(fp_subtract(TWO_PI, REG32(0x0005EE0EUL)),
+                    REG32(0x0004E700UL)) >= 0)) {
+        REG16(0x0004E6A2UL) = 0x0001;
+        return;
+    }
+
+    {
+        const u32 args[6] = {
+            REG32(0x0004E6EEUL), REG32(0x0004EAFAUL + prev_ix()),
+            REG32(0x00050A3AUL + prev_ix()), REG32(0x0004E6DAUL),
+            REG32(0x0004E6DEUL), 0x0004E728UL
+        };
+
+        nat_stk6l(0x00220B20UL, args, REG32(0x0004E6EAUL));
+    }
+
+    if (fp_cmp(REG32(0x00059EB6UL + blk_ix()), REG32(0x0005EE16UL)) < 0
+        && fp_cmp(REG32(0x0004E728UL), REG32(0x0005EE1AUL)) < 0) {
+        REG16(0x0004E70AUL) = 0x0001;
+        return;
+    }
+
+    REG16(0x0004E6F6UL) =
+        (u16)(REG16(0x0004E6D8UL) - REG16(0x0004E6D6UL));
+    goto broken;
+
+    /* The fallback reason: a length ratio under 0.6 says the run broke
+     * because the step CHANGED SIZE, which is reason 2 and overwrites
+     * whatever the tests above left. */
+other_reason:
+    if (fp_cmp(REG32(0x00059EAEUL + blk_ix()), REG32(0x0004E6E2UL)) > 0) {
+        if (!((s32)fp_divide(REG32(0x0004E6E2UL),
+                             REG32(0x00059EAEUL + blk_ix())) >= (s32)F0_6))
+            REG16(0x0004E6F6UL) = 0x0002;
+    } else {
+        if (!((s32)fp_divide(REG32(0x00059EAEUL + blk_ix()),
+                             REG32(0x0004E6E2UL)) >= (s32)F0_6))
+            REG16(0x0004E6F6UL) = 0x0002;
+    }
+
+broken:
     REG16(out) = 0xFFFF;
 }

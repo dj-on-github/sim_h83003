@@ -222,6 +222,7 @@ void stitch_place(u16 n);                   /* H'22AC02 */
 
 /* ---- the outline step (app_outline.c) -------------------------------- */
 void outline_step(u32 out);                 /* H'2225FE */
+void satin_step(u32 out);                   /* H'225F4A */
 void move_scale_table_init(void);           /* H'22A706 */
 
 /* ---- the frame (app_frame.c) -------------------------------------------

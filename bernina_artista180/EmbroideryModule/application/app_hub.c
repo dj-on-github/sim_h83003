@@ -27,8 +27,8 @@
  * H'059EB6 and H'05297A (what the two arms compute), and H'0548BA (the
  * turn between one step and the next).
  *
- * Still original, reached natively: H'2259D6, H'225F4A, H'223DD4,
- * H'2237BC, H'22952A and H'220BB0.
+ * Still original, reached natively: H'2259D6, H'223DD4, H'2237BC,
+ * H'22952A and H'220BB0.
  */
 
 #include "app_native.h"
@@ -197,7 +197,7 @@ inner:
         else if (REG16(0x0004E69CUL) != 0)
             nat_a(0x2259D6UL, blk);
         else if (REG16(0x0004E69EUL) != 0)
-            nat_a(0x225F4AUL, blk);
+            satin_step(blk);
         else
             nat_a(0x223DD4UL, blk);
     }

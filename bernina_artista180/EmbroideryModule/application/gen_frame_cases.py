@@ -1138,14 +1138,18 @@ def outline_seed(**kw):
     for name, addr, size in OUT_MAP:
         put(addr, v[name], size)
 
-    sd["H'05BE02"] = "H'00"
-    sd["H'05BE03"] = "H'01"
-    sd["H'05BE04"] = "H'00"
-    sd["H'05BE05"] = "H'01"
     put(0x059EB6 + ((1 << 3) + (1 << 2)), 0x41200000, 4)
     for k in range(16):
         sd["H'" + ("%06X" % (0x056800 + k))] = "H'00"
         sd["H'" + ("%06X" % (0x05BDF6 + k))] = "H'00"
+    # LAST, and deliberately so: the turn table at H'05BDF6 is indexed by
+    # (block << 3) + (pass << 2), so entry (1, 1) lands on H'05BE02 -- the
+    # cursor's own pass word. Clearing the table first and setting the
+    # cursor after is the only order that leaves both as intended, and the
+    # first version of these cases had it the other way round, which left
+    # the cursor at zero and every table read pointing at entry 0.
+    put(0x05BE02, 0x0001, 2)
+    put(0x05BE04, 0x0001, 2)
     put(OUT_W, 0x5A5A, 2)
     return sd
 
@@ -1311,6 +1315,198 @@ for nm, kw in OUTLINE:
         "original": {"addr": "H'2225FE",
                      "regs": {"er6": "H'" + ("%08X" % OUT_W)}},
         "rebuilt": {"symbol": "_outline_step",
+                    "regs": {"er0": "H'" + ("%08X" % OUT_W)}},
+        "steps": 20000000})
+
+
+# ---- satin_step (H'225F4A) --------------------------------------------
+# frame_hub's third arm, taken when H'04E69E is set. It measures the step's
+# LENGTH against the last one's rather than its angle, and leaves a reason
+# code in H'04E6F6. Two length tables matter and they are different:
+# H'059EB6 is the plan's own length, H'059EAE the one the rewind uses.
+SAT_EXTRA = dict(
+    edfa=0x3DCCCCCD, s77a6=0x0000, e74a=0x00000000, e74e=0x00000000,
+    ee7e=0x0000, ee2e=0x3F000000, ee2a=0x41200000, ee32=0x3F800000,
+    e6fc=0x00000000, e71c=0x00000000, ee02=0x3F800000, ee0e=0x3DCCCCCD,
+    ee1a=0x40400000, e6d6=0x0000, s297a=0x00000000, s9eae=0x41200000,
+    s9eb6=0x41200000)
+
+SAT_MAP = (
+    ("edfa", 0x05EDFA, 4), ("s77a6", 0x0577A6, 2),
+    ("e74a", 0x04E74A, 4), ("e74e", 0x04E74E, 4),
+    ("ee7e", 0x05EE7E, 2), ("ee2e", 0x05EE2E, 4),
+    ("ee2a", 0x05EE2A, 4), ("ee32", 0x05EE32, 4),
+    ("e6fc", 0x04E6FC, 4), ("e71c", 0x04E71C, 4),
+    ("ee02", 0x05EE02, 4), ("ee0e", 0x05EE0E, 4),
+    ("ee1a", 0x05EE1A, 4), ("e6d6", 0x04E6D6, 2))
+
+
+def satin_seed(**kw):
+    v = dict(SAT_EXTRA)
+    over = {}
+    for k in list(kw):
+        if k in SAT_EXTRA:
+            v[k] = kw.pop(k)
+        else:
+            over[k] = kw[k]
+    # The satin arm compares the step's length against H'04E6E2, so the
+    # outline block's default of 1.0 against a plan length of 10 gives a
+    # ratio of a tenth and breaks the run before anything interesting.
+    over.setdefault("e6e2", 0x41200000)
+    sd = outline_seed(**over)
+
+    def put(a, n, size):
+        for k in range(size):
+            sd["H'" + ("%06X" % (a + k))] = "H'" + (
+                "%02X" % ((n >> (8 * (size - 1 - k))) & 0xFF))
+
+    for name, addr, size in SAT_MAP:
+        put(addr, v[name], size)
+    ix = (1 << 3) + (1 << 2)
+    put(0x05297A + ix, v["s297a"], 4)
+    put(0x059EAE + ix, v["s9eae"], 4)
+    put(0x059EB6 + ix, v["s9eb6"], 4)
+    put(0x059EAE + ((0 << 3) + (1 << 2)), v["s9eae"], 4)
+    for k in range(16):
+        sd["H'" + ("%06X" % (0x0577A0 + k))] = "H'00"
+        sd["H'" + ("%06X" % (0x058748 + k))] = "H'00"
+    return sd
+
+
+NEARPI = 0x404C430E        # pi + 0.05
+NEARPI_LO = 0x4045DCA7     # pi - 0.05
+JUSTPI = 0x404961C6        # pi + 0.005, inside the hundredth
+
+SATIN = [
+    ("accept",            dict(e700=NEARPI)),
+    ("accept-below-pi",   dict(e700=NEARPI_LO)),
+    ("accept-inside-hundredth", dict(e700=JUSTPI)),
+    ("accept-at-edge",    dict(e700=0x404ED26A)),
+    ("accept-run-one",    dict(e700=NEARPI, e6d4=0x0001)),
+    ("accept-run-two",    dict(e700=NEARPI, e6d4=0x0002)),
+    ("accept-run-three",  dict(e700=NEARPI, e6d4=0x0003)),
+    ("accept-run-five",   dict(e700=NEARPI, e6d4=0x0005)),
+    ("accept-closing",    dict(e700=NEARPI, e6d4=0x0004, e6aa=0x3F800000,
+                               e6b2=0x40000000)),
+    ("accept-closing-big", dict(e700=NEARPI, e6aa=TWOPIF)),
+    ("accept-closing-trip", dict(e700=NEARPI, e6b2=PIF, ee02=0x3DCCCCCD)),
+    ("accept-index-two",  dict(e700=NEARPI, e6f2=0x0002, e6f4=0x0002)),
+    ("accept-history",    dict(e700=NEARPI, e6ce=0x0003, e6d0=0x0004,
+                               e6b6=0x40000000, e6c2=0x40400000,
+                               e710=0x3F800000, e6aa=0x3F000000)),
+    ("accept-e71c",       dict(e700=NEARPI, e71c=PIF)),
+    ("accept-counters",   dict(e700=NEARPI, e6d2=0x0064, e6d8=0x00C8)),
+    ("turn-off-pi",       dict(e700=0x3F800000)),
+    ("turn-just-off",     dict(e700=0x40390FDC)),
+    ("turn-zero",         dict(e700=0x00000000)),
+    ("turn-two-pi",       dict(e700=TWOPIF)),
+    ("curl-decide",       dict(e700=NEARPI, s77a6=0x0001)),
+    ("curl-decide-other", dict(e700=NEARPI, s77a6=0x0001, e74e=PIF)),
+    ("curl-held-one",     dict(e700=NEARPI, ee7e=0x0001)),
+    ("curl-held-one-neg", dict(e700=NEARPI, ee7e=0x0001, e74a=PIF)),
+    ("curl-held-zero-pos", dict(e700=NEARPI, ee7e=0x0000, e74a=PIF)),
+    ("hundredth-trips",   dict(e700=0x40490FDD, edfa=0x3F800000)),
+    ("length-ratio-up",   dict(e700=NEARPI, s9eb6=0x42C80000)),
+    ("length-ratio-down", dict(e700=NEARPI, s9eb6=0x3DCCCCCD)),
+    ("length-ratio-trip", dict(e700=NEARPI, s9eb6=0x42C80000, ee2e=0x3F800000)),
+    ("length-diff-trip",  dict(e700=NEARPI, s9eb6=0x42C80000, ee2a=0x3DCCCCCD)),
+    ("angle-window-trip", dict(e700=NEARPI, e6e6=PIF, ee32=0x3DCCCCCD)),
+    ("angle-window-wide", dict(e700=NEARPI, e6e6=PIF, ee32=0x40490FDC)),
+    ("run-of-one",        dict(e700=NEARPI, e6d4=0x0001)),
+    ("run-of-two",        dict(e700=NEARPI, e6d4=0x0002)),
+    ("run-of-three",      dict(e700=NEARPI, e6d4=0x0003)),
+    ("closing-big",       dict(e700=NEARPI, e6aa=TWOPIF)),
+    ("closing-trips",     dict(e700=NEARPI, e6b2=PIF, ee02=0x3DCCCCCD)),
+    ("index-two",         dict(e700=NEARPI, e6f2=0x0002, e6f4=0x0002)),
+    # the wide arm
+    ("wide",              dict(e700=0x3F800000)),
+    ("wide-len-far",      dict(e700=0x3F800000, s9eae=0x42C80000)),
+    ("wide-len-close",    dict(e700=0x3F800000, s9eae=0x41300000)),
+    ("wide-ratio-small",  dict(e700=0x3F800000, s9eae=0x42C80000,
+                               e6e2=0x3DCCCCCD)),
+    ("wide-closing",      dict(e700=0x3F800000, e6ae=0x3F800000)),
+    ("wide-closing-big",  dict(e700=0x3F800000, e6ae=TWOPIF)),
+    ("wide-closing-trip", dict(e700=0x3F800000, e6ae=0x00000000,
+                               ee02=0x3DCCCCCD)),
+    ("wide-turn-in",      dict(e700=0x3F800000, ee0e=0x3DCCCCCD)),
+    ("wide-turn-out",     dict(e700=0x3C23D70A, ee0e=0x3F800000)),
+    ("wide-plan-short",   dict(e700=0x3F800000, s9eb6=0x3DCCCCCD,
+                               ee16=0x42C80000, ee1a=0x42C80000)),
+    ("wide-plan-long",    dict(e700=0x3F800000, ee16=0x3DCCCCCD)),
+    ("wide-e728-big",     dict(e700=0x3F800000, e728=0x42C80000,
+                               ee1a=0x3DCCCCCD)),
+    ("wide-counters",     dict(e700=0x3F800000, e6d8=0x0020, e6d6=0x0005)),
+    ("wide-block-two",    dict(e700=0x3F800000, e6f4=0x0002)),
+    # the reason-2 fallback
+    # Targeted at the gates the first pass could not tell apart: the angle
+    # window needs H'04E6E6 and H'04E6FC to differ, the curl seed needs
+    # H'04E74A and H'04E74E to differ, and the H'220B20 arguments only
+    # matter when the previous block's coordinates are not zero.
+    ("angle-window-live", dict(e700=NEARPI, e6e6=0x40490FDC, e6fc=0x3F800000)),
+    ("angle-window-edge", dict(e700=NEARPI, e6e6=0x40490FDC, e6fc=0x3F800000,
+                               ee32=0x3FDB0F8D)),
+    ("angle-window-neg",  dict(e700=NEARPI, e6e6=0x3F800000, e6fc=0x40490FDC)),
+    ("angle-window-far",  dict(e700=NEARPI, e6e6=0x40C90FDA, e6fc=0x00000000,
+                               ee32=0x3DCCCCCD)),
+    ("curl-seed-live",    dict(e700=NEARPI, s77a6=0x0001, e74a=0x3F800000,
+                               e74e=0x40490FDC)),
+    ("curl-seed-neg",     dict(e700=NEARPI, s77a6=0x0001, e74a=0x40490FDC,
+                               e74e=0x3F800000)),
+    ("curl-seed-2pi",     dict(e700=NEARPI, s77a6=0x0001, e74a=0x40C90FDA,
+                               e74e=0x00000000)),
+    ("curl-run-live",     dict(e700=NEARPI, e74a=0x40490FDC,
+                               s297a=0x3F800000)),
+    ("curl-run-neg",      dict(e700=NEARPI, e74a=0x3F800000,
+                               s297a=0x40490FDC)),
+    ("curl-run-one-live", dict(e700=NEARPI, ee7e=0x0001, e74a=0x40490FDC,
+                               s297a=0x3F800000)),
+    ("hundredth-edge",    dict(e700=0x404961C6, edfa=0x3F800000)),
+    ("hundredth-just-over", dict(e700=0x4049A0C0, edfa=0x3F800000)),
+    ("ratio-edge",        dict(e700=NEARPI, s9eb6=0x41A00000,
+                               e6e2=0x41200000, ee2e=0x3F400000)),
+    ("ratio-under",       dict(e700=NEARPI, s9eb6=0x41A00000,
+                               e6e2=0x41200000, ee2e=0x3F800000)),
+    ("ratio-other-way",   dict(e700=NEARPI, s9eb6=0x41200000,
+                               e6e2=0x41A00000, ee2e=0x3F400000)),
+    ("ratio-rewind-differs", dict(e700=NEARPI, s9eae=0x42C80000)),
+    ("diff-edge",         dict(e700=NEARPI, s9eb6=0x41A00000,
+                               e6e2=0x41200000, ee2a=0x40A00000)),
+    ("diff-negative",     dict(e700=NEARPI, s9eb6=0x41200000,
+                               e6e2=0x41A00000, ee2a=0x3DCCCCCD)),
+    ("prev-index-live",   dict(e700=0x3F800000, e6f4=0x0002, e6f2=0x0001)),
+    ("prev-index-block3", dict(e700=0x3F800000, e6f4=0x0003, e6f2=0x0002)),
+    ("wide-rewind-two",   dict(e700=0x3F800000, s9eae=0x42C80000,
+                               e6e2=0x41200000)),
+    ("wide-rewind-one",   dict(e700=0x3F800000, s9eae=0x41200000,
+                               e6e2=0x41300000)),
+    ("wide-rewind-ratio", dict(e700=0x3F800000, s9eae=0x41A00000,
+                               e6e2=0x41200000)),
+    ("wide-e70a-first",   dict(e700=0x3F800000, s9eb6=0x3DCCCCCD,
+                               ee16=0x42C80000, e728=0x00000000,
+                               ee1a=0x40400000)),
+    ("wide-e70a-second",  dict(e700=0x3F800000, s9eb6=0x3DCCCCCD,
+                               ee16=0x42C80000, e728=0x42C80000,
+                               ee1a=0x3DCCCCCD)),
+    ("wide-closing-live", dict(e700=0x3F800000, e6ae=0x3F800000,
+                               e6ba=0x41200000, e6c6=0x41200000)),
+    ("wide-shortfall",    dict(e700=0x3F800000, e6d8=0x0040, e6d2=0x0003,
+                               ee16=0x00000000)),
+    ("fallback-rewind",   dict(e700=NEARPI, s9eb6=0x42C80000,
+                               ee2e=0x3F800000, s9eae=0x41A00000,
+                               e6e2=0x41200000)),
+    ("reason-two",        dict(e700=NEARPI, s9eb6=0x42C80000, ee2e=0x3F800000,
+                               s9eae=0x42C80000, e6e2=0x3DCCCCCD)),
+    ("reason-one-kept",   dict(e700=NEARPI, s9eb6=0x42C80000, ee2e=0x3F800000,
+                               s9eae=0x41200000)),
+]
+
+for nm, kw in SATIN:
+    cases.append({
+        "name": "satin_step/" + nm,
+        "seed": satin_seed(**kw),
+        "original": {"addr": "H'225F4A",
+                     "regs": {"er6": "H'" + ("%08X" % OUT_W)}},
+        "rebuilt": {"symbol": "_satin_step",
                     "regs": {"er0": "H'" + ("%08X" % OUT_W)}},
         "steps": 20000000})
 
