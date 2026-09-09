@@ -13,6 +13,27 @@
 // The spec names rebuilt routines by symbol, resolved through the symbol
 // file the build writes, so cases keep working when addresses move — which
 // they do on every build.
+//
+// WHAT A CASE CAN COMPARE
+//
+//   memory      always, and by snapshot rather than by naming ranges, so a
+//               routine that writes where it should not is caught without
+//               anyone predicting where
+//   "result"    one register -- "er6", "r6" or "r6l" for the whole register,
+//               the low word or the low byte -- or a PAIR, "er0:er1", for a
+//               64-bit answer split across two whole registers
+//   "flags"     the CCR bits named as letters, "nzvc" or any subset of
+//               "i ui h u n z v c". Only for routines that return their
+//               answer IN the flags: two routines that agree on everything
+//               else still leave different flags, because they got there by
+//               different instructions
+//   "expectFail" inverts the case. For negative controls -- a case whose job
+//               is to show a comparison CAN fail, so a suite of passes is
+//               not passing vacuously. See harness_selftest.json.
+//
+// COMPARE_SHOW_FLAGS=1 prints the flags and result each side left, which is
+// how to find out why a flag case disagrees. COMPARE_SHOW_DIFFS=n sets how
+// many differing addresses a failure lists.
 
 import 'dart:convert';
 import 'dart:io';
@@ -27,6 +48,16 @@ int hex(Object? v) =>
 
 String h6(int v) => "H'${v.toRadixString(16).toUpperCase().padLeft(6, '0')}";
 String h2(int v) => v.toRadixString(16).toUpperCase().padLeft(2, '0');
+String h8(int v) =>
+    "H'${(v & 0xFFFFFFFF).toRadixString(16).toUpperCase().padLeft(8, '0')}";
+
+/// The set CCR bits, named, so a flag failure reads as "NZ" rather than a
+/// number nobody can decode at a glance.
+String flagNames(int v) {
+  const order = ['i', 'ui', 'h', 'u', 'n', 'z', 'v', 'c'];
+  final on = [for (final f in order) if (v & ccrBits[f]! != 0) f.toUpperCase()];
+  return on.isEmpty ? '(none)' : on.join('');
+}
 
 /// Reads the symbol file the build writes (nm -n output).
 Map<String, int> loadSymbols(String path) {
@@ -39,6 +70,35 @@ Map<String, int> loadSymbols(String path) {
     }
   }
   return out;
+}
+
+/// The CCR's bits, so a spec can name the ones that are part of an answer.
+/// "nzvc" is the usual set; "c" alone is what a compare-and-branch cares
+/// about. H and the two interrupt bits are here for completeness.
+const Map<String, int> ccrBits = {
+  'i': 0x80, 'ui': 0x40, 'h': 0x20, 'u': 0x10,
+  'n': 0x08, 'z': 0x04, 'v': 0x02, 'c': 0x01,
+};
+
+/// "nzvc" -> H'0F. An empty or missing string means the flags are not part
+/// of the comparison, which is the case for almost every routine.
+int parseFlags(String? spec) {
+  if (spec == null || spec.isEmpty) return 0;
+  var mask = 0;
+  final s = spec.toLowerCase();
+  for (var i = 0; i < s.length;) {
+    // "ui" is the only two-letter name; try it before the single letters.
+    if (i + 1 < s.length && ccrBits.containsKey(s.substring(i, i + 2))) {
+      mask |= ccrBits[s.substring(i, i + 2)]!;
+      i += 2;
+      continue;
+    }
+    final bit = ccrBits[s[i]];
+    if (bit == null) throw FormatException('not a CCR flag: "${s[i]}"');
+    mask |= bit;
+    i++;
+  }
+  return mask;
 }
 
 /// "r6l" is the low byte, "r6" the low word, "er6" the whole register.
@@ -79,15 +139,33 @@ RoutineSide buildSide(Map<String, dynamic> spec, Map<String, int> symbols) {
     address = hex(spec['addr']);
   }
 
+  // "result" is one register, or two separated by a colon for a 64-bit
+  // value: "er0:er1" is the high half in ER0 and the low half in ER1.
+  int? resultReg, resultLow;
+  var resultWidth = 4;
+  if (spec.containsKey('result')) {
+    final parts = spec['result'].toString().split(':');
+    final hi = parseRegister(parts[0]);
+    resultReg = hi.index;
+    resultWidth = hi.width;
+    if (parts.length == 2) {
+      resultLow = parseRegister(parts[1]).index;
+      if (resultWidth != 4) {
+        throw FormatException(
+            'a register pair has to name whole registers: "${spec['result']}"');
+      }
+    } else if (parts.length > 2) {
+      throw FormatException('not a register or pair: "${spec['result']}"');
+    }
+  }
+
   return RoutineSide(
     address: address,
     args: args,
-    resultRegister: spec.containsKey('result')
-        ? parseRegister(spec['result'].toString()).index
-        : null,
-    resultWidth: spec.containsKey('result')
-        ? parseRegister(spec['result'].toString()).width
-        : 4,
+    resultRegister: resultReg,
+    resultWidth: resultWidth,
+    resultRegisterLow: resultLow,
+    flagMask: parseFlags(spec['flags']?.toString()),
   );
 }
 
@@ -371,21 +449,47 @@ void main(List<String> args) {
             rebuiltSide, seed);
     final result = comparer.compare(name, a, b);
 
-    if (result.passed) {
+    if (Platform.environment['COMPARE_SHOW_FLAGS'] != null) {
+      print('  [flags] $name original=${flagNames(a.flags ?? 0)} '
+          'rebuild=${flagNames(b.flags ?? 0)}'
+          '  result ${h8(a.result ?? 0)}${a.resultLow == null ? "" : h8(a.resultLow!)}'
+          ' vs ${h8(b.result ?? 0)}${b.resultLow == null ? "" : h8(b.resultLow!)}');
+    }
+    // "expectFail": true inverts the case. It is for negative controls --
+    // a case whose whole job is to show that a comparison CAN fail, so that
+    // a suite of passes is not passing vacuously. Without it such a case
+    // would have to live outside the spec and be run by hand.
+    final expectFail = c['expectFail'] == true;
+
+    if (result.passed != expectFail) {
       passed++;
-      print('  pass  $name'
+      print('  ${expectFail ? "fail!" : "pass "} $name'
           '  (${a.steps} vs ${b.steps} steps, ${a.writes.length} bytes'
           ' written)');
       continue;
     }
 
     failed++;
+    if (expectFail) {
+      print('  FAIL  $name  -- expected a difference and found none');
+      continue;
+    }
     print('  FAIL  $name');
     if (!a.returned) print('        the original did not return');
     if (!b.returned) print('        the rebuild did not return');
     if (a.returned && b.returned && !result.resultsMatch) {
-      print('        result: original ${h6((a.result ?? 0) & 0xFFFFFF)}, '
-          'rebuild ${h6((b.result ?? 0) & 0xFFFFFF)}');
+      if (a.resultLow != null || b.resultLow != null) {
+        print('        result: original ${h8(a.result ?? 0)}'
+            '${h8(a.resultLow ?? 0)}, '
+            'rebuild ${h8(b.result ?? 0)}${h8(b.resultLow ?? 0)}');
+      } else {
+        print('        result: original ${h8(a.result ?? 0)}, '
+            'rebuild ${h8(b.result ?? 0)}');
+      }
+    }
+    if (a.returned && b.returned && !result.flagsMatch) {
+      print('        flags:  original ${flagNames(a.flags ?? 0)}, '
+          'rebuild ${flagNames(b.flags ?? 0)}');
     }
     final diffs = result.differences.entries.toList()
       ..sort((x, y) => x.key.compareTo(y.key));

@@ -47,7 +47,7 @@ void main(List<String> args) {
   int limitFor(int e) { for (final s in sorted) { if (s > e) return s; } return e + 0x1000; }
   // The reconstruction is split across app_*.c now, so every one of them is
   // read; an address named in any of them counts as done.
-  final dir = Directory('bernina_artista180/application');
+  final dir = Directory('EmbroideryModule/application');
   final src = dir
       .listSync()
       .whereType<File>()

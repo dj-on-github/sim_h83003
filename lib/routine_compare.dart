@@ -87,6 +87,8 @@ class RoutineSide {
     this.args = const [],
     this.resultRegister,
     this.resultWidth = 4,
+    this.resultRegisterLow,
+    this.flagMask = 0,
   });
 
   final int address;
@@ -103,6 +105,26 @@ class RoutineSide {
   /// leaves the rest of the register as working space, so comparing all of
   /// it would fail on rubbish.
   final int resultWidth;
+
+  /// The second register of a PAIR, holding the low half of a 64-bit result.
+  /// The double-precision runtime hands its results back this way -- the
+  /// original in ER0:ER1, GCC in ER0:ER1 as well for a long long -- and one
+  /// register is not enough to say whether such a routine is right.
+  /// Null when the result is not a pair.
+  final int? resultRegisterLow;
+
+  /// Which CCR bits are part of the answer, as a mask over
+  /// `I UI H U N Z V C` (bit 7 down to bit 0). Zero means the flags say
+  /// nothing and are not compared, which is the case for almost everything:
+  /// two routines that agree on memory and registers will still leave
+  /// different flags behind, because they got there by different
+  /// instructions.
+  ///
+  /// It matters for the routines that return their answer IN the flags and
+  /// nowhere else -- H'2010AC, the double compare, is the reason this
+  /// exists: it wraps its whole body in STC/LDC and the caller branches on
+  /// what it left.
+  final int flagMask;
 }
 
 /// What happened when a routine ran.
@@ -112,10 +134,19 @@ class RoutineRun {
     required this.result,
     required this.writes,
     required this.returned,
+    this.resultLow,
+    this.flags,
   });
 
   final int steps;
   final int? result;
+
+  /// The low half of a 64-bit result, when the side named a register pair.
+  final int? resultLow;
+
+  /// The CCR bits the side asked for, already masked. Null when it asked
+  /// for none.
+  final int? flags;
 
   /// Address to value, for every byte the routine changed.
   final Map<int, int> writes;
@@ -134,13 +165,26 @@ class RoutineComparison {
   final Map<int, (int, int)> differences;
 
   /// True when neither side reports a result, or both report the same one.
+  /// A register pair has to agree in both halves.
   bool get resultsMatch {
     final o = original.result, n = rebuilt.result;
+    if (o != null && n != null && o != n) return false;
+    final ol = original.resultLow, nl = rebuilt.resultLow;
+    if (ol != null && nl != null && ol != nl) return false;
+    return true;
+  }
+
+  /// True when neither side asked for flags, or both agree on the bits they
+  /// did ask for.
+  bool get flagsMatch {
+    final o = original.flags, n = rebuilt.flags;
     if (o == null || n == null) return true;
     return o == n;
   }
+
   bool get bothReturned => original.returned && rebuilt.returned;
-  bool get passed => bothReturned && resultsMatch && differences.isEmpty;
+  bool get passed =>
+      bothReturned && resultsMatch && flagsMatch && differences.isEmpty;
 }
 
 /// Runs routines and compares them.
@@ -253,7 +297,11 @@ class RoutineComparer {
                   ? 0xFF
                   : side.resultWidth == 2
                       ? 0xFFFF
-                      : 0xFFFFFF),
+                      : 0xFFFFFFFF),
+      resultLow: side.resultRegisterLow == null
+          ? null
+          : cpu.er[side.resultRegisterLow!] & 0xFFFFFFFF,
+      flags: side.flagMask == 0 ? null : cpu.ccr & side.flagMask,
       writes: returned ? _writesFromLog(cpu, log) : const {},
       returned: returned,
     );
