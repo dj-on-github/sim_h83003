@@ -13,6 +13,26 @@ The purpose is to try and reverse engineer the Bernina Artista 180 sewing
 machine which uses the H8/3003 CPU. It is to the point where it can run
 the Artista 180 firmware dumped directly from an Artista 180.
 
+## Getting a checkout to the point where it can verify
+
+The simulator itself needs nothing but Flutter. The firmware
+reconstructions under `bernina_artista180/` need two more things, because
+they are not just built but CHECKED -- every rebuilt routine is run against
+the original in the memory dump and compared byte for byte:
+
+    tool/setup_toolchain.sh
+
+builds binutils and gcc for `h8300-elf` (no distribution ships that target
+any more) and fetches Flutter if `dart` is not already on PATH, then
+resolves the package. It skips whatever is already installed, so re-running
+it is cheap. `--install-deps` lets it install the host build prerequisites
+with apt-get or brew; without that flag it reports what is missing and stops
+rather than installing anything behind your back.
+
+The gcc build is the slow part -- tens of minutes. The configure flags in
+the script are the ones this tree was built with, and changing them changes
+the code generation, which changes what the comparison sees.
+
 ## The simulated machine
 
 - **CPU** — the full H8/300H instruction set in advanced mode (the only mode
