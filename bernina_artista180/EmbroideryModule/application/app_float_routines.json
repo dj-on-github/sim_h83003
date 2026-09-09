@@ -1,0 +1,2153 @@
+{
+  "_comment": [
+    "Checks the reconstructed software-float leaves against the original,",
+    "one routine at a time, with tool/compare_routines.dart. Each case runs",
+    "the original at its fixed address in the module's register convention",
+    "(first argument in ER6, second in ER5, result in ER6) and the rebuild by",
+    "symbol in GCC's convention (ER0, ER1, result ER0), then compares. The",
+    "routines are pure, so nothing is seeded and no memory should change.",
+    "",
+    "  cd EmbroideryModule/application && make && ./mergeapp \\",
+    "    -a app_low.bin -c app_code.bin -m <dump> -o /tmp/emb_merged.bin",
+    "  dart run tool/compare_routines.dart \\",
+    "    EmbroideryModule/application/app_float_routines.json"
+  ],
+  "originalImage": "EmbroideryModule/MemoryDump-EmbroideryModule-SRMV03.01-NoPCCard-2026-08-25_21-03-18.bin",
+  "rebuiltImage": "/tmp/emb_merged.bin",
+  "symbols": "EmbroideryModule/application/app.sym",
+  "cases": [
+    {
+      "name": "mul/3x7",
+      "original": {
+        "addr": "H'20060C",
+        "regs": {
+          "er6": "H'00000003",
+          "er5": "H'00000007"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_int_mul",
+        "regs": {
+          "er0": "H'00000003",
+          "er1": "H'00000007"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "mul/overflow-low",
+      "original": {
+        "addr": "H'20060C",
+        "regs": {
+          "er6": "H'00010000",
+          "er5": "H'00010000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_int_mul",
+        "regs": {
+          "er0": "H'00010000",
+          "er1": "H'00010000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "mul/ffffffff-x2",
+      "original": {
+        "addr": "H'20060C",
+        "regs": {
+          "er6": "H'FFFFFFFF",
+          "er5": "H'00000002"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_int_mul",
+        "regs": {
+          "er0": "H'FFFFFFFF",
+          "er1": "H'00000002"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "mul/mixed",
+      "original": {
+        "addr": "H'20060C",
+        "regs": {
+          "er6": "H'12345678",
+          "er5": "H'9ABCDEF0"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_int_mul",
+        "regs": {
+          "er0": "H'12345678",
+          "er1": "H'9ABCDEF0"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "mul/deadbeef-x3",
+      "original": {
+        "addr": "H'20060C",
+        "regs": {
+          "er6": "H'DEADBEEF",
+          "er5": "H'00000003"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_int_mul",
+        "regs": {
+          "er0": "H'DEADBEEF",
+          "er1": "H'00000003"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "from_uint/0",
+      "original": {
+        "addr": "H'200970",
+        "regs": {
+          "er6": "H'00000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_from_uint",
+        "regs": {
+          "er0": "H'00000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "from_uint/1",
+      "original": {
+        "addr": "H'200970",
+        "regs": {
+          "er6": "H'00000001"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_from_uint",
+        "regs": {
+          "er0": "H'00000001"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "from_uint/2",
+      "original": {
+        "addr": "H'200970",
+        "regs": {
+          "er6": "H'00000002"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_from_uint",
+        "regs": {
+          "er0": "H'00000002"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "from_uint/255",
+      "original": {
+        "addr": "H'200970",
+        "regs": {
+          "er6": "H'000000FF"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_from_uint",
+        "regs": {
+          "er0": "H'000000FF"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "from_uint/2p24-1",
+      "original": {
+        "addr": "H'200970",
+        "regs": {
+          "er6": "H'00FFFFFF"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_from_uint",
+        "regs": {
+          "er0": "H'00FFFFFF"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "from_uint/2p24",
+      "original": {
+        "addr": "H'200970",
+        "regs": {
+          "er6": "H'01000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_from_uint",
+        "regs": {
+          "er0": "H'01000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "from_uint/truncate",
+      "original": {
+        "addr": "H'200970",
+        "regs": {
+          "er6": "H'FFFFFFFF"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_from_uint",
+        "regs": {
+          "er0": "H'FFFFFFFF"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "from_uint/high-bit",
+      "original": {
+        "addr": "H'200970",
+        "regs": {
+          "er6": "H'80000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_from_uint",
+        "regs": {
+          "er0": "H'80000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "from_int/1",
+      "original": {
+        "addr": "H'200964",
+        "regs": {
+          "er6": "H'00000001"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_from_int",
+        "regs": {
+          "er0": "H'00000001"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "from_int/-1",
+      "original": {
+        "addr": "H'200964",
+        "regs": {
+          "er6": "H'FFFFFFFF"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_from_int",
+        "regs": {
+          "er0": "H'FFFFFFFF"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "from_int/-2",
+      "original": {
+        "addr": "H'200964",
+        "regs": {
+          "er6": "H'FFFFFFFE"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_from_int",
+        "regs": {
+          "er0": "H'FFFFFFFE"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "from_int/100",
+      "original": {
+        "addr": "H'200964",
+        "regs": {
+          "er6": "H'00000064"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_from_int",
+        "regs": {
+          "er0": "H'00000064"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "from_int/-100",
+      "original": {
+        "addr": "H'200964",
+        "regs": {
+          "er6": "H'FFFFFF9C"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_from_int",
+        "regs": {
+          "er0": "H'FFFFFF9C"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "from_int/int-max",
+      "original": {
+        "addr": "H'200964",
+        "regs": {
+          "er6": "H'7FFFFFFF"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_from_int",
+        "regs": {
+          "er0": "H'7FFFFFFF"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "from_int/int-min",
+      "original": {
+        "addr": "H'200964",
+        "regs": {
+          "er6": "H'80000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_from_int",
+        "regs": {
+          "er0": "H'80000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "from_int/0",
+      "original": {
+        "addr": "H'200964",
+        "regs": {
+          "er6": "H'00000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_from_int",
+        "regs": {
+          "er0": "H'00000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "to_int/1.0",
+      "original": {
+        "addr": "H'20092C",
+        "regs": {
+          "er6": "H'3F800000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_to_int",
+        "regs": {
+          "er0": "H'3F800000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "to_int/2.0",
+      "original": {
+        "addr": "H'20092C",
+        "regs": {
+          "er6": "H'40000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_to_int",
+        "regs": {
+          "er0": "H'40000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "to_int/-2.0",
+      "original": {
+        "addr": "H'20092C",
+        "regs": {
+          "er6": "H'C0000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_to_int",
+        "regs": {
+          "er0": "H'C0000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "to_int/pi",
+      "original": {
+        "addr": "H'20092C",
+        "regs": {
+          "er6": "H'40490FDB"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_to_int",
+        "regs": {
+          "er0": "H'40490FDB"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "to_int/0.0",
+      "original": {
+        "addr": "H'20092C",
+        "regs": {
+          "er6": "H'00000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_to_int",
+        "regs": {
+          "er0": "H'00000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "to_int/0.5",
+      "original": {
+        "addr": "H'20092C",
+        "regs": {
+          "er6": "H'3F000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_to_int",
+        "regs": {
+          "er0": "H'3F000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "to_int/2p23",
+      "original": {
+        "addr": "H'20092C",
+        "regs": {
+          "er6": "H'4B000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_to_int",
+        "regs": {
+          "er0": "H'4B000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "to_int/saturate",
+      "original": {
+        "addr": "H'20092C",
+        "regs": {
+          "er6": "H'7F000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_to_int",
+        "regs": {
+          "er0": "H'7F000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "to_int/-2p23",
+      "original": {
+        "addr": "H'20092C",
+        "regs": {
+          "er6": "H'CB000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_to_int",
+        "regs": {
+          "er0": "H'CB000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "to_int/123",
+      "original": {
+        "addr": "H'20092C",
+        "regs": {
+          "er6": "H'42F60000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_to_int",
+        "regs": {
+          "er0": "H'42F60000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "mul/1x1",
+      "original": {
+        "addr": "H'2006D0",
+        "regs": {
+          "er6": "H'3F800000",
+          "er5": "H'3F800000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_multiply",
+        "regs": {
+          "er0": "H'3F800000",
+          "er1": "H'3F800000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "mul/2x2",
+      "original": {
+        "addr": "H'2006D0",
+        "regs": {
+          "er6": "H'40000000",
+          "er5": "H'40000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_multiply",
+        "regs": {
+          "er0": "H'40000000",
+          "er1": "H'40000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "mul/1.5x1.5",
+      "original": {
+        "addr": "H'2006D0",
+        "regs": {
+          "er6": "H'3FC00000",
+          "er5": "H'3FC00000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_multiply",
+        "regs": {
+          "er0": "H'3FC00000",
+          "er1": "H'3FC00000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "mul/3x7",
+      "original": {
+        "addr": "H'2006D0",
+        "regs": {
+          "er6": "H'40400000",
+          "er5": "H'40E00000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_multiply",
+        "regs": {
+          "er0": "H'40400000",
+          "er1": "H'40E00000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "mul/-2x3",
+      "original": {
+        "addr": "H'2006D0",
+        "regs": {
+          "er6": "H'C0000000",
+          "er5": "H'40400000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_multiply",
+        "regs": {
+          "er0": "H'C0000000",
+          "er1": "H'40400000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "mul/0.5x0.5",
+      "original": {
+        "addr": "H'2006D0",
+        "regs": {
+          "er6": "H'3F000000",
+          "er5": "H'3F000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_multiply",
+        "regs": {
+          "er0": "H'3F000000",
+          "er1": "H'3F000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "mul/pi-x2",
+      "original": {
+        "addr": "H'2006D0",
+        "regs": {
+          "er6": "H'40490FDB",
+          "er5": "H'40000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_multiply",
+        "regs": {
+          "er0": "H'40490FDB",
+          "er1": "H'40000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "mul/10x0.1",
+      "original": {
+        "addr": "H'2006D0",
+        "regs": {
+          "er6": "H'41200000",
+          "er5": "H'3DCCCCCD"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_multiply",
+        "regs": {
+          "er0": "H'41200000",
+          "er1": "H'3DCCCCCD"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "mul/tie-even",
+      "original": {
+        "addr": "H'2006D0",
+        "regs": {
+          "er6": "H'3F800001",
+          "er5": "H'3F800003"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_multiply",
+        "regs": {
+          "er0": "H'3F800001",
+          "er1": "H'3F800003"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "mul/round-up",
+      "original": {
+        "addr": "H'2006D0",
+        "regs": {
+          "er6": "H'40490FDB",
+          "er5": "H'40490FDB"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_multiply",
+        "regs": {
+          "er0": "H'40490FDB",
+          "er1": "H'40490FDB"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "mul/overflow",
+      "original": {
+        "addr": "H'2006D0",
+        "regs": {
+          "er6": "H'7F000000",
+          "er5": "H'7F000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_multiply",
+        "regs": {
+          "er0": "H'7F000000",
+          "er1": "H'7F000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "mul/underflow",
+      "original": {
+        "addr": "H'2006D0",
+        "regs": {
+          "er6": "H'00800000",
+          "er5": "H'00800000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_multiply",
+        "regs": {
+          "er0": "H'00800000",
+          "er1": "H'00800000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "mul/by-zero",
+      "original": {
+        "addr": "H'2006D0",
+        "regs": {
+          "er6": "H'40490FDB",
+          "er5": "H'00000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_multiply",
+        "regs": {
+          "er0": "H'40490FDB",
+          "er1": "H'00000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "mul/neg-x-neg",
+      "original": {
+        "addr": "H'2006D0",
+        "regs": {
+          "er6": "H'C0490FDB",
+          "er5": "H'C0000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_multiply",
+        "regs": {
+          "er0": "H'C0490FDB",
+          "er1": "H'C0000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "mul/big-x-small",
+      "original": {
+        "addr": "H'2006D0",
+        "regs": {
+          "er6": "H'4B7FFFFF",
+          "er5": "H'34000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_multiply",
+        "regs": {
+          "er0": "H'4B7FFFFF",
+          "er1": "H'34000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "div/1by1",
+      "original": {
+        "addr": "H'200794",
+        "regs": {
+          "er6": "H'3F800000",
+          "er5": "H'3F800000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_divide",
+        "regs": {
+          "er0": "H'3F800000",
+          "er1": "H'3F800000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "div/6by2",
+      "original": {
+        "addr": "H'200794",
+        "regs": {
+          "er6": "H'40C00000",
+          "er5": "H'40000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_divide",
+        "regs": {
+          "er0": "H'40C00000",
+          "er1": "H'40000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "div/1by2",
+      "original": {
+        "addr": "H'200794",
+        "regs": {
+          "er6": "H'3F800000",
+          "er5": "H'40000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_divide",
+        "regs": {
+          "er0": "H'3F800000",
+          "er1": "H'40000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "div/1by3",
+      "original": {
+        "addr": "H'200794",
+        "regs": {
+          "er6": "H'3F800000",
+          "er5": "H'40400000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_divide",
+        "regs": {
+          "er0": "H'3F800000",
+          "er1": "H'40400000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "div/7by2",
+      "original": {
+        "addr": "H'200794",
+        "regs": {
+          "er6": "H'40E00000",
+          "er5": "H'40000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_divide",
+        "regs": {
+          "er0": "H'40E00000",
+          "er1": "H'40000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "div/10by4",
+      "original": {
+        "addr": "H'200794",
+        "regs": {
+          "er6": "H'41200000",
+          "er5": "H'40800000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_divide",
+        "regs": {
+          "er0": "H'41200000",
+          "er1": "H'40800000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "div/-6by2",
+      "original": {
+        "addr": "H'200794",
+        "regs": {
+          "er6": "H'C0C00000",
+          "er5": "H'40000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_divide",
+        "regs": {
+          "er0": "H'C0C00000",
+          "er1": "H'40000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "div/1by-pi",
+      "original": {
+        "addr": "H'200794",
+        "regs": {
+          "er6": "H'3F800000",
+          "er5": "H'C0490FDB"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_divide",
+        "regs": {
+          "er0": "H'3F800000",
+          "er1": "H'C0490FDB"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "div/1bypi",
+      "original": {
+        "addr": "H'200794",
+        "regs": {
+          "er6": "H'3F800000",
+          "er5": "H'40490FDB"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_divide",
+        "regs": {
+          "er0": "H'3F800000",
+          "er1": "H'40490FDB"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "div/5by0.1",
+      "original": {
+        "addr": "H'200794",
+        "regs": {
+          "er6": "H'40A00000",
+          "er5": "H'3DCCCCCD"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_divide",
+        "regs": {
+          "er0": "H'40A00000",
+          "er1": "H'3DCCCCCD"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "div/2by3",
+      "original": {
+        "addr": "H'200794",
+        "regs": {
+          "er6": "H'40000000",
+          "er5": "H'40400000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_divide",
+        "regs": {
+          "er0": "H'40000000",
+          "er1": "H'40400000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "div/pi-by-e",
+      "original": {
+        "addr": "H'200794",
+        "regs": {
+          "er6": "H'40490FDB",
+          "er5": "H'402DF854"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_divide",
+        "regs": {
+          "er0": "H'40490FDB",
+          "er1": "H'402DF854"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "div/by-zero",
+      "original": {
+        "addr": "H'200794",
+        "regs": {
+          "er6": "H'3F800000",
+          "er5": "H'00000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_divide",
+        "regs": {
+          "er0": "H'3F800000",
+          "er1": "H'00000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "div/zero-num",
+      "original": {
+        "addr": "H'200794",
+        "regs": {
+          "er6": "H'00000000",
+          "er5": "H'40A00000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_divide",
+        "regs": {
+          "er0": "H'00000000",
+          "er1": "H'40A00000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "div/overflow",
+      "original": {
+        "addr": "H'200794",
+        "regs": {
+          "er6": "H'7F000000",
+          "er5": "H'00800000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_divide",
+        "regs": {
+          "er0": "H'7F000000",
+          "er1": "H'00800000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "div/underflow",
+      "original": {
+        "addr": "H'200794",
+        "regs": {
+          "er6": "H'00800000",
+          "er5": "H'7F000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_divide",
+        "regs": {
+          "er0": "H'00800000",
+          "er1": "H'7F000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "div/1.1by1.3",
+      "original": {
+        "addr": "H'200794",
+        "regs": {
+          "er6": "H'3F8CCCCD",
+          "er5": "H'3FA66666"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_divide",
+        "regs": {
+          "er0": "H'3F8CCCCD",
+          "er1": "H'3FA66666"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "add/1+1",
+      "original": {
+        "addr": "H'20086C",
+        "regs": {
+          "er6": "H'3F800000",
+          "er5": "H'3F800000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_add_sub",
+        "regs": {
+          "er0": "H'3F800000",
+          "er1": "H'3F800000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "add/1+2",
+      "original": {
+        "addr": "H'20086C",
+        "regs": {
+          "er6": "H'3F800000",
+          "er5": "H'40000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_add_sub",
+        "regs": {
+          "er0": "H'3F800000",
+          "er1": "H'40000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "add/2+1-swap",
+      "original": {
+        "addr": "H'20086C",
+        "regs": {
+          "er6": "H'40000000",
+          "er5": "H'3F800000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_add_sub",
+        "regs": {
+          "er0": "H'40000000",
+          "er1": "H'3F800000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "add/1+-1",
+      "original": {
+        "addr": "H'20086C",
+        "regs": {
+          "er6": "H'3F800000",
+          "er5": "H'BF800000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_add_sub",
+        "regs": {
+          "er0": "H'3F800000",
+          "er1": "H'BF800000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "add/3+-1",
+      "original": {
+        "addr": "H'20086C",
+        "regs": {
+          "er6": "H'40400000",
+          "er5": "H'BF800000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_add_sub",
+        "regs": {
+          "er0": "H'40400000",
+          "er1": "H'BF800000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "add/1+0.5",
+      "original": {
+        "addr": "H'20086C",
+        "regs": {
+          "er6": "H'3F800000",
+          "er5": "H'3F000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_add_sub",
+        "regs": {
+          "er0": "H'3F800000",
+          "er1": "H'3F000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "add/0.1+0.2",
+      "original": {
+        "addr": "H'20086C",
+        "regs": {
+          "er6": "H'3DCCCCCD",
+          "er5": "H'3E4CCCCD"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_add_sub",
+        "regs": {
+          "er0": "H'3DCCCCCD",
+          "er1": "H'3E4CCCCD"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "add/1+tiny",
+      "original": {
+        "addr": "H'20086C",
+        "regs": {
+          "er6": "H'3F800000",
+          "er5": "H'34000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_add_sub",
+        "regs": {
+          "er0": "H'3F800000",
+          "er1": "H'34000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "add/overflow",
+      "original": {
+        "addr": "H'20086C",
+        "regs": {
+          "er6": "H'7F000000",
+          "er5": "H'7F000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_add_sub",
+        "regs": {
+          "er0": "H'7F000000",
+          "er1": "H'7F000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "add/100+0.001",
+      "original": {
+        "addr": "H'20086C",
+        "regs": {
+          "er6": "H'42C80000",
+          "er5": "H'3A83126F"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_add_sub",
+        "regs": {
+          "er0": "H'42C80000",
+          "er1": "H'3A83126F"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "add/cancel",
+      "original": {
+        "addr": "H'20086C",
+        "regs": {
+          "er6": "H'3F800000",
+          "er5": "H'BF7FFFFF"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_add_sub",
+        "regs": {
+          "er0": "H'3F800000",
+          "er1": "H'BF7FFFFF"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "add/pi+e",
+      "original": {
+        "addr": "H'20086C",
+        "regs": {
+          "er6": "H'40490FDB",
+          "er5": "H'402DF854"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_add_sub",
+        "regs": {
+          "er0": "H'40490FDB",
+          "er1": "H'402DF854"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "add/5+0",
+      "original": {
+        "addr": "H'20086C",
+        "regs": {
+          "er6": "H'40A00000",
+          "er5": "H'00000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_add_sub",
+        "regs": {
+          "er0": "H'40A00000",
+          "er1": "H'00000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "add/0+5",
+      "original": {
+        "addr": "H'20086C",
+        "regs": {
+          "er6": "H'00000000",
+          "er5": "H'40A00000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_add_sub",
+        "regs": {
+          "er0": "H'00000000",
+          "er1": "H'40A00000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "add/2+-3",
+      "original": {
+        "addr": "H'20086C",
+        "regs": {
+          "er6": "H'40000000",
+          "er5": "H'C0400000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_add_sub",
+        "regs": {
+          "er0": "H'40000000",
+          "er1": "H'C0400000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "add/-1+-2",
+      "original": {
+        "addr": "H'20086C",
+        "regs": {
+          "er6": "H'BF800000",
+          "er5": "H'C0000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_add_sub",
+        "regs": {
+          "er0": "H'BF800000",
+          "er1": "H'C0000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "add/big+half",
+      "original": {
+        "addr": "H'20086C",
+        "regs": {
+          "er6": "H'49742400",
+          "er5": "H'3F000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_add_sub",
+        "regs": {
+          "er0": "H'49742400",
+          "er1": "H'3F000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "add/cancel2",
+      "original": {
+        "addr": "H'20086C",
+        "regs": {
+          "er6": "H'3FC00000",
+          "er5": "H'BFBFFFFF"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_add_sub",
+        "regs": {
+          "er0": "H'3FC00000",
+          "er1": "H'BFBFFFFF"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "sub/3-1",
+      "original": {
+        "addr": "H'200862",
+        "regs": {
+          "er6": "H'40400000",
+          "er5": "H'3F800000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_subtract",
+        "regs": {
+          "er0": "H'40400000",
+          "er1": "H'3F800000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "sub/1-3",
+      "original": {
+        "addr": "H'200862",
+        "regs": {
+          "er6": "H'3F800000",
+          "er5": "H'40400000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_subtract",
+        "regs": {
+          "er0": "H'3F800000",
+          "er1": "H'40400000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "sub/1-1",
+      "original": {
+        "addr": "H'200862",
+        "regs": {
+          "er6": "H'3F800000",
+          "er5": "H'3F800000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_subtract",
+        "regs": {
+          "er0": "H'3F800000",
+          "er1": "H'3F800000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "sub/5-0",
+      "original": {
+        "addr": "H'200862",
+        "regs": {
+          "er6": "H'40A00000",
+          "er5": "H'00000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_subtract",
+        "regs": {
+          "er0": "H'40A00000",
+          "er1": "H'00000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "sub/pi-e",
+      "original": {
+        "addr": "H'200862",
+        "regs": {
+          "er6": "H'40490FDB",
+          "er5": "H'402DF854"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_subtract",
+        "regs": {
+          "er0": "H'40490FDB",
+          "er1": "H'402DF854"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "sub/near-cancel",
+      "original": {
+        "addr": "H'200862",
+        "regs": {
+          "er6": "H'3F800000",
+          "er5": "H'3F7FFFFF"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_subtract",
+        "regs": {
+          "er0": "H'3F800000",
+          "er1": "H'3F7FFFFF"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "sdiv/100by7",
+      "original": {
+        "addr": "H'20063E",
+        "regs": {
+          "er6": "H'00000064",
+          "er5": "H'00000007"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_int_sdiv",
+        "regs": {
+          "er0": "H'00000064",
+          "er1": "H'00000007"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "sdiv/-100by7",
+      "original": {
+        "addr": "H'20063E",
+        "regs": {
+          "er6": "H'FFFFFF9C",
+          "er5": "H'00000007"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_int_sdiv",
+        "regs": {
+          "er0": "H'FFFFFF9C",
+          "er1": "H'00000007"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "sdiv/100by-7",
+      "original": {
+        "addr": "H'20063E",
+        "regs": {
+          "er6": "H'00000064",
+          "er5": "H'FFFFFFF9"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_int_sdiv",
+        "regs": {
+          "er0": "H'00000064",
+          "er1": "H'FFFFFFF9"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "sdiv/-100by-7",
+      "original": {
+        "addr": "H'20063E",
+        "regs": {
+          "er6": "H'FFFFFF9C",
+          "er5": "H'FFFFFFF9"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_int_sdiv",
+        "regs": {
+          "er0": "H'FFFFFF9C",
+          "er1": "H'FFFFFFF9"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "sdiv/big",
+      "original": {
+        "addr": "H'20063E",
+        "regs": {
+          "er6": "H'7FFFFFFF",
+          "er5": "H'00000002"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_int_sdiv",
+        "regs": {
+          "er0": "H'7FFFFFFF",
+          "er1": "H'00000002"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "sdiv/1e6by3",
+      "original": {
+        "addr": "H'20063E",
+        "regs": {
+          "er6": "H'000F4240",
+          "er5": "H'00000003"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_int_sdiv",
+        "regs": {
+          "er0": "H'000F4240",
+          "er1": "H'00000003"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "sdiv/zero",
+      "original": {
+        "addr": "H'20063E",
+        "regs": {
+          "er6": "H'00000000",
+          "er5": "H'00000005"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_int_sdiv",
+        "regs": {
+          "er0": "H'00000000",
+          "er1": "H'00000005"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "smod/100mod7",
+      "original": {
+        "addr": "H'200658",
+        "regs": {
+          "er6": "H'00000007",
+          "er5": "H'00000064"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_int_smod",
+        "regs": {
+          "er0": "H'00000007",
+          "er1": "H'00000064"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "smod/-100mod7",
+      "original": {
+        "addr": "H'200658",
+        "regs": {
+          "er6": "H'00000007",
+          "er5": "H'FFFFFF9C"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_int_smod",
+        "regs": {
+          "er0": "H'00000007",
+          "er1": "H'FFFFFF9C"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "smod/100mod-7",
+      "original": {
+        "addr": "H'200658",
+        "regs": {
+          "er6": "H'FFFFFFF9",
+          "er5": "H'00000064"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_int_smod",
+        "regs": {
+          "er0": "H'FFFFFFF9",
+          "er1": "H'00000064"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "smod/1e6mod3",
+      "original": {
+        "addr": "H'200658",
+        "regs": {
+          "er6": "H'00000003",
+          "er5": "H'000F4240"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_int_smod",
+        "regs": {
+          "er0": "H'00000003",
+          "er1": "H'000F4240"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "smod/exact",
+      "original": {
+        "addr": "H'200658",
+        "regs": {
+          "er6": "H'00000001",
+          "er5": "H'00003039"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_int_smod",
+        "regs": {
+          "er0": "H'00000001",
+          "er1": "H'00003039"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "smod/big-divisor",
+      "original": {
+        "addr": "H'200658",
+        "regs": {
+          "er6": "H'00000064",
+          "er5": "H'00000007"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_int_smod",
+        "regs": {
+          "er0": "H'00000064",
+          "er1": "H'00000007"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "fmul/exp255-both",
+      "original": {
+        "addr": "H'2006D0",
+        "regs": {
+          "er6": "H'7F800000",
+          "er5": "H'7F800000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_multiply",
+        "regs": {
+          "er0": "H'7F800000",
+          "er1": "H'7F800000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "fmul/exp255-left",
+      "original": {
+        "addr": "H'2006D0",
+        "regs": {
+          "er6": "H'7F800000",
+          "er5": "H'3F800000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_multiply",
+        "regs": {
+          "er0": "H'7F800000",
+          "er1": "H'3F800000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "fmul/exp255-right",
+      "original": {
+        "addr": "H'2006D0",
+        "regs": {
+          "er6": "H'3F800000",
+          "er5": "H'7F800000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_multiply",
+        "regs": {
+          "er0": "H'3F800000",
+          "er1": "H'7F800000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "fmul/exp254-right",
+      "original": {
+        "addr": "H'2006D0",
+        "regs": {
+          "er6": "H'7F000000",
+          "er5": "H'7F000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_multiply",
+        "regs": {
+          "er0": "H'7F000000",
+          "er1": "H'7F000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "fmul/exp255-254",
+      "original": {
+        "addr": "H'2006D0",
+        "regs": {
+          "er6": "H'7F800000",
+          "er5": "H'7F000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_multiply",
+        "regs": {
+          "er0": "H'7F800000",
+          "er1": "H'7F000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "fmul/exp254-255",
+      "original": {
+        "addr": "H'2006D0",
+        "regs": {
+          "er6": "H'7F000000",
+          "er5": "H'7F800000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_multiply",
+        "regs": {
+          "er0": "H'7F000000",
+          "er1": "H'7F800000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "fmul/exp255-small",
+      "original": {
+        "addr": "H'2006D0",
+        "regs": {
+          "er6": "H'7F800000",
+          "er5": "H'00800000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_multiply",
+        "regs": {
+          "er0": "H'7F800000",
+          "er1": "H'00800000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "fmul/exp255-tiny",
+      "original": {
+        "addr": "H'2006D0",
+        "regs": {
+          "er6": "H'00800000",
+          "er5": "H'7F800000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_multiply",
+        "regs": {
+          "er0": "H'00800000",
+          "er1": "H'7F800000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "fmul/exp255-signed",
+      "original": {
+        "addr": "H'2006D0",
+        "regs": {
+          "er6": "H'FF800000",
+          "er5": "H'7F800000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_multiply",
+        "regs": {
+          "er0": "H'FF800000",
+          "er1": "H'7F800000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "fmul/exp255-mant",
+      "original": {
+        "addr": "H'2006D0",
+        "regs": {
+          "er6": "H'7FFFFFFF",
+          "er5": "H'7FFFFFFF"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_multiply",
+        "regs": {
+          "er0": "H'7FFFFFFF",
+          "er1": "H'7FFFFFFF"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "fmul/exp128-128",
+      "original": {
+        "addr": "H'2006D0",
+        "regs": {
+          "er6": "H'40000000",
+          "er5": "H'40000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_multiply",
+        "regs": {
+          "er0": "H'40000000",
+          "er1": "H'40000000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "fdiv/exp255-both",
+      "original": {
+        "addr": "H'200794",
+        "regs": {
+          "er6": "H'7F800000",
+          "er5": "H'7F800000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_divide",
+        "regs": {
+          "er0": "H'7F800000",
+          "er1": "H'7F800000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "fdiv/exp255-num",
+      "original": {
+        "addr": "H'200794",
+        "regs": {
+          "er6": "H'7F800000",
+          "er5": "H'3F800000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_divide",
+        "regs": {
+          "er0": "H'7F800000",
+          "er1": "H'3F800000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "fdiv/exp255-den",
+      "original": {
+        "addr": "H'200794",
+        "regs": {
+          "er6": "H'3F800000",
+          "er5": "H'7F800000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_divide",
+        "regs": {
+          "er0": "H'3F800000",
+          "er1": "H'7F800000"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "fdiv/exp254-den",
+      "original": {
+        "addr": "H'200794",
+        "regs": {
+          "er6": "H'7F000000",
+          "er5": "H'7F000000"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_fp_divide",
+        "regs": {
+          "er0": "H'7F000000",
+          "er1": "H'7F000000"
+        },
+        "result": "er0"
+      }
+    }
+  ]
+}

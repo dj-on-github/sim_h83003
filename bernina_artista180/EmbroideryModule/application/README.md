@@ -1,0 +1,3467 @@
+# Embroidery module application, rewritten in C — work in progress
+
+Reconstruction of the Bernina embroidery module's application firmware
+(SRMV03.01) as C, built with the same `h8300-elf` GCC toolchain as the boot
+ROM beside it.
+
+    make            # -> app_low.bin, app_code.bin, app.sym, mergeapp
+
+Where `../bootrom` owns `H'000000`–`H'007FFF` and the CPU's real vector
+table, this covers what the boot ROM hands over to: the handler table at
+`H'200000`, the identity block, and the code above it.
+
+## Where the rebuilt code lives, and why it is not where the original's is
+
+Two images, not one:
+
+| | address | what |
+| --- | --- | --- |
+| `app_low.bin` | `H'200000`–`H'2004B7` | the entry table and the verbatim prologue |
+| — | `H'2004B8`–`H'22FFFF` | **the original's code, left exactly as the dump has it** |
+| `app_code.bin` | `H'231000`– | the reconstructed C |
+
+The reconstruction used to be linked at `H'2004B8`, right where the original's
+own code starts, and it grew upwards from there. That quietly broke every
+native call it grew past: an unrebuilt routine is reached by its *original*
+address, and once the image covered that address the call landed in the
+reconstruction's own code instead. It kept working syntactically and ran the
+wrong routine.
+
+Eight calls in `main_dispatch` were doing exactly that, unnoticed — nothing
+catches it, because `main_dispatch` never returns and no comparison case can
+run it. A ninth, `H'20068C`, cost a long session: the card sizing's "call the
+divide" was running `_interrupt_controller_init` for 176,532 steps and coming
+back with a leftover register.
+
+Reconstructing the overrun routines does not fix this. The image grows again
+and reaches the next ones — reconstructing the eight would have landed the
+frontier about 80 bytes short of `H'20545A`.
+
+So the code is linked into the erased flash above the application instead:
+
+    H'230000-H'2303BC   substitution tables (block_scramble's) -- live data
+    H'2303BD-H'24FFFF   erased, H'FF throughout
+
+`H'231000` clears the tables and leaves `H'1F000` — about ten times the
+current image. Nothing up there is code, so there is nothing to overrun, and
+`H'2004B8`–`H'22FFFF` stays original: **a native call always reaches the
+original, whatever has been rebuilt.**
+
+The entry point moves with it and needs no trampoline. Slot 0 of the table at
+`H'200000` is a symbol reference to `_start`, so it follows the link; it now
+reads `H'00231000`, whose top byte is zero — which is what the boot ROM checks
+before handing over.
+
+`check_native.py` still runs on every build and should now stay quiet forever.
+It is kept because "should" is doing a lot of work in that sentence.
+
+One caveat for hardware, not for the simulator: `H'231000` is free *in the
+dump*. Whether the physical flash device extends that far has not been
+confirmed against the part, and it would need to be before burning a module.
+
+## The dump
+
+`../MemoryDump-EmbroideryModule-SRMV03.01-NoPCCard-2026-08-25_21-03-18.bin` —
+the full 16 MB address space. Identity block at `H'200100`: "SRMV03.01",
+"Fritz Gegauf AG". `tool/analyze_dump.dart --apptable 200000` finds **751
+functions / 50,887 instructions** reachable in `H'200000`–`H'22FFFF` and
+writes `../emb_app.sym`, `../emb_app.json`, `../emb_app_ghidra_import.py`
+and `../emb_app_annotated.txt`.
+
+Entry table slots in use: 0 (entry), 36 and 40 (ITU timers), 52/53/54 (SCI0
+ERI/RXI/TXI). There is no `'G'` alt-entry — slot 1 is zero — unlike the
+sewing machine.
+
+## Scale, and where this has got to
+
+**751 functions is the job; about two hundred and seventy of them are rebuilt.** This is an
+early-stage reconstruction of a large program, not a finished one, and the
+files below say plainly which routines are real and which are not. A routine
+that has not been reconstructed is left at its original address and called
+there through the thunks below, so the original runs underneath rather than
+something pretending to.
+
+**There are no stubs left**, and every slot of the entry table at `H'200000`
+points at real code: the entry point, the two ITU stepper interrupts and the
+three SCI0 interrupts. A merged image now has working motor timing and a
+working serial link, which it did not before.
+
+| file | what it covers | state |
+| --- | --- | --- |
+| `app_boot.c` | the entry sequence at `H'2004B8`, `cold_start`, `app_init` | done |
+| `app_bringup.c` | five of the six routines `app_init` works through | done |
+| `app_settings.c` | `settings_bringup` (`H'20B5BA`) and the card loader | done |
+| `app_dispatch.c` | `main_dispatch` (`H'20112A`), the main loop | done, delegates |
+| `app_handlers.c` | seven handlers the main loop delegates to | done |
+| `app_stitch.c` | `stitch_step` (`H'202D7A`), the stitch stepper | done |
+| `app_sci.c` | the SCI0 interrupt handlers -- the serial link | done |
+| `app_motor.c` | the two ITU stepper interrupts and the motion engine | done |
+| `app_screen.c` | the screen and session cluster | 4 of ~156 |
+| `app_float.c` | the single-precision floating-point runtime | 9 routines, done |
+| `app_double.c` | the double-precision runtime | 11 routines, done |
+| `app_transform.c` | `design_transform` (`H'2072DE`), design scaling | done |
+| `app_preview.c` | the preview rasterisers, their clears and the row copy | done |
+| `app_measure.c` | `design_prepare` (`H'209EEE`), the design fit-up | done |
+| `app_session.c` | seven session and slot leaves | done |
+| `app_card.c` | the eight card sequencers | done |
+| `app_panel.c` | the ten arms `H'20F250` dispatches to | done |
+| `app_leaves.c` | the fourteen leaves those arms call | done |
+| `app_geometry.c` | the session and geometry block those stand on | done |
+| `app_stream.c` | the block movers and stream readers under that | done |
+| `app_flash.c` | the nine leaves below those | done |
+| `app_cardleaf.c` | the leaves the card sequencers call | done |
+| `app_ports.c` | per-pass leaves the main loop runs every turn | 36 routines, done |
+| `app_scramble.c` | `crc16`, `block_scramble` and its round | done |
+
+`prologue.S` keeps the original bytes of the low block live at their own
+addresses, because firmware that has not been rebuilt still calls into it by
+absolute address with the original's register arguments.
+
+### Reaching what is not rebuilt
+
+`app_native.h` holds the thunks. The module's own convention is not the
+compiler's — the first argument goes in `ER6`, a byte result comes back in
+`R6L` — so a reconstructed routine reaches an unrebuilt one through
+`nat0`/`nat_a`/`nat_r` and the original runs underneath at its own address.
+Both sides of a comparison therefore run the same callee.
+
+Because the rebuild is linked clear of the original's code (see above), a
+native call always reaches the original. `check_native.py` enforces that on
+every build.
+
+## The main loop's handlers (`app_handlers.c`, `app_stitch.c`)
+
+The eight routines `main_dispatch` delegates a pass's work to. They were the
+last calls landing in the reconstruction's own code before the layout change,
+and are now rebuilt as well as correctly reached.
+
+Most are step-at-a-time state machines on a phase byte, run once per pass and
+gated on the axes being idle — `H'FFFED2` and `H'FFFED3` are the two busy
+counts and "at most 1" is the machine's idle test.
+
+* **`link_teardown` (`H'2018F2`)** — clears the session down once the link
+  mode word `H'FFFEE8` goes back to zero.
+* **`item_defaults_reset` (`H'2023D2`)** — lays the same defaults
+  `interrupt_controller_init` seeds the item records with back over the
+  current item. Read as ASCII the three constants spell out what
+  `item_record_valid` (`app_ports.c`) later looks for: `H'32` is `'2'`,
+  `H'5F` is `'_'` and `H'24` is `'$'`. `H'02042F` sits inside the range and
+  is deliberately left alone, which both its cases check.
+* **`phase5_enter` (`H'20192E`)** — waits for the machine to be quiet, then
+  moves to phase 5 step 6.
+* **`session_end_sequence` (`H'2017F6`)** — a three-step end-of-design
+  sequence in the low two bits of `H'FFFEDA`.
+* **`move_to_origin` (`H'20251A`)** and **`park_and_restore` (`H'202612`)** —
+  four- and three-step moves; `park_and_restore` saves the live position into
+  a shadow and puts it back, and its two halves are asymmetric in which
+  registers they copy. Reproduced as found.
+* **`ready_sequence` (`H'202790`)** — eight steps through a jump table at
+  `H'2027B6`, bounds-checked at 7. Step 6 picks hoop bounds from `H'FFFED6`,
+  which an attachment on `H'FFFED9` bit 4 overrides entirely.
+
+  Its shared gate reads like it has four outcomes and has three: a missing
+  request and a set `H'FFFDBA` latch both **skip** the step, branching to the
+  same advance (`H'202818` and `H'202820` both to `H'202868`). Getting that
+  wrong is what seven cases caught.
+* **`stitch_step` (`H'202D7A`)** — the stitch stepper, and the largest at 244
+  instructions plus seven blocks behind two computed jumps, so it has its own
+  file. It walks the design data at `H'028F48` forwards or backwards
+  accumulating the frame position, with `H'80` as an escape introducing a
+  command byte. The two direction bits of `H'0203DA` decide both which way it
+  walks and whether ordinary stitches count against the request's count,
+  which is how "step one stitch" and "run to the next command" share a loop.
+
+  The closing block appears twice with a real difference: entering the
+  backward loop already at the start of the design puts the frame home, while
+  reaching the start inside the loop does not.
+
+## The bring-up chain (`app_bringup.c`, `app_settings.c`)
+
+The six routines `app_init` calls in order, before it falls into the main
+loop and never returns. All six are reconstructed; the sixth is large enough
+to have its own file.
+
+* **`interrupt_controller_init` (`H'201C16`)** — 348 instructions, and
+  misnamed by its opening. It sets `SYSCR`, `IPRA`/`IPRB` and `ISCR`, then
+  goes on to the external bus, every I/O port, ITU channels 1/3/4, DMAC
+  channels 1 and 2 and SCI0, then clears and seeds the work RAM, enables
+  interrupts with `ANDC #H'3F,CCR`, and calls three routines that are not yet
+  rebuilt.
+
+  `P7DR` bit 0 is a **board-variant strap**, read once at the top and
+  consulted four times after: it picks the bus width (`ABWCR` `H'FF` or
+  `H'BD`) and wait states, whether `H'21CD00` runs, the port C direction, and
+  which way the `H'FFFED9` bit-1 flag goes at the end.
+
+  Two details the disassembly settles and a reading would get wrong: the
+  store to `H'020422` writes **zero**, not the `H'14` above it, because the
+  original stores `R6L` and `R6L` is the low byte of the longword
+  `H'40600000` just written; and `H'020422` is read for the item offset
+  *before* it is itself zeroed.
+
+* **`startup_phase_init` (`H'201998`)** — the first start-up phase. It
+  delays, sets the phase byte at `H'020889` and raises bit 6 of `H'FFFED8`,
+  then waits. It goes forward only when **both** `H'020886` and `H'02089E`
+  are clear — so the spins are "while either is set", not the other way
+  about — servicing the ITU channel 1 tick and `H'20022A` each turn. The
+  second wait's tick path branches back to the **first** wait (`H'201A3E` →
+  `H'2019B6`), not to the top, so the entry delay does not run again; the
+  reconstruction uses a label rather than an outer loop to keep that exact.
+
+* **`slot_table_init` (`H'2115C6`)** — compares the stored ten-byte identity
+  at `H'028E7C` against the image's at `H'200100` and, if it has changed,
+  rewrites it, sets the magic `H'2ACD` at `H'028E88`, waits, and runs
+  `H'211700`. A missing magic clears the twenty bytes at `H'028E7A` first.
+
+  `H'2116BA`, called at the top, **copies `H'270000`–`H'270013` over
+  `H'028E7A`–`H'028E8D` before anything is compared** — so the stored
+  identity really lives at `H'270000`, and a test that seeds the copy is
+  seeding something about to be overwritten.
+
+  The compare is asymmetric in the original: the stored byte is zero-extended
+  and the wanted one sign-extended, so a stored byte of `H'80` or above can
+  never match. Reproduced.
+
+* **`work_pointer_table_init` (`H'201B10`)** — eighteen longwords at
+  `H'024000`, pointers to the work areas the rest of the firmware reaches its
+  state through. Nothing but stores.
+
+* **`settings_bringup` (`H'20B5BA`)** — the card bring-up, and much the
+  largest of the six: 852 instructions in 257 basic blocks, so it has a file
+  of its own. It walks the card directory at `H'280000` — three chained
+  big-endian reads through `H'20C038`, a divide by `H'FC`, then a search for
+  the bytes `80 81` — and then scans the design area for two four-byte
+  markers, `80 80 80 8A` (a design header) and `80 81 80 89` (an entry, whose
+  following two bytes are a big-endian size). A third matcher counts
+  `80`-followed-by-`(81|04|01)` runs; eight in one `H'10000` block means the
+  block is full, and two such blocks in a row gives up.
+
+  `H'0206A7` bit 0 picks one of two halves the original writes out twice —
+  the card's own region with an `H'18`-slot table at `H'0206F4`, or
+  `H'C00000`–`H'E00000` with an `H'20`-slot table at `H'020724`. They differ
+  only in their parameters and in an "armed" flag the second carries, so the
+  rebuild has one scanner with a config struct, the way `app_scramble.c`
+  writes its two round variants as one helper.
+
+  Despite the `NoPCCard` in the dump's filename there is a real card image at
+  `H'280000` — "BERNINA EMBROIDERY 01.01.1", `H'2A` designs — so the
+  directory walk has something to read.
+
+  `H'20068C`, the 32-by-16 divide the sizing needs, is called natively
+  through `nat_a2l`. It briefly had to be reconstructed instead, back when
+  the rebuild was linked over it; that is no longer so.
+
+* **`item_state_init` (`H'210E64`)** — marks the current item's record live,
+  then lays down three parallel `H'022E`-byte arrays (a repeating 1..9 ramp
+  at `H'02452E`, `H'F0` at `H'02475C`, `H'AA` at `H'02498A`) and clears
+  `H'0BB8` bytes of frame buffer at `H'05F000`.
+
+## The interrupt handlers (`app_sci.c`, `app_motor.c`)
+
+Five, all reconstructed, all named by the entry table at `H'200000`.
+
+Each is a thin `interrupt_handler` wrapper round an ordinary function,
+because they end in **RTE** and the comparison harness cannot call something
+that returns that way -- the body is what gets compared.
+
+That shape was forced twice over on the serial side: the command handlers
+those two dispatch to **do not return either**. Each branches into the
+interrupt's own tail, which pops the handler's registers and RTEs, so there is
+no way to call one as a subroutine. Rebuilding a serial handler meant
+rebuilding all fifteen of its commands, and for command 5 the fourteen
+sub-commands under it. The stepper handlers were easier: everything they call
+is an ordinary `BSR` subroutine that returns.
+
+* **`H'21543C` receive, `H'215328` receive-error, `H'213C1A` transmit** --
+  the serial link. See `../embroidery_module_serial.md`, which is written
+  from these.
+* **`H'211894` and `H'2119B4`** -- the ITU channel 3 and 4 compare matches,
+  port A and port B, the X and Y stepper phases. Each puts the next phase
+  pattern on its port *first*, from a shadow byte the per-pass routines left
+  behind, which is what keeps the phase timing even.
+
+  Below them is the rest of the motion engine, also rebuilt: the phase
+  generation, the acceleration profile, the home switches and the hoop
+  identification. Two things in `prologue.S` turned out to be mislabelled and
+  are now named for what they are -- the thirty words at `H'200150` are the
+  **speed curve** the profile indexes, and the sixteen bytes at `H'20021A`
+  are the two **stepper phase tables**, forward and reverse, not "descriptor
+  words".
+
+  **The acceleration profile** (`H'212960`, `H'212ACE`) is why the machine
+  does not lose steps. An axis's busy count doubles as a phase: 2 accelerate,
+  3 cruise, 4 decelerate. The phase walks an index along the speed curve, the
+  entry is turned into a float, scaled by the axis rate, clamped to 65535.0
+  and truncated into the timer's compare register -- so the table *is* the
+  ramp. That arithmetic goes through the reconstructed floating-point runtime
+  in `app_float.c`, and the profile cases check it agrees with the original's
+  in situ.
+
+  **The hoop is identified by driving the Y axis** (`H'213AB6`). During a
+  homing move the same switch is sampled at three fixed points -- steps
+  `H'5A`, `H'10E` and `H'1C2` -- and each reading becomes a bit of
+  `H'FFFED6`. That is the hoop code `ready_sequence`'s step 6 turns into
+  bounds, so the machine works out which hoop is fitted by moving it and
+  watching a tab go past a switch.
+
+  `H'028E8E` is the motion control byte -- the same one receive command E
+  writes -- and its two low bits are read every interrupt. **Bit 0 is stop
+  now**: both axes are forced idle and both timers stopped, from whichever
+  handler sees it first, which is how command E halts the machine on the
+  spot. **Bit 1 is the ramp**: while an axis is in state 3 the step interval
+  walks down, by `H'C8` above `H'CA` and by `H'14` above `H'16`, and at
+  `H'16` the bit clears itself. A handler watches its own axis's interval but
+  steps both, so the two stay together however the ramp is entered.
+
+## The double-precision runtime (`app_double.c`)
+
+`H'2009AE`-`H'2010AC` is a complete IEEE-754 binary64 library: multiply,
+divide, add, subtract, the two stack-copy wrappers around the last two, and
+five conversions. `H'2072DE`, the design scaling and rotation maths, is built
+on it, and so is a good deal of the rest of `H'203000`-`H'22FFFF` -- 99 calls
+of the float-to-double conversion alone.
+
+A double is eight bytes in memory, never a register. An operation takes two
+**addresses** in `ER6` and `ER5` and **returns the address it wrote in `ER6`**,
+which is what makes the whole library comparable: the result is a change to
+seeded memory.
+
+That return address is not always `&a`. `H'200BB8` compares the two magnitudes
+as 63-bit integers and makes `ER6` the **larger** operand before it unpacks,
+so `a + b` with `|b| > |a|` is written over `b` and leaves `a` alone; adding
+to a zero hands back the other operand's address untouched. The stack-copy
+wrappers `H'200B30` and `H'200AF6` exist to hide that, and every call in the
+firmware goes through them: a scan of `H'200000`-`H'22FFFF` finds exactly one
+call each of `H'200BB0` and `H'200BA8`, and both are inside the wrappers.
+
+### The shared prologue, and why it is folded in
+
+`H'200E5E` is not a subroutine. It unpacks both operands into `ER0:ER1` and
+`ER2:ER3`, puts the exclusive-or of the signs in bit 15 of `E4` and the two
+exponents in `R4`/`R5`, and then tail-jumps back through a return address it
+digs out of the stack at `@(H'001C,ER7)`, deliberately leaving seven registers
+pushed for whichever epilogue the operation eventually reaches. Nothing can
+call it and no case can compare it. It is folded into each operation here,
+which is the only shape C allows; the three epilogues (`H'200DE8` pack,
+`H'200DAA` saturate, `H'200E46` zero) are ordinary helpers.
+
+### What it does that a modern library would not
+
+* **No NaNs, no infinities, no denormals.** The implicit bit goes back
+  unconditionally, so a biased exponent of zero reads as `2^-1023` with a
+  leading one. Only an all-zero **top word** is special -- it is tested as a
+  word, so a value whose sign, exponent and top mantissa nibble are all clear
+  counts as zero even when its low longword is not.
+* **Overflow saturates to `H'7FFFFFFF FFFFFFFF`, unsigned.** `H'200DAA` never
+  consults the sign, so a negative product that overflows comes back positive.
+* **`x / 0` saturates** rather than trapping, and because the divisor is
+  tested first, `0 / 0` saturates too.
+* **Underflow disagrees between routines.** Multiply gives up when the summed
+  exponent is `< 0` (`H'2009F4`, on the carry); divide gives up at `<= 0`
+  (`H'200D0C`/`H'200D0E`, on N and Z). They are not the same code.
+* **Double-to-float rounds half *up*, not half to even.** `H'200F60` and the
+  mask below it look like they are testing for a tie, but `AND.W #H'1FFF,R3`
+  still covers the guard bit itself, which is set by the time the test is
+  reached -- so the fallback can never send it down. The arithmetic
+  operations *do* round half to even (`H'200D8C`).
+* **`H'201036` is asymmetric out of range**: a double at or above `2^32`
+  converts to `H'7FFFFFFF` if positive and to zero if negative.
+
+### One dead bit, and the argument that it stays dead
+
+The divide accumulates its quotient in `ER0:ER1`, which still holds the
+*numerator's* mantissa when the loop starts. Fifty-two left shifts leave the
+numerator's bottom twelve bits above the quotient; `H'200D7E` masks them off
+with `AND.W #H'001F,E0`, which clears bits 53 and up but **keeps bit 52** --
+and bit 52 there is the complement of the numerator's bit 0, not the leading
+one the quotient is entitled to.
+
+It never reaches an answer. The packer's `AND.W #H'000F,E0` discards bit 52,
+so the only route through is rounding carrying out of bit 51 and stopping on
+it instead of reaching the exponent. That needs all fifty-two fraction bits
+set *and* a round up, so a quotient of at least `2 - 2^-52`; with both
+mantissas in `[2^52, 2^53)` that forces the divisor's mantissa to be exactly
+`2^52`, which `H'200D16` has already taken away as the divide-by-one
+shortcut. Checked as well as argued: a sweep of the whole neighbourhood of
+that boundary and 300,000 random mantissa pairs find no divergence. The bit
+is reproduced anyway, because it costs one line.
+
+### What the cases cover
+
+`double_routines.json` is 216 cases. Each lays operand `a` at `H'02E000` and
+`b` at `H'02E010`, poisons the eight bytes after each with `H'5A` so a write
+past the end shows up, and compares the changed memory **and** the returned
+address. `add/shift-NN` walks the alignment barrel shifter one stage at a
+time -- 32, 16, 8 and then single bits -- with an alternating-bit mantissa so
+every dropped bit is visible in the sticky word, once with like signs and
+once unlike. The `sub/*` cases also pin the in-memory sign flip, since `b` is
+part of what is compared.
+
+The spec is generated -- `python3 gen_double_cases.py` -- because each case
+carries thirty-two byte seeds and the operands are worth naming as ordinary
+floats rather than transcribing as hex by hand.
+
+### What is left in the block
+
+Two routines, and both for the same reason: **their entire answer is the
+CCR**. `H'2010AC` subtracts two doubles purely to set N, Z and C and hands
+the flags back with `STC`/`LDC`; `H'2009AE` is its single-precision twin, 235
+call sites, taking its floats in the registers rather than by address. A C
+function cannot leave a flag behind -- its own epilogue overwrites the CCR --
+so neither is rebuilt, and callers reach both at their original addresses.
+The same limit applies to everything above: the arithmetic operations *also*
+answer in Z (`H'200E46` sets it, the other two epilogues clear it), and that
+part of their contract is not reproduced. The memory result is, exactly.
+
+## Design scaling (`app_transform.c`)
+
+`H'2072DE`, 527 instructions, run from the main loop whenever `H'0203DB`
+holds 1, 2 or 3 -- `main_dispatch` used to reach it natively and now calls it
+as a function. Anything else and it does nothing -- the three tests fall
+through to the epilogue, which is what `req0` and `req4` check.
+
+| request | what it does |
+| --- | --- |
+| 1 | scale by the item's own percentage settings, `H'32` (50) meaning 100% |
+| 2 | scale to 100%, then fit the larger side to 150 |
+| 3 | fit to the screen: `min(72/width, 62/height)` |
+
+**This is what the double-precision library exists for.** The scale in
+request 1 is `setting x 2 / 100 x 0.076`, and 0.076 is not representable in
+binary. The percentage part is done in single precision -- exact, since both
+the doubling and the division by 100 are exact for a byte -- and then the
+result is converted to a double (`H'200ECE`), multiplied by the 64-bit
+constant `H'3FB374BC 6A7EF9DB`, which is 0.076 to seventeen digits, and
+converted back (`H'200F26`). Request 2 needs no percentage first, so it uses
+the float `H'3D9BA5E3` directly and never leaves 32 bits. One multiply is the
+whole reason the runtime is there.
+
+Request 3's two axes are in different units and it is deliberate: the X
+result is multiplied by 8 and the Y result is not, and `H'21A948` is handed
+`72 x 8 = 576` for X against a plain 62 for Y.
+
+`H'2009AE`, the float comparison both fitting branches use to pick the
+smaller of two scales, answers only in the CCR. There is no return value to
+rebuild, so what is rebuilt is the test the call sites make of it -- `BLE` --
+written out as `fp_le`. Its three-way shape is kept: the bit patterns compare
+as signed integers unless *both* are negative, and then the magnitudes
+compare the other way round.
+
+### Arguments that carry a byte nobody meant to send
+
+`H'21999A` and `H'21A948` take seven arguments each, six of them pushed, and
+several are built with a `MOV.B` into the low half of a register over
+whatever was in the high half. It is not random. `H'2075A4`, `H'2075AC` and
+`H'2075C0` (and the same three in request 2) send ROT, MIRROR and REQ with
+the high byte of the scaled Y that `H'20092C` has just left in R6;
+`H'207A52` sends REQ with the high byte of the float scale, still in R5 from
+`H'207A24`. Neither callee reads any of them -- all four are picked up with
+`MOV.B` at the odd offset -- but the reconstruction sends the same bytes,
+because it costs nothing and it is what the original sends.
+
+Getting this right was not a guess: the first version pushed a clean zero,
+three `req3` cases failed on exactly that byte, and the value came from a
+`trace_case.dart` run against the original.
+
+### What the cases can and cannot decide
+
+`H'2072DE` calls seven routines. The two big ones, `H'21999A` and `H'21A948`,
+are now rebuilt as well (see below) and both sides run them, so
+`transform_routines.json` compares the preview bitmap they draw along with
+everything else. What it still arranges around:
+
+* **`H'20022A`**, which request 1 reaches a thousand times through the delay
+  at `H'213BA0` and which the rasterisers poll once per stitch, is made to
+  return by clearing TDRE in both SSRs. That is not a stub: the boot ROM's
+  `serial_service` does nothing on a pass where the transmitter is busy, so a
+  busy transmitter is a real machine state that lets the delay run.
+
+* **`H'21BE3A`**, which request 1 reaches when the item's attribute bit is
+  set, gives up early and raises `H'FFFED4` bit 12 when the count at
+  `H'028244` is above `H'15`. The cases stay on that side of it; below it the
+  routine goes into the card and does not come back.
+
+* **`H'21B414`**, which the row copy's request-2 arm hands off to, waits for
+  `H'020886` and `H'02089E` to go clear; the cases seed both clear. The
+  design is seeded as nothing but the `H'80 H'81` terminator, because these
+  cases are about the arithmetic in front of the drawing and the drawing has
+  its own spec.
+
+`H'21B72A` runs for real, and it turns out to zero the design's stored size
+words in every state the harness can set up -- which is why requests 1 and 2
+otherwise always finish with a scaled size below `H'0100` and never exercise
+the high byte described above. The four `wide/*` cases replace it with an
+`RTS`, on both images, purely so the seeded sizes survive to be scaled. With
+the stale bytes deliberately zeroed, six cases fail; that is the negative
+control for this whole section.
+
+## The preview rasterisers (`app_preview.c`)
+
+What `design_transform` hands its scaled sizes to. Both walk the design data
+at `H'028F48` exactly as `stitch_step` does -- signed byte pairs, `H'80`
+introducing a command -- but instead of driving the frame they draw the
+stitches as lines into a one-bit-per-pixel bitmap at `H'04D2D0`, which is
+what the machine shows on screen.
+
+| | | |
+| --- | --- | --- |
+| `H'21999A` | `preview_draw` | scale, rotate and mirror; requests 1 and 2 |
+| `H'21A948` | `preview_draw_fit` | scale only; request 3 |
+| `H'21A918` | `bitmap_clear` | all 72,000 bytes |
+| `H'21A8E2` | `bitmap_clear_tail` | 6,000 more at `H'05D2AC` |
+| `H'21B284` | `row_copy` | get the drawn bitmap out of the drawing buffer |
+| `H'21B6BA` | `session_notify` | stamp the phase bytes and reset the session |
+| `H'21B414` | `preview_pack` | crop to the bounding box and append the record |
+| `H'21B0FA` | `preview_downscale` | reduce the eight-times drawing to the screen |
+
+They are near-identical below the transform, so the line rasteriser and the
+plot are written once and shared. The original repeats them register for
+register. Both call both clears, which means one of the two is always
+redundant: `preview_draw` plots into the `H'FFDC` window the second clear
+covers, `preview_draw_fit` plots from `H'04D2D0` itself and pages by whole
+bitmaps. Reproduced as found.
+
+### cos and sin from scratch, in single precision
+
+`H'219C88`-`H'219E76` is a five-term Taylor series for each:
+
+    cos x = 1 - x²/2 + x⁴/24 - x⁶/720 + x⁸/40320
+    sin x = x - x³/6 + x⁵/120 - x⁷/5040 + x⁹/362880
+
+with the factorials appearing as the float constants `H'40000000`,
+`H'41C00000`, `H'44340000`, `H'471D8000`, `H'40C00000`, `H'42F00000`,
+`H'459D8000` and `H'48B13000`. The terms are added in the original's order,
+because floating-point addition is not associative and the result is compared
+byte for byte. Both are then multiplied by ten twice and truncated, so the
+rotation goes through the stitch loop as a pair of integers scaled by 100.
+
+**The rotation byte is in five-degree steps**, `H'24` (36) being upright:
+the angle is `(rot - 36) × 5` degrees. Degrees become radians through the
+*double* constant `H'3F91DF45 A50DE270`, which is **not** π/180 but
+**3.14159/180** -- π truncated to six digits. That multiply is the second
+place in the firmware that needs `app_double.c`, and the reason it is done in
+64 bits is that the single-precision product would round differently.
+
+### The three width bands
+
+The preview's own width decides how much work goes into it, and the
+thresholds are bare comparisons on the pixel width:
+
+* **25 and under** -- only every second stitch is drawn at all (`H'21A104`).
+* **26 to 129** -- the step the line loops walk by alternates between half a
+  pixel and a whole one, stitch by stitch (`H'21A128`). What drives it is
+  `H'2010AC`, the double comparison, against a stack-built `H'3FE00000
+  00000000`: the float at `H'FFFDF8` is widened and compared with 0.5. It
+  answers only in the CCR, so what is rebuilt is the equality its `BNE`
+  tests, not the routine.
+* **130 and over** -- neither; the step stays at half a pixel.
+
+Coordinates are carried at a hundred times pixel scale throughout, which is
+why the step is 50 or 100 and every plot divides by 100 before it starts.
+Neither line half is Bresenham: each step multiplies the distance travelled
+by the other axis's delta and divides, a whole signed 32-bit multiply and
+divide per pixel.
+
+### The cases
+
+`preview_routines.json` is 66. The `draw/*` and `fit/*` cases each seed the
+same small design
+`stitch_routines.json` uses -- one of each escape kind, ending in the `H'80
+H'81` terminator -- and **fills the whole 72,000-byte bitmap with `H'5A`**,
+so both clears and every plotted bit are compared; the working state at
+`H'FFFDE6`-`H'FFFE5F` is poisoned the same way. The rotation cases walk the
+byte in five-degree steps around `H'24` including both ends of its range, and
+the width cases walk the three bands above and both sides of the stride
+rounding.
+
+The seven arguments are placed twice, once in the module's convention (`ER6`
+and six words above the return address) and once in GCC's (the first three in
+`ER0`/`ER1`/`ER2`, the rest as four-byte stack slots with the sixteen-bit
+value in the low half).
+
+The `pack/*` cases lay down a definite drawing in the `H'FFDC` window -- named
+byte positions set, everything else cleared -- so the bounding box has
+something exact to find: a single pixel, the full width, the full height, both
+corners, a full bitmap, an empty one, a single row, a single column, and a
+zero stride and zero height either side of those. Two more append a second and
+an eighth record to check the running total. With `>` changed to `>=` in the
+height test and the header's `+ 8` made `+ 7`, all fourteen fail, along with
+the four request-2 cases above them.
+
+The `copy/*` and `notify/*` cases lay down three different patterns instead
+of the bitmap fill -- the fill is applied *after* a case's own seeds and would
+flatten them -- with four guard bytes either end of each window, so a store,
+an OR and an XOR all differ and a copy that runs long shows up. They compare
+the returned byte as well as memory: with the request-0 and request-4 arms
+made to answer 1 instead of 0, those two cases fail on the return value alone
+and nothing else changes, which is the negative control for it.
+
+### What made these testable at all
+
+They used to be the reason `transform_routines.json` needed stubs: the two of
+them poll `H'20022A` once per stitch, and nine hundred million steps was not
+enough. The fix was not a stub. **`H'20022A` returns immediately when the
+transmitter is busy** -- the boot ROM's `serial_service` does nothing on such
+a pass -- so seeding both SSRs with TDRE clear lets the real routines run to
+completion in one to seven million steps. `transform_routines.json` no longer
+stubs anything but the row copy, and both sides of it now run the real
+rasterisers.
+
+**Nothing in this family is stubbed any more.** `H'21B414` was the last one,
+and the reason it would not return turned out to be seedable rather than
+structural -- see below. One case, `fit/req1`, needs an explicit budget of
+two hundred million steps; why is under the row copy.
+
+### The row copy, `H'21B284`
+
+Called at every colour change and once at the terminator. Three arguments:
+the bitmap size in `ER6`, and two pushed words of which only the low bytes
+are read -- the colour index and the request byte. The request picks between
+three jobs and anything else answers zero having done none of them:
+
+| request | |
+| --- | --- |
+| 1 | copy the `H'FFDC` drawing window out to `H'0282C1`, then notify |
+| 2 | hand the colour to `H'21B414`, record it at `H'02089C`, then notify |
+| 3 | fold the second bitmap page down onto the first |
+
+**The colour index picks the operator, not the source or the destination.**
+Colour 0 stores, colour 1 ORs, anything else XORs. So the first thread of a
+design lays the bitmap down and every thread after it is merged into the same
+place -- which is why the preview accumulates rather than being redrawn per
+colour, and why an odd number of passes over the same pixel with a third or
+later thread clears it again. Request 3 makes the same three-way choice while
+folding page two onto page one, and skips the work entirely for colour 0.
+
+`H'21B6BA`, which requests 1 and 2 finish through, is a gate and two nearly
+identical arms: nothing happens while either `H'020886` or `H'02089E` is set
+-- the first is the flag `link_session_reset` itself raises, so a second call
+in the same session is a no-op -- and otherwise it stamps a pair of phase
+bytes, copies the busy word out to `H'0282C0` and resets the session. The
+only difference between the two requests is the second phase byte, `H'05`
+against `H'04`.
+
+### The bounding-box pack, `H'21B414`
+
+The other half of getting a preview out, and what request 2 wants. It scans
+the drawing window for the smallest rectangle holding every set pixel, writes
+an eight-byte header describing it -- four big-endian words: width in bytes,
+height in rows, then the left and top of the box -- and copies just that
+rectangle's bytes after it.
+
+**Records accumulate over the bitmap they came from.** Colour 0 resets the
+write pointer to `H'04D2D0` and every colour after it appends, so the packed
+form is built on top of the very bytes it is packing. That works only because
+a cropped copy is always shorter than what it was cropped from. `H'021EF2`
+carries the record's own length (width × height plus the eight header bytes)
+and `H'021EF0` the running total of the ones before it.
+
+The scan's row and column counters are **one-based**, and the accumulators
+start crossed -- the minimum column at the stride, the minimum row at the
+height -- so an empty drawing leaves both tests taking their else arm and
+yields a 1×1 box at the bottom right corner. That is the whole of what
+happens for a blank bitmap, and it is reproduced rather than special-cased;
+`pack/empty` is that case.
+
+### Why `H'21B414` would not return, and why it does now
+
+Three turns of this file described it as a routine that "does not come back
+inside three hundred million steps" and stubbed it. That was the observation,
+not the cause. The cause is `H'21B66A`: a wait loop that polls `H'20022A`
+until **both `H'020886` and `H'02089E` are clear** -- the same pair
+`H'21B6BA` gates on. They are ordinary work-RAM bytes, so seeding them clear
+is all it takes, and no stub is needed anywhere in this family.
+
+It can still only run **once** per comparison, and that is real behaviour
+rather than a harness artefact: the call ends in `session_notify`, which
+raises `H'020886` again, and nothing inside a single routine's run lowers it.
+So `draw/req2` and `fit/req2` use a design that is nothing but the
+terminator, which is why those two draw nothing.
+
+### Reducing the drawing to the screen, `H'21B0FA`
+
+This is why `preview_draw_fit`'s X axis carries a factor of eight that its Y
+axis does not. The fitting rasteriser draws 576 pixels wide -- 72 bytes a
+row, 62 rows -- and `H'21B0FA` walks that back down to 72 wide by taking each
+source **byte** as one destination **bit**, set when three or more of the
+byte's eight pixels are. So the horizontal axis is drawn at eight times the
+resolution it will be shown at and then averaged down, with a threshold
+rather than an OR, which is what stops a nearly-empty run of eight lighting a
+pixel. The vertical axis is 62 either way and is untouched. The result is 558
+bytes (`H'22E`) at `H'02452E`, and the routine takes no arguments at all --
+every bound is a constant it writes into its own frame first.
+
+**Two of its five loops are degenerate**, in a way that reads like a general
+routine later fixed to one case: `H'21B188` sets a counter to zero and leaves
+at one, so its body runs once with the counter at zero and the `× 72` it
+computes from it is always zero; `H'21B204` sets a counter to one and leaves
+at one, so its body -- which would have summed neighbouring counts together
+-- never runs. Both are written out flat, since that is what they do.
+
+`down/three-bits` and `down/bit-order` pin the threshold and the bit order
+inside an output byte: with the threshold moved to four, eight cases fail;
+with the mask shifted the other way, nineteen.
+
+### Where `fit/req1`'s eighty million steps go
+
+Not where an earlier version of this file said. Measured with
+`trace_case.dart`: `fit/req1` makes **56,831** calls of `H'20022A` and
+216,256 signed divides against **six** and 124 for `fit/screen`, and it never
+reaches the design's terminator at all.
+
+The cause is in the row copy. **Request 1's destination, `H'0282C1`, is 3,207
+bytes below the design data at `H'028F48`**, so a bitmap bigger than that
+overruns into it -- which the fitting rasteriser's 72 × 62 = 4,464 always
+does, and the rotating one's largest, 19 × 150 = 2,850, never does. `fit/req1`
+therefore has its own seeded design overwritten by the bitmap it just copied,
+and walks on through the copy for another 56,000 stitch positions before it
+happens on an `H'80 H'81` pair. Both sides do the same thing, so the case
+still decides something. Whether the machine cares is not visible from here:
+the design may well be reloaded from the card before it is walked again.
+
+### A test in the row copy that cannot fire
+
+`H'21B352` raises bit 5 of `H'FFFED4` when the copy has run past `H'05EC10`,
+which is exactly the end of the 72,000-byte bitmap -- so the bound is the
+right one. But the address it compares is `size + H'04D2D0`, **without the
+`H'FFDC` that every source address in the loop above carries**, and a size
+arriving as a word cannot exceed `H'FFFF`: the value tops out at `H'05D2CF`
+and the branch is never taken. With the bias included it would fire for any
+size above `H'1964` (6,500), which is about the 6,000 bytes `H'21A8E2`
+clears, so that is very likely the limit it was meant to police. Reproduced
+as written, and it has no case, because no input reaches it.
+
+### The delay, `H'213BA0`
+
+A busy-wait, `units` long, that polls the boot ROM's serial service once per
+unit so the link does not go quiet while it waits. Six places ask for one:
+`design_transform` for `H'3E8` at the end of a scale, `preview_draw` for
+`H'64` at a time while it winds up, and four in the bring-up chain.
+
+**The inner count is board-variant compensation, and it settles an error in
+this file.** `H'FFFED9` bit 1 -- the flag `interrupt_controller_init` derives
+from the P7DR strap -- picks 875 iterations against 425, a ratio of 2.06. The
+same strap picks the external bus width, and in `ABWCR` **a set bit means
+8-bit access**, so the strapped path (`H'FF`) is the *narrow* one and fetches
+every instruction in two bus cycles where the unstrapped `H'BD` leaves areas
+1 and 6 in 16-bit access. The larger count goes with the wider bus, which is
+exactly what it would take for one unit to be the same length of time on
+either board -- about a millisecond, at 875 iterations of a twelve-state loop
+against 11.0592 MHz. `app_bringup.c` used to describe the strapped path as
+"a wider, faster bus", which is backwards; it now says so and cites this.
+
+**The spin is written in assembly**, and it is the one place in this
+reconstruction where that is about the instructions rather than the result. A
+C loop with nothing in it either disappears at `-Os` or comes back with a
+different cycle count, and the whole point of the routine is how long it
+takes. The four instructions emitted are the original's, byte for byte, so
+the wait is the same length.
+
+The harness cannot check a delay: it changes no memory. What it *can* check
+is how many times the routine polls, and the cases make that visible.
+`H'20022A` is `JMP @@H'04:8`, an indirect jump through the boot ROM's own
+vector, so pointing the vector at `H'000004` at the tick counter (`H'21878C`,
+which increments `H'0208EC` and returns) turns the poll count into a byte.
+The redirect goes on both images. With the loop made to run `units - 1`
+times, ten of the eleven cases fail.
+
+### Loading a design off the card, `H'20C7DA`
+
+Six callers, `design_transform`'s reopen path among them. Given a slot it
+finds the design's stitch data on the card and copies it into `H'028F48`,
+where `stitch_step` and the preview rasterisers read it. It answers 1 when
+the design arrived and 0 for every one of the six ways it can decline, which
+is what the caller stores at `H'020776` before falling back:
+
+| | |
+| --- | --- |
+| `H'FFFED9` bit 1 clear | no card on this board variant -- and this one alone also raises `H'0206A4` bit 4 |
+| `H'02445F` set | something else is using the card |
+| the item's kind byte | `H'0201DF` of the current item's record must be zero |
+| `H'0206A3` zero | no designs counted on the card |
+| the slot is past the end, or lands before the first design |
+| the copy hit the length limit without finding a terminator |
+
+The middle two and the last raise `H'0206A4` bit 5, which the routine sets on
+the way in and clears again only on success -- so that bit reads as "the last
+attempt did not produce a design". The overrun case additionally sets bit 2.
+
+**`H'0206A7` bit 0 picks between two card windows**, the same selector
+`settings_bringup`'s two passes use: bit set reads `H'C00000` and takes its
+per-slot bank byte from `H'0206CF`, bit clear reads `H'280000` and takes it
+from `H'0206B7`. Either way the address is `window + (bank << 16) + 4`, so
+the bank byte is a 64K page number and the four bytes at the top of a page
+are a header the copy steps over. The copy stops at the same `H'80 H'81`
+terminator everything else in this firmware stops at, and counts every byte
+against the limit at `H'020768` so a card full of rubbish cannot run away
+with it -- the terminating `H'81` is copied but not counted.
+
+`H'20B56C`, the gate every card-touching routine goes through first (nine of
+them), is a one-shot: it does nothing while the strap is clear or once
+`H'0206A6` bit 2 is latched, and otherwise the **third** call is the one that
+runs `settings_bringup`, latches the bit and records which caller asked. The
+counter at `H'0206A8` goes up on every call either way.
+
+**One detail no case decides**, and it is worth being plain about: on success
+the slot's attribute byte at `H'0240B8` is written four times, building
+`H'00`, `H'02`, `H'06` and finally `H'86`. Only the last survives, so a
+comparison that looks at memory afterwards cannot see the first three. They
+are reproduced because that is what the original does, not because anything
+checks them.
+
+The card is seeded at **both** windows and at both of the banks the two
+per-slot tables name, with the first byte of each page encoding which page it
+is -- so reading the wrong window or the wrong table copies a different byte
+into `H'028F48`. An earlier version of the spec seeded the same bytes at both
+and the window cases decided nothing at all: inverting the selector passed
+30 of 30. With the pages distinguishable it fails 13.
+
+## The design fit-up (`app_measure.c`)
+
+`H'209EEE`, 792 instructions, run straight after a design comes off the card
+and again whenever the item's settings change. It reads the design once from
+end to end, works out how big it is and where its middle sits, records both,
+and then **edits the design in place** so that stitching starts from the
+middle rather than from wherever the first stitch happens to be.
+
+What it leaves behind:
+
+| | |
+| --- | --- |
+| `H'028ECE[design]`, `H'028F06[design]` | half the width and half the height, which `design_transform` scales |
+| `H'020582`, `H'020584` | the same two, unindexed |
+| `H'02409C[design]` | how many colours it counted |
+| `H'0205AA[colour]` | the byte offset each colour ends at |
+| `H'028F40` | the design's length in bytes |
+| `H'FFFDC4`, `H'FFFDC6` | the centre, less `H'FFFDC0`/`C2` |
+| `H'FFFED4` bit 15 | the design is too far off centre to place |
+| `H'FFFEDD` bits 1-2, `H'FFFED9` bit 5, `H'FFFED4` bit 5 | it is longer than one of the three limits at `H'020764`/`68`/`6C` |
+
+**The argument picks between two ways of running.** 0 and 2 turn on a flag
+the routine keeps in its own frame, and that flag does three things: it
+writes the two per-design size words, it clears `H'FFFDB0`, and it mirrors
+every move command it inserts into the four parallel tables at `H'FFFD70`,
+`H'FFFD80`, `H'FFFD90` and `H'FFFDA0`. Anything else and only the unindexed
+pair and the design edit happen. `design_transform` asks with 1.
+
+**The edit is the interesting half.** A design whose middle is not at the
+origin has to be moved there first, and a single stitch byte only reaches
+±127 -- so the offset becomes a whole number of full steps plus a remainder:
+`-(half / 254)` full ones and `-(half % 254) / 2` left over. The design is
+shifted up in memory by four bytes per step and the gap filled with `H'80
+H'04` move commands carrying `H'7F` or `H'81` a time. A design already
+starting with `H'80` and needing no move is left alone; one that does not
+gets four bytes of null move inserted in front regardless.
+
+Past `H'14` either way on either axis and it gives up on placing the design
+at all, raising `H'FFFED4` bit 15 instead of moving it.
+
+### One path that cannot be reproduced
+
+The end offset the shift counts down from is set **only** by the `H'81`
+handler, so a design that runs to the length limit without a terminator
+reaches the shift with whatever the *caller* happened to leave in `ER1`. The
+reconstruction starts it at zero. `tight-scan` is that case, and both sides
+are given `ER1 = 0` explicitly so the dependency is visible in the spec
+rather than implicit in what the harness happens to zero -- it decides
+nothing about a caller that left something else there. Nothing in the
+firmware calls it that way: every design `design_load` produces ends in
+`H'80 H'81`.
+
+Three negative controls: swapping the X minimum and maximum fails 26 of the
+31 cases, halving the shift count fails 26, and dropping the colour-offset
+table write or widening the `H'14` window fails 6 each.
+
+## Session and slot leaves (`app_session.c`)
+
+Six routines with nothing in common but being among the last things
+`H'2072DE` and `main_dispatch` still reached at their original addresses.
+
+* **`H'21BE3A` `colour_sequence_apply`** — the last of `H'2072DE`'s callees.
+  Guarded twice: a clear attribute bit, or a colour count above `H'15`, both
+  raise `H'FFFED4` bit 12 and give up. `H'028243` is a one-shot latch -- at
+  zero it does the whole job and steps the latch, at one it skips to the
+  tail, at anything else it does nothing at all.
+* **`H'21BF82` `colour_table_sync`** — walks the item's colour list at
+  `H'028246` against the copy it keeps at `H'021F74`, counting matches and
+  refreshing the copy as it goes, so the answer is about the state *before*
+  the call. It answers 0 only when everything agrees.
+* **`H'211814` / `H'2117A2`** — two latches of the same shape over
+  `H'FFFEF5` and `H'FFFEF6`, differing only in what they carry across the
+  slot-table rewrite: an identity pair that is restored, or a longword at
+  `H'028E8A` that is **added** back rather than restored, because
+  `H'2116BA` leaves a delta there.
+* **`H'20DBBA` `request_de_dispatch`** — ten arms on `H'0203DE`, eight of
+  them a single call. A set `H'FFFED4` bit 5 on the way out clears the
+  request whatever ran.
+* **`H'20F250` `request_dd_dispatch`** — the bigger of `main_dispatch`'s two
+  request dispatchers, and the one carrying the panel's commands.
+  Twenty-four arms; see below.
+* **`H'210F08` `home_sequence`** — `H'FFFEF0` selects between parking at the
+  origin in three steps, each gated on both axis busy counts, and a
+  buffer-exercise pass that writes `H'FF H'AA H'55 H'00` over sixty bytes,
+  caps it with the terminator, and then blanks a thousand.
+
+**A seeding bug the negative control found.** `colour_table_sync`'s
+`all-match` case did not match: `H'021F89` and `H'021F8A` sit just above the
+copy table and the loop that filled the table overwrote them, so no case
+reached the "nothing changed" answer. Both sides agreed, so it passed while
+deciding nothing. With the loop shortened, `all-match` writes **zero bytes**
+-- the right shape for that answer -- and inverting the match test fails
+three cases.
+
+### Planning a move (`H'211AD4`, `app_motor.c`)
+
+The last thing the motion engine reached at its own address, and the routine
+`motion_reset` exists to call. It turns "the frame is at X,Y and wants to be
+at U,V" into a direction, a step count and a speed profile per axis, then
+hands both to `motor_next_x` and `motor_next_y`.
+
+**Direction and distance.** `H'FFFD50`/`52` are where the frame wants to be
+and `H'FFFD54`/`56` where it is; the difference goes to `H'FFFD58`/`5A` as an
+unsigned count and the sign to two bits of `H'FFFF00` -- the X bit set for a
+**positive** move and the Y bit for a **negative** one, the same axis
+asymmetry `stitch_step` shows. The "where it is" pair is then overwritten, so
+the routine is destructive and can only be run once per move.
+
+**The two ratios** at `H'FFFDD0` and `H'FFFDD4` are the axes' relative
+speeds as floats: the longer axis gets 1.0 and the shorter one gets
+`long / short`, so the two finish together. Three things force it back to
+1.0 -- a clear `H'FFFD42`, a ratio above the float ceiling at `H'0205AA`, or
+a ratio above 3.0 on a move longer than 256 steps either way. A stitch-mode
+move with `H'FFFEE4` at 4 forces both to 2.0 instead.
+
+**The profile is a 140-entry jump table per axis** -- one entry per step
+count, bounded at `H'8B` -- and it collapses to **sixteen distinct rows**
+that are a plain acceleration table. The longer the move, the more ramp steps
+it gets (`H'FFFDDC`), the earlier it starts slowing (`H'FFFDD8`, the count
+less a bias that grows from 8 to 31), and the shorter its top interval
+(`H'FFFDCE`, counting **down** from `H'17` to `H'08`). The two ends are
+special: one or two steps do not ramp at all, and two to seven steps take
+their interval from `H'FFFD59` rather than a constant. The X and Y tables are
+identical in shape, so the reconstruction has one table read twice where the
+original writes the two axes out arm for arm -- about 560 instructions of
+near-duplicate code replaced by sixteen rows of data.
+
+`motor_routines.json` gains 79 cases: one step count either side of every row
+boundary on each axis, the direction bits, and the three ratio clamps.
+Shifting one row boundary by one fails 2 cases, changing one bias fails 8,
+dropping the `H'FFFD59` term fails 5, and flipping the X direction bit fails 5.
+
+### The panel's request dispatcher (`H'20F250`)
+
+Twenty-four arms on `H'0203DD`. It drives two port bytes high, clears
+`H'FFFED4` bit 14, runs one arm, and clears the request on the way out -- so
+an arm that wants the request to survive cannot have it.
+
+**`H'FFFED4` bit 14 is "that was refused".** Almost every arm is gated on a
+bit of `H'FFFEDB` -- bit 1 for most, bit 2 for the first and the
+twenty-third -- and a shut gate makes the arm do nothing except set that bit
+back. Since the routine clears it first, afterwards it reads as "the request
+I just made was not allowed".
+
+**Arms 13 to 21 are one arm nine times**: fetch, store the arm number less
+twelve into `H'021CC0`, hand zero on, and raise `H'FFFDB5`. Arm 12 is the
+same with a zero instead of a number and without the `H'FFFDB5`. They are a
+loop over the number here, which is the only place in `app_session.c` that
+departs from the original's shape -- offsetting that number by one fails ten
+cases, which is the check on it.
+
+Ten of the twenty-four are a single call to one of the arms below, which are
+now rebuilt too. Three cases stub `H'20D77C`, two levels down: arm 1 reaches
+it through `card_slot_scan`, and it does not return under the harness.
+
+That stub used to sit at `H'20D6DE` and be a bare `RTS`. **It stopped working
+the moment `H'20D6DE` became C** -- the original still hit the stub and the
+rebuild called `card_slot_scan` instead, and three cases failed. The stub now
+sits at `H'20D77C`, which both images reach, and it records rather than
+merely returning; see below.
+
+## The panel arms (`app_panel.c`)
+
+The ten arms `request_dd_dispatch` hands a panel request to. They are the
+panel's own state work: what the display shows about the card, which item is
+being edited, and what the machine will do next.
+
+| | | |
+| --- | --- | --- |
+| `H'20FF48` | `panel_card_status` | the card's slot count and its warning bit |
+| `H'2101B8` | `panel_refresh` | redraw the item, keeping a rollback copy |
+| `H'21006C` | `panel_progress` | the two progress bytes at `H'0282AE` |
+| `H'20FD70` | `panel_ready_status` | whether the machine is ready to sew |
+| `H'20FA4C` | `panel_enter_edit` | start editing, and pick the item's kind |
+| `H'20FCAA` | `panel_restore_kind` | put a saved kind back and re-enter |
+| `H'20D6DE` | `card_slot_scan` | walk the card's occupied-slot bitmap |
+| `H'20CD84` | `card_thumbnails` | read up to fifteen slot thumbnails |
+| `H'21042C` | `panel_state_update` | the panel switch, and what changed |
+| `H'20809C` | `design_scan_flags` | walk the design and summarise it |
+
+`H'0201DF`, the current item's kind byte, is the thread through all of them.
+Four write it and most of the rest branch on it; `panel_state_update` is the
+one that notices it has changed and acts, which is why five of the others
+call it straight after writing it.
+
+### `panel_state_update` reads the panel switch off two port pins
+
+`H'FFFFD7` is P7DR, and its top two bits are the switch. Both high is "no
+panel" and clears `H'FFFDB2`; both low is "panel present" and sets it;
+**in between it leaves `H'FFFDB2` alone**, which is why the two half-set
+cases are there. `H'020878` remembers the switch and `H'020879` the kind, and
+the routine acts only on a change -- a switch that moved takes one path, a
+kind that moved takes another, and neither moving returns at once.
+
+Four separate quiet-machine tests can each raise `H'0205A7`, and all four are
+also gated on `H'02087A` being non-zero, so the four have a case each and a
+fifth says what happens when `H'02087A` is clear.
+
+### `design_scan_flags` summarises a design into one byte
+
+`H'FFFEDC` gets a bit per thing found: bit 0 a proper end, bit 1 a colour
+change, bit 2 a jump, bit 3 an `H'80` escape, bit 4 a command it does not
+recognise, bit 5 an `H'80` whose second byte is not `H'07`, bit 6 running
+past the length limit at `H'02076C`.
+
+**Bit 7 is "there was a short run"**: it goes up whenever ten or fewer
+ordinary stitches passed since the last command. The counter is reset by some
+arms of the escape table and not by others, and that is the only difference
+between the `H'01` and `H'04` arms and between `H'02` and `H'03` -- `H'01`
+falls into `H'04`'s code after testing and resetting, `H'04` is the entry
+that skips both.
+
+**A command is four bytes**, `H'80`, the code, and two more: each arm
+advances three from the code byte and the `H'80` that got it there advanced
+one. The first version of the cases wrote five-byte commands, which walked
+the reader off the pairs -- every later flag was then decided by the
+misalignment instead of by the command, and the `H'01`-versus-`H'04`
+distinction was not decided at all.
+
+The bound is `at > end`, not `>=`, and **that only decides anything when the
+byte at the bound is the terminator**: the out-of-range exit ignores the run
+counter, so a walk that runs off the end sets the same bits either way. The
+case that decides it puts `H'80 H'81` exactly at `H'02076C + H'028F48`.
+
+### A live card slot cannot be run at all
+
+`card_slot_scan` calls `H'20D77C` for every set bit of the slot bitmap, and
+`H'20D77C` clears 64K at `H'04D2D0` and then **flash-programs those 64K into
+the slot's card page**. The per-word status poll in the RAM driver at
+`H'021E6C` waits for a bit 7 the dump's card window never raises. Sixty
+million steps is not enough; it is a hang, not a slow case.
+
+A bare `RTS` in its place would make the calls invisible again and leave the
+32-entry bound undecided, so the stub the cases seed **records**: twenty-two
+bytes that add the slot number into `H'0204F1` and leave the last one in
+`H'0204F0`. Which slots were visited, and how many, is then two bytes of
+ordinary work RAM the comparison checks like any other, and inverting the
+bound to 24 fails seven cases.
+
+### A 64K blob of stack, programmed into flash
+
+Two `panel_refresh` cases and every live `card_slot_scan` case set `H'0206A6`
+bit 2, the card-already-looked-at latch tested at `H'20B5F6`. Without it the
+path reaches the card-detect probe at `H'20D876`, which writes `H'1234AC`
+into a **four-byte stack temporary** and then programs 64K starting at that
+temporary's address into the flash window at `H'DF0000` -- 65,532 bytes of
+whatever the stack happened to hold, read back four bytes later to decide
+whether a card is there.
+
+The probe's own answer is unaffected by the other 65,532 bytes, but they are
+compared, and the original's stack history and a C reconstruction's cannot
+agree. Finding this took a full write-by-write diff: **every byte of work RAM
+and of on-chip RAM matched**, and the only divergence was in the flash
+window, from a source that turned out to be the stack.
+
+### One stub, in one place
+
+`casestub.py` holds the recording stub now. Six generators had their own
+copy of the bytes, which is how the page-and-source split had to be made
+six times to be made once; a seventh copy in `gen_dispatch_cases.py` was
+missed on the first pass and quietly kept seeding the old stub, which is
+exactly the failure the duplication invites. The module carries the
+disassembly of the eighty-two bytes and the reason each address is what it
+is.
+
+### Where the seeding was wrong twice
+
+`H'0206B7` and `H'0206CF` are the two per-slot bank tables addressed **from
+one**; the tables themselves start at `H'0206B8` and `H'0206D0`. Seeding from
+the base-1 addresses writes `H'0206B7` as well, and that byte is the low byte
+of the 32-bit slot bitmap at `H'0206B4` -- so `card_slot_scan`'s cases walked
+a bitmap they had not asked for, and a slot the seed never set was scanned.
+
+The two windows also have **separate start indices**, `H'0206AC` for the
+`H'C00000` half and `H'0206A0` for the `H'280000` half. Seeding them equal
+left "which index does this half skip by" undecided; three cases now seed
+them apart.
+
+## The leaves the panel arms call (`app_leaves.c`)
+
+Between them these fourteen are the whole of what a panel request does to
+the card and to the session.
+
+| | | |
+| --- | --- | --- |
+| `H'20C094` | `card_design_store` | write the working design onto the card |
+| `H'20D77C` | `card_slot_erase` | blank one slot and program it |
+| `H'20D94A` | `card_used_percent` | how full the card is, or `H'64` for "no" |
+| `H'20F8A6` | `design_tail_shift` | save the bytes past the end, or put back |
+| `H'20F9FC` | `work_block_save` | stash the 168-byte working block |
+| `H'20FA08` | `work_block_restore` | put it back, clear the design length |
+| `H'210776` | `session_flags_set` | rewrite `H'FFFEDB` from the item's kind |
+| `H'219230` | `session_reopen` | re-open the session over the card |
+| `H'21930A` | `card_region_open` | point the region at the `H'280000` window |
+| `H'21966A` | `session_close` | close it again |
+| `H'2193D4` | `card_present_get` | `H'021CC4` |
+| `H'2193DC` | `region_ready_get` | `H'021CC8` |
+| `H'2193E4` | `design_fits` | does the design fit the hoop? |
+| `H'219432` | `design_fill_percent` | how much of the hoop it fills, 0..100 |
+| `H'2194AC` | `design_prepare_sew` | everything the sew needs, in order |
+
+### A routine that answers with its caller's register
+
+`H'2186AC` picks one of three arms on `H'024481` and sets ER4 in each. Its
+FALL-THROUGH -- anything but `H'00`, `H'10` or `H'20` -- **assigns ER4
+nowhere**, and the routine still ends `ADD.L #7,ER4 / MOV.L ER4,ER6`. It
+therefore answers with whatever its caller happened to be holding in ER4,
+plus seven.
+
+Its caller is `design_fits`, and ER4 there is the hoop's capacity. So on
+that arm the design's demand comes out as *the capacity plus seven* and
+nothing ever fits -- which is presumably not what anyone intended, but it is
+what the machine does. Reproducing it needed a new thunk (`nat_a_r4`) that
+sets ER4 as well as ER6; without it the reconstruction answered "fits" where
+the original answered "does not". Only `H'024481` = `H'00` was seeded until a
+case was built for the fall-through, and the error sat there unnoticed.
+
+The overhead in the same routine reads `H'10E` in the disassembly and is
+`H'20E`: `H'2193F6` has already put `H'01` into **R5H**, the high byte of the
+low word, before the `ADD.L`. The case that catches that is the one at which
+capacity and demand are exactly equal.
+
+### Writing the card means erasing a page
+
+`card_slot_erase` and `card_design_store` both hand a 64K page to `H'21CC1C`,
+which copies a driver into RAM at `H'021DD8` and runs it there -- the chip
+cannot be read while it is being written, so the driver cannot live in it.
+Neither can run under the harness: the driver's per-word status poll waits on
+a bit the dump's card window never raises.
+
+Their cases seed a **recording stub** over `H'21CC1C`: fifty-eight bytes that
+keep a running sum of every (page + source) in `H'0204F4` and a call count in
+`H'0204F1`, and restore ER5 and ER6 (both callers use them across the call).
+A running sum rather than the last pair, because the two-page write hands it
+two pages one after the other and a stub that remembered only the last could
+not tell them apart.
+
+**That stub has now moved three times for the same reason.** It began as a
+bare `RTS` at `H'20D6DE`; when `H'20D6DE` became C the original kept hitting
+the stub while the rebuild ran its own code, and three cases failed. It moved
+to `H'20D77C`, and when that became C twelve more failed the same way. It
+moved to `H'21CC1C`, and when THAT became C -- it is in the geometry block
+below -- the same thing happened again.
+
+It now sits at `H'21CA22`, which is the flash driver itself rather than
+anything that calls it: `H'21CC1C` copies those `H'100` bytes down to
+`H'021DD8` and jumps to the copy, and it is the copy's per-word status poll
+that waits for a bit the dump's card window never raises. Both images reach
+it however `H'21CC1C` is built, and there is nothing below it to rebuild. **A
+stub belongs at the code that cannot run, not at the nearest caller** -- each
+of the three earlier addresses was a caller, and each rotted the moment it
+was reconstructed.
+
+`card_design_store` shifts the whole design UP four bytes in place to make
+room for an `H'80 H'80 H'80 H'8A` header, appends the `H'22E` thumbnail from
+`H'02452E`, `H'80 H'81 H'80 H'89`, and a two-byte design number one past the
+highest in the slot table -- then shifts it all back down, so `H'028F48`
+reads the same before and after. A design over 64K needs **two consecutive
+free slots**, and the free-run counter is used nowhere else.
+
+### Seeding a 64K design without seeding 64K
+
+The two-page arms need a design whose walk runs past `H'10000`, and writing
+that many bytes into a case would be absurd. Instead one `H'80 H'81` is
+seeded at a chosen offset and the walk crosses whatever the dump already
+holds to reach it -- identical on both images. The offsets used were checked
+against the walk first: **a lone `H'80` costs two bytes**, so not every
+offset is one the walk actually steps on.
+
+### Where the seeds were not deciding anything
+
+Four groups had to be rebuilt after a negative control found nothing:
+
+- **Every `design_tail_shift` case took the overrun arm.** The bound is
+  `H'02076C` less `H'140`; with a limit of twenty that sits *below* the
+  design itself, so all fourteen cases refused before doing anything.
+- **`H'02445F` is overwritten before it is read.** `session_close`, which
+  `session_flags_set` runs first, copies `H'021DD7` into it -- so seeding
+  `H'02445F` put every kind-1 case in the same arm.
+- **`H'024080` is overwritten too**, from `H'0208EC`, inside that same
+  `session_close`. It is the tick byte that has to move to reach either side
+  of the `H'0F` the arm compares against.
+- **P7DR was never seeded**, so every `session_reopen` case ran the
+  card-in path.
+
+### What the cases still cannot decide
+
+`design_fill_percent` has an arm that answers ZERO when the percentage comes
+out over a hundred, and **nothing reaches it**. The percentage is
+`(H'217274 - H'217298) * 100 / H'217274`, and both terms are derived from the
+same two bytes at `H'0208E0` and `H'0208F2`; `H'217298` is never the larger.
+Nine hoop shapes were tried, from ten units to four million, and the answer
+was 100 or below every time. Exactly 100 IS reached, so the `>` in that test
+is decided -- it is only the arm beyond it that is not.
+
+Three calls of `H'217274` in the same routine have their results dropped on
+the floor. Deleting one fails no case, and cannot: `H'217274` reads two bytes
+and writes nothing, so how many times it is called is not observable. They
+are transcribed because they are there.
+
+### What `app_panel.c`'s cases cannot decide
+
+`panel_refresh` saves six values on the way in -- the three size words at
+`H'028ED0`, `H'028F08` and `H'028E98` and the three status bytes at
+`H'024486`, `H'02409D` and `H'0240B9` -- and **writes them all back
+verbatim** at the end, so the redraw is undone whatever it did. Restoring
+them in the wrong order fails nine cases.
+
+That makes the four-times stamp it lays into `H'0240B9` (`H'00`, then bits 1,
+2 and 7) unobservable: the byte is restored before the routine returns, and
+none of the natives on the path reads it. Dropping bit 7 from it fails
+nothing. It is transcribed from the disassembly, and **the identical stamp in
+`card_thumbnails`, where the byte is not restored, is verified** -- dropping
+bit 7 there fails seven cases.
+
+Two gates also needed a case built for them rather than found: `H'210776`,
+which runs first in `panel_ready_status`, **rewrites `H'FFFEDB` from the
+item's kind**, and only kind 4 leaves bit 2 set -- so until kind-4 cases were
+added the ready answer was never read and the `H'64` stand-in never written.
+And `H'2193E4` measures the design against the hoop with `H'028F44` as one of
+its terms, so with that seeded large it always answers no; one case seeds it
+clear to get a yes.
+
+
+## The card sequencers (`app_card.c`)
+
+All eight arms `request_de_dispatch` dispatches to. They copy design
+blocks between the card image at `H'250000` and the working buffer at
+`H'028F48`, and format a fresh card.
+
+| | | |
+| --- | --- | --- |
+| `H'20DC74` | `card_store_step` | write a design back, three steps or five |
+| `H'20DDF4` | `card_load_one` | read one block into the buffer |
+| `H'20DF10` | `card_load_range` | read a range, five steps |
+| `H'20E122` | `card_load_capped` | read up to a cap, then cap the buffer |
+| `H'20E30E` | `card_measure` | find the design's end and check it fits |
+| `H'20E87C` | `card_format` | blank two 64K pages and write them out |
+| `H'20EDC2` | `card_finish` | mark the slot done and end the session |
+| `H'20E97E` | `card_merge` | merge every item's design into one |
+
+**They all step the same sub-state.** `H'0203FF` counts the step within a
+request and `H'0203DE` holds the request; a handler either advances `H'0203FF`
+and returns, so the main loop comes back next pass, or clears both and is
+finished. Nothing here waits -- the waiting is the main loop's, one step per
+turn.
+
+**The block table is one-based.** Four of them start by asking `H'20E4BA` to
+walk the card (or the buffer) for `H'80 H'88` and `H'80 H'81` markers, filling
+a table of up to 28 longword pointers with a count just above it. Entry zero
+is the start of the area and each marker adds one, so block *k* runs from
+`table[k-1]` to `table[k]`. That indexing is the easiest thing here to get
+wrong.
+
+### Two negative controls that found nothing, and why
+
+Four controls were run and **two of them passed** -- which meant those parts
+of the reconstruction were not being decided at all:
+
+* **The block-table off-by-one.** The dump is a no-card image, so `H'20E4BA`
+  returned a degenerate table and every copy loop moved zero bytes either
+  way. Fixed by seeding a card at `H'250000` with three markers and a
+  three-block design in the buffer, so a selection below the count reaches
+  the copy instead of the equal-to-count branch. It now fails 3 cases.
+* **The `H'64` bias on `card_measure`'s guard.** The guard's *outcome* is the
+  same whenever it fires, so shifting where it fires changes no memory. It is
+  only decidable where one side of the bias reaches the terminator and the
+  other does not -- forty-eight bytes of guard-checking pairs and then
+  `H'80 H'81`, with the limit set either side. It now fails 1 case.
+
+The other two controls worked first time: inverting `card_store_step`'s
+long-sequence step 2 fails 2 cases and reordering `card_finish`'s attribute
+bits fails 3.
+
+### The merge, `H'20E97E`
+
+The largest of the eight at 315 instructions. It walks `H'020422` from zero
+to the block count **as a loop variable** -- the same byte the rest of the
+firmware treats as "which item is selected" -- and for each one either copies
+that item's block into the growing buffer or hands it to `H'22D228` to be
+laid out, building one design out of all of them.
+
+**Its frame is the interface.** Three callees are handed a pointer into it
+instead of arguments: `H'20E4BA` fills the block table at `+H'16` with the
+count at `+H'86`, and `H'20EF18` and `H'20F044` are both handed `+H'0A`,
+where the two placement offsets sit followed by the two placed coordinates
+and the write pointer -- `H'20F044` reads that pointer out of `+H'12`
+through its own pointer, which is why it is stored there first. The frame is
+reproduced as a flat `H'88`-byte buffer with the offsets written out rather
+than as a struct, because the offsets are what matters and a struct's padding
+is the compiler's business.
+
+**The table indexing here is zero-based**, unlike the four sequencers above:
+the loop variable starts at zero, so block *k* runs from `table[k]` to
+`table[k+1]`. Getting that wrong was the first thing the cases caught --
+shifting it fails 8.
+
+Between items, when more remain and the machine is quiet, it asks for phase 7
+and resets the session, so a long merge is broken into sessions rather than
+done in one go. `H'028E8E` bit 2 set at the end of a pass stops the loop
+early and is the one exit that does **not** raise `H'FFFED9` bit 6.
+
+### Three wrong assumptions, all the same root cause
+
+Working through this file I twice wrote a limitation into a spec comment that
+turned out not to exist, and once seeded a card that could not work:
+
+* "`H'20E4BA` and the rest do not return under the harness" -- they all do.
+  That belief made the first version of this spec 16 gate-only cases; it is
+  now 84 with the working steps compared, block table and all.
+* "`H'20EF18` does not return, so multi-pass merges need it stubbed" -- it
+  returns fine. **Both were the same omission: this spec was not seeding the
+  SSRs with TDRE clear**, so `H'20022A` blocked and everything above it
+  looked unreachable. Every other spec in this directory already did it.
+* The custom card images ended with `H'80 H'81`. `H'20E4BA` **stops** on
+  `H'80 H'88` and merely records on `H'80 H'81`, so a card without an
+  `H'80 H'88` runs the scan to its length bound, answers zero, and makes
+  every caller give up -- three cases were passing while doing nothing.
+
+The remaining real gap is small: `card_format` reaches `H'21CC1C` and
+`H'21CBD8`, the two card writers, which genuinely do not return, so its two
+cases replace them with a bare `RTS` on both images. `card_measure`'s reload
+path with the attribute bit set reaches `colour_sequence_apply`, whose own
+callees do not return, so only the clear side of that branch has a case.
+
+Four negative controls on the merge: shifting the table index fails 8 cases,
+writing the cap forwards instead of backwards fails 2, dropping the
+between-items gap fails 12, and changing the scale multiplier from five to
+four fails 12.
+
+## Verification
+
+Every reconstructed routine that returns is checked against the original
+bytes, one routine at a time, with `tool/compare_routines.dart`: it runs the
+original at its address and the rebuild by symbol, from the same seeded
+memory, and compares **every byte each side changed**.
+
+    cd EmbroideryModule/application && make
+    ./mergeapp -a app_low.bin -c app_code.bin \
+        -m ../MemoryDump-EmbroideryModule-*.bin -o /tmp/emb_merged.bin
+    cd ../..                       # bernina_artista180
+    dart run ../tool/compare_routines.dart \
+        EmbroideryModule/application/bringup_routines.json
+
+| spec | cases |
+| --- | --- |
+| `app_float_routines.json` | 115 |
+| `double_routines.json` | 216 |
+| `transform_routines.json` | 33 |
+| `preview_routines.json` | 93 |
+| `measure_routines.json` | 31 |
+| `session_routines.json` | 66 |
+| `card_routines.json` | 84 |
+| `panel_routines.json` | 151 |
+| `leaves_routines.json` | 153 |
+| `geometry_routines.json` | 136 |
+| `stream_routines.json` | 91 |
+| `flash_routines.json` | 55 |
+| `cardleaf_routines.json` | 81 |
+| `move_routines.json` | 103 |
+| `frame_routines.json` | 755 |
+| `dispatch_routines.json` | 83 |
+| `ports_routines.json` | 97 |
+| `ready_routines.json` | 48 |
+| `sci_routines.json` | 170 |
+| `motor_routines.json` | 165 |
+| `screen_routines.json` | 21 |
+| `handlers_routines.json` | 34 |
+| `stitch_routines.json` | 29 |
+| `bringup_routines.json` | 9 |
+| `settings_routines.json` | 30 |
+| `scramble_routines.json` | 8 |
+
+**2,857 cases, all passing**, plus `harness_selftest.json`'s 10 and the boot
+ROM's 9 slot cases and its 19-of-19 protocol replay next door.
+
+`stitch_routines.json` seeds a whole small design — ordinary pairs and one of
+each escape kind — and walks it in all four directions from every interesting
+offset; `ready_routines.json` covers each of the eight steps in each of its
+gate outcomes, every hoop size, and the signed compare in step 6.
+
+Most of these routines rewrite what the dump already holds, so a bare call
+would change nothing and a comparison of what changed would pass even if
+neither side had done anything. The cases therefore **fill the target ranges
+with a poison value first**, and the comparison is then of real stores.
+
+### What the harness cannot decide
+
+`startup_phase_init` has no cases, `slot_table_init`'s update branch has
+none, and neither has `settings_bringup`'s scan loop. All of them wait on, or
+poll through, `H'20022A` — which reaches the boot ROM's `serial_service` and
+blocks — and the harness masks interrupts and stops the timers deliberately,
+so that the window either side runs in is deterministic. Under those
+conditions **the original does not return either** — a traced call of
+`H'201998` with both wait bytes clear runs 632,969 calls of `H'20022A` and is
+still going — so there is nothing for a call-and-compare to decide.
+
+What makes `settings_bringup` testable anyway is that on this card the first
+pass's scan range comes out empty (`H'C50000` start against an `H'400000`
+end), so everything around the scan is compared without the scan running:
+135,541 steps against the rebuild's 119,243, 63 bytes, byte for byte.
+
+One further path is left out: a case with `H'0206A6` bit 2 clear calls
+`H'20D876` first, which builds a structure on the stack and writes a record
+at `H'DF0000`. Where that record lands depends on the caller's frame, and the
+frames cannot match — the original's is a hand-written `H'28`-byte frame, the
+rebuild's is whatever GCC chose. Both sides run it and complete; only that
+record differs.
+
+Those two paths were checked instead by reading the compiled bodies against
+the original disassembly, instruction for instruction: the shared `JSR @ER0`
+GCC emits serves both the one-time `H'2167F2` call and the per-turn
+`H'20022A`; the tick path branches back to the first wait; and the closing
+block writes `H'FFFED4`, sets bit 7 of `H'FFFED9` and clears bit 6 of
+`H'FFFED8` in that order, as the original does.
+
+## The session and geometry block (`app_geometry.c`)
+
+Thirty-three routines: the hoop measurements the sew-ready test compares,
+the `H'020D0x` descriptor a design is written through, the card's flash
+identification, and the block moves that carry a slot between the card and
+`H'02452E`.
+
+### `H'020904` is a bitmap of taken hoop slots
+
+`H'217298` counts the CLEAR bits in it, and spends 291 instructions doing
+so: a sixteen-way jump table, one arm per bit position, each arm seventeen
+instructions of identical shifting to reach the same byte and a `BLD` of a
+different bit. That is what a compiler produces from a switch over
+`index & 15` when the bit number has to be an immediate, which on this part
+it does. Here it is one shift. The range guard in front of it -- `index & 15`
+compared against 15 -- can never fire and is left out.
+
+### The card is identified by a JEDEC autoselect
+
+`H'21798E` writes `H'AA` to `H'5555`, `H'55` to `H'2AAA` and `H'90` to
+`H'5555` in the window at `H'400000`, which puts a flash chip into
+autoselect, where offset 0 reads the manufacturer and offset 1 the device;
+`H'F0` puts it back.
+
+Two families are recognised, and the interesting one is family **2**: a part
+whose first two bytes are UNCHANGED by autoselect, and whose `H'5555` and
+`H'2AAA` read back the command bytes just written. For that part the two
+saved bytes are written back afterwards, because there they are data rather
+than an ID. Family **1** is a part reading `H'1F H'A4` at offset 1 and again
+at `H'10001`. Anything reading `H'33` first answers 0 without being probed
+further.
+
+### The block moves go through the DMAC
+
+`H'216C0C` and `H'216ADC` are the two movers, and `H'021DD6` picks how:
+**2** programs the DMA controller at `H'FFFF20`, waits for `H'FFFF27` bit 7,
+and lets the hardware do it; **1** copies in software through a
+256-byte-page-bounded loop; anything else does nothing at all.
+
+That matters for the cases as much as for the machine. On the software path
+none of `slot_write`, `slot_header_write` or `page_read` changes a byte the
+harness can see, so where a block was aimed decided nothing -- the shift by
+six that turns a slot number into an offset could be a shift by five and
+every case still passed. With the DMAC selected the destination lands in
+`H'FFFF28` and the length in `H'FFFF24`, and it is decided.
+
+### A second routine that answers with a caller's register
+
+`H'218BFE` has the same defect as `H'2186AC`, one level worse. Its three mode
+arms each set ER3 to the byte count; the fall-through -- `H'024481` anything
+but `H'00`, `H'10` or `H'20` -- sets it nowhere, and the copy loop that
+follows runs ER3 times. There ER3 is whatever the routine's OWN CALLER left
+in it.
+
+`H'2186AC`'s leak could be reproduced, because the register it read was one
+its C caller also held. This one cannot: a C function has no caller's ER3.
+The count is taken as zero, the fall-through has no case, and it is the one
+arm in the file written from the disassembly and not checked against it.
+
+### Where the seeds were wrong, again
+
+Five groups had to be rebuilt after a control found nothing, and four of
+those were the same mistake -- a poison fill laid down after the value it
+was meant to leave alone:
+
+- **`H'200600` is code, not a table.** `palette_reset` takes its eight
+  default bytes from there, so the cases seeded a palette over it -- and
+  `H'20060C`, twelve bytes along, is the 32-by-32 multiply `H'217298` ends
+  with. Every `hoop_usable` case stopped returning.
+- **`H'021DD7` is the low byte of the `H'021DD6` word.** `H'21966A` reads it
+  as a byte and `H'216C0C` reads the pair as a word; seeding the byte after
+  the word left every case on `H'021DD6` = 0, which is the path that moves
+  nothing, so the DMAC was unreachable.
+- **`H'02445F` sits inside the `H'024455` poison range**, and it is the
+  card-busy byte `card_thumbnails_page` refuses on. Every one of its eleven
+  cases refused three instructions in.
+- **`H'024481`, `H'024482` and `H'024483` sit in that range too**, so every
+  mode arm below picked the same one.
+- **`H'021B8A` is copied in from the card before it is read**, so seeding it
+  decided nothing; and `H'2169F6` accepts a pointer only at or below
+  `H'DFFFFF`, so the twenty bytes at the page address have to be five
+  pointers that all pass before the two behind flags are ever reached.
+
+### What the cases cannot decide
+
+Four mutants survive, and two of them provably must:
+
+- `hoop_usable`'s loop ends on `!=`, not `<`. From zero counting up they are
+  the same loop.
+- `card_thumbnails_page` refuses when `H'0206A2` less the page offset
+  reaches `H'1B`. Falling through instead computes a count of zero and
+  copies nothing, so at exactly `H'1B` the two are the same routine.
+
+The other two are gaps, not equivalences:
+
+- `descriptor_size` hands `H'218764` a word one greater than its argument,
+  and `H'218764` reads neither that word nor ER6 -- it calls `H'217CE8` with
+  two constants. The increment goes nowhere.
+- `card_directory_load`'s slot loop stops after ONE slot under the harness.
+  The mode byte it acts on is not the seeded `H'024481` but the seventh byte
+  `H'217590` pulls off the card stream, and that is not one of the three it
+  accepts. The clamp to twenty-seven slots and the `H'3D08` bound on the
+  thumbnail store are therefore untested.
+
+## The block movers and stream readers (`app_stream.c`)
+
+Nineteen routines, and two ideas run through all of them: the card is
+written a 256-byte page at a time through a RAM staging buffer, and a design
+is read as a byte STREAM that follows a chain of pages.
+
+### A page holds `H'FC` bytes and a four-byte link
+
+`stream_get` walks that. Below offset `H'FC` it hands back the byte and steps
+on; at `H'FC` it reads the longword there, adds the card base, and carries on
+in the next page. A link that fails `pointer_ok` -- anything above
+`H'DFFFFF` -- poisons `H'021CAC` with `H'FFFFFFFF`, and every later read
+answers `H'FF` for ever.
+
+`stream_seek` skips whole pages by following that chain and the remainder by
+reading and dropping bytes, which is why seeking is cheap by the page and
+linear within one.
+
+### `H'021DD6` picks how a block moves
+
+**2** hands it to the DMA controller at `H'FFFF20` and returns without
+waiting; **1** stages each page through `H'021DD8`, fills the part the run
+covers, and programs it back; anything else does nothing at all. A run that
+starts mid-page is cut at the boundary, so the first chunk is short and the
+rest are whole pages.
+
+`H'216ADC` and `H'21C9DC` are the SAME TWENTY INSTRUCTIONS, byte for byte, at
+two addresses. Only the flash-driver loader uses the second copy --
+presumably because it is reached from code that has to keep working while the
+flash the first copy lives in is being written.
+
+### A guard that is dead everywhere except once
+
+Four routines here and in the geometry block unroll a sixteen-way switch over
+`index & 15`, one arm per bit of the slot bitmap at `H'020904`, because the
+bit number has to be an immediate. Each carries the same range check, a
+four-bit value compared against fifteen, and in three of them it cannot fire.
+
+**In `hoop_chain_free` it can.** That one reaches the bit through a SIGNED
+divide by sixteen rather than a shift, and `DIVXS` leaves a negative
+remainder for a negative slot index -- which reads as far above fifteen
+unsigned. A chain whose head sits below `H'0208F2` therefore erases its pages
+and clears no bits at all. The reconstruction had the guard dropped as dead
+until a case with a negative index was built; the case that decides it now is
+a slot index of exactly minus sixteen, where the divide gives group −1 and
+remainder 0, so the guard passes and the byte cleared is `H'020902` -- one
+word BELOW the bitmap.
+
+### A routine that writes back its own leftovers
+
+`H'200380` clocks eight longwords out to the panel, eight times forward and
+then three rounds in reverse. It reads two longwords from its argument into
+ER2 and ER3 on the way in and stores them back from ER2 and ER3 on the way
+out -- and neither register survives thirty-two calls. What lands there is
+whatever `H'200340` last left in them.
+
+A C compiler would spill the real values and restore them, and be wrong.
+Reproducing it needed a thunk (`nat_a_r23`) that carries ER2 and ER3 THROUGH
+each call rather than around it. This is the third register leak in the
+reconstruction, after `H'2186AC` and `H'218BFE`, and the first where the
+leaked registers are the routine's own.
+
+### `H'20022C` is not a routine
+
+It is `JMP @@H'08:8`, one slot of the entry table, dispatching through the
+boot ROM's vector at `H'000008` -- the delay the flash sequences wait with.
+It is already in the rebuilt image verbatim and there is nothing to
+reconstruct.
+
+### Stacked arguments, and one more fill in the wrong place
+
+Six of these take arguments on the stack that the reconstruction takes in
+registers. The harness has a `stack` field for exactly this: it puts the
+value at an offset from SP on the original's side while `regs` puts it in
+`ER0`/`ER1`/`ER2` on the rebuilt one. At entry the layout is [return address,
+4][first argument, 4][second, 2 or 4], so the offsets are 4 and 8. Before
+that field was used, routines with stacked arguments simply had no cases --
+`descriptor_page_set` still has none for that reason.
+
+And the same seeding mistake as the last two turns, once more: the `H'021CCE`
+page buffer is filled for `H'120` bytes, which reaches `H'021DED` -- over
+`H'021DD6`, the byte that says how a block moves. Seeded before the fill it
+read back `H'5A5A`, which is neither 1 nor 2, and **every `block_write` case
+did nothing at all**. The fills now go down first and the scalars after them.
+
+## The leaves below the movers (`app_flash.c`)
+
+Nine routines, and one of them corrects a reading from the turn before.
+
+### `H'200300` and `H'200340` are not a panel clock
+
+Reading `H'200380` on its own, the pair looked like the two halves of one:
+eight words handed to them alternately, then three more rounds in reverse,
+and a write-back at the end that stored clobbered registers over the two
+longwords it had read. That last part is true -- ER2 and ER3 do not survive
+thirty-two calls -- and the routine was reconstructed with a thunk
+(`nat_a_r23`) that carried those registers through each call so the leftovers
+would land correctly.
+
+Reading the two callees shows what the leftovers are. Each takes a word, adds
+the OTHER accumulator to it, indexes four 256-byte tables at `H'22FF62`,
+`H'230062`, `H'230162` and `H'230262` with the four bytes of the sum, rotates
+the result left three, and XORs it in. **It is a checksum**, seeded from the
+pair at the caller's pointer and written back there, and `H'200380` is
+renamed `region_checksum`. Once the two steps were rebuilt the accumulators
+became ordinary C values and the thunk was no longer needed at all.
+
+The reconstruction was right; the description was wrong. Nothing about the
+first reading was contradicted by its cases, because the cases only ever saw
+the bytes that changed.
+
+### `H'22F1CE` really is `strcpy`
+
+`ADDS` does not touch the flags on this part, so the `BNE` after it still
+sees the byte the `MOV.B` moved. The loop ends on the NUL and copies it, and
+the answer is the destination it was given.
+
+### The card is an AMD-command flash
+
+`flash_chip_erase` writes `H'AA` to `H'5555`, `H'55` to `H'2AAA` and `H'80`
+to `H'5555` to arm, then the same three with `H'10` to commit -- the chip
+erase -- and waits `H'64` through the boot ROM's delay vector. It is the
+mirror of the autoselect probe in `card_flash_id`.
+
+### The flash write is three commands and a poll
+
+`flash_write_arm` is the AMD byte-program command -- `H'AA` to `H'5555`,
+`H'55` to `H'2AAA`, `H'A0` to `H'5555` -- in the chip that `H'FF0000` of the
+address selects. The mask is the CHIP, not the page, so every page of a chip
+arms it the same way.
+
+`flash_write_wait` is the data poll that follows. While an AMD part is
+programming, bit 6 of the byte being written flips on every read; when it is
+done, two reads in a row agree. It reads the byte twice, waits one delay unit
+if they differ, and gives up after seventeen tries.
+
+**Nothing in a stopped machine changes between two reads of the same
+address**, so under the harness the two always agree, the count is always
+zero and the answer is always 1. Six addresses were tried -- RAM, the card,
+the flash window, and the timer, serial and DMA registers -- and every one
+took the same twenty-two steps. The poll, the delay, the answer of 0 and
+which bit is masked all have no case, and cannot have one.
+
+### The comparison sees what changed, not the order
+
+`flash_page_program` arms the command, hands the staged page to the DMAC and
+waits. Swapping the first two fails nothing, and never could: they write
+disjoint addresses -- `H'5555` and `H'2AAA` of the chip against the DMAC's
+registers -- and a comparison of final memory cannot distinguish two orders
+of disjoint writes. This is the first place in the reconstruction where that
+limit has actually bitten; it is worth knowing it is there.
+
+### A page's link starts at `H'FC`
+
+`stream_put` puts the byte in the `H'021CCE` buffer at the offset in
+`H'021DCE` and counts every byte ever written in `H'021DD2`. When the offset
+reaches `H'FC` -- where the four-byte link begins -- a new slot is taken, its
+offset becomes the link, the buffer is flushed to the page it belongs to and
+the next page starts empty. The test is on the LOW BYTE of the offset, so it
+fires every `H'100` and not only the first time.
+
+### What the record reader actually reads
+
+`stream_read_record` pulls seven header bytes over `H'020D42` and then the
+bitmap whose size the mode in the seventh implies. A bitmap of `H'0E40` bytes
+or less is stored at `H'020D49`; a bigger one is read and thrown away.
+
+**The compare against `H'0E40` is signed**, so a count with its top bit set
+reads as negative and takes the STORING arm -- thirty-three thousand bytes of
+it -- where an unsigned compare would have dropped them. `H'FF` times `H'81`
+is the case that shows it.
+
+Its cases needed the mode and size seeded into bytes four, five and six of
+the card page the stream is on, not into the descriptor: the descriptor's
+copies are gone before the routine looks at them. Seeded the wrong way every
+case read a mode of `H'46` and refused, and both of the `H'0E40` mutants
+survived.
+
+This is also the answer to something left open two turns ago:
+`card_directory_load`'s slot loop stops after one slot under the harness
+because the mode byte it acts on comes off the card stream through here, and
+the dump's card window does not hold one of the three it accepts.
+
+## The card sequencers' leaves (`app_cardleaf.c`)
+
+Eleven routines, and one distinction runs through nearly all of them.
+
+### `H'80 H'81` and `H'80 H'88` are not the same terminator
+
+`H'88` ends a DESIGN. `H'81` ends a BLOCK, and a design too big for one card
+page has one at every join. Which of the two a walker stops on is most of
+what separates these:
+
+| | |
+| --- | --- |
+| `design_save_copy`, `design_restore_copy` | stop on either |
+| `card_page_load`, `card_block_scan` | stop only on `H'88` |
+| `card_block_scan` | and RECORDS every `H'81` it passes |
+| `design_mark_end` | stops on either and overwrites it |
+
+`design_append_saved` is where it matters most: it swaps the two. The `H'81`
+that ended the design being appended to becomes the join, and the `H'88`
+that ended the design being appended becomes the new end.
+
+`card_block_scan` builds the block table the rest of them index -- `H'71`
+bytes, a longword per block start and the count at offset `H'70` -- and each
+entry points just PAST its terminator, not at it. An escape that is neither
+terminator costs four bytes there, the same arithmetic `design_scan_flags`
+walks with.
+
+### `move_split` cuts a long move into `H'7F` steps
+
+The record holds a delta pair and an output pointer. While `H'22F8CC` says a
+delta is too big to send as one byte, the move is emitted as `H'80 H'04 dx
+dy` records of at most `H'7F` -- or `H'81`, which is minus `H'7F` -- until
+what is left will fit.
+
+### The stub has now rotted four times
+
+The card spec's writers were stubbed with a bare `RTS` at `H'21CC1C` and
+`H'21CBD8`. Both became C this turn and last, and `card_format` stopped
+returning: the original hit the stub while the rebuild went round it through
+`H'21C9DC` and `H'200240`.
+
+The stubs are now on the two flash DRIVERS at `H'21CA22` and `H'21CAEC` --
+the `H'100` bytes each loader copies down to `H'021DD8` -- so a stub there
+runs whichever loader ran, and there is nothing below them left to rebuild.
+That is the fourth address the same stub has occupied, and the first that is
+not a caller of the thing that hangs.
+
+**They also had to stop being a bare `RTS`.** The page each loader writes
+arrives on the stack, and an `RTS` throws it away: with one in place,
+swapping `H'250000` for `H'260000` in `card_write_design` failed nothing.
+The recording stub makes the choice visible, and the same fix went into the
+card spec, where `card_format`'s two pages had the same hole.
+
+### Stack offsets are from SP, not from inside the routine
+
+`H'20E4BA` reads its stacked argument at `H'14` because it has sixteen bytes
+of pushes in front of it; the harness's `stack` field wants `H'04`, which is
+where the argument sits when the call is made. Seeding `H'14` puts the value
+four words past where the routine looks, and the first run of these cases
+had every one of them scanning from address zero.
+
+### Reaching the second card page
+
+`card_write_design` writes a second page only when the block table's last
+entry runs past `H'038F48` -- 64K of design. Seeding 64K into a case is
+absurd, so one `H'80 H'88` goes at a chosen offset and the walk crosses
+whatever the dump already holds to reach it, identically on both images.
+`H'FFFE` is the offset that puts the last entry exactly on `H'038F48`, which
+is the one value the greater-than in that test decides.
+
+## The move planner (`app_move.c`)
+
+`screen_frame_update` (`H'22D228`) ends every frame by asking whether the two
+screen coordinates have moved, and hands them to this block when they have.
+Five routines:
+
+| | | |
+| --- | --- | --- |
+| `H'22DE26` | `fp_round_to_int` | round half away from zero |
+| `H'2296C4` | `screen_rotate_pair` | mirror and rotate a pair in place |
+| `H'22A4E0` | `move_run_steps` | walk from here to there, one step at a time |
+| `H'22A29A` | `move_to_target` | take a new target in millimetres |
+| `H'22A706` | `move_scale_table_init` | the frame's float constants |
+
+Everything here is IEEE single precision carried in a longword and worked on
+through the `H'2006xx`-`H'2009xx` library in `app_float.c`. There is no
+hardware float on an H8/3003, so `float` never appears in the C either --
+the patterns are `u32` and the library is called by name.
+
+Two routines below the block are still the original's, reached natively:
+`H'228CEC` decides how many steps a delta takes, and `H'228A9C` takes one.
+
+### The rounding error is carried forward
+
+`move_run_steps` divides the delta into `count` equal float steps, but the
+motion side only takes integers. Each step is rounded, and then the
+accumulator is corrected by (ideal step - integer step taken) before the
+next one:
+
+    x_acc = fp_add_sub(x_acc,
+                       fp_subtract(REG32(0x0005EDDEUL),
+                                   fp_from_int((u32)(s32)dx)));
+
+`H'05EDDE` and `H'05EDE2` hold the ideal step, so the run lands exactly on
+the target instead of drifting by up to half a unit per step. The cases that
+find this are the ones where the division does NOT come out whole -- 3.5 over
+three steps is 1.1667 each -- and the first version of the spec had almost
+none: every case used round numbers, and dropping the correction from the C
+failed two cases out of eighty. With uneven divisions in the spec it fails
+six on the x axis and sixteen on the y.
+
+### A sixth register leak, and it is an argument this time
+
+`H'22A4E0` hands `H'228A9C` its x step in R6 -- the LOW word of ER6 -- and
+never writes E6. What is in E6 is whatever rounding the y step left there:
+
+      H'22A632  JSR @H'22DE26          ; ER6 = the y step as an integer
+      H'22A636  MOV.W R6,E3            ; only the low half is kept
+      H'22A638  MOV.W @H'05EDD4:24,R6  ; only the low half is written
+      H'22A64E  MOV.W R3,R6            ; and again
+      H'22A650  JSR @H'228A9C
+
+So the argument is `(round(y) & H'FFFF0000) | (u16)round(x)` -- for a
+negative y step that high half is `H'FFFF`, not zero. The abort arm at
+`H'22A6E4` has the same shape with ER6 never written at all, so what goes
+there is the high half of the routine's own first argument. Both are
+reproduced explicitly; clearing the high half instead fails nine cases and
+two respectively.
+
+### The mirror spares more than zero
+
+`screen_rotate_pair`'s mirror flips the sign bit rather than subtracting, and
+skips the flip when the top sixteen bits of the value are zero:
+
+      H'2296F4  MOV.W E6,E6
+      H'2296F6  BEQ H'2296FC
+      H'2296F8  XOR.W #H'8000,E6
+
+That spares `+0.0`, which is presumably what it was for. It also spares every
+denormal below 2^-110, which is what the test actually says -- a case seeded
+with `H'00004000` goes through unmirrored. Dropping the guard fails two cases.
+
+### `H'20022A` stops coming back on the fourth step
+
+`H'228A9C` reaches `H'21D7A0`, the design-buffer writer, which calls the boot
+ROM's serial service. Seeding both SSRs clear -- the trick that has worked
+everywhere else -- gets the first three calls through it, and then the link's
+state has moved on and `H'20022A` never returns. Eight hundred million steps
+later neither side has come back. That is the ORIGINAL doing it: both sides
+hang at the same instruction.
+
+So the spec seeds a recording stub over `H'228A9C` on both images, keeping a
+call count, a sum and the last value for each of its three arguments. Eleven
+`live-` cases -- the runs short enough to finish before the link stalls --
+keep the real driver, so the stub is not the only thing the block has been
+checked against.
+
+The stub goes at `H'228A9C` itself, not at a caller. That is the fifth place
+this project has put a stub and the lesson from the four before it: a stub
+belongs at the code that cannot run.
+
+### What the cases cannot decide
+
+- **The ORDER of a run of steps.** The stub records sums, a count and the
+  last value. A reconstruction that emitted the same multiset of steps in a
+  different order would pass. Every value, how many there were and which was
+  last are pinned; the permutation is not.
+- **`H'228CEC` reads its count out-parameter before writing it** and compares
+  it against `H'03E7`, so an uninitialised local in the caller decides one
+  flag. The two sides put that local at different stack offsets. Both read
+  zero out of untouched RAM, which is why the cases agree -- it is a real
+  dependence on stack garbage, not something the reconstruction invented, and
+  nothing here decides what the machine does when that word happens to be 999.
+- **`move_to_target` converts each coordinate twice** -- once for the upper
+  bound and once for the lower -- and the second conversion cannot be
+  observed, since `fp_round_to_int` writes nothing outside its own frame.
+  Reproduced as written rather than kept in a variable, but no case would
+  know.
+
+### Twenty-three negative controls
+
+Every one of them fails cases:
+
+| mutant | cases failed |
+| --- | --- |
+| the step not added to `H'05EDF0` | 39 |
+| the last-step flag never cleared | 36 |
+| `H'04E6A6` not raised | 24 |
+| rounding always up | 21 |
+| the x10 scale dropped | 20 |
+| the scaled pair stored instead of the arguments | 20 |
+| the y carry-forward dropped | 16 |
+| `count == 1` becomes `count == 0` | 15 |
+| ER6's leftover high half cleared | 10 |
+| the rotated pair written back swapped | 8 |
+| the rotation adds where it subtracts | 6 |
+| the x carry-forward dropped | 6 |
+| `H'05EE90` taking the whole constant, not its low word | 6 |
+| the refusal bound unsigned | 5 |
+| the table's 60 as 65 | 5 |
+| the upper bound off by one | 3 |
+| the lower bound off by one | 3 |
+| the mirror without its zero guard | 2 |
+| the abort arm's high half cleared | 2 |
+| only the x coordinate range-tested | 2 |
+| `H'05EDD4` ignored | 1 |
+| the hold-off counter's `>= 1` as `> 1` | 1 |
+| four command bytes cleared instead of five | 1 |
+
+Three of them are the reason the spec grew twice. Dropping the x
+carry-forward failed **two** cases against the first eighty, because every
+case divided evenly; six uneven-division cases took it to six and the y one
+to sixteen. The two bound mutants failed **nothing** at all until the spec
+grew cases either side of 3400 -- the first "at the bound" case used 340,
+which is nowhere near it.
+
+## The frame (`app_frame.c`)
+
+The four routines `screen_frame_update` calls directly, in the order it
+calls them:
+
+| | | |
+| --- | --- | --- |
+| `H'220028` | `frame_state_reset` | put the whole engine back to zero |
+| `H'21DC4E` | `frame_transform_load` | the item's scale, rotation and mirror |
+| `H'228E20` | `frame_path_plan` | turn the design into a path |
+| `H'22DE5C` | `frame_command_run` | walk the path, driving the carriage |
+
+They read as four halves of one program rather than four functions, because
+they share one working set:
+
+    H'04E68B[5]  the commands the motion side is being given now
+    H'04E690[5]  the commands this step produced
+    H'04E695[5]  the commands held over to the next step
+    H'04E69A     how many steps the plan came to
+    H'04E75A     stop        H'04E75C  restart from the top
+    H'04E786     how far along the design the planner has got
+    H'05EDCA     the step the runner is on
+    H'05EDEE/F0  where the carriage is, in integer units
+    H'05EEB4/B8  the x and y scales
+    H'05EEBC/C0  the rotation's cosine and sine
+
+Still original, reached natively: `H'227394` (read one design record),
+`H'22A9A2` and `H'22AA50` (the step cursor), `H'22D3F8` (the hub),
+`H'227294`, `H'22F8E0` and `H'22F258` (cosine and sine), `H'21CD9A` and
+`H'21D58C`.
+
+### One field is doubled and its neighbour is not
+
+Every setting in the sixteen-byte item record at `H'02001C` is a byte, and
+nine of them are turned into a float the same way: convert, double, and
+divide by a hundred in DOUBLE precision. Two are not:
+
+- **the stitch length** (`+4`) is converted and divided by TEN, with no
+  doubling -- so a stored 92 is 9.2 mm;
+- **the outline width** (`+A`) is doubled AND divided by ten -- a stored 12
+  is 2.4, not 1.2.
+
+The first version of this file had the outline on the stitch length's shape,
+and three cases caught it. Dropping the doubling now fails three; adding it
+to the stitch length fails one.
+
+### `H'04E7DA` is a constant and an array at the same time
+
+`frame_state_reset` writes `H'3C8EFA03` -- 1/57.295, radians per degree --
+to `H'04E7DA`, and `frame_transform_load` reads it there to scale the
+rotation. `frame_path_plan` ALSO treats `H'04E7DA` as the base of an array of
+four-byte bounds indexed by the colour block at `H'04EB04`, and the
+companion array at `H'04E96A` is indexed the same way. The constant is entry
+zero; the planner only ever indexes from entry one, so the two uses never
+collide. It is the same four bytes all the same.
+
+A bound whose top byte is set is skipped, and `H'FFFFFFFF` is what the
+planner writes into a bound it has used up.
+
+### Out of the band goes to 1.0, not to the band's edge
+
+Seven fields are clamped, and none of them is clamped to its bound:
+
+      if (v < 0.01) v = 1.0;
+      if (v > 3.0)  v = 1.0;
+
+so a design scaled to 4.0 comes out at 1.0 rather than at 3.0. The two tests
+are applied in SEQUENCE to the same register, which means a value that fails
+the first is tested again as 1.0 and passes the second -- the second test
+cannot fire on a value the first has already replaced. The four density
+fields use a `BLT` on the upper bound rather than a `BGT`, so exactly 4.0 is
+out of band where exactly 3.0 is in.
+
+A field is only ever "in band and not 1.0" if the record holds something
+between the bounds, which is what raises `H'04E754` and `H'04EB00`. The first
+version of the spec had no such case -- every off-nominal density it seeded
+was clamped straight back to 1.0 -- and a mutant that raised `H'04E754` for
+one field too many failed nothing. Five cases with in-band values fixed it.
+
+### `H'228A9C` is the only stub left
+
+`frame_command_run`'s cases began with five recorders standing in for
+routines that could not be run: `H'22D3F8`, `H'227394`, `H'22A9A2`,
+`H'22AA50` and `H'228A9C`. Four of them have gone, and every one went
+because the routine underneath was rebuilt -- at which point the stub stops
+covering anything, since a stub seeded over the original's address is
+invisible to the rebuild's own copy. That is stubs five and six of this
+project's seven rots, and the first two to rot from being finished rather
+than from moving.
+
+What the stubs used to supply, seeding now supplies better:
+
+- the cursor reads the path out of `H'044E08`, `H'047CF4` and `H'04ABE3`,
+  which a case lays down directly;
+- the reader takes its step from `H'04E75E`, `H'04E760` and `H'04E762`
+  whenever `H'04E752` is clear, which keeps `H'21CF70` out of the picture;
+- and the pass ends on a `H'63` in the path rather than on a countdown,
+  because that is what raises `H'04E75A` in the real hub.
+
+That last one is the sharpest change. The stub raised `H'04E75A` itself, so
+every case ended whatever the path said. The real hub CLEARS `H'04E75A` on
+the way in and only raises it again on a `H'63`, so a seeded stop flag ends
+nothing and a path without a stop in it runs for ever -- in the original as
+much as in the rebuild. Every `frame_command_run` case now carries a stop.
+
+### The first pass never moves
+
+`frame_command_run` sets a flag on the way in and clears it at the bottom of
+the pass, and stage two turns round at once while it is set. A frame that
+arrives, finds work and ends there has done its bookkeeping and nothing else;
+the carriage is only driven on the SECOND pass. Twelve `second-` cases send
+the first pass back to the top through `H'04E75C`, and they are the only ones
+in which `move_run_steps` is reached at all -- 69,000 steps against 1,000.
+
+### What the cases cannot decide
+
+- **`H'22D3F8`'s own behaviour.** The hub is a recorder in every
+  `frame_command_run` case. What it does with the three words, and what it
+  would put in `H'04E756` / `H'04E780` / `H'04E75A`, is not decided here --
+  only what it is handed and what the runner does with what comes back.
+- **`H'04E786` is set to ONE whenever `H'04E78A` is set**, which is above
+  every bound a case would seed, so the planner's two bound arms are skipped
+  on a first pass. They are reached through resumed passes instead.
+- **The planner's dead stack writes.** `H'228E20` zeroes two longwords at
+  frame offsets `H'1E` and `H'22` and a word at `H'26` and never reads them
+  again. They are not reproduced, and no case could tell.
+
+### Thirty-six negative controls
+
+Every one of them fails cases. Re-measured against the spec as it stands --
+the three stubs coming out and the step cursor becoming real moved most of
+these numbers up:
+
+| mutant | cases failed |
+| --- | --- |
+| the planner's last step is not counted back | 56 |
+| the compaction base is H'04E690 | 55 |
+| the planner's lane stride | 49 |
+| the planner's grow command is H'61 | 44 |
+| the mean scale is a sum, not a mean | 36 |
+| cos and sin the other way round | 36 |
+| the x scale not doubled | 35 |
+| the stitch length over a hundred | 34 |
+| the rotation offset dropped | 34 |
+| five degrees a count becomes ten | 32 |
+| the runner's held commands are not copied | 27 |
+| the planner's record stride | 21 |
+| the runner's first-pass gate dropped | 21 |
+| the runner keeps the old cursor as H'05EDE6 | 21 |
+| the planner's step is divided by a hundred | 19 |
+| the clamp keeps the bound instead of 1.0 | 5 |
+| the runner does not give the cursor back a step | 4 |
+| the outline width not doubled | 3 |
+| the unscaled-outline nudge dropped | 3 |
+| the angle bound tested the other way round | 3 |
+| the planner leaves the used-up bound alone | 3 |
+| the runner's grow flag is cleared, not set | 3 |
+| the stitch length falls back to its bound | 2 |
+| the reset's step table is 999 entries | 2 |
+| the reset's bound constant | 2 |
+| the reset's stride is four not eight | 2 |
+| H'05EE90 takes the whole constant | 2 |
+| the runner's H'0B is not treated as a move | 2 |
+| the runner moves even when the point has not changed | 2 |
+| the stitch length doubled too | 1 |
+| the scale band's top is 4.0 not 3.0 | 1 |
+| the density band's top test is a > not a >= | 1 |
+| the density flag raises H'04E754 as well | 1 |
+| the reset's record table is 2999 entries | 1 |
+| the planner's 30000 bound rounds instead of truncating | 1 |
+| the runner scales x by the y scale | 1 |
+
+Six of them failed NOTHING against the first version of the spec, and each
+one said something about what the spec was missing rather than about the
+reconstruction:
+
+- **the record stride** and **the step divided by a hundred** -- `H'227394`
+  was live and the dump's design is empty, so every step came back zero and
+  neither mutant changed a byte. Steering the reader through `H'04E752`
+  fixed both.
+- **the 30000 bound rounding instead of truncating** -- no case had a step
+  between 29999.5 and 30000, which is the only range where the two
+  conversions disagree at the bound. 29999.6 fixed it.
+- **the used-up bound left alone** -- the bound arms are skipped whenever
+  `H'04E786` is one, which is what `H'04E78A` sets it to. Six cases on
+  resumed passes reached them.
+- **the extra `H'04E754`** -- every off-nominal density was outside its band
+  and clamped straight back to 1.0, so the flag never fired. Five in-band
+  cases fixed it.
+- **x scaled by the y scale** -- the two scales were equal in every case.
+  Three cases with them different fixed it.
+
+## The step cursor (`app_step.c`)
+
+The three routines the frame's two halves share, and the three the frame's
+own cases used to have to stub:
+
+| | | |
+| --- | --- | --- |
+| `H'227394` | `design_step_read` | read one step out of the design |
+| `H'22A9A2` | `step_cursor_read` | read the step the cursor is on |
+| `H'22AA50` | `step_cursor_rewind` | shift what is left of the path to the front |
+
+The path lives in three parallel arrays, one entry per step:
+
+    H'044E08[n]                    the step's first coordinate, a float
+    H'047CF4[n]                    its second
+    H'04ABE3 + H'0BBB*lane + n     its commands, five lanes of one byte
+
+and they are indexed from ONE, which is why the bases the writers use
+(`H'044E0C`, `H'047CF8`, `H'04ABE4`) are one entry past the bases the readers
+use. `H'04E69A` says how many steps the path came to.
+
+### The cursor is the caller's, and both routines move it
+
+Neither cursor routine owns anything: they take a POINTER to a longword the
+caller keeps -- `frame_command_run` passes `H'0005EDCA` -- and move it
+themselves. `step_cursor_read` advances it on every call, INCLUDING the call
+where the cursor is zero or negative and nothing is read, which is what makes
+a pass that would otherwise spin run off the end of the path instead.
+
+`step_cursor_rewind` reads the count out of **the cursor's own low word**,
+as a word two bytes past the pointer, rather than from a separate field. A
+mutant that reads the high word instead fails one case; one that reads the
+whole longword and truncates fails none, because that is the same thing.
+
+### Two index shapes, and they are not the same
+
+`step_cursor_read` computes its two indexes differently and both are
+reproduced as written:
+
+      MOV.L @ER2,ER5 / SHLL.L ER5 / SHLL.L ER5     the coordinate index:
+                                                   a 32-bit shift of the
+                                                   whole cursor
+      MULXU.W R1,ER5 / EXTS.L ER5 / ADD.L ER4,ER5  the command index: a
+                                                   16-bit lane offset,
+                                                   sign-extended, plus the
+                                                   cursor as a longword
+
+The planner's own lane index (`app_frame.c`) is a third shape again -- the
+add happens BEFORE the sign-extend there. Nothing in the module gets near
+the wrap, but the three are written out separately rather than shared.
+
+### The reader carries the position, not the step
+
+`H'21CF70` hands back two INTEGERS, how far this step moves on each axis.
+`design_step_read` adds them to the running position at `H'04E776` and
+`H'04E77A` and hands the caller where the step ENDS UP. `H'04E752` set means
+the first record has already been read, so the reader runs at the bottom of
+the pass instead of the top and the record read last time is the one turned
+into a step this time.
+
+### One store that is dead, and provably
+
+    REG8(0x0004E690UL) = REG8(0x0004E763UL);
+
+`H'04E763` is the low byte of the word at `H'04E762`. When that word is
+non-zero the packing loop just below writes the same byte to the same place;
+when it is zero, this writes zero over the zero the clear at the top of the
+routine left. There is no state in which it does anything, and taking it out
+fails none of the 166 cases -- not because the spec is thin but because the
+store cannot be observed. It is reproduced because the original does it.
+
+### Reaching the end of the design
+
+Two arms only run when `H'21CF70` says there is nothing left, and for a
+while no case reached either: a probe planted in them fired on nothing. The
+reader answers zero when the design BUFFER has run past `H'0444C8`, so six
+cases push `H'021FB2` past `H'01B580` and get there. Before that, both the
+"jump and stop" mutant and the "spare command words" mutant failed nothing;
+after it they fail three each.
+
+### One path the reconstruction pins and the original does not
+
+`design_step_read` jumps straight to its end-of-design test when `H'04E752`
+is set and `H'21CF70` answers zero -- and at that point the two locals the
+test reads have not been written. What the original tests there is stack
+garbage. The reconstruction pins them to zero, which is what a fresh stack
+gives and what the cases that reach it see; nothing here decides what the
+machine does when they are not.
+
+### Twenty-seven negative controls
+
+Twenty-six of them fail cases:
+
+| mutant | cases failed |
+| --- | --- |
+| the cursor does not move on | 42 |
+| the reader's end marker is H'0B, not H'0A | 41 |
+| the reader keeps empty command slots | 40 |
+| the reader's two axes swapped | 38 |
+| the cursor's lane stride | 35 |
+| the reader packs from H'04E690, not H'04E68F | 34 |
+| the reader does not update the position | 32 |
+| the cursor's two arrays swapped | 29 |
+| the cursor's coordinate stride is one entry out | 29 |
+| the rewind does not step the cursor back | 26 |
+| the rewind's new cursor loses its plus one | 26 |
+| the rewind's lane copy loses the cursor | 24 |
+| the rewind copies from the wrong place | 9 |
+| the reader does not advance H'04E786 | 9 |
+| the reader does not carry the position forward | 7 |
+| the rewind clears the tail from the reader's base | 5 |
+| the reader's step is unsigned | 3 |
+| the reader's jump and stop swapped | 3 |
+| the reader does not clear H'04E752 | 3 |
+| the reader's spare command words go one slot late | 3 |
+| the empty read does not move the cursor on | 2 |
+| the cursor reads four lanes, not five | 2 |
+| the rewind's past-the-end test is off by one | 2 |
+| the rewind does not clear the tail | 2 |
+| the cursor's zero test is unsigned | 1 |
+| the rewind's span comes from the cursor's HIGH word | 1 |
+| the reader's first command slot is skipped | 0 |
+
+The twenty-seventh is the dead store above, and it fails nothing because
+nothing can. Three more failed nothing until the spec grew: the two
+end-of-design mutants, until six cases pushed the design buffer past
+`H'0444C8`; and the cursor's signed zero test, until the path picked up a
+marker at the entry BELOW the one a case starts on, so a cursor reading from
+a wild index has something to read.
+
+Two mutants were withdrawn rather than counted: "the cursor advances before
+the read" and "the span comes from the whole cursor" were both rewrites of
+the original that computed exactly the same thing. The second is worth
+keeping in mind -- `REG16(cursor_at + 2)` IS the low half of the longword at
+`cursor_at`, so reading the word and truncating the longword are the same
+operation on this machine. Reading the HIGH word instead does fail a case.
+
+## The hub (`app_hub.c`)
+
+`H'22D3F8`, the one routine `frame_command_run` calls per pass, and where
+the frame's work actually happens: it walks the step cursor forward, turns
+each step into drawing coordinates, hands them to whichever of four arms the
+mode words select, and decides whether the pass is finished.
+
+The three words the caller points it at are its only argument and its only
+answer. It clears the first on the way in, and the arms below write a
+NEGATIVE value there to say the pass has to stop.
+
+Two loops, and neither of them is a `for`:
+
+| | | |
+| --- | --- | --- |
+| outer | `H'22D472` | one colour block |
+| inner | `H'22D5D8` | one step |
+
+The outer one is re-entered while the pass is not finished or the block
+still had commands in it, and left through `H'04E75A`. The inner one runs
+until the cursor overtakes where the pass started, runs past `H'04E69A`, or
+the block index at `H'05BE04` goes past a thousand.
+
+### One index, fourteen times
+
+    (H'05BE04 << 3) + (H'05BE02 << 2)   in SIXTEEN bits, then sign-extended
+
+-- eight bytes per colour block and four per pass within it. It indexes six
+parallel tables: `H'04EAFA` and `H'050A3A` (the drawing coordinates),
+`H'059EB6` and `H'05297A` (what the two geometry arms compute), and
+`H'0548BA` (the turn between one step and the next). The original
+recomputes it before every single use, which is what the reconstruction
+does too -- and it has to, because `H'2276EE` is handed the ADDRESSES of
+`H'05BE02` and `H'05BE04` and moves them on.
+
+### A step with a command in it is not drawn
+
+The inner loop reads a step, copies its commands to `H'04E695`, and then:
+
+- a `H'63` anywhere raises `H'04E75A` and ends the pass;
+- ANY other command at all sends it straight round for the next step.
+
+Only a step with five empty command bytes reaches the geometry. That single
+fact defeated the first three versions of these cases: every path they fed
+put a command on every step, so the drawing path, the turn and all four arms
+were reached by nothing at all. Probes planted in each of them fired on zero
+cases. Paths of empty steps ending in one stop fixed it -- the four-arm
+dispatch went from zero cases to thirteen.
+
+Two more conditions sit in front of the geometry, and each of them cost a
+version of the spec as well: `H'04E73A` has to have reached `H'04E72C`
+before `H'220A14` is called at all, and the step it computes has to be at
+least `H'3DB851EC` -- 0.09 -- long, or the pass gives up with one of two
+flags depending on whether it has run past its own limit.
+
+### The turn, and the one place a sign is thrown away
+
+`H'0548BA[idx]` is the angle between the last step and this one. A negative
+turn has a full circle added to it (`H'04E7D2` is 2*pi), and then
+
+    REG32(0x0004E700UL) = REG32(0x000548BAUL + blk_ix()) & 0x7FFFFFFFUL;
+
+keeps its size without the sign -- `AND.W #H'7FFF,E6` on the high word,
+which is the module's usual way of taking the absolute value of a float.
+
+### Which arm takes the step
+
+Four, and the first that matches wins: `H'2225FE` when `H'04E6A2` or
+`H'04E70A` is set, `H'2259D6` on `H'04E69C`, `H'225F4A` on `H'04E69E`, and
+`H'223DD4` when none of them is. All four are skipped when `H'04E6A4` is
+set or the block's own word is already non-zero.
+
+A second, larger set of gates decides what to do at the END of a pass, and
+it is mostly a test for "nothing about this design is actually transformed":
+five separate conditions each fall back to `H'22952A`, the plain arm, when
+the scales are exactly 1.0 and the mirror, rotation and outline are all off.
+
+### Two register leaks, and neither of them is an argument
+
+`H'2237BC` and `H'22952A` are both handed an ER6 whose HIGH half is left
+over -- from the frame pointer in one case and from `H'2237BC`'s own return
+in the other. Neither is an argument: both routines push E6 as a
+callee-save and read only `R6`, which the disassembly settles rather than
+the cases (`@(H'0016:16,ER7)` in `H'22952A` and `@(H'0014:16,ER7)` in
+`H'2237BC` -- the slots the saved E6 lands in -- are read nowhere in
+either). The reconstruction passes the word alone and says so.
+
+### What the cases cannot decide
+
+- **The twelve routines below it.** `H'223B32`, `H'2276EE`,
+  `H'220A14`, `H'21E404`, `H'2225FE`, `H'2259D6`, `H'225F4A`, `H'223DD4`,
+  `H'2237BC`, `H'22952A`, `H'22AC02` and `H'220BB0` all run as the
+  original's on both sides. What they do is not decided here -- only what
+  they are handed and what the hub does with what comes back.
+- **The dead store at `H'22D552`.** The block index is written to a frame
+  slot and never read again. It is not reproduced, and no case could see it.
+
+### Forty negative controls, and sixteen of them decide nothing
+
+| mutant | cases failed |
+| --- | --- |
+| the pass limit is three, not two | 58 |
+| the overtake test is >= | 57 |
+| the held commands are not copied | 57 |
+| the stop command is H'62, not H'63 | 57 |
+| the block index's colour stride is four, not eight | 47 |
+| the block index drops the pass | 47 |
+| the block counter is not advanced | 47 |
+| one drawn step is enough to go on | 47 |
+| a step with commands is drawn anyway | 25 |
+| the cursor is not put back to H'05EDEA | 22 |
+| the limit test is <= | 21 |
+| the step counter is not backed off by one | 17 |
+| the running angle is not carried on | 17 |
+| the step's two coordinates swapped | 16 |
+| the three-deep shuffle loses a step | 16 |
+| the turn is subtracted the other way round | 16 |
+| the running angle is kept the wrong way round | 16 |
+| the point is not carried on | 16 |
+| the short-step arm raises the other flag | 4 |
+| the outer loop runs once and stops | 4 |
+| the pass ends one step early | 2 |
+| H'04E780 is raised where it is cleared | 2 |
+| the short-step bound is a tenth larger | 1 |
+| the within-limit arm does not save the point | 1 |
+| the nowhere-to-draw bound is unsigned | **0** |
+| the two drawing scales swapped | **0** |
+| the drawing coordinates are multiplied, not divided | **0** |
+| the overtake test is not signed | **0** |
+| a negative turn is not brought back into range | **0** |
+| the turn's size keeps its sign | **0** |
+| the drawing gate ignores H'04EB00 | **0** |
+| the four arms are tried in the other order | **0** |
+| the block's answer is tested unsigned | **0** |
+| the block bound is a hundred, not a thousand | **0** |
+| the two-step arm does not clear its flags | **0** |
+| the mode floor is one, not two | **0** |
+| the stop does not add H'04E6F6 to the mode | **0** |
+| the plain arm's scale test is dropped | **0** |
+| the half-plan test uses the whole plan | **0** |
+| the outer loop ignores the commands-left flag | **0** |
+
+Twenty-four fail cases. The sixteen that do not are not slack in the spec --
+three rounds of cases went at them, and the last round took the spec from
+176 to 196 -- but a limit of running the hub with thirteen native routines
+underneath it. Probes settle which:
+
+- **Only `H'223DD4` is ever taken.** Replacing the whole four-arm chain with
+  that one call fails NOTHING. The mode words are set when the hub starts --
+  a marker on `H'04E6A2` and `H'04E69C` at the top of the pass fires on six
+  cases -- and gone by the time the dispatch reads them, so something in
+  `H'224398`, `H'223B32` or the geometry arms clears them each block. Which
+  arm goes with which mode is therefore undecided, and so is their order.
+- **`H'04EB00` is never zero at the drawing gate**: forcing the gate the
+  other way fails nothing, so the branch past it is untested.
+- **The turn is never negative**: the fixup and the sign mask on `H'04E700`
+  both sit behind `H'0548BA[idx] < 0`, and `H'21E404`'s answers never get
+  there. Widening the test to `< H'7F000000` fails 34 cases, so the block
+  IS reached -- it is the sign that never happens.
+- **`H'05ECEC` is never negative and never past 30000**, so the refusal
+  bound's signedness, the two scales' pairing and divide-versus-multiply are
+  all undecided. It is non-zero in two cases, which is what makes the block
+  visible at all; `H'224398` decides the rest.
+- The remainder -- the mode floor, `H'04E6F6`'s contribution, the two-step
+  arm, the half-plan test and the block bound -- turn on values `H'2237BC`,
+  `H'22952A` and `H'227394` produce.
+
+Every one of these is written down rather than papered over: they are the
+argument for doing `H'224398` and `H'22AC02` next, not for calling this
+block finished.
+
+## The path smoother (`app_smooth.c`)
+
+`H'224398`, at 1,423 instructions the largest single routine in the module,
+and the first thing the hub does in every colour block. It looks ahead along
+the plan, compares each step's direction and length against its neighbours'
+in DOUBLE precision, and decides whether a corner is gentle enough to run
+through, tight enough to round off, or so tight the plan has to be cut and
+restarted there. Its answer is the hub's own three-word block -- `H'FFFF` in
+the first word means "cut here" -- plus the pass flags at `H'04E6A4`,
+`H'04E7B8` and `H'04E6F6`.
+
+    frame       118 bytes, thirty-seven live slots
+    argument    ER6 = the cursor the hub started the pass on
+                +4  = the hub's three-word block
+    stack       the saved ER6 is @(H'76) and the stacked argument @(H'96);
+                the epilogue pops six registers and absorbs the seventh in
+                its +H'7A, which is why those two do not line up
+
+The frame is addressed through one array rather than as thirty-seven locals,
+because `H'2281F6` and the two geometry arms are handed POINTERS into it: the
+layout has to be the original's, not the compiler's.
+
+### One index, four pairs of offsets
+
+`H'2281F6` turns a plan index into the (block, pass) pair everything is
+addressed by -- pass is `n mod 2`, or 2 when that comes out zero, and block
+is `(n+1)/2` -- and it writes the two halves through SEPARATE pointers, which
+need not be adjacent. The main call writes `@(H'04)` and `@(H'06)`; the two
+look-ahead calls write `@(H'4C)`/`@(H'50)` and `@(H'4A)`/`@(H'4E)`. So the
+familiar `(block << 3) + (pass << 2)` appears against four different pairs,
+and `ix_at` takes the two addresses rather than one.
+
+### `H'2010AC` answers only in the CCR
+
+`app_double.c` does not rebuild it for that reason -- a C function's epilogue
+overwrites the flags -- so a C caller has to capture the branch inside the
+same asm block that makes the call. `nat_dcmp_ge` and `nat_dcmp_le` do that.
+ER6 carries the left operand in AND the answer out, because with ER0, ER5 and
+ER6 spoken for and ER1-ER4 clobbered there is no register left over for a
+separate output; GCC says so plainly if you try.
+
+The eleven comparisons are all the same shape -- widen `|x|` to a double,
+compare against a constant, branch -- against 1.0, 0.05 and 0.001.
+
+### The tables are not static, which is what the cases got wrong twice
+
+The first version of these cases seeded `H'04EAFA`, `H'050A3A`, `H'059EB6`
+and `H'05297A` with a hand-built plan and expected the look-ahead to walk
+it. It does not: **`H'2276EE` moves `H'05BE02` and `H'05BE04` on after every
+step, and the smoother writes the step it has just read into the tables at
+the new index**, so what the look-ahead reads back is the PATH, not what was
+seeded. Steering it means steering the path. A carefully built table that
+made the corner arithmetic come out exactly right changed nothing at all.
+
+### What the cases reach, and what they do not
+
+Probes planted at each label say exactly where the 253 cases get to:
+
+| | |
+| --- | --- |
+| `look_ahead_init` | 24 cases |
+| `look_ahead` | 24 |
+| `carry_on` | reached |
+| `corner_found` | 2 |
+| `measure_corner` | **none** |
+| `walk_out` | **none** |
+| `finish_corner` | **none** |
+| `step_on` | **none** |
+
+The last four are the corner measurement and everything after it, and they
+are not reached. Two separate gates stand in the way, and both are decided
+by routines that are still the original's:
+
+- **`H'223B32` clears `H'04E6A4` on the way in.** A case can seed it, and the
+  probe fires at the top of the routine, but by the time the answer word is
+  written it is zero again -- so `finish_corner`, whose only entry is
+  `H'04E6A4` being set, can only be reached by the smoother setting it
+  ITSELF at the end of a successful corner measurement. That routine is
+  rebuilt now (`block_reset`, `app_geom.c`) and the clearing is there in
+  plain C, which settles WHY but not the reachability.
+- **`corner_found`'s last gate is a length comparison** against `H'05EE66`,
+  and the lengths come from `H'220A14`. Getting through it needs two
+  consecutive steps of near-equal length at exactly the point the look-ahead
+  has climbed to E1 = 5, and the same constant has to be SMALL earlier for
+  E1 to climb at all. Five hand-built paths -- straight, cornered, zig-zag,
+  and two with spacing that varies and then settles -- got as far as the
+  sign test and no further.
+
+So the reconstruction of the corner measurement, the walk-out and the cut is
+**written from the disassembly and not exercised**. That is stated here
+rather than buried: the forty negative controls below cover the two thirds
+of the routine the cases do reach, and say nothing about the third they do
+not.
+
+### Forty negative controls, and sixteen of them decide nothing
+
+| mutant | cases failed |
+| --- | --- |
+| the cursor is not saved on the way in | 135 |
+| give_up does not put the cursor back | 133 |
+| the block index's colour stride is four, not eight | 124 |
+| the block index drops the pass | 124 |
+| the block counter is not advanced | 56 |
+| the step's two coordinates swapped | 56 |
+| the geometry limit test is <= | 55 |
+| the point is not carried on | 55 |
+| the first look-ahead point is not kept | 54 |
+| the length tolerance is tested the other way | 43 |
+| six steps becomes five | 32 |
+| the x tolerance uses the y table | 30 |
+| the restart flag is set at three, not four | 29 |
+| carry_on keeps the wrong pair | 29 |
+| the entry test is < not <= | 24 |
+| the held commands are not copied | 11 |
+| the restart does not reload the accumulators | 4 |
+| a step with commands is taken anyway | 3 |
+| the restart counter stops at four | 3 |
+| the stop command is H'62, not H'63 | 2 |
+| the two drawing scales swapped | 1 |
+| the drawing coordinates are multiplied | 1 |
+| the plan-length test is > | 1 |
+| the tolerances are not made absolute | 1 |
+| the nowhere-to-draw bound is unsigned | **0** |
+| the entry test is not signed | **0** |
+| the mid-corner entry test is dropped | **0** |
+| the block bound is a hundred | **0** |
+| the answer word is not cleared | **0** |
+| twelve steps becomes thirteen | **0** |
+| the four accumulators are not cleared | **0** |
+| the accumulators are seeded the other way round | **0** |
+| the look-ahead bound is < | **0** |
+| the look-ahead's two pairs swapped | **0** |
+| the thousandth test is an OR, not an AND | **0** |
+| the direction comes from the wrong table | **0** |
+| the wrap subtracts where it adds | **0** |
+| the wrap's bound is 3.14, not 4.71 | **0** |
+| carry_on does not remember the length | **0** |
+| give_up leaves the mid-corner flag set | **0** |
+
+Twenty-four fail cases -- the prologue, the entry tests, the step handling,
+the geometry hand-off, the look-ahead's own arithmetic and the give-up path
+are all pinned. The sixteen at zero are the price of the two gates above:
+either they sit past `corner_found` and nothing reaches them, or they turn
+on a value one of the seven native routines produces. `H'223B32` clears
+`H'04E6A4`; `H'220A14` and `H'21E404` decide every length and angle;
+`H'2276EE` moves the block index and with it every table entry.
+
+That is not a comfortable result and it is not dressed up as one. The
+routine is complete and the two thirds of it the cases reach are checked as
+hard as anything else in this tree. The other third is a transcription of
+the disassembly that nothing has yet contradicted.
+
+## The small geometry the whole block leans on (`app_geom.c`)
+
+| | | |
+| --- | --- | --- |
+| `H'223B32` | `block_reset` | a colour block's working set back to its defaults |
+| `H'220A14` | `step_length` | the distance between two points |
+| `H'2281F6` | `plan_index` | a step number becomes a (block, pass) pair |
+| `H'22F268` | `fp_sqrt` | the square root |
+| `H'2276EE` | `cursor_advance` | the (block, pass) pair moves on
+
+`block_reset` takes no arguments and calls nothing: three dozen scalars, and
+two per-step tables cleared as far as `H'04E6D8` halved plus five, capped at
+a thousand. It reads NOTHING but `H'04E6D8`, which makes it the simplest
+routine in the block to write cases for and the most consequential to have
+in C -- **it is what clears `H'04E6A4`**, and that single store is why the
+hub's four-arm dispatch and the smoother's `finish_corner` are reachable by
+nothing a case can seed. That was inferred twice from probes; it is now
+three lines of C anyone can read.
+
+One detail worth keeping: the word at `H'056806` is cleared inside the loop
+along with every other entry and then put back to one AFTER it, on its own.
+It is the only entry that gets that treatment.
+
+`step_length` is `sqrt((y0-y1)^2 + (x0-x1)^2)`, with the sum made absolute
+before the root and the Y square as the LEFT operand of the add.
+
+### The index everything is addressed by
+
+`plan_index` is twenty-eight instructions and the reason the whole block's
+`(block << 3) + (pass << 2)` works: the pass is the step number's PARITY,
+with zero written out as two so the pair stays one-based, and the block is
+the number plus one, halved. Both halves go out through separate pointers,
+which is why callers hold them at frame offsets that need not be adjacent
+-- the smoother has three such pairs and they are all laid out differently.
+
+### The cursor everything else has to keep re-reading
+
+`plan_index` builds a pair; `cursor_advance` MOVES one, and it is why
+nothing above may cache an index. It is handed the two halves as addresses
+again -- always `H'05BE02` and `H'05BE04`, in all six call sites -- so
+`blk_ix()` has to be recomputed at every use and the smoother's tables are
+not static. Two rounds of hand-seeded plans were defeated by exactly this
+before it was understood.
+
+Two passes to a block, so a move of n steps is n/2 blocks and a flip of the
+pass when n is odd. The magnitude goes through `H'22F8CC`, a sixteen-bit
+absolute value, and the halving is a `DIVXS.W`, so the remainder is 0 or 1
+and never -1 -- which is what lets the parity test be a comparison against
+one. A third pointer is an out-of-range flag: cleared on the way in, set to
+`H'FFFF` if the move leaves the block at or below zero. That word is
+`frame_hub`'s own argument.
+
+**One asymmetry is reproduced as it stands.** Reading the pair as the index
+`2*block + pass`, the block should move by `n/2` from pass 1 and by
+`n/2 + 1` from pass 2 going forward, and the mirror of that going back. The
+original applies the `+1` to the pass-2 arm forward and to the PASS-1 arm
+backward, unconditionally in both -- right for an odd n, off by one block
+for an even one. Every call site in the image passes 1, so it has never
+shown. It is transcribed, not corrected, and the two negative controls that
+move it to the other arm fail 132 and 97 cases, which is what pins the
+shape as the original has it.
+
+### The square root
+
+`fp_sqrt` is Newton's method, and almost all of it is in DOUBLE precision
+even though what goes in and comes out is a float:
+
+1. anything at or below zero answers zero, and anything BELOW zero also
+   leaves `H'21` at `H'021FDE` on the way out -- which is the only trace
+   that arm leaves;
+2. `H'22F82C` splits the value into a mantissa in 0.5..1 and an exponent;
+3. a straight-line first guess in the mantissa, `(m + 0.7568) * 0.5715`;
+4. one Newton step, `g + m/g` -- which lands near TWICE the root, and the
+   halving is folded into the last line rather than done here;
+5. an odd exponent is corrected by `sqrt(1/2)`, and the exponent's half is
+   then put back by ADDING it to the double's exponent field directly, four
+   bits up, rather than by multiplying;
+6. a second Newton step against the original value, `v/e + e/4`.
+
+Step five is eight-bit arithmetic -- `DIVXS.B` on the exponent's LOW BYTE --
+which is why the reconstruction halves it through `(s8)` rather than as an
+int. Doing it in sixteen bits fails a case.
+
+### The split the root stands on
+
+`d_split` is the other half of the square root, and nothing under the root
+is native any more. It takes the double BY VALUE on the stack, the
+exponent's home as a third stacked longword, and the mantissa's home in
+ER6, and it splits the value into a mantissa in `[0.5, 1)` and the power of
+two that goes with it:
+
+- the mantissa is built by REPLACING the exponent field with `H'3FE` --
+  biased 1022, which is exactly what puts the value in `[0.5, 1)`;
+- the exponent answers `((top & H'7FFF) >> 4) - 1022` as a sixteen-bit
+  word, which is why `fp_sqrt` can halve it in eight-bit arithmetic;
+- **the zero test looks at the double's TOP SIXTEEN BITS only.** A value
+  with a zero sign, a zero exponent and zero top four mantissa bits answers
+  zero and zero however much is left in the low longword. Two cases pin
+  that -- `zero-with-low` and `top-word-zero` -- and widening the test to
+  the whole high longword or to the low one fails one and two cases;
+- **the SIGN stays in the mantissa.** Nothing above cares, because
+  `fp_sqrt` has already refused anything at or below zero, but a negative
+  double comes back with a negative mantissa rather than a magnitude.
+  Dropping it fails five cases.
+
+One thing it does is NOT reproduced, and is written down rather than left
+in the disassembly: the original uses its own incoming argument slots as
+the scratch it builds the adjusted double in, and reads the answer back out
+of them. Those bytes are inside the frame window the comparison ignores,
+and nothing reads them after the call, so the reconstruction uses a local.
+That write is therefore unchecked -- the only unchecked thing in the
+routine.
+
+### Twenty more negative controls
+
+For `d_split`, against the suite at 483 cases:
+
+| mutant | cases failed |
+| --- | --- |
+| the zero test is the other way round | 155 |
+| the exponent's bias is 1021 | 152 |
+| the exponent's bias is 1023 | 152 |
+| the mantissa's exponent field is 3FD | 152 |
+| the mantissa's exponent field is 3FF | 152 |
+| the mantissa's two halves are swapped | 152 |
+| the exponent's shift is three | 146 |
+| the exponent's shift is five | 141 |
+| the mantissa's exponent field is replaced by an or alone | 139 |
+| the mantissa keeps five bits, not four | 93 |
+| the mantissa keeps the original's low sixteen bits of the high word | 81 |
+| the mantissa's low half comes from the high longword | 23 |
+| the mantissa's low half is not written | 23 |
+| the exponent keeps the sign bit | 5 |
+| the mantissa drops the sign | 5 |
+| the zero path clears only the high half | 3 |
+| the zero path leaves the exponent alone | 3 |
+| the zero test looks at the low longword too | 2 |
+| the zero test looks at the whole high longword | 1 |
+
+Nineteen fail cases. The twentieth is withdrawn rather than counted: making
+the exponent's mask `H'7FF0` instead of `H'7FFF` keeps four bits that the
+`>> 4` immediately after it discards, so the two are the same expression
+written differently. That is an equivalent mutant, not a missing case.
+
+### A bug in the float library, found by a saturating distance
+
+`step_length`'s cases include one where the two x coordinates are
+`H'7F000000` and `H'FF000000`, so the difference saturates. It failed --
+and the fault was not in `step_length` at all:
+
+    fp_multiply(H'7F800000, H'7F800000)
+        original  H'3F800000
+        rebuild   H'3FFFFFFF
+
+`app_float.c` had the exponent test written as `expb >= 127`. The original's
+is EIGHT-BIT and branches on bit 7 of `expb + H'81`:
+
+      H'2006F2  ADD.B #H'81,R3H
+      H'2006F4  BPL   H'2006FE        ; 127..254: add the exponents
+      H'2006F6  NEG.B R3H             ; 255 lands here, as H'80
+      H'2006F8  SUB.B R3H,R4H         ; and SUBTRACTS 128 instead
+
+For `expb` in 127..254 the two readings agree. At `expb` = 255 they do not:
+the original wraps to an exponent of 127 and keeps the mantissa, and the
+reconstruction saturated. `fp_divide` had the identical mistake in mirror
+image. Both are fixed, and fifteen cases covering the boundary and its
+neighbours are now in `app_float_routines.json`, which had a hundred cases
+and had never multiplied two exponent-255 values.
+
+Nothing above this had ever produced such a value either -- it takes a
+coordinate difference that overflows, and the design coordinates are bounded
+to +-3400 long before they get here. It took a deliberately saturating case
+in a routine two thousand instructions further up to reach it.
+
+### Twenty-seven negative controls
+
+| mutant | cases failed |
+| --- | --- |
+| the outer loop runs once | 145 |
+| the inner loop bound is < | 145 |
+| the eight-byte stride is four | 145 |
+| the four-byte stride drops the pass | 145 |
+| the far-off constant is not 7000 | 145 |
+| the flag table is cleared, not set | 145 |
+| the thirteen constant is wrong | 145 |
+| the per-block one becomes zero | 145 |
+| the second loop runs twice | 145 |
+| the second loop's three extents | 145 |
+| H'04E6D4 is cleared, not set | 145 |
+| the block index starts at zero | 145 |
+| the last word is not put back to one | 145 |
+| H'04E728 is thirteen too | 145 |
+| the cap is applied the other way | 144 |
+| the span's plus five becomes plus four | 143 |
+| the step count is not cleared | 133 |
+| the span is not halved | 130 |
+| the distance squares only one axis | 99 |
+| the distance's x and y swapped | 92 |
+| the per-block tail uses the step stride | 10 |
+| H'04E6A4 is left alone | 5 |
+| the cap is a hundred, not a thousand | 3 |
+| the span's count is unsigned | 1 |
+| the distance subtracts the other way | **0** |
+| the distance's add is the other way round | **0** |
+| the distance keeps the sign | **0** |
+
+Twenty-four fail cases. Of the three that do not, two are equivalent
+rather than uncovered -- subtracting the other way round is squared
+immediately after, and the two squares are added in the other order, which
+is commutative in this library including on its saturation path (the
+saturating case exercises exactly that). The third, dropping the absolute
+value before the root, needs a sum of two squares that saturates NEGATIVE,
+and the one saturating case there is comes out positive.
+
+### Twenty-seven more negative controls
+
+For the index and the root, on top of the twenty-seven above:
+
+| mutant | cases failed |
+| --- | --- |
+| the first guess's constants swapped | 129 |
+| the first guess adds where it multiplies | 129 |
+| the Newton step divides the guess | 129 |
+| the Newton step subtracts | 129 |
+| the odd correction is applied to even exponents | 129 |
+| the exponent replaces rather than adds | 129 |
+| the last step's quarter is a half | 129 |
+| the last step divides the estimate by the value | 129 |
+| the last step drops the quarter term | 129 |
+| the last step adds the estimate whole | 129 |
+| the mantissa is used where the value is | 126 |
+| the exponent goes in three bits up | 122 |
+| the block is not halved | 67 |
+| the pass's zero is left alone | 62 |
+| the pass's zero is written as one | 59 |
+| the two halves swapped | 47 |
+| the root's zero test is >= | 41 |
+| the error code is set for zero too | 40 |
+| the pass is the parity plus one | 25 |
+| the block loses its plus one | 10 |
+| the odd arm does not take one off the exponent | 8 |
+| the root's error code is not set | 5 |
+| the root's error code is H'20 | 5 |
+| the parity is unsigned | 1 |
+| the odd correction is sqrt(2), not sqrt(1/2) | 1 |
+| the exponent half is done in sixteen bits | 1 |
+| the first guess's offset is wrong | **0** |
+
+Twenty-six fail cases. The one that does not changes the first guess's
+double constant by a single unit in the last place -- and two Newton steps
+and a narrowing to float later, nothing observable is left of it. That is a
+property of the algorithm, not a hole in the cases.
+
+## The direction of a step (`app_angle.c`)
+
+| | | |
+| --- | --- | --- |
+| `H'21E404` | `step_angle` | the angle from one point to the next |
+| `H'22F1FC` | `fp_atan_signed` | arctan with the sign put back on |
+| `H'22F8F4` | `fp_atan` | the arctan itself |
+
+`step_angle` is to the block what `step_length` is: every "still going the
+same way" test, every turn written into `H'0548BA` and the corner
+measurement itself come from here. It is atan2 into `[0, 2*pi)`, with the
+quadrant worked out by hand and the three constants read from RAM --
+`H'04E7CA` is pi, `H'04E7CE` is pi/2, `H'04E7D2` is 2*pi, all three put
+there by `frame_transform_load`.
+
+The three axis-aligned cases are settled before any arithmetic happens:
+straight up is pi/2, straight down is pi + pi/2, straight right is 0,
+straight left is pi, and a step that goes nowhere is 0. Everything else
+divides and takes the arctan and then adds pi or 2*pi.
+
+Two details are worth the space:
+
+- **the quadrant turns on the slope's own sign, read as a signed LONG.**
+  The original does `CMP.L #H'00000000` on the float's bit pattern rather
+  than comparing it as a float, which works because a float's sign is its
+  top bit. The reconstruction keeps that shape.
+- **`H'22F1FC` decides ITS sign by widening to a double.** `fp_atan`, the
+  arctan proper, masks the sign off its argument at its first instruction
+  and only ever answers for `|v|`; the wrapper puts the sign back, and it
+  decides whether to by converting v to a double through `H'200ECE` and
+  comparing that against 0.0 with `H'2010AC` -- so `nat_dcmp_lt` joins the
+  double comparisons already in `app_native.h`. The flip is guarded on the
+  answer's HIGH WORD being non-zero, so an arctan that comes back at or
+  below `H'0000FFFF` keeps a positive sign. That guard is not decoration:
+  the case that catches it is a negative denormal.
+
+### The arctan itself
+
+`fp_atan` is a minimax rational in `x*x`, evaluated in DOUBLE precision,
+with the argument folded into `[0, 1]` first:
+
+| | |
+| --- | --- |
+| `abs(v) > 1` | `x = (abs(v) - 1) / (abs(v) + 1)`, and pi/4 is added at the end |
+| `abs(v) == 1` | the answer IS pi/4, and none of the polynomial runs |
+| `abs(v) < 1` | `x = abs(v)`, nothing added |
+
+    atan(x) = x * ((((C1*x2 + C2)*x2 + C3)*x2 + C4) / ((x2 + C5)*x2 + C6))
+
+    C1  -0.010498    C3   2.996099    C5   4.209584
+    C2   0.324742    C4   3.6404852   C6   3.6404853
+
+C4 and C6 differ only in their last six hex digits, which is what makes
+`atan(x)/x` tend to 1 as x goes to zero.
+
+Two shapes are kept exactly as the original has them:
+
+- **the fold's ratio is narrowed to a FLOAT before the polynomial starts**,
+  so the whole double-precision evaluation runs on a value that has already
+  lost its low bits. Leaving it a double fails 35 cases.
+- **`x*x` is a FLOAT multiply, not a double one.** This looked like it
+  could not matter -- for a 24-bit x the square is exact in a double, so
+  both routes round the same exact product once. It matters. Squaring in
+  double and narrowing afterwards fails one case, and the case is
+  `fp_atan/tie-half`: `v = H'3F000800`, whose square lands exactly halfway
+  between two floats. The two roundings break that tie in opposite
+  directions. Four more tie cases were added with it, and they are the only
+  thing in 457 cases that can tell the two apart.
+
+### `H'2009AE` is now a three-way answer
+
+The single-precision comparison answers only in the CCR, and until now the
+reconstruction rebuilt just the `BLE` its callers took, as `fp_le`.
+`step_angle` needs the `BEQ`, the `BGT` and the `BLT` off the same
+comparison, so `fp_cmp` now returns -1, 0 or 1 and `fp_le` is one line on
+top of it. Nothing else changed shape.
+
+**That immediately found a gap in the existing cases.** Making `fp_cmp`
+compare two negative floats the WRONG way round -- dropping the
+magnitude reversal that makes it a float comparison rather than an integer
+one -- failed **zero** of the 406 cases. Not one case anywhere in this
+spec had ever compared two negative floats through it. Eight `step_angle`
+cases with both coordinates negative now do, and both mutants fail eight.
+
+### Seventy-one negative controls, and two withdrawn
+
+| mutant | cases failed |
+| --- | --- |
+| the parity test is against zero | 149 |
+| the forward arms are picked by pass two | 137 |
+| the ratio is not multiplied by x | 137 |
+| the ratio is upside down | 135 |
+| the numerator's last term is multiplied in | 134 |
+| the tail is subtracted, not added | 134 |
+| the forward pass-1 arm gets the extra block too | 132 |
+| the block moves by the whole count | 129 |
+| the denominator's leading term is multiplied, not added | 128 |
+| the numerator loses a term | 128 |
+| the forward pass flips to one, not two | 127 |
+| the two tail constants are swapped | 127 |
+| the denominator misses its square | 124 |
+| the fold's test is the other way round | 124 |
+| the last multiply uses the square | 124 |
+| the numerator's third and fourth constants are swapped | 122 |
+| the square is not squared | 120 |
+| the arctan's sign test is >= | 118 |
+| the first two numerator constants are swapped | 114 |
+| pi/4 is added on the small arm too | 111 |
+| the y difference is taken the other way round | 100 |
+| the forward pass-2 arm loses its extra block | 97 |
+| the third quadrant turns on the slope being positive | 88 |
+| the slope is inverted | 85 |
+| the second quadrant adds 2*pi | 41 |
+| the second quadrant is not corrected | 41 |
+| pi/4 is not added after the fold | 37 |
+| the fold's result is not narrowed to a float | 37 |
+| the tail adds pi/2 rather than pi/4 | 37 |
+| the vertical zero test is dropped | 35 |
+| straight left is tested the other way | 34 |
+| the arctan does not mask the sign off | 32 |
+| the horizontal arm answers pi/2 | 31 |
+| the arctan flips the whole answer's low bit | 28 |
+| the arctan's sign is never put back | 28 |
+| the fold is inverted | 27 |
+| the fold's denominator subtracts where it adds | 27 |
+| the fold's numerator adds where it subtracts | 27 |
+| one answers pi/2 | 24 |
+| one answers zero instead of pi/4 | 24 |
+| the equal test is dropped | 22 |
+| the out-of-range flag is not cleared | 21 |
+| straight down is tested the other way | 18 |
+| the two axis tests are the other way round | 18 |
+| the vertical test compares x2 with y1 | 16 |
+| the vertical arm answers pi | 15 |
+| the fourth quadrant adds pi | 14 |
+| the fourth quadrant is not corrected | 14 |
+| the numerator's and denominator's constant terms are swapped | 14 |
+| the slope's sign is read unsigned | 14 |
+| the direction is read from the whole longword | 10 |
+| the two backward arms are swapped | 10 |
+| the magnitude is not made absolute | 9 |
+| the comparison is a plain signed integer one | 8 |
+| the comparison's both-negative arm is not reversed | 8 |
+| the backward pass-1 arm loses its extra block | 6 |
+| the third quadrant is not corrected | 5 |
+| the arctan's sign is put back unconditionally | 4 |
+| the backward pass flips to one, not two | 4 |
+| the backward pass-2 arm gets an extra block | 4 |
+| the out-of-range flag is one, not H'FFFF | 4 |
+| straight down subtracts instead of adding | 3 |
+| the horizontal arm answers 2*pi for the left | 3 |
+| the out-of-range test is >= | 2 |
+| the out-of-range test is unsigned | 2 |
+| the arctan's guard looks at the low word | 1 |
+| the halving is unsigned | 1 |
+| the square is a double multiply | 1 |
+| the two differences are taken the other way round | 1 |
+
+**All sixty-nine fail cases**, from one to 149 each. Two are withdrawn
+rather than counted, because they are equivalent and not uncovered:
+
+- *the fold's test is >=.* At exactly `abs(v) == 1` the original takes the
+  small arm and answers pi/4 outright; the mutant takes the fold instead,
+  where `x = (1-1)/(1+1)` is zero, the polynomial contributes nothing and
+  pi/4 is added at the end. Both roads arrive at the same bit pattern.
+- *the tail's two operands are the other way round.* The last step is a
+  float add, and this library's add is commutative -- the same argument
+  already made for `step_length`'s two squares.
+
+Two more were withdrawn in the previous round on the same grounds and are
+not re-run: passing `v & H'7FFFFFFF` to an arctan that masks the sign off
+itself, and `fp_cmp(x, 0)`, which takes the signed-integer arm for every x
+and so IS the `CMP.L #H'00000000` it replaced.
+
+## The stitch placer (`app_place.c`)
+
+| | | |
+| --- | --- | --- |
+| `H'22AC02` | `stitch_place` | the plan becomes needle penetrations |
+
+This is the arm `frame_hub` takes when a block wants its stitches placed at
+a SPACING rather than drawn as they come -- `H'04E69C` set, and neither of
+the two flags above it. It is 919 instructions, the second largest routine
+in the screen block, and everything it calls was already C: `plan_index`
+and `step_length` (`app_geom.c`), `move_to_target` (`app_move.c`) and the
+float library.
+
+It walks the plan the smoother left behind and drops a penetration every
+`len * H'05EE80` along it, interpolating between plan points when the
+spacing lands between two of them. Three things are worth knowing:
+
+- **it keeps a RING of five recent points**, filled with 30000.0 to mean
+  "nothing here yet" -- the same value the plan's own coordinates are
+  refused at. The ring exists because the tail walks BACKWARDS through what
+  it just laid down.
+- **the tail spreads the leftover.** Whatever is left of the last gap is
+  divided four ways and each of the last few stitches is slid along the leg
+  it sits on to take up the slack. That backward pass is a third of the
+  routine, and it has two arms -- slide along the near leg or along the far
+  one -- picked by comparing the wanted distance against the near leg.
+- **the step's length is written to `H'04E73A + 4*pass`** as well as used,
+  which puts two longwords either side of the word the smoother counts its
+  steps in.
+
+### A dead branch, reproduced as it stands
+
+There is a second flag in the frame and a whole branch that turns on it:
+the one that puts the last point back into the ring and gives up on the
+step. **Nothing in the routine ever sets it.** It is cleared in the
+prologue, tested twice, and cleared again inside the branch it guards. The
+branch cannot run. It is kept in the reconstruction, as the original has
+it, rather than quietly dropped -- and it is named here so nobody has to
+rediscover that from the disassembly.
+
+### The cases were wrong the first time, and the mutants said so
+
+The first set of 31 cases passed on the first run, and that meant nothing:
+every point in the plan had the SAME coordinates, so the distance from the
+ring to the current point was always zero, the inner loop never placed a
+stitch and the backward pass never ran at all. Twenty-eight of 63 negative
+controls failed nothing.
+
+The plans now carry real geometry -- straight runs, diagonals, an arc, a
+right-angle turn, legs that shrink -- at eighteen different spacings, and
+the cases run hundreds of thousands of instructions each instead of
+fourteen thousand. That took the zero-failing mutants from 28 to 9.
+
+**Three of those nine needed a turn, not just a longer path.** The two
+slide arms are algebraically THE SAME POINT when the three stitches
+involved are collinear and evenly spaced -- which is what a straight run
+produces, because the ring holds stitches placed at a uniform spacing
+rather than the plan's own points. Forcing either arm failed zero of 561
+cases while probes showed both arms running in 37 and 1 of them. It took a
+path that turns a right angle near its end for the choice to become
+visible; it now fails nine.
+
+### Sixty-three negative controls, and five withdrawn
+
+| mutant | cases failed |
+| --- | --- |
+| the spacing test is the other way round | 153 |
+| the first point is seeded every step | 152 |
+| the length store's stride is eight | 152 |
+| the mean divides by four | 152 |
+| the step count test is >= | 152 |
+| the zero-length test is on the spacing | 152 |
+| the interpolation runs from the current point | 151 |
+| the mean's test is >= | 150 |
+| the ring advances before the distance is taken | 149 |
+| the flush walks the ring backwards | 148 |
+| the y interpolation uses the x difference | 148 |
+| the length store is indexed by the block | 143 |
+| the empty-slot test is inverted | 137 |
+| the interpolation's denominator uses the spacing | 128 |
+| the interpolation's numerator uses the distance | 128 |
+| carry remembers the interpolated point | 121 |
+| carry does not remember the distance | 119 |
+| the spacing is the raw length | 119 |
+| the interpolation drops the carried distance | 116 |
+| the tail does not put the last point back | 108 |
+| found's neighbour test is inverted | 105 |
+| the flush blanks on a negative sign | 105 |
+| the gap's share is subtracted | 105 |
+| the ring holds four | 105 |
+| the scan starts where the walk stopped | 105 |
+| the sign is the other way round | 105 |
+| the leftover is split three ways | 104 |
+| the far arm's ratio drops the near leg | 103 |
+| the far arm's difference is the other way round | 101 |
+| the far arm replaces rather than adds | 95 |
+| the first point is never seeded | 73 |
+| carry does not remember the length | 72 |
+| the two-step mean is not taken | 72 |
+| the flush does not blank the marked slot | 55 |
+| the marked slot is the far one | 55 |
+| the adjusted leftover subtracts the other way | 50 |
+| the gap's sign is not applied | 50 |
+| the carried distance is not cleared | 48 |
+| the two slide arms are swapped | 40 |
+| the half is a quarter | 29 |
+| the pull-back guard is dropped | 14 |
+| the spacing test is <= | 14 |
+| the far guard is dropped | 7 |
+| the half test is > | 3 |
+| the near arm's base is the sliding point | 3 |
+| the near arm's ratio uses the far leg | 3 |
+| the two axis scales are swapped | 3 |
+| the flush skips the empty test | 2 |
+| the plan's bound test is >= | 2 |
+| the corner scaling's gate is dropped | 1 |
+| the nearly-full-turn test is dropped | 1 |
+| the ring's empty marker is 7000 | 1 |
+| the small-turn test is >= | 1 |
+| the turn is not made absolute | 1 |
+| the far guard is not made absolute | **0** |
+| the leftover test is >= | **0** |
+| the pull-back guard runs for both signs | **0** |
+| the scan needs only one live slot | **0** |
+
+**Fifty-four fail cases.** Five more were run and are withdrawn rather than
+counted, because they are equivalent and not uncovered:
+
+- *the step count is read unsigned.* The count is already a `u16`, so
+  `(s16)n` and `(s16)(u16)n` are the same expression.
+- *the corner scaling's gate is >= rather than >.* The two differ only when
+  `H'05EDF2` is exactly 1.0, and there the scaling multiplies by one.
+- *the leftover test is not made absolute.* The leftover comes from
+  `step_length`, which is a square root, so it is never negative.
+- *the leftover starts from the distance.* Every path to the tail goes
+  through `carry`, which sets the one from the other; on the single path
+  that does not, both are still zero.
+- *the flush blanks only the x.* The flush's own test looks only at the x,
+  and the y is never read again.
+
+### Four the cases cannot decide
+
+| mutant | what it would take |
+| --- | --- |
+| the leftover test is >= | a leftover of exactly 0.1 |
+| the scan needs only one live slot | the backward scan reached with an adjacent ring slot still empty |
+| the pull-back guard runs for both signs | a forward-sign case where the near leg and the wanted distance differ by no more than a quarter of the leftover |
+| the far guard is not made absolute | the far leg SHORTER than the wanted distance |
+
+The last three all want the same thing -- a ring whose legs are badly
+uneven at the moment the backward pass runs -- and the ring resists it,
+because its entries are stitches placed at a uniform spacing. Fifty-one
+cases sweeping the spacing from 0.55 to 1.42 over an arc, a right-angle
+turn and a shrinking run did not produce one. That is stated here rather
+than left to be inferred from a table of numbers: the guards themselves are
+transcribed from the disassembly and only their "does not fire" side is
+exercised.
+
+## The outline step (`app_outline.c`)
+
+| | | |
+| --- | --- | --- |
+| `H'2225FE` | `outline_step` | does this step continue the run, or break it? |
+
+The first of the four arms `frame_hub` dispatches a step to, and the one it
+takes when a run is already under way -- `H'04E6A2` or `H'04E70A` set. It
+decides whether the step in hand CONTINUES the run, and says so by leaving
+zero or `H'FFFF` in the word its caller points it at; the hub stops the pass
+on `H'FFFF`. At 909 instructions and 68 labels it is the largest thing in
+the screen block after the smoother.
+
+Almost all of it is angles. It keeps a three-deep history of points
+(`H'04E6B6`..`H'04E6CA`), of their angles (`H'04E710`/`H'04E714` and
+`H'04E6AA`/`H'04E6AE`) and of their step counts (`H'04E6CE`/`H'04E6D0`);
+shifts that history down by one every time a step is accepted; and compares
+the new step against what came before at four different tolerances. The two
+windows it works in are built from `H'04E7DA` -- one radian per degree --
+multiplied by 45 and by 20.
+
+Three things are worth having written down:
+
+- **there are three ways out and they are not symmetric.** Returning with
+  the word at zero means "carried on"; `H'FFFF` means "broken", and every
+  break also leaves a step-count SHORTFALL in `H'04E6F6`. Two different
+  pairs of counters produce that shortfall -- `H'04E6D8 - H'04E6D2` on most
+  paths and `H'04E6D8 - H'04E6CE` on the two that come out of the curl
+  test -- and getting them the wrong way round is a real difference.
+- **the "too sharp" arm calls `H'220B20` with SIX stacked longwords**,
+  which is more arguments than there are registers to marshal them in.
+  `nat_stk6l` in `app_native.h` takes them as an array for that reason, and
+  is the only thunk in the tree that does.
+- **one frame slot is written on both arms of a test and never read.** The
+  short-step tolerance at `H'48` is computed, stored twice, and dropped.
+  The store is dead; it is reproduced with a `(void)` and a note rather
+  than left to be puzzled over.
+
+### A transcription error the trace caught
+
+The first run failed four cases, all with the same shape: the rebuild wrote
+an angle into `H'04E724` that the original did not, and the original wrote
+`H'04E732`/`H'04E736` that the rebuild did not. `tool/trace_case.dart`
+lined the two call sequences up and showed both sides calling `H'21E404` at
+the same point with DIFFERENT stacked arguments -- the rebuild passing
+`H'04E6EA`/`H'04E6EE` where the original passed `H'04E6DA`/`H'04E6DE`. The
+give-up path's `step_angle` measures to the CURRENT point; the outside
+path's, twenty lines earlier in the listing and otherwise identical,
+measures to the NEXT one. One line, and the trace found it in a minute.
+
+### The negative controls are NOT finished, and the numbers are withheld
+
+Seventy-two mutants were written and run, and **the run is not trustworthy**
+-- so nothing from it is reported here. The parallel mutation harness said
+that inverting the routine's very first window test failed ZERO of 116
+cases; applying the same mutation by hand, rebuilding and running the same
+spec fails ONE HUNDRED of them. The harness is wrong somewhere between
+copying the source into its worker trees and reading the result back, and
+until that is found its numbers say nothing.
+
+What IS established for this routine is the direct comparison: **116 cases,
+every one of them passing**, against the original at its own address, with
+the whole three-deep history, both windows, the length ratios, the curl
+decision and the two tables it writes all seeded per case. Probes confirm
+the accept path and the folded-angle retry are reached (28 cases each), the
+"too sharp" arm by 38 and the give-up path by 11.
+
+That is weaker than every other block in this file, and it is left as
+such rather than dressed up. The harness needs fixing and the mutants need
+re-running before this section can claim what the others claim.
+
+## Next
+
+Re-measured after the card leaves went in, with `tool/_reach.dart` -- which
+needed two fixes first, both worth knowing about:
+
+- **its source path was stale.** It looked in `bernina_artista180/application`,
+  which has not existed since the tree was split, so it crashed rather than
+  reporting anything.
+- **it counts an address as done if the source MENTIONS it**, which counts a
+  native call site as done. The numbers below separate the two.
+
+### Where it stands
+
+From `main_dispatch`, following `BSR` and `JSR` only:
+
+| | |
+| --- | --- |
+| routines reached | 139 |
+| reached and never mentioned in the reconstruction | 59 |
+| mentioned only as the target of a `nat*` call | 54 |
+| of those, also in the 59 | 14 |
+| **distinct routines still running as the original** | **99** |
+
+And the caveat that has held all along: a routine reached only through a
+jump table is not an edge in the call tree, so 139 is an UNDER-count.
+`H'20545A` shows it plainly -- the closure walker says it reaches two
+routines, because everything it does goes through a table.
+
+### 1. Call sites into already-rebuilt code -- DONE, with two left on purpose
+
+Nineteen call sites across fifteen routines, not the sixteen first counted:
+the grep that found them required a `UL` suffix on the address, and
+`app_dispatch.c` writes three of its calls without one. **Seventeen are
+switched over**; the native call targets in the image went from 70 to 56.
+
+Two are deliberately still native, and both are `app_dispatch.c` at
+`H'2013A4`:
+
+**`H'209C02` answers in R6L and never touches R6H** on the path that leaves
+first, so the WORD its caller stores into `H'028E96` is half its answer and
+half whatever the previous call left in ER6 -- which there is `H'209EEE`'s
+leftover. Calling either as C breaks the chain: GCC has no reason to leave
+anything particular in ER6, and the reconstruction would store a high byte
+the machine does not. Switching them needs both routines to carry ER6
+explicitly, the way `design_fits` does for `H'2186AC`, and cases for it,
+which neither has today. This is the fourth register leak found and the
+first that runs BETWEEN two routines rather than inside one.
+
+### What the switch found
+
+**`panel_state_update` was written as `void` and is not.** It answers 1 when
+the panel switch moved and 0 otherwise, and `main_dispatch` uses that to
+raise `H'FFFDB3`. It went four turns unchecked, because the comparison sees
+the bytes a routine changed and a spec that names no result register never
+looks at one. It now returns `u8`, its cases name `r6l`, and making it
+answer 0 always fails thirteen of them.
+
+That is the general lesson: **a rebuilt routine's answer is only verified if
+its spec asks for it.** Worth a sweep of the other specs for routines whose
+declaration returns a value but whose cases name no result.
+
+### What the switch did not prove -- and the spec that now does
+
+No stub rotted when the call sites were switched -- the first turn in six --
+and the tree stayed green. But green was weaker than it looked: a marker
+planted at the top of each switched callee, run against the CALLER's spec,
+showed that of four checked only `app_sci.c` reached its switched line.
+`app_dispatch.c`, where most of these call sites live, **had no spec at
+all**.
+
+## One pass of the main loop (`dispatch_routines.json`)
+
+`H'20112A` never returns -- `H'2017F2` is `BRA` to its own top -- so a
+call-and-compare of it never comes back on either side. The reconstruction
+now has `main_dispatch_pass` for one pass with the loop in `main_dispatch`
+above it, which is the same program, and every case seeds `RTS` over those
+four bytes so the original does one pass too. A pass costs about four
+million steps.
+
+Eighty-three cases: the link/download mode word, the stitch arms, each
+one-shot request flag, the eleven keys of the `H'0203DC` table, the
+fourteen-entry `H'FFFEE6` table, the closing block and the `H'2016CA` chain.
+
+### It found a real bug in the first run
+
+**The word stored at `H'2013CA` is not what `H'209C02` answered.** Only R6L
+is tested, and `H'212F68` runs BETWEEN that test and the two stores -- so
+what lands in `H'028E96` and `H'0205A4` is whatever `H'212F68` left in R6.
+The transcription had `res` there, which is what reading the source
+suggests, and the pass stored the redraw flag instead. This is the fifth
+register leak in the reconstruction and the first found by a caller's cases
+rather than by reading.
+
+### And it found the spec's own gap first
+
+The first version of these cases left `H'FFFEE5` clear. `H'2011D0` tests it
+before anything else and jumps clear over every request flag -- so not one
+of the `req-*` or `dc-*` cases reached its handler. A marker in `stitch_step`
+showed the pass never got there. Every one of them sets it now, and the
+`H'0203D9` case is what caught the bug above.
+
+### What it cannot reach
+
+- ~~`H'0203DC` = `H'12` and `H'13`~~ **-- done, with a stub and a cost.**
+  Both handlers are three rounds of "set a distance, plan the move, start
+  it, wait for the motor to stop", and the wait spins until `H'FFFED2` and
+  `H'FFFED3` are both at or below one. What puts them at 2 is
+  `motion_reset`'s `plan_axis`, and only the ITU interrupt brings them down.
+  Seeding the counters clear does not help -- the handler sets its own
+  distance and plans the move before it waits.
+
+  So `motion_reset` gets an `RTS` for those two cases. Both images reach it
+  natively, because `H'210CFA` is not rebuilt, so the stub covers both.
+
+  **What that costs:** the three moves plan nothing, so the two cases check
+  that the `H'0203DC` key reaches the right handler and that the rest of the
+  pass matches -- not what the moves do. `motor_routines.json` is where
+  `motion_reset` is checked, in 165 cases of its own. Sending `H'12` to
+  `H'13`'s handler fails a case, and so does dropping `H'13`'s flag clear.
+
+  There is no case with the counters already set: the stub stops
+  `motion_reset` raising them, but a seeded 2 stays 2 and the wait still
+  cannot end. And the stub will rot if `H'210CFA` is ever rebuilt -- the C
+  would call the C `motion_reset` and go round it. That has now happened
+  four times with other stubs, and here there is no address below to move it
+  to, because what cannot happen is an interrupt.
+- ~~`H'0203DB`~~ **-- found and fixed. The missing byte is `H'028244`.**
+  `design_transform` reaches `H'21BE3A` when the design's attribute byte is
+  set, and `H'21BE3A` gives up early -- raising `H'FFFED4` bit 12 -- only
+  when that count is above `H'15`. At or below it goes on into the card and
+  does not come back, on either side. The loop's baseline never seeded it,
+  so it was whatever the dump held. Eight cases now: requests 1 to 3, two
+  that are out of range, the count at `H'16` and at `H'40`, and one with the
+  attribute byte clear, which is the arm that never reaches `H'21BE3A`.
+
+  **Request 2 needed one thing more.** It is the request that draws, and
+  with the fourteen-byte design the other cases use it runs past three
+  hundred million steps on BOTH sides -- so it is the design's content, not
+  the reconstruction. Nothing writes over the design while it runs, so it is
+  not the drawing buffer overrunning into it, which was the first guess;
+  what the real cause is has not been established. A design that is only its
+  terminator, which `transform_routines.json` uses for the same reason,
+  completes in five million, and that is what its case seeds.
+
+  A marker in `design_transform` shows six of these cases now reach its body
+  through the loop. Before them, nothing did.
+- ~~`H'0206AE` = 4~~ **-- done, by splitting what the stub records.**
+  The card-detect probe at `H'20D876` writes `H'1234AC` into a four-byte
+  STACK temporary, hands the flash driver that temporary's address as a 64K
+  source, and reads the first longword back from `H'DF0000` to decide
+  whether a card is there. The source is a stack address and two stacks
+  never agree, which is why it had no case anywhere.
+
+  The recording stub used to sum the page and the source into one longword,
+  so excluding the unusable half meant excluding both. It now keeps them
+  apart -- `H'0204F4` for the pages, `H'0204F8` for the sources -- and the
+  case excludes only `H'0204F8`. **Which page the probe wrote is still
+  compared**; only the address it read from is not. Removing the exclusion
+  fails the case, and widening it to cover the page as well gains nothing,
+  so it is both needed and minimal.
+
+### 2. The `H'22D228` screen block -- 34 of the 59
+
+`screen_frame_update` is rebuilt, and so are the move planner under it
+(`app_move.c`), all four of its direct callees (`app_frame.c`), the step
+cursor they share (`app_step.c`), the hub (`app_hub.c`: `H'22D3F8`), the
+path smoother (`app_smooth.c`: `H'224398`), the small geometry everything
+above leans on (`app_geom.c`: `H'223B32`, `H'220A14`, `H'2281F6`,
+`H'22F268`, `H'2276EE`, `H'22F82C`) and the whole of the step's direction
+(`app_angle.c`: `H'21E404`, `H'22F1FC`, `H'22F8F4`) and the stitch placer
+(`app_place.c`: `H'22AC02`) and the outline step (`app_outline.c`:
+`H'2225FE`). That is about 9,260 instructions of the block's 9,950 -- but
+see the caveat in that section: its negative controls are unfinished.
+
+What is left is the routines the hub and the smoother call, all of them
+still the original's on both sides of every comparison:
+
+| | | | | | |
+| --- | --- | --- | --- | --- | --- |
+| `H'225F4A` | 615 | `H'22B854` | 453 | `H'21EE46` | 400 |
+| `H'223DD4` | 316 |  |  |  |  |
+| `H'2259D6` | 300 | `H'22F48C` | 267 | `H'22FB94` | 256 |
+| `H'2237BC` | 228 | `H'2269AA` | 115 | `H'22952A` | 96 |
+| `H'220BB0` | 43 | `H'220A8A` | 34 | `H'220B20` | 33 |
+| `H'22F8E0` | 8 | `H'22F258` | 7 | `H'229790` | -- |
+
+**Fix the mutation harness first**, and re-run `app_outline.c`'s seventy-two
+negative controls; the numbers it produced are known to be wrong and the
+routine is the only one in the tree without a trustworthy mutant table.
+
+After that, `H'225F4A` (615) is the largest left, then `H'22B854` (453),
+`H'21EE46` (400) and `H'223DD4` (316) -- the other three of the hub's four
+arms and the one under them.
+
+The three small ones left are `H'220BB0`, `H'220A8A` and `H'220B20` (43,
+34 and 33), all under the hub rather than under anything already rebuilt.
+
+`H'21CF70` -- outside this list, under `design_step_read` -- is the last
+thing between the reconstruction and the design data itself.
+
+### 3. Five arms `main_dispatch` still reaches natively
+
+Rough sizes, counting to the first `RTS`:
+
+| | | |
+| --- | --- | --- |
+| `H'20398C` | ~1,715 | and `H'208388` (~482) under it |
+| `H'20545A` | ~1,426 | dispatches through a table, so its closure is unmeasured |
+| `H'20A934` | ~831 | |
+| `H'203380` | ~485 | |
+| `H'2096B0` | ~314 | |
+
+### 4. The small remainders
+
+- The float library's last three: `H'20083E` (11), `H'20084A` (6),
+  `H'200B90` (6).
+- The motion engine's stitch-mode path: `H'212C74` and `H'2131DA`, reached
+  only when `H'0203D8` is set, which is why no case sets it.
+- The colour and session block under `H'219746` and `H'219888`: `H'21845A`,
+  `H'21849A`, `H'218944`, `H'2181E4`, `H'2181C2`, and `H'21CD9A` /
+  `H'21D58C` / `H'20C62C` under `H'21DC4E`.
+- `H'216908`, from `H'20B50C`.

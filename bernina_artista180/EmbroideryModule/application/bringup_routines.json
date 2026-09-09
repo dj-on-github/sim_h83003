@@ -1,0 +1,216 @@
+{
+  "_comment": [
+    "Checks the bring-up chain in app_bringup.c against the original bytes,",
+    "one routine at a time, with tool/compare_routines.dart. None of the six",
+    "takes an argument or returns a value -- each reads its state from fixed",
+    "addresses -- so the comparison is of every byte of memory each side",
+    "changed.",
+    "",
+    "Most of these routines write what the dump already holds, so a bare call",
+    "would change nothing and the comparison would pass even if neither side",
+    "had done anything. Every case that can therefore fills the ranges the",
+    "routine is supposed to write with a poison value first, and the",
+    "comparison is then of real stores on both sides.",
+    "",
+    "The routines still reach code that is not reconstructed. Those calls go",
+    "to the original address on both sides -- the rebuild through the",
+    "app_native.h thunks, the original through its own JSR -- so the callee",
+    "runs once per side and its writes appear in both windows.",
+    "",
+    "H'2116BA copies H'270000..H'270013 over H'028E7A..H'028E8D before",
+    "slot_table_init compares anything, so a case that wants a different",
+    "stored identity or a missing magic has to seed the SOURCE at H'270000,",
+    "not the copy at H'028E7A.",
+    "",
+    "WHAT IS NOT HERE, AND WHY",
+    "startup_phase_init (H'201998) has no cases, and slot_table_init's update",
+    "branch has none. Both wait on bytes that only an interrupt clears, and",
+    "the harness masks interrupts and stops the timers on purpose so that the",
+    "window either side runs in is deterministic. Under those conditions the",
+    "ORIGINAL does not return either -- a traced call of H'201998 with both",
+    "wait bytes clear runs 632,969 calls of H'20022A and is still going -- so",
+    "there is nothing for a call-and-compare to decide. Those two paths were",
+    "checked instead by reading the compiled bodies against the original",
+    "disassembly, instruction for instruction; see ../README.md.",
+    "",
+    "  cd EmbroideryModule/application && make && ./mergeapp \\",
+    "    -a app_low.bin -c app_code.bin -m <dump> -o /tmp/emb_merged.bin",
+    "  dart run tool/compare_routines.dart \\",
+    "    EmbroideryModule/application/bringup_routines.json"
+  ],
+  "originalImage": "EmbroideryModule/MemoryDump-EmbroideryModule-SRMV03.01-NoPCCard-2026-08-25_21-03-18.bin",
+  "rebuiltImage": "/tmp/emb_merged.bin",
+  "symbols": "EmbroideryModule/application/app.sym",
+  "cases": [
+    {
+      "name": "work_pointer_table_init/basic",
+      "fill": {
+        "H'024000:H'48": "H'AA"
+      },
+      "original": {
+        "addr": "H'201B10"
+      },
+      "rebuilt": {
+        "symbol": "_work_pointer_table_init"
+      }
+    },
+    {
+      "name": "item_state_init/index0",
+      "seed": {
+        "H'020422": "H'00"
+      },
+      "fill": {
+        "H'0201DC:H'1F8": "H'5A",
+        "H'02452E:H'22E": "H'00",
+        "H'02475C:H'22E": "H'00",
+        "H'02498A:H'22E": "H'00",
+        "H'05F000:H'BB8": "H'FF"
+      },
+      "original": {
+        "addr": "H'210E64"
+      },
+      "rebuilt": {
+        "symbol": "_item_state_init"
+      }
+    },
+    {
+      "name": "item_state_init/index3",
+      "seed": {
+        "H'020422": "H'03"
+      },
+      "fill": {
+        "H'0201DC:H'1F8": "H'5A",
+        "H'02452E:H'22E": "H'00",
+        "H'02475C:H'22E": "H'00",
+        "H'02498A:H'22E": "H'00",
+        "H'05F000:H'BB8": "H'FF"
+      },
+      "original": {
+        "addr": "H'210E64"
+      },
+      "rebuilt": {
+        "symbol": "_item_state_init"
+      }
+    },
+    {
+      "name": "item_state_init/index-high",
+      "seed": {
+        "H'020422": "H'15"
+      },
+      "fill": {
+        "H'0201DC:H'1F8": "H'5A",
+        "H'02452E:H'22E": "H'00",
+        "H'02475C:H'22E": "H'00",
+        "H'02498A:H'22E": "H'00",
+        "H'05F000:H'BB8": "H'FF"
+      },
+      "original": {
+        "addr": "H'210E64"
+      },
+      "rebuilt": {
+        "symbol": "_item_state_init"
+      }
+    },
+    {
+      "name": "slot_table_init/identity-matches",
+      "_note": "The dump's own state: the stored identity equals H'200100 and the magic is set, so nothing is written.",
+      "seed": {
+        "H'FFFED8": "H'00",
+        "H'020886": "H'00",
+        "H'02089E": "H'00"
+      },
+      "original": {
+        "addr": "H'2115C6"
+      },
+      "rebuilt": {
+        "symbol": "_slot_table_init"
+      }
+    },
+    {
+      "name": "slot_table_init/no-magic",
+      "_note": "Magic absent: the twenty bytes at H'028E7A are cleared, which wipes the identity -- so the update path runs after it.",
+      "seed": {
+        "H'27000E": "H'00",
+        "H'27000F": "H'00",
+        "H'FFFED8": "H'00",
+        "H'020886": "H'00",
+        "H'02089E": "H'00"
+      },
+      "original": {
+        "addr": "H'2115C6"
+      },
+      "rebuilt": {
+        "symbol": "_slot_table_init"
+      }
+    },
+    {
+      "name": "interrupt_controller_init/strap-clear",
+      "_note": "P7DR bit 0 clear: the narrow bus, PCDDR H'10, no H'21CD00 call, and the H'FFFED9 bit set at the end.",
+      "seed": {
+        "H'FFFFCE": "H'00",
+        "H'020422": "H'00",
+        "H'FFFED9": "H'00"
+      },
+      "fill": {
+        "H'02001C:H'1F8": "H'5A",
+        "H'0203D4:H'C": "H'5A",
+        "H'0203E0:H'C": "H'5A",
+        "H'020432:H'8": "H'5A",
+        "H'028E90:H'7": "H'5A",
+        "H'020764:H'D": "H'5A"
+      },
+      "original": {
+        "addr": "H'201C16"
+      },
+      "rebuilt": {
+        "symbol": "_interrupt_controller_init"
+      }
+    },
+    {
+      "name": "interrupt_controller_init/strap-set",
+      "_note": "P7DR bit 0 set: the wide bus, the H'21CD00 call, PCDDR zero, and the H'FFFED9 bit cleared at the end.",
+      "seed": {
+        "H'FFFFCE": "H'01",
+        "H'020422": "H'00",
+        "H'FFFED9": "H'FF"
+      },
+      "fill": {
+        "H'02001C:H'1F8": "H'5A",
+        "H'0203D4:H'C": "H'5A",
+        "H'0203E0:H'C": "H'5A",
+        "H'020432:H'8": "H'5A",
+        "H'028E90:H'7": "H'5A",
+        "H'020764:H'D": "H'5A"
+      },
+      "original": {
+        "addr": "H'201C16"
+      },
+      "rebuilt": {
+        "symbol": "_interrupt_controller_init"
+      }
+    },
+    {
+      "name": "interrupt_controller_init/item-index-nonzero",
+      "_note": "H'020422 is read for the item offset before it is itself zeroed, so a non-zero index moves the single H'01 store.",
+      "seed": {
+        "H'FFFFCE": "H'00",
+        "H'020422": "H'07",
+        "H'FFFED9": "H'00"
+      },
+      "fill": {
+        "H'02001C:H'1F8": "H'5A",
+        "H'0203D4:H'C": "H'5A",
+        "H'0203E0:H'C": "H'5A",
+        "H'020432:H'8": "H'5A",
+        "H'028E90:H'7": "H'5A",
+        "H'020764:H'D": "H'5A"
+      },
+      "original": {
+        "addr": "H'201C16"
+      },
+      "rebuilt": {
+        "symbol": "_interrupt_controller_init"
+      }
+    }
+  ]
+}

@@ -1,0 +1,238 @@
+{
+  "_comment": [
+    "Checks the reconstructed low-region helpers against the original bytes,",
+    "one routine at a time, with tool/compare_routines.dart. Each case calls",
+    "the original at its fixed address in its own register convention (a",
+    "pointer in ER6, the CRC count pushed as a word) and the rebuild by symbol",
+    "in GCC's convention (ER0, ER1), then compares the result and every byte",
+    "of memory each one changed. The round words at H'021F8C and the four",
+    "substitution tables at H'22FF62 are read from the image, the same on both",
+    "sides. Scratch buffers live at H'020200 (CRC) and H'020280 (block), well",
+    "clear of both.",
+    "",
+    "  cd EmbroideryModule/application && make && ./mergeapp \\",
+    "    -a app_low.bin -c app_code.bin -m <dump> -o /tmp/emb_merged.bin",
+    "  dart run tool/compare_routines.dart \\",
+    "    EmbroideryModule/application/scramble_routines.json"
+  ],
+  "originalImage": "EmbroideryModule/MemoryDump-EmbroideryModule-SRMV03.01-NoPCCard-2026-08-25_21-03-18.bin",
+  "rebuiltImage": "/tmp/emb_merged.bin",
+  "symbols": "EmbroideryModule/application/app.sym",
+  "cases": [
+    {
+      "name": "crc16/empty",
+      "original": {
+        "addr": "H'200488",
+        "regs": {
+          "er6": "H'020200"
+        },
+        "stack": {
+          "4": "2:H'0000"
+        },
+        "result": "r6"
+      },
+      "rebuilt": {
+        "symbol": "_crc16",
+        "regs": {
+          "er0": "H'020200",
+          "er1": "H'0000"
+        },
+        "result": "r0"
+      }
+    },
+    {
+      "name": "crc16/one-31",
+      "seed": {
+        "H'020200": "H'31"
+      },
+      "original": {
+        "addr": "H'200488",
+        "regs": {
+          "er6": "H'020200"
+        },
+        "stack": {
+          "4": "2:H'0001"
+        },
+        "result": "r6"
+      },
+      "rebuilt": {
+        "symbol": "_crc16",
+        "regs": {
+          "er0": "H'020200",
+          "er1": "H'0001"
+        },
+        "result": "r0"
+      }
+    },
+    {
+      "name": "crc16/eight-ramp",
+      "seed": {
+        "H'020200": "H'01",
+        "H'020201": "H'02",
+        "H'020202": "H'03",
+        "H'020203": "H'04",
+        "H'020204": "H'05",
+        "H'020205": "H'06",
+        "H'020206": "H'07",
+        "H'020207": "H'08"
+      },
+      "original": {
+        "addr": "H'200488",
+        "regs": {
+          "er6": "H'020200"
+        },
+        "stack": {
+          "4": "2:H'0008"
+        },
+        "result": "r6"
+      },
+      "rebuilt": {
+        "symbol": "_crc16",
+        "regs": {
+          "er0": "H'020200",
+          "er1": "H'0008"
+        },
+        "result": "r0"
+      }
+    },
+    {
+      "name": "crc16/nine-ff",
+      "seed": {
+        "H'020200": "H'FF",
+        "H'020201": "H'FF",
+        "H'020202": "H'FF",
+        "H'020203": "H'FF",
+        "H'020204": "H'FF",
+        "H'020205": "H'FF",
+        "H'020206": "H'FF",
+        "H'020207": "H'FF",
+        "H'020208": "H'FF"
+      },
+      "original": {
+        "addr": "H'200488",
+        "regs": {
+          "er6": "H'020200"
+        },
+        "stack": {
+          "4": "2:H'0009"
+        },
+        "result": "r6"
+      },
+      "rebuilt": {
+        "symbol": "_crc16",
+        "regs": {
+          "er0": "H'020200",
+          "er1": "H'0009"
+        },
+        "result": "r0"
+      }
+    },
+    {
+      "name": "crc16/text-123456789",
+      "seed": {
+        "H'020200": "H'31",
+        "H'020201": "H'32",
+        "H'020202": "H'33",
+        "H'020203": "H'34",
+        "H'020204": "H'35",
+        "H'020205": "H'36",
+        "H'020206": "H'37",
+        "H'020207": "H'38",
+        "H'020208": "H'39"
+      },
+      "original": {
+        "addr": "H'200488",
+        "regs": {
+          "er6": "H'020200"
+        },
+        "stack": {
+          "4": "2:H'0009"
+        },
+        "result": "r6"
+      },
+      "rebuilt": {
+        "symbol": "_crc16",
+        "regs": {
+          "er0": "H'020200",
+          "er1": "H'0009"
+        },
+        "result": "r0"
+      }
+    },
+    {
+      "name": "scramble/zero",
+      "seed": {
+        "H'020280": "H'00",
+        "H'020281": "H'00",
+        "H'020282": "H'00",
+        "H'020283": "H'00",
+        "H'020284": "H'00",
+        "H'020285": "H'00",
+        "H'020286": "H'00",
+        "H'020287": "H'00"
+      },
+      "original": {
+        "addr": "H'200380",
+        "regs": {
+          "er6": "H'020280"
+        }
+      },
+      "rebuilt": {
+        "symbol": "_block_scramble",
+        "regs": {
+          "er0": "H'020280"
+        }
+      }
+    },
+    {
+      "name": "scramble/pattern",
+      "seed": {
+        "H'020280": "H'01",
+        "H'020281": "H'23",
+        "H'020282": "H'45",
+        "H'020283": "H'67",
+        "H'020284": "H'89",
+        "H'020285": "H'AB",
+        "H'020286": "H'CD",
+        "H'020287": "H'EF"
+      },
+      "original": {
+        "addr": "H'200380",
+        "regs": {
+          "er6": "H'020280"
+        }
+      },
+      "rebuilt": {
+        "symbol": "_block_scramble",
+        "regs": {
+          "er0": "H'020280"
+        }
+      }
+    },
+    {
+      "name": "scramble/ones",
+      "seed": {
+        "H'020280": "H'FF",
+        "H'020281": "H'FF",
+        "H'020282": "H'FF",
+        "H'020283": "H'FF",
+        "H'020284": "H'FF",
+        "H'020285": "H'FF",
+        "H'020286": "H'FF",
+        "H'020287": "H'FF"
+      },
+      "original": {
+        "addr": "H'200380",
+        "regs": {
+          "er6": "H'020280"
+        }
+      },
+      "rebuilt": {
+        "symbol": "_block_scramble",
+        "regs": {
+          "er0": "H'020280"
+        }
+      }
+    }
+  ]
+}

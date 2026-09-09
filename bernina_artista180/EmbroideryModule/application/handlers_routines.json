@@ -1,0 +1,604 @@
+{
+  "_comment": [
+    "Checks the main-loop handlers in app_handlers.c against the original",
+    "bytes with tool/compare_routines.dart. All six take no argument and",
+    "return nothing, reading their state from fixed addresses, so the",
+    "comparison is of every byte of memory each side changed.",
+    "",
+    "Most of them rewrite what the dump already holds, so each case poisons",
+    "the bytes the handler is supposed to write before calling. Remember that",
+    "'fill' is applied AFTER 'seed', so a poison range must not cover a byte a",
+    "case seeds to pick a branch -- the poison ranges here are outputs only.",
+    "",
+    "The idle gate: H'FFFED2 and H'FFFED3 are the two axis busy counts and",
+    "'at most 1' is the machine's idle test. A handler that finds the axes",
+    "busy does nothing and is called again next pass, so every phase has a",
+    "busy case as well as an idle one.",
+    "",
+    "WHAT IS NOT HERE",
+    "session_end_sequence's step 1 delays through H'213BA0, which calls",
+    "H'20022A once per turn -- the boot ROM's serial_service, which blocks in",
+    "this dump's protocol state. The original does not return under the",
+    "harness either, so there is nothing to decide; the other three steps and",
+    "the link-still-up exit are covered.",
+    "",
+    "  cd EmbroideryModule/application && make && ./mergeapp \\",
+    "    -a app_low.bin -c app_code.bin -m <dump> -o /tmp/emb_merged.bin",
+    "  dart run tool/compare_routines.dart \\",
+    "    EmbroideryModule/application/handlers_routines.json"
+  ],
+  "originalImage": "EmbroideryModule/MemoryDump-EmbroideryModule-SRMV03.01-NoPCCard-2026-08-25_21-03-18.bin",
+  "rebuiltImage": "/tmp/emb_merged.bin",
+  "symbols": "EmbroideryModule/application/app.sym",
+  "cases": [
+    {
+      "name": "link_teardown/mode-clear",
+      "_note": "H'FFFEE8 zero: the session is over, so both pointers, both flags and H'FFFED7 bit 4 are cleared.",
+      "seed": {
+        "H'FFFEE8": "H'00"
+      },
+      "fill": {
+        "H'FFFD64:H'4": "H'5A",
+        "H'028F44:H'4": "H'5A",
+        "H'020439:H'1": "H'5A",
+        "H'FFFDB6:H'1": "H'5A",
+        "H'FFFED7:H'1": "H'FF"
+      },
+      "original": {
+        "addr": "H'2018F2"
+      },
+      "rebuilt": {
+        "symbol": "_link_teardown"
+      }
+    },
+    {
+      "name": "link_teardown/mode-set",
+      "_note": "A live link: nothing happens at all.",
+      "seed": {
+        "H'FFFEE8": "H'07"
+      },
+      "fill": {
+        "H'FFFD64:H'4": "H'5A",
+        "H'028F44:H'4": "H'5A",
+        "H'020439:H'1": "H'5A",
+        "H'FFFDB6:H'1": "H'5A",
+        "H'FFFED7:H'1": "H'FF"
+      },
+      "original": {
+        "addr": "H'2018F2"
+      },
+      "rebuilt": {
+        "symbol": "_link_teardown"
+      }
+    },
+    {
+      "name": "item_defaults_reset/basic",
+      "fill": {
+        "H'020426:H'C": "H'5A"
+      },
+      "original": {
+        "addr": "H'2023D2"
+      },
+      "rebuilt": {
+        "symbol": "_item_defaults_reset"
+      }
+    },
+    {
+      "name": "phase5_enter/all-clear",
+      "_note": "Every gate clear -- H'FFFED8 must miss BOTH masks, H'21 and H'22, so bit 0 or bit 1 alone is enough to stop it. Advances the phase, drops the two bits and runs H'2167F2.",
+      "seed": {
+        "H'FFFED8": "H'00",
+        "H'020886": "H'00",
+        "H'02089E": "H'00"
+      },
+      "fill": {
+        "H'020889:H'2": "H'5A",
+        "H'FFFED7:H'1": "H'FF"
+      },
+      "original": {
+        "addr": "H'20192E"
+      },
+      "rebuilt": {
+        "symbol": "_phase5_enter"
+      }
+    },
+    {
+      "name": "phase5_enter/gate-21",
+      "seed": {
+        "H'FFFED8": "H'01",
+        "H'020886": "H'00",
+        "H'02089E": "H'00"
+      },
+      "fill": {
+        "H'020889:H'2": "H'5A",
+        "H'FFFED7:H'1": "H'FF"
+      },
+      "original": {
+        "addr": "H'20192E"
+      },
+      "rebuilt": {
+        "symbol": "_phase5_enter"
+      },
+      "_note": "Bit 0 alone fails the first mask (H'21)."
+    },
+    {
+      "name": "phase5_enter/abort-set",
+      "seed": {
+        "H'FFFED8": "H'00",
+        "H'020886": "H'01",
+        "H'02089E": "H'00"
+      },
+      "fill": {
+        "H'020889:H'2": "H'5A",
+        "H'FFFED7:H'1": "H'FF"
+      },
+      "original": {
+        "addr": "H'20192E"
+      },
+      "rebuilt": {
+        "symbol": "_phase5_enter"
+      }
+    },
+    {
+      "name": "phase5_enter/gate-22-only",
+      "_note": "Bit 1 alone passes the first mask (H'21) and fails the second (H'22).",
+      "seed": {
+        "H'FFFED8": "H'02",
+        "H'020886": "H'00",
+        "H'02089E": "H'00"
+      },
+      "fill": {
+        "H'020889:H'2": "H'5A",
+        "H'FFFED7:H'1": "H'FF"
+      },
+      "original": {
+        "addr": "H'20192E"
+      },
+      "rebuilt": {
+        "symbol": "_phase5_enter"
+      }
+    },
+    {
+      "name": "session_end_sequence/step1-link-up",
+      "_note": "Step 1 with H'FFFEE8 still set abandons before the delay, which is the only part of step 1 the harness can reach.",
+      "seed": {
+        "H'FFFEDA": "H'01",
+        "H'FFFEE8": "H'05"
+      },
+      "fill": {
+        "H'FFFD64:H'4": "H'5A",
+        "H'028F44:H'4": "H'5A",
+        "H'020439:H'1": "H'5A"
+      },
+      "original": {
+        "addr": "H'2017F6"
+      },
+      "rebuilt": {
+        "symbol": "_session_end_sequence"
+      }
+    },
+    {
+      "name": "session_end_sequence/step2",
+      "seed": {
+        "H'FFFEDA": "H'02",
+        "H'020886": "H'00",
+        "H'02089E": "H'00"
+      },
+      "fill": {
+        "H'020889:H'2": "H'5A",
+        "H'FFFED7:H'1": "H'00"
+      },
+      "original": {
+        "addr": "H'2017F6"
+      },
+      "rebuilt": {
+        "symbol": "_session_end_sequence"
+      }
+    },
+    {
+      "name": "session_end_sequence/step2-blocked",
+      "seed": {
+        "H'FFFEDA": "H'02",
+        "H'020886": "H'01",
+        "H'02089E": "H'00"
+      },
+      "fill": {
+        "H'020889:H'2": "H'5A",
+        "H'FFFED7:H'1": "H'00"
+      },
+      "original": {
+        "addr": "H'2017F6"
+      },
+      "rebuilt": {
+        "symbol": "_session_end_sequence"
+      }
+    },
+    {
+      "name": "session_end_sequence/step3",
+      "seed": {
+        "H'FFFEDA": "H'03",
+        "H'020886": "H'00",
+        "H'02089E": "H'00"
+      },
+      "original": {
+        "addr": "H'2017F6"
+      },
+      "rebuilt": {
+        "symbol": "_session_end_sequence"
+      }
+    },
+    {
+      "name": "session_end_sequence/step3-blocked",
+      "seed": {
+        "H'FFFEDA": "H'03",
+        "H'020886": "H'00",
+        "H'02089E": "H'01"
+      },
+      "original": {
+        "addr": "H'2017F6"
+      },
+      "rebuilt": {
+        "symbol": "_session_end_sequence"
+      }
+    },
+    {
+      "name": "session_end_sequence/step0",
+      "_note": "Low two bits zero: no step matches and nothing happens.",
+      "seed": {
+        "H'FFFEDA": "H'00"
+      },
+      "original": {
+        "addr": "H'2017F6"
+      },
+      "rebuilt": {
+        "symbol": "_session_end_sequence"
+      }
+    },
+    {
+      "name": "session_end_sequence/high-bits-ignored",
+      "_note": "Only the low two bits select the step; H'FE masks to 2.",
+      "seed": {
+        "H'FFFEDA": "H'FE",
+        "H'020886": "H'00",
+        "H'02089E": "H'00"
+      },
+      "fill": {
+        "H'020889:H'2": "H'5A",
+        "H'FFFED7:H'1": "H'00"
+      },
+      "original": {
+        "addr": "H'2017F6"
+      },
+      "rebuilt": {
+        "symbol": "_session_end_sequence"
+      }
+    },
+    {
+      "name": "move_to_origin/phase0-refused",
+      "_note": "H'FFFED9 bit 2 set refuses the move: the request is cleared and the phase does not advance.",
+      "seed": {
+        "H'020857": "H'00",
+        "H'FFFED9": "H'04",
+        "H'0203DC": "H'30"
+      },
+      "original": {
+        "addr": "H'20251A"
+      },
+      "rebuilt": {
+        "symbol": "_move_to_origin"
+      }
+    },
+    {
+      "name": "move_to_origin/phase0-accepted",
+      "seed": {
+        "H'020857": "H'00",
+        "H'FFFED9": "H'00",
+        "H'0203DC": "H'30"
+      },
+      "original": {
+        "addr": "H'20251A"
+      },
+      "rebuilt": {
+        "symbol": "_move_to_origin"
+      }
+    },
+    {
+      "name": "move_to_origin/phase1-idle",
+      "seed": {
+        "H'020857": "H'01",
+        "H'FFFED2": "H'00",
+        "H'FFFED3": "H'01"
+      },
+      "fill": {
+        "H'FFFD50:H'2": "H'5A",
+        "H'FFFD54:H'2": "H'5A",
+        "H'FFFD47:H'1": "H'5A"
+      },
+      "original": {
+        "addr": "H'20251A"
+      },
+      "rebuilt": {
+        "symbol": "_move_to_origin"
+      }
+    },
+    {
+      "name": "move_to_origin/phase1-busy",
+      "seed": {
+        "H'020857": "H'01",
+        "H'FFFED2": "H'05",
+        "H'FFFED3": "H'00"
+      },
+      "fill": {
+        "H'FFFD50:H'2": "H'5A",
+        "H'FFFD54:H'2": "H'5A",
+        "H'FFFD47:H'1": "H'5A"
+      },
+      "original": {
+        "addr": "H'20251A"
+      },
+      "rebuilt": {
+        "symbol": "_move_to_origin"
+      }
+    },
+    {
+      "name": "move_to_origin/phase1-busy-y",
+      "seed": {
+        "H'020857": "H'01",
+        "H'FFFED2": "H'00",
+        "H'FFFED3": "H'09"
+      },
+      "fill": {
+        "H'FFFD50:H'2": "H'5A",
+        "H'FFFD54:H'2": "H'5A",
+        "H'FFFD47:H'1": "H'5A"
+      },
+      "original": {
+        "addr": "H'20251A"
+      },
+      "rebuilt": {
+        "symbol": "_move_to_origin"
+      }
+    },
+    {
+      "name": "move_to_origin/phase2-idle",
+      "seed": {
+        "H'020857": "H'02",
+        "H'FFFED2": "H'01",
+        "H'FFFED3": "H'01"
+      },
+      "fill": {
+        "H'FFFD50:H'2": "H'5A",
+        "H'FFFD54:H'2": "H'5A",
+        "H'FFFD47:H'1": "H'5A",
+        "H'FFFD43:H'1": "H'5A"
+      },
+      "original": {
+        "addr": "H'20251A"
+      },
+      "rebuilt": {
+        "symbol": "_move_to_origin"
+      }
+    },
+    {
+      "name": "move_to_origin/phase2-busy",
+      "seed": {
+        "H'020857": "H'02",
+        "H'FFFED2": "H'02",
+        "H'FFFED3": "H'00"
+      },
+      "fill": {
+        "H'FFFD50:H'2": "H'5A",
+        "H'FFFD54:H'2": "H'5A",
+        "H'FFFD47:H'1": "H'5A",
+        "H'FFFD43:H'1": "H'5A"
+      },
+      "original": {
+        "addr": "H'20251A"
+      },
+      "rebuilt": {
+        "symbol": "_move_to_origin"
+      }
+    },
+    {
+      "name": "move_to_origin/phase3-idle",
+      "seed": {
+        "H'020857": "H'03",
+        "H'FFFED2": "H'00",
+        "H'FFFED3": "H'00",
+        "H'0203DC": "H'30"
+      },
+      "original": {
+        "addr": "H'20251A"
+      },
+      "rebuilt": {
+        "symbol": "_move_to_origin"
+      }
+    },
+    {
+      "name": "move_to_origin/phase-high-idle",
+      "_note": "Any phase above 2 takes the closing arm, not just 3.",
+      "seed": {
+        "H'020857": "H'40",
+        "H'FFFED2": "H'00",
+        "H'FFFED3": "H'00",
+        "H'0203DC": "H'30"
+      },
+      "original": {
+        "addr": "H'20251A"
+      },
+      "rebuilt": {
+        "symbol": "_move_to_origin"
+      }
+    },
+    {
+      "name": "move_to_origin/phase3-busy",
+      "seed": {
+        "H'020857": "H'03",
+        "H'FFFED2": "H'00",
+        "H'FFFED3": "H'07",
+        "H'0203DC": "H'30"
+      },
+      "original": {
+        "addr": "H'20251A"
+      },
+      "rebuilt": {
+        "symbol": "_move_to_origin"
+      }
+    },
+    {
+      "name": "park_and_restore/park-phase0",
+      "seed": {
+        "H'0203DC": "H'20",
+        "H'020861": "H'00"
+      },
+      "fill": {
+        "H'020858:H'8": "H'5A",
+        "H'020860:H'1": "H'5A",
+        "H'FFFD50:H'2": "H'5A"
+      },
+      "original": {
+        "addr": "H'202612"
+      },
+      "rebuilt": {
+        "symbol": "_park_and_restore"
+      }
+    },
+    {
+      "name": "park_and_restore/park-phase1-idle",
+      "seed": {
+        "H'0203DC": "H'20",
+        "H'020861": "H'01",
+        "H'FFFED2": "H'01",
+        "H'FFFED3": "H'00"
+      },
+      "original": {
+        "addr": "H'202612"
+      },
+      "rebuilt": {
+        "symbol": "_park_and_restore"
+      }
+    },
+    {
+      "name": "park_and_restore/park-phase1-busy",
+      "seed": {
+        "H'0203DC": "H'20",
+        "H'020861": "H'01",
+        "H'FFFED2": "H'03",
+        "H'FFFED3": "H'00"
+      },
+      "original": {
+        "addr": "H'202612"
+      },
+      "rebuilt": {
+        "symbol": "_park_and_restore"
+      }
+    },
+    {
+      "name": "park_and_restore/park-phase2-idle",
+      "seed": {
+        "H'0203DC": "H'20",
+        "H'020861": "H'02",
+        "H'FFFED2": "H'00",
+        "H'FFFED3": "H'01"
+      },
+      "original": {
+        "addr": "H'202612"
+      },
+      "rebuilt": {
+        "symbol": "_park_and_restore"
+      }
+    },
+    {
+      "name": "park_and_restore/park-phase2-busy",
+      "seed": {
+        "H'0203DC": "H'20",
+        "H'020861": "H'02",
+        "H'FFFED2": "H'00",
+        "H'FFFED3": "H'08"
+      },
+      "original": {
+        "addr": "H'202612"
+      },
+      "rebuilt": {
+        "symbol": "_park_and_restore"
+      }
+    },
+    {
+      "name": "park_and_restore/restore-phase0",
+      "seed": {
+        "H'0203DC": "H'21",
+        "H'020861": "H'00"
+      },
+      "fill": {
+        "H'FFFD64:H'4": "H'5A",
+        "H'020860:H'1": "H'5A",
+        "H'FFFD50:H'4": "H'5A"
+      },
+      "original": {
+        "addr": "H'202612"
+      },
+      "rebuilt": {
+        "symbol": "_park_and_restore"
+      }
+    },
+    {
+      "name": "park_and_restore/restore-phase1-idle",
+      "seed": {
+        "H'0203DC": "H'21",
+        "H'020861": "H'01",
+        "H'FFFED2": "H'00",
+        "H'FFFED3": "H'00"
+      },
+      "original": {
+        "addr": "H'202612"
+      },
+      "rebuilt": {
+        "symbol": "_park_and_restore"
+      }
+    },
+    {
+      "name": "park_and_restore/restore-phase2-idle",
+      "seed": {
+        "H'0203DC": "H'21",
+        "H'020861": "H'02",
+        "H'FFFED2": "H'01",
+        "H'FFFED3": "H'01"
+      },
+      "original": {
+        "addr": "H'202612"
+      },
+      "rebuilt": {
+        "symbol": "_park_and_restore"
+      }
+    },
+    {
+      "name": "park_and_restore/restore-phase2-busy",
+      "seed": {
+        "H'0203DC": "H'21",
+        "H'020861": "H'02",
+        "H'FFFED2": "H'04",
+        "H'FFFED3": "H'00"
+      },
+      "original": {
+        "addr": "H'202612"
+      },
+      "rebuilt": {
+        "symbol": "_park_and_restore"
+      }
+    },
+    {
+      "name": "park_and_restore/other-request",
+      "_note": "Anything but H'20 or H'21 clears the phase and the request outright, with no idle gate.",
+      "seed": {
+        "H'0203DC": "H'77",
+        "H'020861": "H'05"
+      },
+      "original": {
+        "addr": "H'202612"
+      },
+      "rebuilt": {
+        "symbol": "_park_and_restore"
+      }
+    }
+  ]
+}

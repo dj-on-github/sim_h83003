@@ -1,0 +1,77 @@
+{
+  "_comment": [
+    "Checks the reconstructed boot-ROM vector slots against the original bytes,",
+    "one routine at a time, with tool/compare_routines.dart. Each case calls",
+    "the original at its fixed address in the ROM's convention (result in R6)",
+    "and the rebuild by symbol in GCC's convention (result in R0), seeding the",
+    "shared channel byte CHAN_SELECTION at H'FFFD1C so both sides see the same",
+    "starting bits, then compares the result and every byte each one changed.",
+    "",
+    "  cd EmbroideryModule/bootrom && make",
+    "  ./mergebootrom -b bootrom.bin -m <dump> -o /tmp/emb_boot_merged.bin",
+    "  h8300-elf-nm -n bootrom.elf | grep -E ' [Tt] ' > boot.sym",
+    "  dart run tool/compare_routines.dart \\",
+    "    EmbroideryModule/bootrom/boot_slots_routines.json"
+  ],
+
+  "originalImage": "EmbroideryModule/MemoryDump-EmbroideryModule-SRMV03.01-NoPCCard-2026-08-25_21-03-18.bin",
+  "rebuiltImage": "/tmp/emb_boot_merged.bin",
+  "symbols": "EmbroideryModule/bootrom/boot.sym",
+
+  "cases": [
+    {
+      "name": "sel_sci0/from-zero",
+      "seed": { "H'FFFD1C": "H'00" },
+      "original": { "addr": "H'002BDC", "result": "r6" },
+      "rebuilt":  { "symbol": "_sel_sci0", "result": "r0" }
+    },
+    {
+      "name": "sel_sci0/preserve-others",
+      "seed": { "H'FFFD1C": "H'F9" },
+      "original": { "addr": "H'002BDC", "result": "r6" },
+      "rebuilt":  { "symbol": "_sel_sci0", "result": "r0" }
+    },
+    {
+      "name": "sel_sci0/already-set",
+      "seed": { "H'FFFD1C": "H'02" },
+      "original": { "addr": "H'002BDC", "result": "r6" },
+      "rebuilt":  { "symbol": "_sel_sci0", "result": "r0" }
+    },
+    {
+      "name": "sci0_selected/clear",
+      "seed": { "H'FFFD1C": "H'00" },
+      "original": { "addr": "H'002BF0", "result": "r6" },
+      "rebuilt":  { "symbol": "_sci0_selected", "result": "r0" }
+    },
+    {
+      "name": "sci0_selected/set",
+      "seed": { "H'FFFD1C": "H'02" },
+      "original": { "addr": "H'002BF0", "result": "r6" },
+      "rebuilt":  { "symbol": "_sci0_selected", "result": "r0" }
+    },
+    {
+      "name": "sci0_selected/others-set-bit1-clear",
+      "seed": { "H'FFFD1C": "H'FD" },
+      "original": { "addr": "H'002BF0", "result": "r6" },
+      "rebuilt":  { "symbol": "_sci0_selected", "result": "r0" }
+    },
+    {
+      "name": "bridge_requested/clear",
+      "seed": { "H'FFFD1C": "H'00" },
+      "original": { "addr": "H'002C06", "result": "r6" },
+      "rebuilt":  { "symbol": "_bridge_requested", "result": "r0" }
+    },
+    {
+      "name": "bridge_requested/set",
+      "seed": { "H'FFFD1C": "H'04" },
+      "original": { "addr": "H'002C06", "result": "r6" },
+      "rebuilt":  { "symbol": "_bridge_requested", "result": "r0" }
+    },
+    {
+      "name": "bridge_requested/others-set-bit2-clear",
+      "seed": { "H'FFFD1C": "H'FB" },
+      "original": { "addr": "H'002C06", "result": "r6" },
+      "rebuilt":  { "symbol": "_bridge_requested", "result": "r0" }
+    }
+  ]
+}

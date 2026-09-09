@@ -1,0 +1,1930 @@
+#!/usr/bin/env python3
+"""Build frame_routines.json: the four routines screen_frame_update calls.
+
+    cd EmbroideryModule/application && python3 gen_frame_cases.py
+
+    frame_state_reset      H'220028
+    frame_transform_load   H'21DC4E
+    frame_path_plan        H'228E20
+    frame_command_run      H'22DE5C
+
+frame_state_reset reads NOTHING -- it is three hundred stores and five
+counted loops -- so a case of it can only be made to say something by
+poisoning what it is about to write. The poison is scattered rather than
+solid: the tables it fills run from H'044E0C to H'05EF00, which is a
+hundred kilobytes, and a seed of that is a seed nobody can read. Each
+table gets its first entries, its last entries and a slice out of the
+middle instead.
+"""
+import json
+
+from movestub import seed_into as seed_step_stub
+
+# ---- the one stub frame_command_run still needs ----------------------
+#
+# H'228A9C, the one-step driver, gets the recorder from movestub.py for the
+# reason set out there.
+#
+# NOTHING ELSE IS STUBBED ANY MORE. H'22D3F8 was, because live it does not
+# return with any state a case could seed; it is C now (app_hub.c), and a
+# stub over the original's address would cover only the original side. That
+# is the sixth stub in this project to rot and the second to rot because the
+# thing under it was finished.
+#
+# What ends a pass instead is a H'63 command in the path: the hub raises
+# H'04E75A when it finds one, and frame_command_run's outer loop leaves on
+# that. A path with no H'63 in it runs the hub's own loops until the cursor
+# passes H'04E69A, which is why the cases keep H'04E69A small.
+
+# ---- float patterns ---------------------------------------------------
+F0    = 0x00000000
+F1    = 0x3F800000
+F10   = 0x41200000
+F100  = 0x42C80000
+FN100 = 0xC2C80000
+F2    = 0x40000000
+F3_5  = 0x40600000
+FN3_5 = 0xC0600000
+FSTEP = 0x42C80000
+FBIG  = 0x46F23000        # 31000.0, past every bound
+
+
+def seeds(item=0x00, rec=None, e7da=0x3C8EFA03, e96a=0x7F7FFFFF,
+          eafe=0x0000, eb00=0x0000, eb02=0x0003, eb04=0x0001,
+          cmd=(0, 0, 0, 0, 0), held=(0, 0, 0, 0, 0),
+          e69a=0x0064, e75a=0x0001, e75c=0x0000, e756=0x0000, e780=0x0000,
+          e77e=0x0000, e78a=0x0000, e786=0x00000000,
+          edca=0x00000001, edd2=0x0000, edd4=0x0000,
+          edee=0x0000, edf0=0x0000, e782=0x0000, e784=0x0000,
+          eeb4=F1, eeb8=F1, eebc=F1, eec0=F0, eeac=0x41133333,
+          eeb0=F10, ee90=0x0000, ee92=F0, ee98=0x0000, ee9a=F0,
+          ee80=F1, ee84=F1, ee88=F1, ee8c=F1,
+          fdc=0x0000, fc4=F0, poison=False, e7dab=None,
+          stub=False, path=None, e752=0x0000, e76c=0x0000,
+          e75e=0x0000, e760=0x0000, ecmd=None,
+          e776=F0, e77a=F0, buf=0x00028F48, fb2=0x00000000, fac=0x00,
+          e72c=0x0002, be02=0x0000, be04=0x0000, ecec=F0, ecf0=F0,
+          e6a4=0x0000, e69c=0x0000, e6a0=0x0000, e70a=0x0000,
+          e754=0x0000, e6d8=0x0000, e73a=0x0000, e71c=F0,
+          e7d2=0x40C90FDA, e7ca=0x40490FDC, e7ce=0x3FC90FD8,
+          e69e=0x0000, e6a2=0x0000,
+          edea=0x00000000, e6da=F0, e6de=F0, e6f6=0x0000,
+          tbl=None, e78c=F0, e79c=F0, e7ac=F0, e7b0=F0,
+          e790=F0, e7a0=F0, e798=F0, e7a8=F0, e7b8=0x0000,
+          ee66=0x3DCCCCCD, ee6a=0x3F800000, poison_blk=False):
+    s = {}
+
+    def b(a, v):
+        s["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+
+    def w(a, v):
+        b(a, v >> 8); b(a + 1, v)
+
+    def l(a, v):
+        b(a, v >> 24); b(a + 1, v >> 16); b(a + 2, v >> 8); b(a + 3, v)
+
+    b(0xFFFFB4, 0x00); b(0xFFFFBC, 0x00)
+
+    # ---- fills first, scalars after -------------------------------------
+    if poison:
+        # Every scalar block the reset writes, plus the head, a middle
+        # slice and the tail of each of its five tables.
+        for base, n in ((0x044E00, 0x20), (0x047CF0, 0x20), (0x04ABE0, 0x10),
+                        (0x04E680, 0x180), (0x04EAF8, 0x40),
+                        (0x0509F0, 0x20), (0x050A40, 0x20),
+                        (0x052980, 0x20), (0x0548C0, 0x20),
+                        (0x056800, 0x18), (0x0577A0, 0x18),
+                        (0x058740, 0x18), (0x058F18, 0x18),
+                        (0x059EBC, 0x18), (0x05BE00, 0x20),
+                        (0x05DD44, 0x18), (0x05ECE0, 0x230),
+                        # the far ends of the eight-byte tables
+                        (0x0509F8, 0x18), (0x05298A + 7984, 0x18),
+                        (0x0548CA + 7984, 0x18), (0x05BE0E + 7984, 0x18),
+                        (0x059EC6 + 7984, 0x18),
+                        # and of the four- and two-byte ones
+                        (0x058F1E + 3992, 0x10), (0x05DD4C + 3992, 0x10),
+                        (0x056808 + 3992, 0x10), (0x0577AC + 3992, 0x10),
+                        (0x05874E + 1996, 0x0C),
+                        # the per-step records the 3000-loop clears
+                        (0x044E0C, 0x18), (0x044E0C + 11992, 0x18),
+                        (0x047CF8, 0x18), (0x047CF8 + 11992, 0x18),
+                        (0x04ABE4, 0x18)):
+            for i in range(n):
+                b(base + i, 0x5A)
+
+    for i in range(0x80):
+        b(0x05EF00 + i, 0x00)
+    for i in range(0x48):
+        b(0x044E00 + i, 0x00)
+    for i in range(0x48):
+        b(0x047CEC + i, 0x00)
+    for k in range(5):
+        for i in range(0x14):
+            b(0x04ABDF + 0x0BBB * k + i, 0x00)
+    for i in range(0x20):
+        b(0x04E752 + i, 0x00)
+    # block_reset's own targets, poisoned so its writes are visible -- both
+    # ends of the two per-step tables, because the span it clears is
+    # H'04E6D8 halved plus five and a case decides how far that reaches.
+    if poison_blk:
+        for base in (0x04EB06, 0x050A46, 0x052986, 0x0548C6, 0x05BE0A,
+                     0x059EC2):
+            for i in range(0x60):
+                b(base + i, 0x5A)
+            for i in range(0x20):
+                b(base + 7984 + i, 0x5A)
+        for base in (0x056806, 0x0577AA):
+            for i in range(0x40):
+                b(base + i, 0x5A)
+            for i in range(0x10):
+                b(base + 3992 + i, 0x5A)
+        for base, n in ((0x05874A, 0x10), (0x04E72E, 0x10), (0x058F1E, 0x10),
+                        (0x04E6AA, 0x10), (0x04E6B6, 0x10), (0x04E6C2, 0x10),
+                        (0x04E710, 0x10), (0x04E6CE, 0x10), (0x04E69C, 0x10),
+                        (0x04E704, 0x14), (0x04E720, 0x10), (0x04E6E2, 0x08),
+                        (0x04E73A, 0x04), (0x0577A6, 0x04), (0x05ECF4, 0x02),
+                        (0x05BE02, 0x04), (0x05EE0A, 0x04), (0x04E6F8, 0x04)):
+            for i in range(n):
+                b(base + i, 0x5A)
+    for base in (0x04EAFA, 0x050A3A, 0x059EB6, 0x05297A, 0x0548BA):
+        for i in range(0x40):
+            b(base + i, 0x00)
+    for i in range(0x40):
+        b(0x04EB06 + i, 0x00)
+    for i in range(0x40):
+        b(0x050A46 + i, 0x00)
+    if stub:
+        seed_step_stub(b)
+
+    for i in range(0x10):
+        b(0x04E68B + i, 0x00)
+    for i in range(0x20):
+        b(0x04E7DA + i, 0x00)
+    for i in range(0x20):
+        b(0x04E96A + i, 0x00)
+    for i in range(0x10):
+        b(0x02001C + item * 16 + i, 0x00)
+
+    # ---- scalars --------------------------------------------------------
+    b(0x020422, item)
+    if rec is not None:
+        for i, v in enumerate(rec):
+            b(0x02001C + item * 16 + i, v)
+
+    l(0x04E7DA, e7da)
+    if e7dab is not None:
+        for i, v in enumerate(e7dab):
+            l(0x04E7DA + 4 * i, v)
+    for i in range(8):
+        l(0x04E96A + 4 * i, e96a)
+
+    w(0x04EAFE, eafe); w(0x04EB00, eb00); w(0x04EB02, eb02); w(0x04EB04, eb04)
+    for i, v in enumerate(cmd):
+        b(0x04E690 + i, v)
+    for i, v in enumerate(held):
+        b(0x04E695 + i, v)
+
+    w(0x04E69A, e69a); w(0x04E75A, e75a); w(0x04E75C, e75c)
+    w(0x04E756, e756); w(0x04E780, e780); w(0x04E77E, e77e); w(0x04E78A, e78a)
+    l(0x04E786, e786)
+    w(0x04E782, e782); w(0x04E784, e784); w(0x04E754, 0x0000)
+    l(0x04E76E, 0); l(0x04E772, 0)
+
+    l(0x05EDCA, edca); w(0x05EDD2, edd2); w(0x05EDD4, edd4)
+    l(0x05EDD6, F0); l(0x05EDDA, F0); l(0x05EDDE, F0); l(0x05EDE2, F0)
+    l(0x05EDE6, F0); l(0x05EDEA, edea)
+    w(0x05EDEE, edee); w(0x05EDF0, edf0)
+    l(0x05ECEC, ecec); l(0x05ECF0, ecf0); w(0x05ECF6, 0x0000)
+
+    # The hub's own state: the block index, the per-pass limit and the
+    # four mode words that pick which arm takes a step.
+    w(0x05BE02, be02); w(0x05BE04, be04)
+    w(0x04E72C, e72c); w(0x04E6D8, e6d8); w(0x04E73A, e73a)
+    w(0x04E6A4, e6a4); w(0x04E69C, e69c); w(0x04E6A0, e6a0)
+    w(0x04E70A, e70a); w(0x04E754, e754)
+    w(0x04E69E, e69e); w(0x04E6A2, e6a2); w(0x04E6A6, 0x0000)
+    l(0x04E71C, e71c); l(0x04E7D2, e7d2)
+    l(0x04E7CA, e7ca); l(0x04E7CE, e7ce)
+
+    # The path smoother's own working set: the four accumulators it walks
+    # the look-ahead with, and the two tolerances the "still going the same
+    # way" tests use.
+    l(0x04E78C, e78c); l(0x04E79C, e79c)
+    l(0x04E7AC, e7ac); l(0x04E7B0, e7b0)
+    l(0x04E790, e790); l(0x04E7A0, e7a0)
+    l(0x04E798, e798); l(0x04E7A8, e7a8)
+    l(0x04E794, F0); l(0x04E7A4, F0)
+    w(0x04E7B8, e7b8)
+    l(0x05EE66, ee66); l(0x05EE6A, ee6a)
+
+    # The four tables, addressed the way H'2281F6 addresses them: entry n
+    # goes at ((n+1)/2 << 3) + ((n mod 2) or 2 << 2), which is the (block,
+    # pass) decode the smoother indexes everything by.
+    if tbl is not None:
+        for n, (tx, ty, tlen, tang) in enumerate(tbl, start=1):
+            ix = (((n + 1) // 2) << 3) + ((n % 2) if (n % 2) else 2) * 4
+            l(0x04EAFA + ix, tx)
+            l(0x050A3A + ix, ty)
+            l(0x059EB6 + ix, tlen)
+            l(0x05297A + ix, tang)
+    l(0x04E6E6, F0); l(0x04E746, F0); l(0x04E74A, F0); l(0x04E74E, F0)
+    l(0x04E6DA, e6da); l(0x04E6DE, e6de)
+    l(0x04E6EA, F0); l(0x04E6EE, F0)
+    w(0x04E6F6, e6f6); w(0x04E6D2, 0x0000); w(0x04E6F2, 0x0000)
+    w(0x04E6F4, 0x0000); w(0x05ED02, 0x0000)
+
+    l(0x05EEB4, eeb4); l(0x05EEB8, eeb8); l(0x05EEBC, eebc); l(0x05EEC0, eec0)
+    l(0x05EEAC, eeac); l(0x05EEB0, eeb0)
+    w(0x05EE90, ee90); l(0x05EE92, ee92); w(0x05EE98, ee98); l(0x05EE9A, ee9a)
+    l(0x05EE80, ee80); l(0x05EE84, ee84); l(0x05EE88, ee88); l(0x05EE8C, ee8c)
+    w(0x021FDC, fdc); l(0x021FC4, fc4); l(0x021FC8, F0)
+
+    # The design reader's own state. H'04E752 CLEAR is what keeps H'21CF70
+    # out of it: the step at H'04E75E / H'04E760 and the commands at
+    # H'04E762 are taken as they stand.
+    w(0x04E752, e752); w(0x04E76C, e76c)
+    w(0x04E75E, e75e); w(0x04E760, e760)
+    for i, v in enumerate(ecmd if ecmd is not None else (0, 0, 0, 0, 0)):
+        w(0x04E762 + 2 * i, v)
+    l(0x04E776, e776); l(0x04E77A, e77a)
+
+    # H'21CF70 answers ZERO when the design buffer pointer has run past
+    # H'0444C8, which is the only way to reach design_step_read's two
+    # end-of-design arms. H'044E04 is the buffer's base and H'021FB2 how
+    # far into it the writer has got.
+    l(0x044E04, buf); l(0x021FB2, fb2); b(0x021FAC, fac)
+
+    # The path the cursor walks: one entry per step from index ONE, because
+    # that is where both cursor routines start. Nothing reads index zero.
+    if path is not None:
+        # Entry ZERO carries a marker nothing should ever read, so a cursor
+        # that starts one entry early is visible.
+        l(0x044E08, 0x5A5A5A5A); l(0x047CF4, 0xA5A5A5A5)
+        l(0x044E04, 0x3C3C3C3C); l(0x047CF0, 0xC3C3C3C3)
+        for k in range(5):
+            b(0x04ABE3 + 0x0BBB * k, 0x5A + k)
+            b(0x04ABE2 + 0x0BBB * k, 0x3C + k)
+        for n, (x, y, cmds) in enumerate(path, start=1):
+            l(0x044E08 + 4 * n, x)
+            l(0x047CF4 + 4 * n, y)
+            for k, c in enumerate(cmds):
+                b(0x04ABE3 + 0x0BBB * k + n, c)
+    return s
+
+
+cases = []
+
+
+def add(name, addr, sym, kw, result=None, steps=None):
+    c = {"name": name, "seed": seeds(**kw),
+         "original": {"addr": "H'%06X" % addr},
+         "rebuilt": {"symbol": "_" + sym}}
+    if result:
+        c["original"]["result"] = result
+        c["rebuilt"]["result"] = {"er6": "er0", "r6": "r0", "r6l": "r0l"}[result]
+    if steps:
+        c["steps"] = steps
+    cases.append(c)
+
+
+# ---- frame_state_reset (H'220028) -------------------------------------
+add("frame_state_reset/poisoned", 0x220028, "frame_state_reset",
+    dict(poison=True), steps=40000000)
+add("frame_state_reset/clean", 0x220028, "frame_state_reset",
+    dict(), steps=40000000)
+
+# ---- frame_transform_load (H'21DC4E) ----------------------------------
+# The sixteen-byte record, byte by byte:
+#   0 x scale  1 y scale  2 density A  3 density B  4 stitch length
+#   5 mirror   6 rotation 7 density C  8 density D  9 (written)
+#   A outline  B thread
+DEF = [50, 50, 50, 50, 92, 0, 36, 50, 50, 0, 0, 0, 0, 0, 0, 0]
+
+
+def rec(**kw):
+    r = list(DEF)
+    for k, v in kw.items():
+        r[int(k[1:], 16)] = v
+    return r
+
+
+for nm, kw in (
+        ("defaults",        dict(rec=rec())),
+        ("item-3",          dict(item=3, rec=rec())),
+        ("item-15",         dict(item=15, rec=rec())),
+        ("zero-record",     dict(rec=[0] * 16)),
+        ("full-record",     dict(rec=[255] * 16)),
+        ("scale-x-small",   dict(rec=rec(b0=1))),
+        ("scale-x-large",   dict(rec=rec(b0=200))),
+        ("scale-y-small",   dict(rec=rec(b1=1))),
+        ("scale-y-large",   dict(rec=rec(b1=200))),
+        ("both-scales-one", dict(rec=rec(b0=50, b1=50))),
+        ("outline-on",      dict(rec=rec(bA=12))),
+        ("outline-unscaled", dict(rec=rec(b0=50, b1=50, bA=12))),
+        ("mirror-on",       dict(rec=rec(b5=1))),
+        ("rotate-zero",     dict(rec=rec(b6=36))),
+        ("rotate-min",      dict(rec=rec(b6=0))),
+        ("rotate-max",      dict(rec=rec(b6=72))),
+        ("rotate-past",     dict(rec=rec(b6=255))),
+        ("stitch-short",    dict(rec=rec(b4=1))),
+        ("stitch-long",     dict(rec=rec(b4=200))),
+        ("stitch-at-127",   dict(rec=rec(b4=127))),
+        ("stitch-at-128",   dict(rec=rec(b4=128))),
+        ("thread-on",       dict(rec=rec(bB=25))),
+        ("density-a-low",   dict(rec=rec(b2=1))),
+        ("density-a-high",  dict(rec=rec(b2=250))),
+        ("density-b-low",   dict(rec=rec(b3=1))),
+        ("density-c-low",   dict(rec=rec(b7=1))),
+        ("density-d-low",   dict(rec=rec(b8=1))),
+        ("density-d-at-4",  dict(rec=rec(b8=200))),
+        # In band and NOT 1.0 is the only state that raises the flags: a
+        # field outside the band is clamped TO 1.0 and raises nothing.
+        ("density-a-in-band", dict(rec=rec(b2=60))),
+        ("density-b-in-band", dict(rec=rec(b3=60))),
+        ("density-c-in-band", dict(rec=rec(b7=60))),
+        ("density-d-in-band", dict(rec=rec(b8=60))),
+        ("scales-in-band",   dict(rec=rec(b0=60, b1=70))),
+        ("fc4-set",         dict(rec=rec(), fc4=F1)),
+        ("fc4-negative",    dict(rec=rec(), fc4=FN100)),
+        ("scale-const",     dict(rec=rec(), e7da=F1))):
+    add("frame_transform_load/" + nm, 0x21DC4E, "frame_transform_load", kw,
+        result="r6l", steps=40000000)
+
+# ---- frame_path_plan (H'228E20) ---------------------------------------
+for nm, kw in (
+        ("first-pass",      dict(e78a=0x0001)),
+        ("resume",          dict(e78a=0x0000, edca=0x00000005)),
+        ("skip-records",    dict(eafe=0x0001, e78a=0x0001)),
+        ("clear-position",  dict(e77e=0x0001, e78a=0x0001)),
+        ("near-the-end",    dict(e78a=0x0000, edca=0x00000BB6)),
+        ("past-the-end",    dict(e78a=0x0000, edca=0x00000BB8)),
+        ("stop-pending",    dict(e78a=0x0001, cmd=(0x63, 0, 0, 0, 0))),
+        ("jump-pending",    dict(e78a=0x0001, cmd=(0x0B, 0, 0, 0, 0))),
+        ("end-pending",     dict(e78a=0x0001, cmd=(0x0A, 0, 0, 0, 0))),
+        ("stitch-pending",  dict(e78a=0x0001, cmd=(0x01, 0, 0, 0, 0))),
+        ("move-pending",    dict(e78a=0x0001, cmd=(0x02, 0, 0, 0, 0))),
+        ("mixed-pending",   dict(e78a=0x0001, cmd=(0x0A, 0x01, 0x02, 0, 0))),
+        ("bounds-reached",  dict(e78a=0x0001, e786=FBIG,
+                                 e7dab=[0x3C8EFA03, F1, F1, F1, F1, F1, F1, F1])),
+        ("bounds-used-up",  dict(e78a=0x0001, e786=FBIG, e96a=0xFFFFFFFF,
+                                 e7dab=[0x3C8EFA03, 0xFFFFFFFF, 0xFFFFFFFF,
+                                        0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF,
+                                        0xFFFFFFFF, 0xFFFFFFFF])),
+        ("bounds-shrink",   dict(e78a=0x0001, e786=FBIG, e96a=F1,
+                                 e7dab=[0x3C8EFA03, 0xFFFFFFFF, 0xFFFFFFFF,
+                                        0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF,
+                                        0xFFFFFFFF, 0xFFFFFFFF])),
+        ("bounds-last-block", dict(e78a=0x0001, e786=FBIG, e96a=F1, eb02=0x0001,
+                                   e7dab=[0x3C8EFA03, 0xFFFFFFFF, 0xFFFFFFFF,
+                                          0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF,
+                                          0xFFFFFFFF, 0xFFFFFFFF])),
+        ("slots-full",      dict(e78a=0x0001, e786=FBIG, cmd=(1, 1, 1, 1, 1),
+                                 e7dab=[0x3C8EFA03, F1, F1, F1, F1, F1, F1, F1])),
+        # H'04E752 CLEAR takes the step straight out of H'04E75E,
+        # H'04E760 and H'04E762 and never calls H'21CF70, so a case says
+        # what the design's next record was. The record tables are poisoned
+        # so the records the planner writes are visible.
+        ("read-step",       dict(poison=True, e78a=0x0001, e75e=100, e760=3,
+                                 ecmd=(0x63, 0, 0, 0, 0))),
+        ("read-step-move",  dict(poison=True, e78a=0x0001, e75e=100, e760=3,
+                                 ecmd=(0x02, 0x63, 0, 0, 0))),
+        ("read-step-stitch", dict(poison=True, e78a=0x0001, e75e=100, e760=3,
+                                  ecmd=(0x01, 0x63, 0, 0, 0))),
+        ("read-step-end",   dict(poison=True, e78a=0x0001, e75e=100, e760=3,
+                                 ecmd=(0x0A, 0x63, 0, 0, 0))),
+        ("read-step-jump",  dict(poison=True, e78a=0x0001, e75e=100, e760=3,
+                                 ecmd=(0x0B, 0x63, 0, 0, 0))),
+        ("read-step-other", dict(poison=True, e78a=0x0001, e75e=100, e760=3,
+                                 ecmd=(0x07, 0x63, 0, 0, 0))),
+        ("read-step-gap",   dict(poison=True, e78a=0x0001, e75e=100, e760=3,
+                                 ecmd=(0x01, 0x00, 0x07, 0x63, 0))),
+        ("read-step-zero",  dict(poison=True, e78a=0x0001, e75e=0, e760=0,
+                                 ecmd=(0x63, 0, 0, 0, 0))),
+        ("read-step-negative", dict(poison=True, e78a=0x0001, e75e=0xFF9C,
+                                    e760=0xFFFD, ecmd=(0x63, 0, 0, 0, 0))),
+        ("read-step-carried", dict(poison=True, e78a=0x0001, e75e=100,
+                                   e760=3, e776=F100, e77a=F3_5,
+                                   ecmd=(0x63, 0, 0, 0, 0))),
+        ("read-step-big",   dict(poison=True, e78a=0x0001, e75e=100, e760=3,
+                                 e776=FBIG, ecmd=(0x63, 0, 0, 0, 0))),
+        ("read-step-at-30000", dict(poison=True, e78a=0x0001, e75e=0, e760=3,
+                                    e776=0x46EA6000,
+                                    ecmd=(0x63, 0, 0, 0, 0))),
+        # 29999.6 truncates to 29999 and rounds to 30000, which is the one
+        # value that tells the planner's two conversions apart at the bound.
+        ("read-step-just-under", dict(poison=True, e78a=0x0001, e75e=0,
+                                      e760=3, e776=0x46EA5F33,
+                                      ecmd=(0x63, 0, 0, 0, 0))),
+        ("read-step-just-over", dict(poison=True, e78a=0x0001, e75e=0,
+                                     e760=3, e776=0x46EA5ECD,
+                                     ecmd=(0x63, 0, 0, 0, 0))),
+        ("read-step-more",  dict(poison=True, e78a=0x0001, e75e=100, e760=3,
+                                 e76c=0x0001, e752=0x0000,
+                                 ecmd=(0x02, 0, 0, 0, 0))),
+        ("read-step-two",   dict(poison=True, e78a=0x0000, edca=0x00000BB6,
+                                 e75e=100, e760=3, ecmd=(0x02, 0, 0, 0, 0))),
+        # H'04E78A SET puts H'04E786 -- how far along the design the planner
+        # has got -- back to ONE, which is above every bound a case would
+        # seed, so the two bound arms are skipped. Reaching them means
+        # starting a resumed pass instead.
+        ("read-step-grow",  dict(poison=True, e78a=0x0000, edca=0x00000001,
+                                 e786=FBIG, e7dab=[F1] * 8, e75e=100,
+                                 e760=3, ecmd=(0x63, 0, 0, 0, 0))),
+        ("read-step-shrink-only",
+         dict(poison=True, e78a=0x0000, edca=0x00000001, e786=FBIG, e96a=F1,
+              e7dab=[0xFFFFFFFF] * 8, e75e=100, e760=3,
+              ecmd=(0x63, 0, 0, 0, 0))),
+        ("read-step-both-bounds",
+         dict(poison=True, e78a=0x0000, edca=0x00000001, e786=FBIG, e96a=F1,
+              e7dab=[F1] * 8, e75e=100, e760=3, ecmd=(0x63, 0, 0, 0, 0))),
+        ("read-step-shrink-last",
+         dict(poison=True, e78a=0x0000, edca=0x00000001, e786=FBIG, e96a=F1,
+              eb02=0x0001, e7dab=[0xFFFFFFFF] * 8, e75e=100, e760=3,
+              ecmd=(0x63, 0, 0, 0, 0))),
+        ("read-step-slots-full",
+         dict(poison=True, e78a=0x0000, edca=0x00000001, e786=FBIG, e96a=F1,
+              e7dab=[F1] * 8, e75e=100, e760=3,
+              ecmd=(0x01, 0x01, 0x01, 0x01, 0x63)))):
+    add("frame_path_plan/" + nm, 0x228E20, "frame_path_plan", kw,
+        steps=20000000)
+
+# ---- frame_command_run (H'22DE5C) -------------------------------------
+# Only the hub and the one-step driver are stubbed; the cursor is the real
+# thing now, reading a path the case lays down at H'044E08 / H'047CF4 /
+# H'04ABE3. H'04E69A is small so a pass that never reaches the hub runs off
+# the end of the path within a few steps and reaches it that way.
+MOVE = (0x02, 0, 0, 0, 0)
+STOP = (0x63, 0, 0, 0, 0)
+JUMP = (0x0B, 0, 0, 0, 0)
+STITCH = (0x01, 0, 0, 0, 0)
+NONE = (0, 0, 0, 0, 0)
+
+# The hub CLEARS H'04E75A on the way in and only raises it again when it
+# finds a H'63 in the step's commands, so a seeded H'04E75A no longer ends
+# anything: every path here has to carry a stop, or frame_command_run's
+# outer loop runs for ever. That is the original doing it -- both sides go
+# round the same instructions -- and it is what the stub used to hide.
+def path_of(*steps):
+    """A path ending in a stop, with H'04E69A to match."""
+    return list(steps) + [(F0, F0, STOP)]
+
+
+HUBPATH = path_of((FSTEP, F3_5, NONE), (F100, F3_5, NONE),
+                  (F10, FN3_5, NONE))
+F20 = 0x41A00000
+F30 = 0x41F00000
+F0_095 = 0x3DC28F5C
+# A path that turns back on itself: up-right, down-right, up-right again,
+# so the turn between the second step and the third comes out NEGATIVE and
+# the H'04E7D2 fixup has something to fix.
+TURNPATH = path_of((F10, F10, NONE), (F20, F0, NONE), (F30, F10, NONE),
+                   (F20, F0, NONE))
+SHORTBOUND = path_of((F0_095, F0, NONE), (F0, F0, NONE), (F0_095, F0, NONE))
+SHORTPATH = path_of((F0, F0, NONE), (F0, F0, NONE), (F0, F0, NONE))
+
+
+for nm, kw in (
+        ("bare-stop",       dict(path=path_of())),
+        ("one-move",        dict(path=path_of((FSTEP, F3_5, MOVE)))),
+        ("one-jump",        dict(path=path_of((FSTEP, FN3_5, JUMP)))),
+        ("one-stitch",      dict(path=path_of((FSTEP, F3_5, STITCH)))),
+        ("stitch-then-move", dict(path=path_of((FSTEP, F3_5, STITCH),
+                                               (F100, F3_5, MOVE)))),
+        ("end-of-design",   dict(path=path_of((FSTEP, F3_5,
+                                               (0x0A, 0, 0, 0, 0))))),
+        ("hand-over",       dict(path=path_of((FSTEP, F3_5,
+                                               (0x62, 0, 0, 0, 0))))),
+        ("grow",            dict(path=path_of((FSTEP, F3_5,
+                                               (0x60, 0, 0, 0, 0))))),
+        ("shrink",          dict(path=path_of((FSTEP, F3_5,
+                                               (0x61, 0, 0, 0, 0))))),
+        ("other-command",   dict(path=path_of((FSTEP, F3_5,
+                                               (0x07, 0, 0, 0, 0))))),
+        ("two-commands",    dict(path=path_of((FSTEP, F3_5,
+                                               (0x01, 0x02, 0, 0, 0))))),
+        ("empty-steps",     dict(path=path_of((F0, F0, NONE),
+                                              (F0, F0, NONE)))),
+        ("longer-path",     dict(path=path_of((FSTEP, F3_5, MOVE),
+                                              (F100, F3_5, STITCH),
+                                              (F10, F3_5, MOVE),
+                                              (F0, F0, NONE)))),
+        ("stop-already-set", dict(e75a=0x0001,
+                                  path=path_of((FSTEP, F3_5, MOVE)))),
+        ("cursor-zero",     dict(edca=0x00000000,
+                                 path=path_of((FSTEP, F3_5, MOVE)))),
+        # A NEGATIVE cursor cannot be run here: the hub puts the cursor
+        # back to H'05EDEA (zero) and then finds it already past where the
+        # pass started, so it returns having done nothing and
+        # frame_command_run has nothing to end on. The original does the
+        # same. step_cursor_read/cursor-negative covers the arithmetic.
+        ("cursor-ahead",    dict(edca=0x00000003,
+                                 path=path_of((FSTEP, F3_5, MOVE)))),
+        ("restart-arm",     dict(e756=0x0001, e780=0x0001,
+                                 path=path_of((FSTEP, F3_5, MOVE)))),
+        ("restart-arm-stop", dict(e756=0x0001, e780=0x0001, e75c=0x0001,
+                                  path=path_of((FSTEP, F3_5, MOVE)))),
+        ("move-scaled",     dict(eeb4=F2, eeb8=F2,
+                                 path=path_of((FSTEP, F3_5, MOVE)))),
+        ("move-rotated",    dict(eebc=F0, eec0=F1,
+                                 path=path_of((FSTEP, F3_5, MOVE)))),
+        ("move-mirrored",   dict(ee90=0x0001,
+                                 path=path_of((FSTEP, F3_5, MOVE)))),
+        ("uneven-scales",   dict(eeb4=F2, eeb8=0x40A00000,
+                                 path=path_of((FSTEP, F3_5, MOVE)))),
+        ("held-move",       dict(held=MOVE, e782=0x0064, e784=0x0032,
+                                 path=path_of())),
+        ("held-move-same",  dict(held=MOVE, e782=0x0064, e784=0x0032,
+                                 edee=0x0064, edf0=0x0032, path=path_of())),
+        ("held-frame",      dict(held=(0x62, 0, 0, 0, 0), path=path_of())),
+        ("held-grow",       dict(held=(0x60, 0, 0, 0, 0), path=path_of())),
+        ("held-shrink",     dict(held=(0x61, 0, 0, 0, 0), path=path_of())),
+        ("held-stitch",     dict(held=STITCH, path=path_of())),
+        ("held-end",        dict(held=(0x0A, 0, 0, 0, 0), path=path_of())),
+        ("mark-pending",    dict(held=MOVE, edd2=0x0001, path=path_of())),
+        ("held-move-forced", dict(held=MOVE, e782=0x0064, e784=0x0032,
+                                  edd4=0x0001, path=path_of())),
+        # THE FIRST PASS NEVER MOVES: R3 is set on the way in and cleared at
+        # the bottom, so stage two turns round at once. These take two
+        # passes -- H'04E75C sends the first one back to the top without
+        # going through the planner -- and they are the only cases in which
+        # the carriage is actually driven.
+        ("second-move",     dict(e75c=0x0001,
+                                 path=path_of((FSTEP, F3_5, MOVE),
+                                              (FSTEP, F3_5, MOVE)))),
+        ("second-jump",     dict(e75c=0x0001,
+                                 path=path_of((FSTEP, F3_5, JUMP),
+                                              (FSTEP, F3_5, JUMP)))),
+        ("second-frame",    dict(e75c=0x0001,
+                                 path=path_of((FSTEP, F3_5,
+                                               (0x62, 0, 0, 0, 0)),
+                                              (FSTEP, F3_5,
+                                               (0x62, 0, 0, 0, 0))))),
+        ("second-mark",     dict(e75c=0x0001,
+                                 path=path_of((FSTEP, F3_5,
+                                               (0x01, 0x02, 0, 0, 0)),
+                                              (FSTEP, F3_5,
+                                               (0x01, 0x02, 0, 0, 0))))),
+        ("second-scaled",   dict(e75c=0x0001, eeb4=F2, eeb8=F2,
+                                 path=path_of((FSTEP, F3_5, MOVE),
+                                              (FSTEP, F3_5, MOVE)))),
+        ("second-uneven",   dict(e75c=0x0001, eeb4=F2, eeb8=0x40A00000,
+                                 path=path_of((FSTEP, F3_5, MOVE),
+                                              (FSTEP, F3_5, MOVE)))),
+        ("through-planner", dict(e75e=100, e760=3, ecmd=(0x63, 0, 0, 0, 0),
+                                 path=path_of((FSTEP, F3_5, MOVE)))),
+        # Three drawn steps and then a stop. One drawn step is not enough:
+        # the turn is only computed once H'04E73A has gone past H'04E72C,
+        # which takes more than a single step.
+        #
+        # The hub's own arms. A step with ANY command in it is not drawn
+        # -- the hub goes straight round for the next one -- so every case
+        # that wants to reach the drawing path has to feed it steps with no
+        # commands at all, and only then a stop. The first version of these
+        # put a command on every step and reached none of it.
+        #
+        # H'04E73A has to start at or above H'04E72C - 1 as well, or the
+        # H'220A14 arm is skipped and the turn and the dispatch with it.
+        ("hub-draw",        dict(edea=0x00000001, eb00=0x0001, e73a=0x0002,
+                                 path=HUBPATH)),
+        ("hub-arm-a",       dict(edea=0x00000001, eb00=0x0001, e6a2=0x0001, e73a=0x0002,
+                                 path=HUBPATH)),
+        ("hub-arm-a-flag",  dict(edea=0x00000001, eb00=0x0001, e70a=0x0001, e73a=0x0002,
+                                 path=HUBPATH)),
+        ("hub-arm-b",       dict(edea=0x00000001, eb00=0x0001, e69c=0x0001, e73a=0x0002,
+                                 path=HUBPATH)),
+        ("hub-arm-c",       dict(edea=0x00000001, eb00=0x0001, e69e=0x0001, e73a=0x0002,
+                                 path=HUBPATH)),
+        ("hub-arm-d",       dict(edea=0x00000001, eb00=0x0001, e73a=0x0002,
+                                 path=HUBPATH)),
+        ("hub-arm-blocked", dict(edea=0x00000001, eb00=0x0001, e6a4=0x0001, e73a=0x0002,
+                                 path=HUBPATH)),
+        ("hub-arm-scaled",  dict(edea=0x00000001, eb00=0x0001, e6a2=0x0001, e754=0x0001,
+                                 e73a=0x0002, eeb4=F2, eeb8=F2,
+                                 path=HUBPATH)),
+        ("hub-arm-outline", dict(edea=0x00000001, eb00=0x0001, e69c=0x0001, ee80=F2,
+                                 e73a=0x0002,
+                                 path=HUBPATH)),
+        ("hub-no-arm",      dict(edea=0x00000001, eb00=0x0000, e73a=0x0002,
+                                 path=HUBPATH)),
+        ("hub-short-step",  dict(edea=0x00000001, eb00=0x0001, e73a=0x0002,
+                                 path=SHORTPATH)),
+        ("hub-short-step-forced", dict(edea=0x00000001, eb00=0x0001, e73a=0x0002, e6a4=0x0001,
+                                       path=SHORTPATH)),
+        ("hub-past-limit",  dict(edea=0x00000001, eb00=0x0001, e73a=0x0004, e72c=0x0002,
+                                 path=SHORTPATH)),
+        ("hub-turn-negative", dict(edea=0x00000001, eb00=0x0001, e73a=0x0002, e71c=F100,
+                                   path=HUBPATH)),
+        ("hub-turn-large",  dict(edea=0x00000001, eb00=0x0001, e73a=0x0002, e71c=0xC2C80000,
+                                 path=HUBPATH)),
+        ("hub-within-limit", dict(edea=0x00000001, eb00=0x0001, e73a=0x0000, e72c=0x0002,
+                                  path=HUBPATH)),
+        ("hub-limit-two",   dict(edea=0x00000001, eb00=0x0001, e72c=0x0002, e73a=0x0002,
+                                 path=HUBPATH)),
+        ("hub-far-block",   dict(edea=0x00000001, be04=0x0002, be02=0x0001, e73a=0x0002,
+                                 path=HUBPATH)),
+        ("hub-no-draw",     dict(edea=0x00000001, ecec=0x46EA6000, e73a=0x0002,
+                                 path=HUBPATH)),
+        ("hub-draw-from",   dict(edea=0x00000001, ecec=F100, ecf0=F3_5,
+                                 e73a=0x0002, path=HUBPATH)),
+        # The block's own coordinates: NEGATIVE, so the refusal bound has
+        # to be a signed compare, and with the two scales DIFFERENT, so
+        # which one each axis is divided by is decided -- and so is the
+        # divide, which a multiply matches whenever the scale is 1.0.
+        ("hub-negative-draw", dict(edea=0x00000001, ecec=FN100, ecf0=F3_5,
+                                   e73a=0x0002, path=HUBPATH)),
+        ("hub-uneven-draw", dict(edea=0x00000001, ecec=F100, ecf0=F3_5,
+                                 eeb4=F2, eeb8=0x40A00000, e73a=0x0002,
+                                 path=HUBPATH)),
+        ("hub-cursor-negative", dict(edea=0xFFFFFFFF, e73a=0x0002,
+                                     path=HUBPATH)),
+        # 0.095 is between the H'3DB851EC the original tests and the 0.1 a
+        # slip would reach for.
+        ("hub-short-bound", dict(edea=0x00000001, eb00=0x0001, e73a=0x0002,
+                                 path=SHORTBOUND)),
+        ("hub-turn-back",   dict(edea=0x00000001, eb00=0x0001, e73a=0x0002,
+                                 path=TURNPATH)),
+        ("hub-turn-no-draw", dict(edea=0x00000001, eb00=0x0000, e73a=0x0002,
+                                  path=TURNPATH)),
+        ("hub-arm-both",    dict(edea=0x00000001, eb00=0x0001, e6a2=0x0001,
+                                 e69c=0x0001, e73a=0x0002, path=TURNPATH)),
+        ("hub-arm-both-flag", dict(edea=0x00000001, eb00=0x0001,
+                                   e70a=0x0001, e69c=0x0001, e73a=0x0002,
+                                   path=TURNPATH)),
+        ("hub-plain-uneven", dict(edea=0x00000001, eb00=0x0001,
+                                  e6a4=0x0001, eeb8=F2, e73a=0x0002,
+                                  path=TURNPATH)),
+        ("hub-plain-uneven-x", dict(edea=0x00000001, eb00=0x0001,
+                                    e6a4=0x0001, eeb4=F2, e73a=0x0002,
+                                    path=TURNPATH)),
+        ("hub-block-500",   dict(edea=0x00000001, be04=0x01F4, e73a=0x0002,
+                                 path=HUBPATH)),
+        ("hub-block-past",  dict(edea=0x00000001, be04=0x03E9, e73a=0x0002,
+                                 path=HUBPATH)),
+        ("hub-cursor-at-end", dict(edea=0x00000004, e73a=0x0002,
+                                   path=HUBPATH)),
+        ("hub-cursor-one-past", dict(edea=0x00000005, e73a=0x0002,
+                                     path=HUBPATH)),
+        ("hub-stop-adds",   dict(edea=0x00000001, e6f6=0x0003, e73a=0x0002,
+                                 path=HUBPATH)),
+        ("hub-half-plan",   dict(edea=0x00000003, e75c=0x0001, e73a=0x0002,
+                                 path=path_of((FSTEP, F3_5, NONE),
+                                              (F100, F3_5, NONE),
+                                              (F10, FN3_5, NONE),
+                                              (F20, F0, NONE),
+                                              (F30, F10, NONE)))),
+        ("hub-half-plan-set", dict(edea=0x00000003, e75c=0x0001,
+                                   e780=0x0001, e73a=0x0002,
+                                   path=path_of((FSTEP, F3_5, NONE),
+                                                (F100, F3_5, NONE),
+                                                (F10, FN3_5, NONE),
+                                                (F20, F0, NONE),
+                                                (F30, F10, NONE)))),
+        ("hub-half-plan-756", dict(edea=0x00000003, e756=0x0001,
+                                   e73a=0x0002,
+                                   path=path_of((FSTEP, F3_5, NONE),
+                                                (F100, F3_5, NONE),
+                                                (F10, FN3_5, NONE),
+                                                (F20, F0, NONE),
+                                                (F30, F10, NONE)))),
+        # A block that still has commands left in it when the cursor
+        # overtakes: E3 set, which is what sends the outer loop round
+        # again even after the pass has been called finished.
+        ("hub-commands-left", dict(edea=0x00000002, e73a=0x0002,
+                                   path=path_of((FSTEP, F3_5, NONE),
+                                                (F100, F3_5, STITCH)))),
+        ("hub-two-step",    dict(edea=0x00000002, e6d8=0x0001, e73a=0x0002,
+                                 path=path_of((FSTEP, F3_5, NONE),
+                                              (F100, F3_5, STITCH))))):
+    kw = dict(kw)
+    kw["stub"] = True
+    kw.setdefault("e69a", len(kw["path"]))
+    add("frame_command_run/" + nm, 0x22DE5C, "frame_command_run", kw,
+        steps=20000000)
+
+# ---- path_smooth (H'224398) -------------------------------------------
+# Reached through frame_command_run it never gets past its first dozen
+# lines -- probes planted at look_ahead_init, corner_found, measure_corner,
+# walk_out, finish_corner and step_on fired on NONE of the 196 cases -- so
+# it gets its own direct cases. What they have to arrange:
+#
+#   H'04E6D8 between 6 and 12 when the step is taken, or the look-ahead is
+#            never entered at all (the pass has not seen enough steps yet)
+#   H'05EDCA at or below the cursor the caller passes in ER6
+#   H'04E69A at or above H'05EDCA, and H'05BE04 no more than a thousand
+#   a step in the path with NO commands on it, so it counts as plain
+#
+# and then the four tables have to hold a plan for the look-ahead to walk.
+# TBL entry n is written where H'2281F6's (block, pass) decode puts it.
+FA = 0x3F800000     # 1.0
+FB = 0x40000000     # 2.0
+FQ = 0x3FC90FF9     # pi/2
+FQN = 0xBFC90FF9    # -pi/2
+FE = 0x3F490FF9     # pi/4
+FEN = 0xBF490FF9    # -pi/4
+FLEN = 0x3F800000   # a unit-length step
+SMOOTH_BLK = 0x05EF00
+
+# Paths whose coordinates actually move, which is what the look-ahead needs:
+# its three "still going the same way" tests compare a step against the one
+# TWO before it, so a path that stands still never gets past the first.
+RUN_STRAIGHT = [(0x41200000, 0x00000000, NONE), (0x41A00000, 0x00000000, NONE), (0x41F00000, 0x00000000, NONE), (0x42200000, 0x00000000, NONE), (0x42480000, 0x00000000, NONE), (0x42700000, 0x00000000, NONE), (0x428C0000, 0x00000000, NONE), (0x42A00000, 0x00000000, NONE), (0x42B40000, 0x00000000, NONE), (F0, F0, STOP)]
+RUN_CORNER = [(0x41200000, 0x00000000, NONE), (0x41A00000, 0x00000000, NONE), (0x41F00000, 0x00000000, NONE), (0x42200000, 0x00000000, NONE), (0x42480000, 0x00000000, NONE), (0x42480000, 0x41200000, NONE), (0x42480000, 0x41A00000, NONE), (0x42480000, 0x41F00000, NONE), (0x42480000, 0x42200000, NONE), (0x42480000, 0x42480000, NONE), (F0, F0, STOP)]
+RUN_ZIGZAG = [(0x41200000, 0x41200000, NONE), (0x41A00000, 0xC1200000, NONE), (0x41F00000, 0x41200000, NONE), (0x42200000, 0xC1200000, NONE), (0x42480000, 0x41200000, NONE), (0x42700000, 0xC1200000, NONE), (0x428C0000, 0x41200000, NONE), (0x42A00000, 0xC1200000, NONE), (0x42B40000, 0x41200000, NONE), (0x42C80000, 0xC1200000, NONE), (F0, F0, STOP)]
+# Spacing that VARIES at first and then settles. The early differences make
+# the run's length test fail, which is what lets E1 climb to five; the
+# settled ones make the same test pass again once the corner is in view,
+# which is the only way through to the corner measurement.
+RUN_TUNED = [(0x3F800000, 0x00000000, NONE), (0x40400000, 0x00000000, NONE), (0x40E00000, 0x00000000, NONE), (0x41880000, 0x00000000, NONE), (0x41D80000, 0x00000000, NONE), (0x42140000, 0x40000000, NONE), (0x423C0000, 0x00000000, NONE), (0x42640000, 0x00000000, NONE), (0x42860000, 0x00000000, NONE), (F0, F0, STOP)]
+RUN_TUNED_NEG = [(0x3F800000, 0x00000000, NONE), (0x40400000, 0x00000000, NONE), (0x40E00000, 0x00000000, NONE), (0x41880000, 0x00000000, NONE), (0x41D80000, 0x00000000, NONE), (0x42140000, 0xC0000000, NONE), (0x423C0000, 0x00000000, NONE), (0x42640000, 0x00000000, NONE), (0x42860000, 0x00000000, NONE), (F0, F0, STOP)]
+RUN_TUNED_BIG = [(0x3F800000, 0x00000000, NONE), (0x40400000, 0x00000000, NONE), (0x40E00000, 0x00000000, NONE), (0x41880000, 0x00000000, NONE), (0x41D80000, 0x00000000, NONE), (0x42140000, 0x40C00000, NONE), (0x423C0000, 0x00000000, NONE), (0x42640000, 0x00000000, NONE), (0x42860000, 0x00000000, NONE), (F0, F0, STOP)]
+RUN_TUNED_FLAT = [(0x3F800000, 0x00000000, NONE), (0x40400000, 0x00000000, NONE), (0x40E00000, 0x00000000, NONE), (0x41880000, 0x00000000, NONE), (0x41D80000, 0x00000000, NONE), (0x42140000, 0x00000000, NONE), (0x423C0000, 0x00000000, NONE), (0x42640000, 0x00000000, NONE), (0x42860000, 0x00000000, NONE), (F0, F0, STOP)]
+
+RUN_TINY = [(0x412051EC, 0x3CA3D70A, NONE), (0x4120A3D7, 0x3D23D70A, NONE), (0x4120F5C3, 0x3D75C28F, NONE), (0x412147AE, 0x3DA3D70A, NONE), (0x4121999A, 0x3DCCCCCD, NONE), (0x4121EB85, 0x3DF5C28F, NONE), (0x41223D71, 0x3E0F5C29, NONE), (0x41228F5C, 0x3E23D70A, NONE), (0x4122E148, 0x3E3851EC, NONE), (0x41233333, 0x3E4CCCCD, NONE), (F0, F0, STOP)]
+RUN_WIDE = [(0x42C80000, 0x42480000, NONE), (0x43480000, 0x42C80000, NONE), (0x43960000, 0x43160000, NONE), (0x43C80000, 0x43480000, NONE), (0x43FA0000, 0x437A0000, NONE), (0x44160000, 0x43960000, NONE), (0x442F0000, 0x43AF0000, NONE), (0x44480000, 0x43C80000, NONE), (0x44610000, 0x43E10000, NONE), (0x447A0000, 0x43FA0000, NONE), (F0, F0, STOP)]
+
+# A straight run: every step the same length and the same direction.
+STRAIGHT = [(0x41200000, 0x00000000, FLEN, 0x00000000)] * 10
+# A run that turns a right angle half way along -- the corner the smoother
+# is looking for.
+CORNER = ([(0x41200000, 0x00000000, FLEN, 0x00000000)] * 4
+          + [(0x41200000, 0x41200000, FLEN, FQ)] * 6)
+# The same corner the other way round, so the two turns have opposite signs.
+ZIGZAG = [(0x41200000, 0x00000000, FLEN, FE if (n % 2) else FEN)
+          for n in range(10)]
+
+# A plan built to walk the look-ahead all the way to the corner test, which
+# takes some arranging. The three "still going the same way" tests have to
+# FAIL for three passes running -- that is what lets E1 climb to five -- and
+# then pass on the fourth. Test two compares entry n-2's x against entry
+# n's, so the x column goes 10, 10, 30, 10: n=2 against nothing (zero),
+# n=3 against n=1, and n=4 against n=2, which finally matches.
+#
+# Then the two turns either side of the corner have to come out with
+# OPPOSITE signs and both within a radian, which is what entry 3's +0.5 and
+# entry 5's -0.5 against entry 2's zero give.
+SHARP = [
+    (0x41200000, 0x0, FLEN, 0x0),
+    (0x41200000, 0x0, FLEN, 0x0),
+    (0x41f00000, 0x0, FLEN, 0x3f000000),
+    (0x41200000, 0x0, FLEN, 0x3f000000),
+    (0x41200000, 0x41200000, FLEN, 0xbf000000),
+] + [(0x41200000, 0x41200000, FLEN, 0xbf000000)] * 5
+
+
+def sm(nm, kw):
+    kw = dict(kw)
+    kw.setdefault("e69a", 0x0014)
+    kw.setdefault("edca", 0x00000001)
+    kw.setdefault("e6d8", 0x0005)
+    kw.setdefault("e72c", 0x0002)
+    kw.setdefault("path", [(FSTEP, F3_5, NONE)] * 6 + [(F0, F0, STOP)])
+    kw.setdefault("tbl", STRAIGHT)
+    c = {"name": "path_smooth/" + nm, "seed": seeds(**kw),
+         "original": {"addr": "H'224398",
+                      "regs": {"er6": "H'0000000A"},
+                      "stack": {"H'0004": "4:H'%08X" % SMOOTH_BLK}},
+         "rebuilt": {"symbol": "_path_smooth",
+                     "regs": {"er0": "H'0000000A",
+                              "er1": "H'%08X" % SMOOTH_BLK}},
+         "steps": 20000000}
+    cases.append(c)
+
+
+for nm, kw in (
+        ("straight",        dict()),
+        ("corner",          dict(tbl=CORNER)),
+        ("zigzag",          dict(tbl=ZIGZAG)),
+        ("too-few-steps",   dict(e6d8=0x0001)),
+        ("too-many-steps",  dict(e6d8=0x000C)),
+        ("just-enough",     dict(e6d8=0x0005)),
+        ("at-the-top",      dict(e6d8=0x000B)),
+        ("cursor-past",     dict(edca=0x0000000B)),
+        ("plan-short",      dict(e69a=0x0002)),
+        ("block-past-1000", dict(be04=0x03E9)),
+        ("mid-corner",      dict(e6a4=0x0001, tbl=CORNER)),
+        ("mid-corner-hit",  dict(e6a4=0x0001, tbl=CORNER, e790=0x41200000,
+                                 e7a0=0x00000000)),
+        ("mid-corner-shrink", dict(e6a4=0x0001, tbl=CORNER, e7b8=0x0001)),
+        ("no-draw",         dict(ecec=0x46EA6000)),
+        ("draw-from",       dict(ecec=F100, ecf0=F3_5)),
+        ("draw-uneven",     dict(ecec=F100, ecf0=F3_5, eeb4=FB,
+                                 eeb8=0x40A00000)),
+        ("stitch-in-path",  dict(path=[(FSTEP, F3_5, NONE)] * 3
+                                 + [(FSTEP, F3_5, STITCH)]
+                                 + [(FSTEP, F3_5, NONE)] * 3
+                                 + [(F0, F0, STOP)])),
+        ("stop-in-path",    dict(path=[(FSTEP, F3_5, NONE)] * 3
+                                 + [(FSTEP, F3_5, STOP)])),
+        ("end-in-path",     dict(e6a4=0x0001,
+                                 path=[(FSTEP, F3_5, NONE)] * 2
+                                 + [(FSTEP, F3_5, (0x0A, 0, 0, 0, 0))]
+                                 + [(FSTEP, F3_5, NONE)] * 3
+                                 + [(F0, F0, STOP)])),
+        ("tight-tolerance", dict(ee66=0x3CA3D70A, tbl=CORNER)),
+        ("loose-tolerance", dict(ee66=0x3F800000, tbl=CORNER)),
+        ("axis-tolerance",  dict(ee6a=0x3CA3D70A, tbl=CORNER)),
+        ("accumulators",    dict(e7ac=0x41200000, e7b0=0x3F800000,
+                                 tbl=CORNER)),
+        ("limit-one",       dict(e72c=0x0001, tbl=CORNER)),
+        ("limit-four",      dict(e72c=0x0004, tbl=CORNER)),
+        ("far-block",       dict(be04=0x0002, be02=0x0001, tbl=CORNER)),
+        ("turn-const",      dict(e7d2=0x40C90FD0, tbl=ZIGZAG)),
+        # THE TABLES ARE NOT STATIC. H'2276EE moves H'05BE02 and H'05BE04
+        # on after every step, and the smoother writes the step it has just
+        # read into H'04EAFA and H'050A3A at the new index -- so what the
+        # look-ahead reads back is the PATH, not what a case seeded into the
+        # tables. Steering it means steering the path.
+        ("run-straight",    dict(path=RUN_STRAIGHT)),
+        ("run-corner",      dict(path=RUN_CORNER)),
+        ("run-zigzag",      dict(path=RUN_ZIGZAG)),
+        ("run-corner-long", dict(path=RUN_CORNER, e6d8=0x0007)),
+        ("run-corner-early", dict(path=RUN_CORNER, e6d8=0x0004)),
+        ("run-corner-tight", dict(path=RUN_CORNER, ee66=0x3CA3D70A)),
+        ("run-corner-loose", dict(path=RUN_CORNER, ee66=0x3F800000)),
+        ("run-corner-axis", dict(path=RUN_CORNER, ee6a=0x41200000)),
+        ("run-corner-axis-tight", dict(path=RUN_CORNER, ee6a=0x3CA3D70A)),
+        ("run-corner-scaled", dict(path=RUN_CORNER, eeb4=FB, eeb8=FB)),
+        ("run-corner-uneven", dict(path=RUN_CORNER, eeb4=FB,
+                                   eeb8=0x40A00000)),
+        ("run-corner-from",  dict(path=RUN_CORNER, ecec=F100, ecf0=F3_5)),
+        ("run-corner-acc",   dict(path=RUN_CORNER, e7ac=0x41200000,
+                                  e7b0=0x41200000)),
+        ("run-corner-limit4", dict(path=RUN_CORNER, e72c=0x0004)),
+        ("run-tuned",       dict(path=RUN_TUNED)),
+        ("run-tuned-neg",   dict(path=RUN_TUNED_NEG)),
+        ("run-tuned-big",   dict(path=RUN_TUNED_BIG)),
+        ("run-tuned-flat",  dict(path=RUN_TUNED_FLAT)),
+        ("run-tuned-loose", dict(path=RUN_TUNED, ee66=0x3F000000)),
+        ("run-tuned-axis",  dict(path=RUN_TUNED, ee6a=0x42C80000)),
+        ("run-tuned-long",  dict(path=RUN_TUNED, e6d8=0x0008)),
+        ("run-tuned-acc",   dict(path=RUN_TUNED, e7ac=0x3F800000,
+                                 e7b0=0x00000000)),
+        ("run-tiny",        dict(path=RUN_TINY)),
+        ("run-wide",        dict(path=RUN_WIDE)),
+        ("sharp",           dict(tbl=SHARP, e7ac=0x00000000,
+                                 e7b0=0x00000000)),
+        ("sharp-legs-even", dict(tbl=SHARP, e7ac=0x00000000,
+                                 e7b0=0x00000000, e69a=0x0028)),
+        ("sharp-tight",     dict(tbl=SHARP, e7ac=0x00000000,
+                                 e7b0=0x00000000, ee66=0x3CA3D70A)),
+        ("sharp-wide-axis", dict(tbl=SHARP, e7ac=0x00000000,
+                                 e7b0=0x00000000, ee6a=0x41200000)),
+        ("sharp-offset",    dict(tbl=SHARP, e7ac=0x41200000,
+                                 e7b0=0x41200000)),
+        ("sharp-long-run",  dict(tbl=SHARP, e7ac=0x00000000, e7b0=0x00000000,
+                                 e6d8=0x0009))):
+    sm(nm, kw)
+
+# ---- block_reset (H'223B32) -------------------------------------------
+# No arguments and no calls: three dozen scalars back to their defaults and
+# two per-step tables cleared as far as H'04E6D8 halved plus five, capped at
+# a thousand. It reads NOTHING but H'04E6D8, so that and the poison are the
+# whole of a case.
+for nm, kw in (
+        ("empty",           dict(e6d8=0x0000)),
+        ("one-step",        dict(e6d8=0x0001)),
+        ("two-steps",       dict(e6d8=0x0002)),
+        ("nine-steps",      dict(e6d8=0x0009)),
+        ("hundred",         dict(e6d8=0x0064)),
+        ("just-under-cap",  dict(e6d8=0x07C6)),
+        ("at-the-cap",      dict(e6d8=0x07C8)),
+        ("past-the-cap",    dict(e6d8=0x0BB8)),
+        ("odd-count",       dict(e6d8=0x0007)),
+        ("negative-count",  dict(e6d8=0xFFFF))):
+    kw = dict(kw)
+    kw["poison_blk"] = True
+    cases.append({"name": "block_reset/" + nm, "seed": seeds(**kw),
+                  "original": {"addr": "H'223B32"},
+                  "rebuilt": {"symbol": "_block_reset"},
+                  "steps": 20000000})
+
+# ---- step_length (H'220A14) -------------------------------------------
+# sqrt((y0-y1)^2 + (x0-x1)^2), with the sum made absolute before the root
+# and the Y square as the LEFT operand of the add -- which is what decides
+# the rounding. H'22F268, the root itself, is still the original's.
+LEN_OUT = 0x05EF00
+LN0 = 0x00000000
+LN3 = 0x40400000     # 3.0
+LN4 = 0x40800000     # 4.0
+LN5 = 0x40A00000     # 5.0
+LNN3 = 0xC0400000
+LNN4 = 0xC0800000
+LNBIG = 0x7F000000   # big enough that the square saturates
+
+for nm, x0, y0, x1, y1 in (
+        ("zero",            LN0, LN0, LN0, LN0),
+        ("three-four-five", LN0, LN0, LN3, LN4),
+        ("along-x",         LN0, LN0, LN5, LN0),
+        ("along-y",         LN0, LN0, LN0, LN5),
+        ("negative-x",      LN0, LN0, LNN3, LN4),
+        ("negative-y",      LN0, LN0, LN3, LNN4),
+        ("both-negative",   LNN3, LNN4, LN0, LN0),
+        ("offset",          LN3, LN4, LN5, LN0),
+        ("same-point",      LN5, LN3, LN5, LN3),
+        ("unit-x",          0x3F800000, LN0, LN0, LN0),
+        ("tiny",            0x3DCCCCCD, LN0, LN0, LN0),
+        ("huge",            LNBIG, LN0, LN0, LN0),
+        ("huge-both",       LNBIG, LNBIG, LN0, LN0),
+        ("saturating",      LNBIG, LN0, 0xFF000000, LN0)):
+    cases.append({
+        "name": "step_length/" + nm,
+        "seed": seeds(),
+        "original": {"addr": "H'220A14",
+                     "regs": {"er6": "H'%08X" % x0},
+                     "stack": {"H'0004": "4:H'%08X" % y0,
+                               "H'0008": "4:H'%08X" % x1,
+                               "H'000C": "4:H'%08X" % y1,
+                               "H'0010": "4:H'%08X" % LEN_OUT}},
+        "rebuilt": {"symbol": "_step_length",
+                    "regs": {"er0": "H'%08X" % x0,
+                             "er1": "H'%08X" % y0,
+                             "er2": "H'%08X" % x1},
+                    "stack": {"H'0004": "4:H'%08X" % y1,
+                              "H'0008": "4:H'%08X" % LEN_OUT}}})
+
+# ---- plan_index (H'2281F6) --------------------------------------------
+# The (block, pass) decode everything in the screen block is addressed by.
+# Pass is the step number's parity with ZERO written out as two; block is
+# the number plus one, halved. Both go through separate pointers, which is
+# why callers hold the two halves at offsets that need not be adjacent.
+PIX_PASS = 0x05EF00
+PIX_BLOCK = 0x05EF04
+
+for nm, n in (("one", 1), ("two", 2), ("three", 3), ("four", 4),
+              ("five", 5), ("six", 6), ("zero", 0), ("ninety-nine", 99),
+              ("hundred", 100), ("thousand", 1000),
+              ("negative-one", 0xFFFF), ("negative-two", 0xFFFE),
+              ("big", 0x7FFF), ("past-signed", 0x8000)):
+    cases.append({
+        "name": "plan_index/" + nm,
+        "seed": seeds(),
+        "original": {"addr": "H'2281F6",
+                     "regs": {"er6": "H'%08X" % n},
+                     "stack": {"H'0004": "4:H'%08X" % PIX_PASS,
+                               "H'0008": "4:H'%08X" % PIX_BLOCK}},
+        "rebuilt": {"symbol": "_plan_index",
+                    "regs": {"er0": "H'%08X" % n,
+                             "er1": "H'%08X" % PIX_PASS,
+                             "er2": "H'%08X" % PIX_BLOCK}}})
+
+# ---- fp_sqrt (H'22F268) -----------------------------------------------
+# Newton's method in double precision. Zero answers zero; anything BELOW
+# zero answers zero AND leaves H'21 at H'021FDE, which is the only trace
+# that arm leaves behind.
+for nm, w in (
+        ("v0", 0x00000000),
+        ("v1", 0x3F800000),
+        ("v4", 0x40800000),
+        ("v2", 0x40000000),
+        ("v0p25", 0x3E800000),
+        ("v100", 0x42C80000),
+        ("v10000", 0x461C4000),
+        ("v1em06", 0x358637BD),
+        ("v1e20", 0x60AD78EC),
+        ("v3p4e38", 0x7F7FC99E),
+        ("v0p5", 0x3F000000),
+        ("v0p75", 0x3F400000),
+        ("v1p5", 0x3FC00000),
+        ("v9", 0x41100000),
+        ("v16", 0x41800000),
+        ("v1024", 0x44800000),
+        ("v1023", 0x447FC000),
+        ("v1em30", 0x0DA24260),
+        ("v7", 0x40E00000),
+        ("v2p5", 0x40200000),
+        ("v1em38", 0x006CE3EE),
+        ("v123456", 0x47F12000),
+        ("v0p001", 0x3A83126F),
+        ("v65536", 0x47800000),
+        ("v65535", 0x477FFF00),
+        ("v8", 0x41000000),
+        ("negative-one", 0xBF800000),
+        ("negative-big", 0xE0AD78EC),
+        ("negative-tiny", 0x8DA24260),
+        ("negative-zero", 0x80000000),
+        ("exp255", 0x7F800000),
+        ("exp255-mant", 0x7FFFFFFF),
+        ("denormal", 0x00000001),
+        ("smallest-normal", 0x00800000),):
+    cases.append({
+        "name": "fp_sqrt/" + nm,
+        "seed": seeds(),
+        "original": {"addr": "H'22F268", "regs": {"er6": "H'%08X" % w},
+                     "result": "er6"},
+        "rebuilt": {"symbol": "_fp_sqrt", "regs": {"er0": "H'%08X" % w},
+                    "result": "er0"}})
+
+# ---- cursor_advance (H'2276EE) ----------------------------------------
+# The (pass, block) pair moves on by n steps -- two passes to a block, so
+# n/2 blocks and a flip of the pass when n is odd. The third pointer is an
+# out-of-range flag, cleared on the way in and set to H'FFFF if the block
+# lands at or below zero.
+CA_PASS = 0x05EF00
+CA_BLOCK = 0x05EF04
+CA_FLAG = 0x05EF08
+
+for nm, n, pas, blk in (
+        ("one-from-pass-1",     1, 1, 1),
+        ("one-from-pass-2",     1, 2, 1),
+        ("two-from-pass-1",     2, 1, 1),
+        ("two-from-pass-2",     2, 2, 1),
+        ("three-from-pass-1",   3, 1, 1),
+        ("three-from-pass-2",   3, 2, 1),
+        ("zero-from-pass-1",    0, 1, 5),
+        ("zero-from-pass-2",    0, 2, 5),
+        ("back-one-pass-1",     0xFFFF, 1, 5),
+        ("back-one-pass-2",     0xFFFF, 2, 5),
+        ("back-two-pass-1",     0xFFFE, 1, 5),
+        ("back-two-pass-2",     0xFFFE, 2, 5),
+        ("back-three-pass-1",   0xFFFD, 1, 5),
+        ("back-three-pass-2",   0xFFFD, 2, 5),
+        ("underflow",           0xFFFF, 1, 1),
+        ("underflow-exact",     0xFFFF, 1, 2),
+        ("already-zero",        0, 1, 0),
+        ("already-negative",    0, 1, 0xFFFF),
+        ("pass-out-of-range",   1, 3, 4),
+        ("pass-zero",           1, 0, 4),
+        ("big-forward",         1000, 1, 1),
+        ("big-back",            0x10000 - 1000, 2, 600),
+        ("most-negative",       0x8000, 1, 4),
+        ("most-positive",       0x7FFF, 1, 1),
+        ("block-at-top",        1, 2, 0x7FFF)):
+    seed = seeds()
+    seed["H'%06X" % CA_PASS] = "H'%02X" % (pas >> 8)
+    seed["H'%06X" % (CA_PASS + 1)] = "H'%02X" % (pas & 0xFF)
+    seed["H'%06X" % CA_BLOCK] = "H'%02X" % (blk >> 8)
+    seed["H'%06X" % (CA_BLOCK + 1)] = "H'%02X" % (blk & 0xFF)
+    seed["H'%06X" % CA_FLAG] = "H'5A"
+    seed["H'%06X" % (CA_FLAG + 1)] = "H'5A"
+    cases.append({
+        "name": "cursor_advance/" + nm,
+        "seed": seed,
+        "original": {"addr": "H'2276EE",
+                     "regs": {"er6": "H'%08X" % n},
+                     "stack": {"H'0004": "4:H'%08X" % CA_PASS,
+                               "H'0008": "4:H'%08X" % CA_BLOCK,
+                               "H'000C": "4:H'%08X" % CA_FLAG}},
+        "rebuilt": {"symbol": "_cursor_advance",
+                    "regs": {"er0": "H'%08X" % n,
+                             "er1": "H'%08X" % CA_PASS,
+                             "er2": "H'%08X" % CA_BLOCK},
+                    "stack": {"H'0004": "4:H'%08X" % CA_FLAG}}})
+
+# ---- outline_step (H'2225FE) ------------------------------------------
+# The first of frame_hub's four arms: it decides whether the step in hand
+# continues the run or breaks it, and says so in the word its caller points
+# it at. Almost everything it reads is an angle, and none of it is in the
+# baseline seeds, so these cases carry their own.
+OUT_W = 0x05EF00
+PIF = 0x40490FDB
+TWOPIF = 0x40C90FDB
+
+OUT_DEFAULTS = dict(
+    e7da=0x3C8EFA03,
+    e700=PIF,
+    e70a=0x0000, e70c=0x0000, e70e=0x0000, e6a2=0x0000, e6d4=0x0004,
+    e6d2=0x0002, e6d8=0x0008, e6ce=0x0001, e6d0=0x0002,
+    e6f2=0x0001, e6f4=0x0001, e73c=0x0000, e736=0x00000000,
+    e706=0x40A00000,
+    e718=0x00000000, e724=0x00000000, e728=0x00000000, e720=0x00000000,
+    e6b2=0x00000000, e6e6=0x00000000, e6e2=0x3F800000,
+    e6b6=0x00000000, e6ba=0x41200000, e6be=0x41A00000,
+    e6c2=0x00000000, e6c6=0x00000000, e6ca=0x00000000,
+    e6da=0x41F00000, e6de=0x00000000,
+    e6ea=0x42200000, e6ee=0x00000000,
+    e6aa=0x00000000, e6ae=0x00000000,
+    e710=0x00000000, e714=0x00000000,
+    ee16=0x42C80000, ee1e=0x3F800000, ee22=0x41200000, ee26=0x3F000000,
+    ee42=0x3F800000, ee52=0x3F800000, ee76=0x0000, ee78=0x0000,
+    ee7a=0x00000000, ee0a=0x00000000, s77a8=0x0000)
+
+OUT_MAP = (
+    ("e7da", 0x04E7DA, 4), ("e700", 0x04E700, 4),
+    ("e70a", 0x04E70A, 2), ("e70c", 0x04E70C, 2),
+    ("e70e", 0x04E70E, 2), ("e6a2", 0x04E6A2, 2),
+    ("e6d4", 0x04E6D4, 2), ("e6d2", 0x04E6D2, 2),
+    ("e6d8", 0x04E6D8, 2), ("e6ce", 0x04E6CE, 2),
+    ("e6d0", 0x04E6D0, 2), ("e6f2", 0x04E6F2, 2),
+    ("e6f4", 0x04E6F4, 2), ("e73c", 0x04E73C, 2),
+    ("e736", 0x04E736, 4), ("e706", 0x04E706, 4),
+    ("e718", 0x04E718, 4), ("e724", 0x04E724, 4),
+    ("e728", 0x04E728, 4), ("e720", 0x04E720, 4),
+    ("e6b2", 0x04E6B2, 4), ("e6e6", 0x04E6E6, 4),
+    ("e6e2", 0x04E6E2, 4), ("e6b6", 0x04E6B6, 4),
+    ("e6ba", 0x04E6BA, 4), ("e6be", 0x04E6BE, 4),
+    ("e6c2", 0x04E6C2, 4), ("e6c6", 0x04E6C6, 4),
+    ("e6ca", 0x04E6CA, 4), ("e6da", 0x04E6DA, 4),
+    ("e6de", 0x04E6DE, 4), ("e6ea", 0x04E6EA, 4),
+    ("e6ee", 0x04E6EE, 4), ("e6aa", 0x04E6AA, 4),
+    ("e6ae", 0x04E6AE, 4), ("e710", 0x04E710, 4),
+    ("e714", 0x04E714, 4), ("ee16", 0x05EE16, 4),
+    ("ee1e", 0x05EE1E, 4), ("ee22", 0x05EE22, 4),
+    ("ee26", 0x05EE26, 4), ("ee42", 0x05EE42, 4),
+    ("ee52", 0x05EE52, 4), ("ee76", 0x05EE76, 2),
+    ("ee78", 0x05EE78, 2), ("ee7a", 0x05EE7A, 4),
+    ("ee0a", 0x05EE0A, 4), ("s77a8", 0x0577A8, 2))
+
+
+def outline_seed(**kw):
+    v = dict(OUT_DEFAULTS)
+    v.update(kw)
+    sd = seeds()
+
+    def put(a, n, size):
+        for k in range(size):
+            sd["H'" + ("%06X" % (a + k))] = "H'" + (
+                "%02X" % ((n >> (8 * (size - 1 - k))) & 0xFF))
+
+    for name, addr, size in OUT_MAP:
+        put(addr, v[name], size)
+
+    sd["H'05BE02"] = "H'00"
+    sd["H'05BE03"] = "H'01"
+    sd["H'05BE04"] = "H'00"
+    sd["H'05BE05"] = "H'01"
+    put(0x059EB6 + ((1 << 3) + (1 << 2)), 0x41200000, 4)
+    for k in range(16):
+        sd["H'" + ("%06X" % (0x056800 + k))] = "H'00"
+        sd["H'" + ("%06X" % (0x05BDF6 + k))] = "H'00"
+    put(OUT_W, 0x5A5A, 2)
+    return sd
+
+
+OUTLINE = [
+    ("inside-accept",      {}),
+    ("outside-start",      dict(e700=0x3C23D70A)),
+    ("outside-both-flags", dict(e700=0x3C23D70A, e70a=0x0001, e70c=0x0001)),
+    ("outside-e70c-only",  dict(e700=0x3C23D70A, e70c=0x0001)),
+    ("outside-e70a-only",  dict(e700=0x3C23D70A, e70a=0x0001)),
+    ("outside-short-run",  dict(e700=0x3C23D70A, e6d4=0x0002)),
+    ("outside-turn-trips", dict(e700=0x3C23D70A, e714=PIF, ee42=0x3DCCCCCD)),
+    ("outside-e70c-window", dict(e700=0x3C23D70A, e70c=0x0001, ee7a=PIF)),
+    ("near-top-of-window", dict(e700=0x40490FDC)),
+    ("above-window",       dict(e700=0x40C90FD0)),
+    ("run-of-one",         dict(e6d4=0x0001)),
+    ("run-of-two",         dict(e6d4=0x0002)),
+    ("run-of-three",       dict(e6d4=0x0003)),
+    ("run-of-five",        dict(e6d4=0x0005)),
+    ("first-point-far",    dict(e6d4=0x0001, e6ba=0x46EA6000)),
+    ("angle-window-trips", dict(e714=PIF, ee42=0x3DCCCCCD)),
+    ("length-ratio-trips", dict(e706=0x42C80000)),
+    ("length-ratio-other", dict(e706=0x3DCCCCCD)),
+    ("length-gap-trips",   dict(e706=0x40A00000, ee22=0x3DCCCCCD)),
+    ("no-last-length",     dict(e706=0x00000000)),
+    ("curvature-high",     dict(e736=0x40000000)),
+    ("curvature-at-bound", dict(e736=0x3FC00000)),
+    ("straight-back",      dict(e718=0x00000000, e724=0x00000000)),
+    ("curl-decided",       dict(s77a8=0x0001)),
+    ("curl-decided-other", dict(s77a8=0x0001, e6b6=0x42480000,
+                                e6c2=0x41200000)),
+    ("curl-held-one",      dict(ee78=0x0001)),
+    ("curl-held-zero",     dict(ee78=0x0000)),
+    ("history-shift",      dict(e6d4=0x0004, e6ce=0x0003, e6d0=0x0004)),
+    ("closing-angle",      dict(e6aa=0x3F800000, e6b2=0x40000000)),
+    ("closing-angle-big",  dict(e6aa=TWOPIF, e6b2=0x40000000)),
+    ("closing-trips",      dict(e6aa=0x00000000, e6b2=PIF, ee1e=0x3DCCCCCD)),
+    ("sharp-turn",         dict(e6ea=0x40A00000, e6ee=0x41A00000)),
+    ("sharp-turn-e70c",    dict(e70c=0x0001, e6ea=0x40A00000,
+                                e6ee=0x41A00000)),
+    ("sharp-turn-run-one", dict(e6d4=0x0001, e6ea=0x40A00000,
+                                e6ee=0x41A00000)),
+    ("sharp-turn-run-two", dict(e6d4=0x0002, e6ea=0x40A00000,
+                                e6ee=0x41A00000)),
+    ("sharp-plan-long",    dict(e6ea=0x40A00000, e6ee=0x41A00000,
+                                ee16=0x3DCCCCCD)),
+    ("sharp-e728-big",     dict(e6ea=0x40A00000, e6ee=0x41A00000,
+                                e728=0x42C80000)),
+    ("angle-scale-large",  dict(e7da=0x3D8EFA03)),
+    ("angle-scale-small",  dict(e7da=0x3B8EFA03)),
+    ("turn-zero",          dict(e700=0x00000000)),
+    ("turn-two-pi",        dict(e700=TWOPIF)),
+    ("points-turning",     dict(e6c2=0x00000000, e6c6=0x41200000,
+                                e6ca=0x41A00000, e6de=0x41200000,
+                                e6ee=0x00000000)),
+    ("counters-high",      dict(e6d2=0x0064, e6d8=0x00C8, e6ce=0x0032)),
+    ("counters-equal",     dict(e6d2=0x0008, e6d8=0x0008)),
+    ("e6a2-already-set",   dict(e6a2=0x0001)),
+    ("e70e-counting",      dict(e70c=0x0001, e70e=0x0005)),
+    # H'04E6E6 near pi is what puts the turn inside the narrow window and
+    # lets the routine reach its ACCEPT path at all -- without it every
+    # case stops at the "too sharp" arm.
+    ("accept",             dict(e6e6=PIF)),
+    ("accept-run-one",     dict(e6e6=PIF, e6d4=0x0001)),
+    ("accept-run-two",     dict(e6e6=PIF, e6d4=0x0002)),
+    ("accept-run-three",   dict(e6e6=PIF, e6d4=0x0003)),
+    ("accept-run-five",    dict(e6e6=PIF, e6d4=0x0005)),
+    ("accept-first-far",   dict(e6e6=PIF, e6d4=0x0001, e6ba=0x46EA6000)),
+    ("accept-angle-trips", dict(e6e6=PIF, e714=PIF, ee42=0x3DCCCCCD)),
+    ("accept-ratio-trips", dict(e6e6=PIF, e706=0x42C80000)),
+    ("accept-ratio-other", dict(e6e6=PIF, e706=0x3DCCCCCD)),
+    ("accept-gap-trips",   dict(e6e6=PIF, e706=0x40A00000, ee22=0x3DCCCCCD)),
+    ("accept-no-length",   dict(e6e6=PIF, e706=0x00000000)),
+    ("accept-curvature",   dict(e6e6=PIF, e736=0x40000000)),
+    ("accept-short-step",  dict(e6e6=PIF, e6da=0x40000000)),
+    ("accept-long-step",   dict(e6e6=PIF, e6da=0x42C80000)),
+    ("accept-e718-turned", dict(e6e6=PIF, e718=PIF)),
+    ("accept-curl-decide", dict(e6e6=PIF, s77a8=0x0001)),
+    ("accept-curl-other",  dict(e6e6=PIF, s77a8=0x0001, e6b6=0x42480000,
+                                e6c2=0x41200000)),
+    ("accept-curl-one",    dict(e6e6=PIF, ee78=0x0001)),
+    ("accept-curl-turn",   dict(e6e6=PIF, ee78=0x0001, e6c2=0x41200000,
+                                e6c6=0x40A00000)),
+    ("accept-closing",     dict(e6e6=PIF, e6aa=0x3F800000, e6b2=0x40000000)),
+    ("accept-closing-big", dict(e6e6=PIF, e6aa=TWOPIF)),
+    ("accept-closing-trip", dict(e6e6=PIF, e6aa=0x00000000, e6b2=PIF,
+                                 ee1e=0x3DCCCCCD)),
+    ("accept-e70c",        dict(e6e6=PIF, e70c=0x0001)),
+    ("accept-e70c-count",  dict(e6e6=PIF, e70c=0x0001, e70e=0x0005)),
+    ("accept-index",       dict(e6e6=PIF, e6f2=0x0002, e6f4=0x0003)),
+    ("accept-history",     dict(e6e6=PIF, e6ce=0x0003, e6d0=0x0004,
+                                e6b6=0x40000000, e6c2=0x40400000,
+                                e710=0x3F800000, e6aa=0x3F000000)),
+    ("accept-turning",     dict(e6e6=PIF, e6c2=0x00000000, e6c6=0x41200000,
+                                e6ca=0x41A00000, e6de=0x41200000)),
+    ("accept-ee76",        dict(e6e6=PIF, ee76=0x0001)),
+    ("accept-near-window", dict(e6e6=0x40390FDC)),
+    ("accept-far-window",  dict(e6e6=0x40590FDC)),
+    # A round angle unit makes the two windows exact, so the boundary
+    # cases can sit ON them: 0.0625 * 45 = 2.8125 and 0.0625 * 20 = 1.25.
+    ("edge-window-low",    dict(e7da=0x3D800000, e700=0x40340000)),
+    ("edge-window-just-under", dict(e7da=0x3D800000, e700=0x40333333)),
+    ("edge-window-high",   dict(e7da=0x3D800000, e700=0x40A0A3D7)),
+    ("edge-window-in",     dict(e7da=0x3D800000, e700=0x40490FDC)),
+    ("edge-sharp-on",      dict(e7da=0x3D800000, e6e6=0x3FEC9E5C)),
+    ("edge-sharp-just-in", dict(e7da=0x3D800000, e6e6=0x3FF00000)),
+    ("edge-run-three-out", dict(e700=0x3C23D70A, e6d4=0x0003)),
+    ("edge-run-four-out",  dict(e700=0x3C23D70A, e6d4=0x0004)),
+    ("edge-run-three",     dict(e6e6=PIF, e6d4=0x0003)),
+    ("edge-run-two",       dict(e6e6=PIF, e6d4=0x0002)),
+    ("edge-far-exact",     dict(e6e6=PIF, e6d4=0x0001, e6ba=0x45DAC000)),
+    ("edge-far-just-under", dict(e6e6=PIF, e6d4=0x0001, e6ba=0x45DABFFF)),
+    ("edge-len-four",      dict(e6e6=PIF, e6be=0x41A00000, e6da=0x41E00000)),
+    ("edge-len-just-under", dict(e6e6=PIF, e6be=0x41A00000, e6da=0x41DFFFFF)),
+    ("edge-curv-exact",    dict(e6e6=PIF, e736=0x3FC00000)),
+    ("edge-curv-one",      dict(e6e6=PIF, e736=0x3F800000)),
+    ("edge-curv-between",  dict(e6e6=PIF, e736=0x3FA00000)),
+    ("edge-closing-2pi",   dict(e6e6=PIF, e6aa=TWOPIF, e6b2=0x40000000)),
+    ("edge-closing-over",  dict(e6e6=PIF, e6aa=0x40D90FDA, e6b2=0x40000000)),
+    ("edge-ee42-tight",    dict(e6e6=PIF, e714=0x3F800000, ee42=0x3F000000)),
+    ("edge-ee42-loose",    dict(e6e6=PIF, e714=0x3F800000, ee42=0x40490FDC)),
+    ("edge-ee26-one",      dict(e6e6=PIF, ee26=0x3F800000)),
+    ("edge-ee22-zero",     dict(e6e6=PIF, ee22=0x00000000)),
+    ("edge-ee16-tiny",     dict(e6ea=0x40A00000, e6ee=0x41A00000,
+                                ee16=0x00000000)),
+    ("edge-e728-three",    dict(e6ea=0x40A00000, e6ee=0x41A00000,
+                                e728=0x40400000)),
+    ("edge-sharp-e70c-two", dict(e70c=0x0001, e6d4=0x0002,
+                                 e6ea=0x40A00000, e6ee=0x41A00000)),
+    ("edge-sharp-e70c-three", dict(e70c=0x0001, e6d4=0x0003,
+                                   e6ea=0x40A00000, e6ee=0x41A00000)),
+    ("edge-sharp-else-one", dict(e6d4=0x0001, e6ea=0x40A00000,
+                                 e6ee=0x41A00000)),
+    ("edge-fold-negative", dict(e6ea=0x40A00000, e6ee=0x41A00000,
+                                e6e6=0xC0490FDC, e6ae=0x40490FDC)),
+    ("edge-fold-positive", dict(e6ea=0x40A00000, e6ee=0x41A00000,
+                                e6e6=0x40C90FDC, e6ae=0x3F800000)),
+    ("edge-fold-equal",    dict(e6ea=0x40A00000, e6ee=0x41A00000,
+                                e6e6=0x40490FDC, e6ae=0x40490FDC)),
+    ("edge-fold-swap",     dict(e6ea=0x40A00000, e6ee=0x41A00000,
+                                e6e6=0x3F800000, e6ae=0x40C90FDC)),
+    ("edge-ninety",        dict(e6ea=0x40A00000, e6ee=0x41A00000,
+                                e7da=0x3D800000)),
+    ("edge-ee76-restart",  dict(ee76=0x0001, e6e6=PIF)),
+    ("edge-ee7a-held",     dict(e700=0x3C23D70A, e70c=0x0001,
+                                ee7a=0x40490FDC, e6e6=0x00000000)),
+    ("edge-e70a-set-out",  dict(e700=0x3C23D70A, e70a=0x0001,
+                                e70c=0x0000)),
+    ("edge-curl-flip",     dict(e6e6=PIF, s77a8=0x0001, ee78=0x0001,
+                                e6b6=0x00000000, e6c2=0x41200000,
+                                e6ba=0x41200000, e6c6=0x00000000)),
+    ("edge-index-two",     dict(e6e6=PIF, e6f2=0x0002, e6f4=0x0001)),
+    ("edge-index-zero",    dict(e6e6=PIF, e6f2=0x0000, e6f4=0x0000)),
+    ("edge-answer-neg",    dict(e6e6=PIF, e736=0x3F000000, e6d2=0x0001)),
+
+
+]
+
+for nm, kw in OUTLINE:
+    cases.append({
+        "name": "outline_step/" + nm,
+        "seed": outline_seed(**kw),
+        "original": {"addr": "H'2225FE",
+                     "regs": {"er6": "H'" + ("%08X" % OUT_W)}},
+        "rebuilt": {"symbol": "_outline_step",
+                    "regs": {"er0": "H'" + ("%08X" % OUT_W)}},
+        "steps": 20000000})
+
+# ---- stitch_place (H'22AC02) ------------------------------------------
+# The hub's spacing arm: it walks the plan and drops a needle penetration
+# every `len * H'05EE80` along it, interpolating between plan points, and
+# then walks BACKWARDS through a five-slot ring spreading whatever is left
+# over. H'0548BA -- the turn -- is read here and nowhere else in this
+# spec, so the plan seeder for these cases fills it too.
+PLACE_LEN = 0x41200000          # 10.0
+
+STRAIGHT12 = [(0x00000000, 0x00000000, 0x41200000, 0x00000000), (0x41200000, 0x00000000, 0x41200000, 0x00000000), (0x41A00000, 0x00000000, 0x41200000, 0x00000000), (0x41F00000, 0x00000000, 0x41200000, 0x00000000), (0x42200000, 0x00000000, 0x41200000, 0x00000000), (0x42480000, 0x00000000, 0x41200000, 0x00000000), (0x42700000, 0x00000000, 0x41200000, 0x00000000), (0x428C0000, 0x00000000, 0x41200000, 0x00000000), (0x42A00000, 0x00000000, 0x41200000, 0x00000000), (0x42B40000, 0x00000000, 0x41200000, 0x00000000), (0x42C80000, 0x00000000, 0x41200000, 0x00000000), (0x42DC0000, 0x00000000, 0x41200000, 0x00000000)]
+DIAG12 = [(0x00000000, 0x00000000, 0x411E6455, 0x00000000), (0x40E00000, 0x40E00000, 0x411E6455, 0x00000000), (0x41600000, 0x41600000, 0x411E6455, 0x00000000), (0x41A80000, 0x41A80000, 0x411E6455, 0x00000000), (0x41E00000, 0x41E00000, 0x411E6455, 0x00000000), (0x420C0000, 0x420C0000, 0x411E6455, 0x00000000), (0x42280000, 0x42280000, 0x411E6455, 0x00000000), (0x42440000, 0x42440000, 0x411E6455, 0x00000000), (0x42600000, 0x42600000, 0x411E6455, 0x00000000), (0x427C0000, 0x427C0000, 0x411E6455, 0x00000000), (0x428C0000, 0x428C0000, 0x411E6455, 0x00000000), (0x429A0000, 0x429A0000, 0x411E6455, 0x00000000)]
+UNEVEN12 = [(0x00000000, 0x00000000, 0x00000000, 0x00000000), (0x41100000, 0x00000000, 0x41100000, 0x00000000), (0x41A80000, 0x00000000, 0x41400000, 0x00000000), (0x41E00000, 0x00000000, 0x40E00000, 0x00000000), (0x42240000, 0x00000000, 0x41500000, 0x00000000), (0x423C0000, 0x00000000, 0x40C00000, 0x00000000), (0x42700000, 0x00000000, 0x41500000, 0x00000000), (0x42840000, 0x00000000, 0x40C00000, 0x00000000), (0x429E0000, 0x00000000, 0x41500000, 0x00000000), (0x42B00000, 0x00000000, 0x41100000, 0x00000000), (0x42C20000, 0x00000000, 0x41100000, 0x00000000), (0x42DA0000, 0x00000000, 0x41400000, 0x00000000)]
+TURNING12 = [(0x00000000, 0x00000000, 0x00000000, 0x00000000), (0x41200000, 0x00000000, 0x41200000, 0x00000000), (0x41A00000, 0x00000000, 0x41200000, 0x00000000), (0x41E00000, 0x40C00000, 0x41200000, 0x00000000), (0x42040000, 0x41700000, 0x4124BAE7, 0x00000000), (0x42040000, 0x41D00000, 0x41300000, 0x00000000), (0x41E00000, 0x420C0000, 0x4124BAE7, 0x00000000), (0x41A00000, 0x42240000, 0x41200000, 0x00000000), (0x41200000, 0x42300000, 0x41270B7F, 0x00000000), (0x00000000, 0x42300000, 0x41200000, 0x00000000), (0xC1200000, 0x42240000, 0x41270B7F, 0x00000000), (0xC1900000, 0x420C0000, 0x41200000, 0x00000000)]
+TIGHT12 = [(0x00000000, 0x00000000, 0x40000000, 0x00000000), (0x40000000, 0x00000000, 0x40000000, 0x00000000), (0x40800000, 0x00000000, 0x40000000, 0x00000000), (0x40C00000, 0x00000000, 0x40000000, 0x00000000), (0x41000000, 0x00000000, 0x40000000, 0x00000000), (0x41200000, 0x00000000, 0x40000000, 0x00000000), (0x41400000, 0x00000000, 0x40000000, 0x00000000), (0x41600000, 0x00000000, 0x40000000, 0x00000000), (0x41800000, 0x00000000, 0x40000000, 0x00000000), (0x41900000, 0x00000000, 0x40000000, 0x00000000), (0x41A00000, 0x00000000, 0x40000000, 0x00000000), (0x41B00000, 0x00000000, 0x40000000, 0x00000000)]
+TURNSCALED = [(0x00000000, 0x00000000, 0x41200000, 0x40490FDB), (0x41200000, 0x00000000, 0x41200000, 0x40490FDB), (0x41A00000, 0x00000000, 0x41200000, 0x40490FDB), (0x41F00000, 0x00000000, 0x41200000, 0x40490FDB), (0x42200000, 0x00000000, 0x41200000, 0x40490FDB), (0x42480000, 0x00000000, 0x41200000, 0x40490FDB), (0x42700000, 0x00000000, 0x41200000, 0x40490FDB), (0x428C0000, 0x00000000, 0x41200000, 0x40490FDB), (0x42A00000, 0x00000000, 0x41200000, 0x40490FDB), (0x42B40000, 0x00000000, 0x41200000, 0x40490FDB), (0x42C80000, 0x00000000, 0x41200000, 0x40490FDB), (0x42DC0000, 0x00000000, 0x41200000, 0x40490FDB)]
+SMALLTURN = [(0x00000000, 0x00000000, 0x41200000, 0x3C23D70A), (0x41200000, 0x00000000, 0x41200000, 0x3C23D70A), (0x41A00000, 0x00000000, 0x41200000, 0x3C23D70A), (0x41F00000, 0x00000000, 0x41200000, 0x3C23D70A), (0x42200000, 0x00000000, 0x41200000, 0x3C23D70A), (0x42480000, 0x00000000, 0x41200000, 0x3C23D70A), (0x42700000, 0x00000000, 0x41200000, 0x3C23D70A), (0x428C0000, 0x00000000, 0x41200000, 0x3C23D70A), (0x42A00000, 0x00000000, 0x41200000, 0x3C23D70A), (0x42B40000, 0x00000000, 0x41200000, 0x3C23D70A), (0x42C80000, 0x00000000, 0x41200000, 0x3C23D70A), (0x42DC0000, 0x00000000, 0x41200000, 0x3C23D70A)]
+BIGTURN = [(0x00000000, 0x00000000, 0x41200000, 0x40C8F5C3), (0x41200000, 0x00000000, 0x41200000, 0x40C8F5C3), (0x41A00000, 0x00000000, 0x41200000, 0x40C8F5C3), (0x41F00000, 0x00000000, 0x41200000, 0x40C8F5C3), (0x42200000, 0x00000000, 0x41200000, 0x40C8F5C3), (0x42480000, 0x00000000, 0x41200000, 0x40C8F5C3), (0x42700000, 0x00000000, 0x41200000, 0x40C8F5C3), (0x428C0000, 0x00000000, 0x41200000, 0x40C8F5C3), (0x42A00000, 0x00000000, 0x41200000, 0x40C8F5C3), (0x42B40000, 0x00000000, 0x41200000, 0x40C8F5C3), (0x42C80000, 0x00000000, 0x41200000, 0x40C8F5C3), (0x42DC0000, 0x00000000, 0x41200000, 0x40C8F5C3)]
+ZEROMID = [(0x00000000, 0x00000000, 0x41200000, 0x00000000), (0x41200000, 0x00000000, 0x41200000, 0x00000000), (0x41A00000, 0x00000000, 0x41200000, 0x00000000), (0x41F00000, 0x00000000, 0x00000000, 0x00000000), (0x42200000, 0x00000000, 0x41200000, 0x00000000), (0x42480000, 0x00000000, 0x41200000, 0x00000000), (0x42700000, 0x00000000, 0x41200000, 0x00000000), (0x428C0000, 0x00000000, 0x41200000, 0x00000000), (0x42A00000, 0x00000000, 0x41200000, 0x00000000), (0x42B40000, 0x00000000, 0x41200000, 0x00000000), (0x42C80000, 0x00000000, 0x41200000, 0x00000000), (0x42DC0000, 0x00000000, 0x41200000, 0x00000000)]
+NOWHERE3 = [(0x00000000, 0x00000000, 0x41200000, 0x00000000), (0x41200000, 0x00000000, 0x41200000, 0x00000000), (0x41A00000, 0x00000000, 0x41200000, 0x00000000), (0x46EA6000, 0x00000000, 0x41200000, 0x00000000), (0x42200000, 0x00000000, 0x41200000, 0x00000000), (0x42480000, 0x00000000, 0x41200000, 0x00000000), (0x42700000, 0x00000000, 0x41200000, 0x00000000), (0x428C0000, 0x00000000, 0x41200000, 0x00000000), (0x42A00000, 0x00000000, 0x41200000, 0x00000000), (0x42B40000, 0x00000000, 0x41200000, 0x00000000), (0x42C80000, 0x00000000, 0x41200000, 0x00000000), (0x42DC0000, 0x00000000, 0x41200000, 0x00000000)]
+NOWHERE1 = [(0x46EA6000, 0x00000000, 0x41200000, 0x00000000), (0x41200000, 0x00000000, 0x41200000, 0x00000000), (0x41A00000, 0x00000000, 0x41200000, 0x00000000), (0x41F00000, 0x00000000, 0x41200000, 0x00000000), (0x42200000, 0x00000000, 0x41200000, 0x00000000), (0x42480000, 0x00000000, 0x41200000, 0x00000000), (0x42700000, 0x00000000, 0x41200000, 0x00000000), (0x428C0000, 0x00000000, 0x41200000, 0x00000000), (0x42A00000, 0x00000000, 0x41200000, 0x00000000), (0x42B40000, 0x00000000, 0x41200000, 0x00000000), (0x42C80000, 0x00000000, 0x41200000, 0x00000000), (0x42DC0000, 0x00000000, 0x41200000, 0x00000000)]
+
+MID10K = [(0x00000000, 0x00000000, 0x41200000, 0x00000000), (0x45FA0000, 0x00000000, 0x41200000, 0x00000000), (0x45FA5000, 0x00000000, 0x41200000, 0x00000000), (0x45FAA000, 0x00000000, 0x41200000, 0x00000000), (0x45FAF000, 0x00000000, 0x41200000, 0x00000000), (0x45FB4000, 0x00000000, 0x41200000, 0x00000000), (0x45FB9000, 0x00000000, 0x41200000, 0x00000000), (0x45FBE000, 0x00000000, 0x41200000, 0x00000000), (0x45FC3000, 0x00000000, 0x41200000, 0x00000000), (0x45FC8000, 0x00000000, 0x41200000, 0x00000000), (0x45FCD000, 0x00000000, 0x41200000, 0x00000000)]
+SHORT3 = [(0x00000000, 0x00000000, 0x41200000, 0x00000000), (0x41200000, 0x00000000, 0x41200000, 0x00000000), (0x41A00000, 0x00000000, 0x41200000, 0x00000000), (0x41A00000, 0x00000000, 0x41200000, 0x00000000), (0x41A00000, 0x00000000, 0x41200000, 0x00000000), (0x41A00000, 0x00000000, 0x41200000, 0x00000000), (0x41A00000, 0x00000000, 0x41200000, 0x00000000), (0x41A00000, 0x00000000, 0x41200000, 0x00000000), (0x41A00000, 0x00000000, 0x41200000, 0x00000000), (0x41A00000, 0x00000000, 0x41200000, 0x00000000), (0x41A00000, 0x00000000, 0x41200000, 0x00000000), (0x41A00000, 0x00000000, 0x41200000, 0x00000000)]
+ATBOUND = [(0x00000000, 0x00000000, 0x41200000, 0x3F800000), (0x41200000, 0x00000000, 0x41200000, 0x3F800000), (0x41A00000, 0x00000000, 0x41200000, 0x3F800000), (0x41F00000, 0x00000000, 0x41200000, 0x3F800000), (0x42200000, 0x00000000, 0x41200000, 0x3F800000), (0x42480000, 0x00000000, 0x41200000, 0x3F800000), (0x42700000, 0x00000000, 0x41200000, 0x3F800000), (0x428C0000, 0x00000000, 0x41200000, 0x3F800000), (0x42A00000, 0x00000000, 0x41200000, 0x3F800000), (0x42B40000, 0x00000000, 0x41200000, 0x3F800000), (0x42C80000, 0x00000000, 0x41200000, 0x3F800000), (0x42DC0000, 0x00000000, 0x41200000, 0x3F800000)]
+
+
+ZIGEND = [(0x00000000, 0x00000000, 0x00000000, 0x00000000), (0x41200000, 0x00000000, 0x41200000, 0x00000000), (0x41A00000, 0x00000000, 0x41200000, 0x00000000), (0x41F00000, 0x00000000, 0x41200000, 0x00000000), (0x42200000, 0x00000000, 0x41200000, 0x00000000), (0x42480000, 0x00000000, 0x41200000, 0x00000000), (0x42480000, 0x41200000, 0x41200000, 0x00000000), (0x42200000, 0x41A00000, 0x41624630, 0x00000000), (0x41F00000, 0x41A00000, 0x41200000, 0x00000000), (0x41F00000, 0x41F00000, 0x41200000, 0x00000000), (0x42200000, 0x42200000, 0x41624630, 0x00000000), (0x42480000, 0x42200000, 0x41200000, 0x00000000)]
+ARC = [(0x41A00000, 0x00000000, 0x00000000, 0x00000000), (0x41886768, 0x4127428A, 0x412DCA40, 0x00000000), (0x41112698, 0x418E97DA, 0x412DCA40, 0x00000000), (0xBFCA8CAA, 0x419F7F97, 0x412DCA40, 0x00000000), (0xC13C5203, 0x41815C03, 0x412DCA40, 0x00000000), (0xC193E36D, 0x40F44356, 0x412DCA40, 0x00000000), (0xC19DFF2C, 0xC049EA1C, 0x412DCA40, 0x00000000), (0xC17301F9, 0xC1503336, 0x412DCA40, 0x00000000), (0xC0C4B16B, 0xC198419F, 0x412DCA40, 0x00000000), (0x4096A4E5, 0xC19B8126, 0x412DCA40, 0x00000000), (0x4162C63A, 0xC161C5DD, 0x412DCA40, 0x00000000), (0x419BAB6E, 0xC093E3C9, 0x412DCA40, 0x00000000)]
+SHRINK = [(0x00000000, 0x00000000, 0x00000000, 0x00000000), (0x41A00000, 0x00000000, 0x41A00000, 0x00000000), (0x42200000, 0x00000000, 0x41A00000, 0x00000000), (0x42700000, 0x00000000, 0x41A00000, 0x00000000), (0x42A00000, 0x00000000, 0x41A00000, 0x00000000), (0x42C80000, 0x00000000, 0x41A00000, 0x00000000), (0x42CA0000, 0x00000000, 0x3F800000, 0x00000000), (0x42CC0000, 0x00000000, 0x3F800000, 0x00000000), (0x42CE0000, 0x00000000, 0x3F800000, 0x00000000), (0x42CF0000, 0x00000000, 0x3F000000, 0x00000000), (0x42D00000, 0x00000000, 0x3F000000, 0x00000000), (0x42D10000, 0x00000000, 0x3F000000, 0x00000000)]
+SPARSE = [(0x00000000, 0x00000000, 0x00000000, 0x00000000), (0x40400000, 0x00000000, 0x40400000, 0x00000000), (0x40C00000, 0x00000000, 0x40400000, 0x00000000), (0x40C00000, 0x00000000, 0x00000000, 0x00000000), (0x40C00000, 0x00000000, 0x00000000, 0x00000000), (0x40C00000, 0x00000000, 0x00000000, 0x00000000), (0x40C00000, 0x00000000, 0x00000000, 0x00000000), (0x40C00000, 0x00000000, 0x00000000, 0x00000000), (0x40C00000, 0x00000000, 0x00000000, 0x00000000), (0x40C00000, 0x00000000, 0x00000000, 0x00000000), (0x40C00000, 0x00000000, 0x00000000, 0x00000000), (0x40C00000, 0x00000000, 0x00000000, 0x00000000)]
+
+
+def pts_negate(rows):
+    return [(x, y, ln, t ^ 0x80000000 if t else t) for (x, y, ln, t) in rows]
+
+
+def place_seed(pts, ee80=0x3F800000, edf2=0x3F800000, ee62=0x00000000,
+               eeb4=0x3F800000, eeb8=0x3F800000, ecf6=None):
+    """pts is a list of (x, y, len, turn), one-based in the tables."""
+    sd = seeds(eeb4=eeb4, eeb8=eeb8, ee80=ee80)
+    def l(a, v):
+        for k in range(4):
+            sd["H'%06X" % (a + k)] = "H'%02X" % ((v >> (24 - 8 * k)) & 0xFF)
+    for n, (tx, ty, tlen, tturn) in enumerate(pts, start=1):
+        ix = (((n + 1) // 2) << 3) + ((n % 2) if (n % 2) else 2) * 4
+        l(0x04EAFA + ix, tx)
+        l(0x050A3A + ix, ty)
+        l(0x059EB6 + ix, tlen)
+        l(0x0548BA + ix, tturn)
+    l(0x05EDF2, edf2)
+    l(0x05EE62, ee62)
+    if ecf6 is not None:
+        sd["H'05ECF6"] = "H'%02X" % (ecf6 >> 8)
+        sd["H'05ECF7"] = "H'%02X" % (ecf6 & 0xFF)
+    sd["H'05BE02"] = "H'00"; sd["H'05BE03"] = "H'01"
+    sd["H'05BE04"] = "H'00"; sd["H'05BE05"] = "H'01"
+    return sd
+
+
+PLACE = [
+    ("one-step",         1,  STRAIGHT12, {}),
+    ("two-steps",        2,  STRAIGHT12, {}),
+    ("three-steps",      3,  STRAIGHT12, {}),
+    ("five-steps",       5,  STRAIGHT12, {}),
+    ("eight-steps",      8,  STRAIGHT12, {}),
+    ("twelve-steps",     12, STRAIGHT12, {}),
+    ("zero-steps",       0,  STRAIGHT12, {}),
+    ("negative-count",   -1, STRAIGHT12, {}),
+    ("count-past-plan",  20, STRAIGHT12, {}),
+    # The spacing setting decides how many stitches a gap gets.
+    ("half-spacing",     8,  STRAIGHT12, dict(ee80=0x3F000000)),
+    ("quarter-spacing",  8,  STRAIGHT12, dict(ee80=0x3E800000)),
+    ("tenth-spacing",    6,  STRAIGHT12, dict(ee80=0x3DCCCCCD)),
+    ("double-spacing",   8,  STRAIGHT12, dict(ee80=0x40000000)),
+    ("quadruple",        10, STRAIGHT12, dict(ee80=0x40800000)),
+    ("three-quarters",   10, STRAIGHT12, dict(ee80=0x3F400000)),
+    ("nine-tenths",      10, STRAIGHT12, dict(ee80=0x3F666666)),
+    ("spacing-1-1",      10, STRAIGHT12, dict(ee80=0x3F8CCCCD)),
+    # Geometry.
+    ("diagonal",         10, DIAG12, {}),
+    ("uneven",           10, UNEVEN12, {}),
+    ("turning",          10, TURNING12, {}),
+    ("tight",            10, TIGHT12, {}),
+    ("tight-half",       10, TIGHT12, dict(ee80=0x3F000000)),
+    ("uneven-half",      10, UNEVEN12, dict(ee80=0x3F000000)),
+    ("turning-half",     10, TURNING12, dict(ee80=0x3F000000)),
+    ("uneven-double",    10, UNEVEN12, dict(ee80=0x40000000)),
+    ("turning-quarter",  10, TURNING12, dict(ee80=0x3E800000)),
+    ("diagonal-third",   10, DIAG12, dict(ee80=0x3EAAAAAB)),
+    # A step with no length at all.
+    ("zero-length-mid",  8,  ZEROMID, {}),
+    # The plan runs out.
+    ("nowhere-at-four",  10, NOWHERE3, {}),
+    ("nowhere-at-one",   10, NOWHERE1, {}),
+    # The corner scaling.
+    ("turn-scaled",      10, TURNSCALED,
+     dict(edf2=0x3F000000, ee62=0x3DCCCCCD)),
+    ("turn-too-small",   10, SMALLTURN,
+     dict(edf2=0x3F000000, ee62=0x3DCCCCCD)),
+    ("turn-nearly-full", 10, BIGTURN,
+     dict(edf2=0x3F000000, ee62=0x3DCCCCCD)),
+    ("turn-negative",    10, pts_negate(TURNSCALED),
+     dict(edf2=0x3F000000, ee62=0x3DCCCCCD)),
+    ("turn-at-bound",    10, TURNSCALED,
+     dict(edf2=0x3F000000, ee62=0x40490FDC)),
+    ("scaling-off",      10, TURNSCALED,
+     dict(edf2=0x3F800000, ee62=0x3DCCCCCD)),
+    ("scaling-above-one", 10, TURNSCALED,
+     dict(edf2=0x40000000, ee62=0x3DCCCCCD)),
+    ("turn-scaled-tiny", 10, TURNSCALED,
+     dict(edf2=0x3DCCCCCD, ee62=0x3DCCCCCD)),
+    # The two axis scales.
+    ("scaled-x",         8,  STRAIGHT12, dict(eeb4=0x40000000)),
+    ("scaled-y",         8,  DIAG12, dict(eeb8=0x40000000)),
+    ("scaled-both",      8,  DIAG12, dict(eeb4=0x3F000000,
+                                          eeb8=0x3F000000)),
+    ("scaled-x-diagonal", 8, DIAG12, dict(eeb4=0x40400000)),
+    ("zigend",  10, ZIGEND, dict(ee80=0x3F800000)),
+    ("zigend-half",  10, ZIGEND, dict(ee80=0x3F000000)),
+    ("zigend-07",  10, ZIGEND, dict(ee80=0x3F333333)),
+    ("zigend-13",  10, ZIGEND, dict(ee80=0x3FA66666)),
+    ("zigend-quarter",  10, ZIGEND, dict(ee80=0x3E800000)),
+    ("zigend-085",  10, ZIGEND, dict(ee80=0x3F599999)),
+    ("zigend-12",  10, ZIGEND, dict(ee80=0x3F99999A)),
+    ("arc",  10, ARC, dict(ee80=0x3F800000)),
+    ("arc-half",  10, ARC, dict(ee80=0x3F000000)),
+    ("arc-07",  10, ARC, dict(ee80=0x3F333333)),
+    ("arc-13",  10, ARC, dict(ee80=0x3FA66666)),
+    ("arc-quarter",  10, ARC, dict(ee80=0x3E800000)),
+    ("arc-085",  10, ARC, dict(ee80=0x3F599999)),
+    ("arc-12",  10, ARC, dict(ee80=0x3F99999A)),
+    ("shrink",  10, SHRINK, dict(ee80=0x3F800000)),
+    ("shrink-half",  10, SHRINK, dict(ee80=0x3F000000)),
+    ("shrink-07",  10, SHRINK, dict(ee80=0x3F333333)),
+    ("shrink-13",  10, SHRINK, dict(ee80=0x3FA66666)),
+    ("shrink-quarter",  10, SHRINK, dict(ee80=0x3E800000)),
+    ("shrink-085",  10, SHRINK, dict(ee80=0x3F599999)),
+    ("shrink-12",  10, SHRINK, dict(ee80=0x3F99999A)),
+    ("sweep-arc-0p55",   10, ARC, dict(ee80=0x3F0CCCCD)),
+    ("sweep-zig-0p55",   10, ZIGEND, dict(ee80=0x3F0CCCCD)),
+    ("sweep-shr-0p55",   9,  SHRINK, dict(ee80=0x3F0CCCCD)),
+    ("sweep-arc-0p58",   10, ARC, dict(ee80=0x3F147AE1)),
+    ("sweep-zig-0p58",   10, ZIGEND, dict(ee80=0x3F147AE1)),
+    ("sweep-shr-0p58",   9,  SHRINK, dict(ee80=0x3F147AE1)),
+    ("sweep-arc-0p62",   10, ARC, dict(ee80=0x3F1EB852)),
+    ("sweep-zig-0p62",   10, ZIGEND, dict(ee80=0x3F1EB852)),
+    ("sweep-shr-0p62",   9,  SHRINK, dict(ee80=0x3F1EB852)),
+    ("sweep-arc-0p66",   10, ARC, dict(ee80=0x3F28F5C3)),
+    ("sweep-zig-0p66",   10, ZIGEND, dict(ee80=0x3F28F5C3)),
+    ("sweep-shr-0p66",   9,  SHRINK, dict(ee80=0x3F28F5C3)),
+    ("sweep-arc-0p72",   10, ARC, dict(ee80=0x3F3851EC)),
+    ("sweep-zig-0p72",   10, ZIGEND, dict(ee80=0x3F3851EC)),
+    ("sweep-shr-0p72",   9,  SHRINK, dict(ee80=0x3F3851EC)),
+    ("sweep-arc-0p78",   10, ARC, dict(ee80=0x3F47AE14)),
+    ("sweep-zig-0p78",   10, ZIGEND, dict(ee80=0x3F47AE14)),
+    ("sweep-shr-0p78",   9,  SHRINK, dict(ee80=0x3F47AE14)),
+    ("sweep-arc-0p82",   10, ARC, dict(ee80=0x3F51EB85)),
+    ("sweep-zig-0p82",   10, ZIGEND, dict(ee80=0x3F51EB85)),
+    ("sweep-shr-0p82",   9,  SHRINK, dict(ee80=0x3F51EB85)),
+    ("sweep-arc-0p88",   10, ARC, dict(ee80=0x3F6147AE)),
+    ("sweep-zig-0p88",   10, ZIGEND, dict(ee80=0x3F6147AE)),
+    ("sweep-shr-0p88",   9,  SHRINK, dict(ee80=0x3F6147AE)),
+    ("sweep-arc-0p92",   10, ARC, dict(ee80=0x3F6B851F)),
+    ("sweep-zig-0p92",   10, ZIGEND, dict(ee80=0x3F6B851F)),
+    ("sweep-shr-0p92",   9,  SHRINK, dict(ee80=0x3F6B851F)),
+    ("sweep-arc-0p96",   10, ARC, dict(ee80=0x3F75C28F)),
+    ("sweep-zig-0p96",   10, ZIGEND, dict(ee80=0x3F75C28F)),
+    ("sweep-shr-0p96",   9,  SHRINK, dict(ee80=0x3F75C28F)),
+    ("sweep-arc-1p02",   10, ARC, dict(ee80=0x3F828F5C)),
+    ("sweep-zig-1p02",   10, ZIGEND, dict(ee80=0x3F828F5C)),
+    ("sweep-shr-1p02",   9,  SHRINK, dict(ee80=0x3F828F5C)),
+    ("sweep-arc-1p08",   10, ARC, dict(ee80=0x3F8A3D71)),
+    ("sweep-zig-1p08",   10, ZIGEND, dict(ee80=0x3F8A3D71)),
+    ("sweep-shr-1p08",   9,  SHRINK, dict(ee80=0x3F8A3D71)),
+    ("sweep-arc-1p15",   10, ARC, dict(ee80=0x3F933333)),
+    ("sweep-zig-1p15",   10, ZIGEND, dict(ee80=0x3F933333)),
+    ("sweep-shr-1p15",   9,  SHRINK, dict(ee80=0x3F933333)),
+    ("sweep-arc-1p22",   10, ARC, dict(ee80=0x3F9C28F6)),
+    ("sweep-zig-1p22",   10, ZIGEND, dict(ee80=0x3F9C28F6)),
+    ("sweep-shr-1p22",   9,  SHRINK, dict(ee80=0x3F9C28F6)),
+    ("sweep-arc-1p28",   10, ARC, dict(ee80=0x3FA3D70A)),
+    ("sweep-zig-1p28",   10, ZIGEND, dict(ee80=0x3FA3D70A)),
+    ("sweep-shr-1p28",   9,  SHRINK, dict(ee80=0x3FA3D70A)),
+    ("sweep-arc-1p35",   10, ARC, dict(ee80=0x3FACCCCD)),
+    ("sweep-zig-1p35",   10, ZIGEND, dict(ee80=0x3FACCCCD)),
+    ("sweep-shr-1p35",   9,  SHRINK, dict(ee80=0x3FACCCCD)),
+    ("sweep-arc-1p42",   10, ARC, dict(ee80=0x3FB5C28F)),
+    ("sweep-zig-1p42",   10, ZIGEND, dict(ee80=0x3FB5C28F)),
+    ("sweep-shr-1p42",   9,  SHRINK, dict(ee80=0x3FB5C28F)),
+    ("sparse",           3,  SPARSE, {}),
+    ("sparse-half",      3,  SPARSE, dict(ee80=0x3F000000)),
+    ("sparse-07",        3,  SPARSE, dict(ee80=0x3F333333)),
+    ("hold-counter",     3,  SPARSE, dict(ecf6=0x0003)),
+    ("hold-counter-one", 3,  SPARSE, dict(ecf6=0x0001)),
+    ("hold-counter-long", 10, STRAIGHT12, dict(ecf6=0x0002)),
+    ("mid-bound",        2,  MID10K, dict(ee80=0x42C80000)),
+    ("short-ring",       3,  SHORT3, {}),
+    ("short-ring-wide",  3,  SHORT3, dict(ee80=0x40000000)),
+    ("turn-equal-bound", 10, ATBOUND,
+     dict(edf2=0x3F000000, ee62=0x3F800000)),
+    ("spacing-s06",      10, STRAIGHT12, dict(ee80=0x3F19999A)),
+    ("uneven-s06",       10, UNEVEN12, dict(ee80=0x3F19999A)),
+    ("spacing-s065",      10, STRAIGHT12, dict(ee80=0x3F266666)),
+    ("uneven-s065",       10, UNEVEN12, dict(ee80=0x3F266666)),
+    ("spacing-s07",      10, STRAIGHT12, dict(ee80=0x3F333333)),
+    ("uneven-s07",       10, UNEVEN12, dict(ee80=0x3F333333)),
+    ("spacing-s075",      10, STRAIGHT12, dict(ee80=0x3F400000)),
+    ("uneven-s075",       10, UNEVEN12, dict(ee80=0x3F400000)),
+    ("spacing-s08",      10, STRAIGHT12, dict(ee80=0x3F4CCCCD)),
+    ("uneven-s08",       10, UNEVEN12, dict(ee80=0x3F4CCCCD)),
+    ("spacing-s085",      10, STRAIGHT12, dict(ee80=0x3F599999)),
+    ("uneven-s085",       10, UNEVEN12, dict(ee80=0x3F599999)),
+    ("spacing-s09",      10, STRAIGHT12, dict(ee80=0x3F666666)),
+    ("uneven-s09",       10, UNEVEN12, dict(ee80=0x3F666666)),
+    ("spacing-s095",      10, STRAIGHT12, dict(ee80=0x3F733333)),
+    ("uneven-s095",       10, UNEVEN12, dict(ee80=0x3F733333)),
+    ("spacing-s105",      10, STRAIGHT12, dict(ee80=0x3F866666)),
+    ("uneven-s105",       10, UNEVEN12, dict(ee80=0x3F866666)),
+    ("spacing-s11",      10, STRAIGHT12, dict(ee80=0x3F8CCCCD)),
+    ("uneven-s11",       10, UNEVEN12, dict(ee80=0x3F8CCCCD)),
+    ("spacing-s12",      10, STRAIGHT12, dict(ee80=0x3F99999A)),
+    ("uneven-s12",       10, UNEVEN12, dict(ee80=0x3F99999A)),
+    ("spacing-s13",      10, STRAIGHT12, dict(ee80=0x3FA66666)),
+    ("uneven-s13",       10, UNEVEN12, dict(ee80=0x3FA66666)),
+    ("spacing-s14",      10, STRAIGHT12, dict(ee80=0x3FB33333)),
+    ("uneven-s14",       10, UNEVEN12, dict(ee80=0x3FB33333)),
+    ("spacing-s15",      10, STRAIGHT12, dict(ee80=0x3FC00000)),
+    ("uneven-s15",       10, UNEVEN12, dict(ee80=0x3FC00000)),
+    ("spacing-s16",      10, STRAIGHT12, dict(ee80=0x3FCCCCCD)),
+    ("uneven-s16",       10, UNEVEN12, dict(ee80=0x3FCCCCCD)),
+    ("spacing-s18",      10, STRAIGHT12, dict(ee80=0x3FE66666)),
+    ("uneven-s18",       10, UNEVEN12, dict(ee80=0x3FE66666)),
+]
+
+for nm, count, pts, kw in PLACE:
+    cases.append({
+        "name": "stitch_place/" + nm,
+        "seed": place_seed(pts, **kw),
+        "original": {"addr": "H'22AC02",
+                     "regs": {"er6": "H'%08X" % (count & 0xFFFF)}},
+        "rebuilt": {"symbol": "_stitch_place",
+                    "regs": {"er0": "H'%08X" % (count & 0xFFFF)}},
+        "steps": 60000000})
+
+# ---- d_split (H'22F82C) -----------------------------------------------
+# A double becomes a mantissa in [0.5, 1) and the power of two that goes
+# with it. The zero test looks at the TOP SIXTEEN BITS only, so a value
+# with a zero top word answers zero however much is left below it, and the
+# sign stays in the mantissa.
+DS_EXPO = 0x05EF00
+DS_MANT = 0x05EF04
+
+for nm, hi, lo in (
+        ("zero",              0x00000000, 0x00000000),
+        ("zero-with-low",     0x00000000, 0x12345678),
+        ("top-word-zero",     0x0000FFFF, 0xFFFFFFFF),
+        ("one",               0x3FF00000, 0x00000000),
+        ("half",              0x3FE00000, 0x00000000),
+        ("two",               0x40000000, 0x00000000),
+        ("four",              0x40100000, 0x00000000),
+        ("three",             0x40080000, 0x00000000),
+        ("tenth",             0x3FB99999, 0x9999999A),
+        ("pi",                0x400921FB, 0x54442D18),
+        ("negative-one",      0xBFF00000, 0x00000000),
+        ("negative-pi",       0xC00921FB, 0x54442D18),
+        ("negative-zero",     0x80000000, 0x00000000),
+        ("tiny",              0x00100000, 0x00000001),
+        ("denormal",          0x00080000, 0x00000000),
+        ("smallest-exponent", 0x00010000, 0x00000000),
+        ("largest-exponent",  0x7FE00000, 0x00000000),
+        ("infinity",          0x7FF00000, 0x00000000),
+        ("nan",               0x7FF80000, 0x00000001),
+        ("all-mantissa",      0x3FFFFFFF, 0xFFFFFFFF),
+        ("exponent-1022",     0x3FE80000, 0x00000000),
+        ("exponent-1023",     0x3FF80000, 0x12345678),
+        ("big",               0x4B000000, 0xDEADBEEF),
+        ("negative-big",      0xCB000000, 0xDEADBEEF),
+        ("top-nibble-set",    0x000F0000, 0x00000000),
+        ("sign-only-low",     0x80010000, 0x00000000)):
+    seed = seeds()
+    for k in range(12):
+        seed["H'%06X" % (DS_EXPO + k)] = "H'5A"
+    cases.append({
+        "name": "d_split/" + nm,
+        "seed": seed,
+        "original": {"addr": "H'22F82C",
+                     "regs": {"er6": "H'%08X" % DS_MANT},
+                     "stack": {"H'0004": "4:H'%08X" % hi,
+                               "H'0008": "4:H'%08X" % lo,
+                               "H'000C": "4:H'%08X" % DS_EXPO}},
+        "rebuilt": {"symbol": "_d_split",
+                    "regs": {"er0": "H'%08X" % hi,
+                             "er1": "H'%08X" % lo,
+                             "er2": "H'%08X" % DS_EXPO},
+                    "stack": {"H'0004": "4:H'%08X" % DS_MANT}}})
+
+# ---- fp_atan (H'22F8F4) -----------------------------------------------
+# A minimax rational in x*x, in double precision, with |v| > 1 folded to
+# (|v|-1)/(|v|+1) and pi/4 added at the end. |v| == 1 answers pi/4 outright
+# and runs none of the polynomial. The sign is masked off at the top, so
+# every value here is checked twice over -- once as itself and once as its
+# own negation, which must give the same answer.
+for nm, w in (
+        ("zero",             0x00000000),
+        ("negative-zero",    0x80000000),
+        ("one",              0x3F800000),
+        ("negative-one",     0xBF800000),
+        ("just-under-one",   0x3F7FFFFF),
+        ("just-over-one",    0x3F800001),
+        ("half",             0x3F000000),
+        ("quarter",          0x3E800000),
+        ("two",              0x40000000),
+        ("three",            0x40400000),
+        ("ten",              0x41200000),
+        ("hundred",          0x42C80000),
+        ("thousand",         0x447A0000),
+        ("million",          0x49742400),
+        ("huge",             0x7F7FFFFF),
+        ("negative-huge",    0xFF7FFFFF),
+        ("tiny",             0x33D6BF95),
+        ("point-one",        0x3DCCCCCD),
+        ("point-nine",       0x3F666666),
+        ("point-99",         0x3F7D70A4),
+        ("one-point-01",     0x3F8147AE),
+        ("sqrt3",            0x3FDDB3D7),
+        ("one-over-sqrt3",   0x3F13CD3A),
+        ("e",                0x402DF854),
+        ("denormal",         0x00000001),
+        ("denormal-big",     0x007FFFFF),
+        ("smallest-normal",  0x00800000),
+        ("negative-two",     0xC0000000),
+        ("negative-half",    0xBF000000),
+        ("exp255",           0x7F800000),
+        ("exp255-mant",      0x7FFFFFFF),
+        ("sixteen",          0x41800000),
+        ("one-sixteenth",    0x3D800000),
+        ("five-quarters",    0x3FA00000),
+        # x*x lands exactly halfway between two floats, which is where a
+        # float multiply and a double multiply narrowed afterwards would
+        # part company if they rounded ties differently.
+        ("tie-half",         0x3F000800),
+        ("tie-three-quarter", 0x3F400800),
+        ("tie-near-one",     0x3F7FF800),
+        ("tie-five-eighths", 0x3F200800),
+        ("tie-folded",       0x40100800),
+        ("tie-folded-big",   0x41200800)):
+    cases.append({
+        "name": "fp_atan/" + nm,
+        "seed": seeds(),
+        "original": {"addr": "H'22F8F4", "regs": {"er6": "H'%08X" % w},
+                     "result": "er6"},
+        "rebuilt": {"symbol": "_fp_atan", "regs": {"er0": "H'%08X" % w},
+                    "result": "er0"}})
+
+# ---- fp_atan_signed (H'22F1FC) ----------------------------------------
+# H'22F8F4 only ever answers for |v|; this is the wrapper that puts the
+# sign back, and it decides the sign by widening v to a DOUBLE and
+# comparing that against 0.0 rather than by looking at the float's top bit.
+for nm, w in (
+        ("zero",            0x00000000),
+        ("negative-zero",   0x80000000),
+        ("one",             0x3F800000),
+        ("negative-one",    0xBF800000),
+        ("half",            0x3F000000),
+        ("negative-half",   0xBF000000),
+        ("tiny",            0x33D6BF95),
+        ("negative-tiny",   0xB3D6BF95),
+        ("big",             0x461C4000),
+        ("negative-big",    0xC61C4000),
+        ("huge",            0x7F7FFFFF),
+        ("negative-huge",   0xFF7FFFFF),
+        ("two",             0x40000000),
+        ("negative-two",    0xC0000000),
+        ("sqrt3",           0x3FDDB3D7),
+        ("negative-sqrt3",  0xBFDDB3D7),
+        ("denormal",        0x00000001),
+        ("negative-denormal", 0x80000001),
+        ("negative-denormal-big", 0x8000FFFF),
+        ("negative-denormal-mid", 0x80008000),
+        ("negative-smallest-normal", 0x80800000),
+        ("point-one",       0x3DCCCCCD),
+        ("negative-point-one", 0xBDCCCCCD)):
+    cases.append({
+        "name": "fp_atan_signed/" + nm,
+        "seed": seeds(),
+        "original": {"addr": "H'22F1FC", "regs": {"er6": "H'%08X" % w},
+                     "result": "er6"},
+        "rebuilt": {"symbol": "_fp_atan_signed",
+                    "regs": {"er0": "H'%08X" % w}, "result": "er0"}})
+
+# ---- step_angle (H'21E404) --------------------------------------------
+# atan2 in [0, 2*pi), with the quadrant put back by hand. The three
+# constants come out of RAM: H'04E7CA is pi, H'04E7CE is pi/2 and
+# H'04E7D2 is 2*pi -- so a case that does not seed them measures nothing.
+ANG_OUT = 0x05EF00
+A0 = 0x00000000
+A1 = 0x3F800000
+A2 = 0x40000000
+AN1 = 0xBF800000
+AN2 = 0xC0000000
+A3 = 0x40400000
+AN3 = 0xC0400000
+A10 = 0x41200000
+AN10 = 0xC1200000
+ATINY = 0x3DCCCCCD
+
+for nm, x1, y1, x2, y2 in (
+        ("same-point",        A1, A1, A1, A1),
+        ("straight-up",       A0, A0, A0, A1),
+        ("straight-down",     A0, A1, A0, A0),
+        ("straight-right",    A0, A0, A1, A0),
+        ("straight-left",     A1, A0, A0, A0),
+        ("vertical-offset",   A2, AN1, A2, A3),
+        ("vertical-down",     A2, A3, A2, AN1),
+        ("vertical-same",     A2, A3, A2, A3),
+        ("horizontal-same",   A3, A2, A3, A2),
+        ("q1-45",             A0, A0, A1, A1),
+        ("q2-135",            A0, A0, AN1, A1),
+        ("q3-225",            A0, A0, AN1, AN1),
+        ("q4-315",            A0, A0, A1, AN1),
+        ("q1-steep",          A0, A0, A1, A10),
+        ("q1-shallow",        A0, A0, A10, A1),
+        ("q2-steep",          A0, A0, AN1, A10),
+        ("q2-shallow",        A0, A0, AN10, A1),
+        ("q3-steep",          A0, A0, AN1, AN10),
+        ("q3-shallow",        A0, A0, AN10, AN1),
+        ("q4-steep",          A0, A0, A1, AN10),
+        ("q4-shallow",        A0, A0, A10, AN1),
+        ("offset-q1",         A2, A3, A10, A10),
+        ("offset-q3",         A10, A10, A2, A3),
+        ("negative-origin",   AN3, AN2, AN1, A0),
+        ("tiny-step",         A0, A0, ATINY, ATINY),
+        ("tiny-back",         A0, A0, 0xBDCCCCCD, 0xBDCCCCCD),
+        ("huge-step",         A0, A0, 0x7F000000, 0x7F000000),
+        ("saturating-x",      0x7F000000, A0, 0xFF000000, A1),
+        ("saturating-y",      A0, 0x7F000000, A1, 0xFF000000),
+        ("negative-zero-x",   0x80000000, A0, A0, A1),
+        ("negative-zero-y",   A0, 0x80000000, A1, A0),
+        ("both-negative-zero", 0x80000000, 0x80000000, A0, A0),
+        ("y-equal-negative",  A0, AN2, A1, AN2),
+        ("y-equal-left",      A1, AN2, A0, AN2),
+        ("denormal-dx",       A0, A0, 0x00000001, A1),
+        ("denormal-dy",       A0, A0, A1, 0x00000001),
+        # Both operands of a comparison negative, which is the arm H'2009AE
+        # reverses -- nothing else in this spec reaches it.
+        ("both-y-negative",   A0, AN1, A1, AN2),
+        ("both-y-negative-up", A0, AN2, A1, AN1),
+        ("both-y-negative-vertical", AN2, AN1, AN2, AN3),
+        ("both-y-negative-vertical-up", AN2, AN3, AN2, AN1),
+        ("both-x-negative-left", AN1, AN2, AN3, AN2),
+        ("both-x-negative-right", AN3, AN2, AN1, AN2),
+        ("all-negative-q2",   AN1, AN2, AN3, 0xBF000000),
+        ("all-negative-q4",   AN3, 0xBF000000, AN1, AN2)):
+    cases.append({
+        "name": "step_angle/" + nm,
+        "seed": seeds(),
+        "original": {"addr": "H'21E404",
+                     "regs": {"er6": "H'%08X" % x1},
+                     "stack": {"H'0004": "4:H'%08X" % y1,
+                               "H'0008": "4:H'%08X" % x2,
+                               "H'000C": "4:H'%08X" % y2,
+                               "H'0010": "4:H'%08X" % ANG_OUT}},
+        "rebuilt": {"symbol": "_step_angle",
+                    "regs": {"er0": "H'%08X" % x1,
+                             "er1": "H'%08X" % y1,
+                             "er2": "H'%08X" % x2},
+                    "stack": {"H'0004": "4:H'%08X" % y2,
+                              "H'0008": "4:H'%08X" % ANG_OUT}}})
+
+# ---- step_cursor_read (H'22A9A2) --------------------------------------
+# The cursor is a longword the caller owns; H'05EDCA is where the runner
+# keeps it, and the two out-parameters go in the scratch at H'05EF00.
+CUR = 0x05EDCA
+OUT1 = 0x05EF00
+OUT2 = 0x05EF04
+
+for nm, kw in (
+        ("first-step",      dict(edca=0x00000001, e69a=0x0005,
+                                 path=[(FSTEP, F3_5, MOVE)])),
+        ("second-step",     dict(edca=0x00000002, e69a=0x0005,
+                                 path=[(FSTEP, F3_5, MOVE),
+                                       (F100, FN3_5, STOP)])),
+        ("cursor-zero",     dict(edca=0x00000000, e69a=0x0005,
+                                 path=[(FSTEP, F3_5, MOVE)])),
+        ("cursor-negative", dict(edca=0xFFFFFFFF, e69a=0x0005,
+                                 path=[(FSTEP, F3_5, MOVE)])),
+        ("all-five-lanes",  dict(edca=0x00000001, e69a=0x0005,
+                                 path=[(FSTEP, F3_5,
+                                        (0x01, 0x02, 0x0A, 0x62, 0x63))])),
+        ("empty-commands",  dict(edca=0x00000001, e69a=0x0005,
+                                 path=[(FSTEP, F3_5, NONE)])),
+        ("past-the-path",   dict(edca=0x00000009, e69a=0x0005,
+                                 path=[(FSTEP, F3_5, MOVE)])),
+        ("stale-commands",  dict(edca=0x00000001, e69a=0x0005,
+                                 cmd=(0x11, 0x22, 0x33, 0x44, 0x55),
+                                 path=[(FSTEP, F3_5, NONE)]))):
+    add("step_cursor_read/" + nm, 0x22A9A2, "step_cursor_read", kw)
+
+for c in cases:
+    if c["name"].startswith("step_cursor_read/"):
+        c["original"]["regs"] = {"er6": "H'%08X" % CUR}
+        c["original"]["stack"] = {"H'0004": "4:H'%08X" % OUT1,
+                                  "H'0008": "4:H'%08X" % OUT2}
+        c["rebuilt"]["regs"] = {"er0": "H'%08X" % CUR,
+                                "er1": "H'%08X" % OUT1,
+                                "er2": "H'%08X" % OUT2}
+
+# ---- step_cursor_rewind (H'22AA50) ------------------------------------
+FIVE = [(FSTEP, F3_5, MOVE), (F100, F3_5, STITCH), (F10, FN3_5, MOVE),
+        (F2, F1, (0x0A, 0x62, 0, 0, 0)), (F0, F0, STOP)]
+
+for nm, kw in (
+        ("past-the-end",    dict(edca=0x00000009, e69a=0x0005, path=FIVE)),
+        ("at-the-end",      dict(edca=0x00000006, e69a=0x0005, path=FIVE)),
+        ("one-before",      dict(edca=0x00000005, e69a=0x0005, path=FIVE)),
+        ("from-one",        dict(edca=0x00000001, e69a=0x0005, path=FIVE)),
+        ("from-two",        dict(edca=0x00000002, e69a=0x0005, path=FIVE)),
+        ("from-three",      dict(edca=0x00000003, e69a=0x0005, path=FIVE)),
+        ("cursor-zero",     dict(edca=0x00000000, e69a=0x0005, path=FIVE)),
+        ("cursor-negative", dict(edca=0xFFFFFFFF, e69a=0x0005, path=FIVE)),
+        ("empty-path",      dict(edca=0x00000001, e69a=0x0000, path=FIVE)),
+        ("one-step-path",   dict(edca=0x00000001, e69a=0x0001, path=FIVE)),
+        ("long-path",       dict(edca=0x00000002, e69a=0x000A, path=FIVE))):
+    add("step_cursor_rewind/" + nm, 0x22AA50, "step_cursor_rewind", kw)
+
+for c in cases:
+    if c["name"].startswith("step_cursor_rewind/"):
+        c["original"]["regs"] = {"er6": "H'%08X" % CUR}
+        c["rebuilt"]["regs"] = {"er0": "H'%08X" % CUR}
+
+# ---- design_step_read (H'227394) --------------------------------------
+# H'04E752 CLEAR keeps H'21CF70 out of it; SET runs the real reader, which
+# is what the two "live" cases do.
+for nm, kw in (
+        ("plain",           dict(e75e=100, e760=3, ecmd=(0x02, 0, 0, 0, 0))),
+        ("carried",         dict(e75e=100, e760=3, e776=F100, e77a=F3_5,
+                                 ecmd=(0x02, 0, 0, 0, 0))),
+        ("zero-step",       dict(e75e=0, e760=0, ecmd=(0x02, 0, 0, 0, 0))),
+        ("zero-step-no-cmd", dict(e75e=0, e760=0, ecmd=(0, 0, 0, 0, 0))),
+        ("negative-step",   dict(e75e=0xFF9C, e760=0xFFFD,
+                                 ecmd=(0x02, 0, 0, 0, 0))),
+        ("all-commands",    dict(e75e=100, e760=3,
+                                 ecmd=(0x01, 0x02, 0x0A, 0x62, 0x63))),
+        ("gappy-commands",  dict(e75e=100, e760=3,
+                                 ecmd=(0x01, 0x00, 0x0A, 0x00, 0x63))),
+        ("no-commands",     dict(e75e=100, e760=3, ecmd=(0, 0, 0, 0, 0))),
+        ("more-to-come",    dict(e75e=100, e760=3, e76c=0x0001,
+                                 ecmd=(0x02, 0, 0, 0, 0))),
+        ("more-to-come-far", dict(e75e=100, e760=3, e76c=0x0001, e786=F100,
+                                  ecmd=(0x02, 0, 0, 0, 0))),
+        ("stale-commands",  dict(e75e=100, e760=3, cmd=(1, 2, 3, 4, 5),
+                                 ecmd=(0x02, 0, 0, 0, 0))),
+        ("live-reader",     dict(e752=0x0001, e75e=100, e760=3,
+                                 ecmd=(0x02, 0, 0, 0, 0))),
+        ("live-reader-more", dict(e752=0x0001, e76c=0x0001, e75e=100,
+                                  e760=3, ecmd=(0x02, 0, 0, 0, 0))),
+        # The two arms that only run when H'21CF70 says the design is over.
+        ("live-reader-empty", dict(e752=0x0001, e75e=0, e760=0,
+                                   ecmd=(0, 0, 0, 0, 0))),
+        ("second-read-empty", dict(e752=0x0000, e76c=0x0001, e75e=100,
+                                   e760=3, ecmd=(0x02, 0, 0, 0, 0))),
+        ("second-read-empty-zero", dict(e752=0x0000, e76c=0x0001, e75e=0,
+                                        e760=0, ecmd=(0, 0, 0, 0, 0))),
+        ("second-read-empty-full", dict(e752=0x0000, e76c=0x0001, e75e=100,
+                                        e760=3,
+                                        ecmd=(0x01, 0x02, 0x0A, 0x62, 0))),
+        # The design buffer past its end: H'21CF70 answers zero and the
+        # two end-of-design arms run.
+        ("buffer-full-zero", dict(e752=0x0001, fb2=0x0001C000, e75e=0,
+                                  e760=0, ecmd=(0, 0, 0, 0, 0))),
+        ("buffer-full-move", dict(e752=0x0000, e76c=0x0001, fb2=0x0001C000,
+                                  e75e=100, e760=3,
+                                  ecmd=(0x02, 0, 0, 0, 0))),
+        ("buffer-full-move-gap", dict(e752=0x0000, e76c=0x0001,
+                                      fb2=0x0001C000, e75e=100, e760=3,
+                                      ecmd=(0x01, 0x00, 0x0A, 0, 0))),
+        ("buffer-full-move-full", dict(e752=0x0000, e76c=0x0001,
+                                       fb2=0x0001C000, e75e=100, e760=3,
+                                       ecmd=(0x01, 0x02, 0x0A, 0x62, 0x63))),
+        ("buffer-full-mode-1", dict(e752=0x0001, fb2=0x0001C000, fac=0x01,
+                                    e75e=0, e760=0, ecmd=(0, 0, 0, 0, 0))),
+        ("buffer-full-mode-2", dict(e752=0x0001, fb2=0x0001C000, fac=0x02,
+                                    e75e=0, e760=0, ecmd=(0, 0, 0, 0, 0)))):
+    add("design_step_read/" + nm, 0x227394, "design_step_read", kw)
+
+for c in cases:
+    if c["name"].startswith("design_step_read/"):
+        c["original"]["regs"] = {"er6": "H'%08X" % OUT1}
+        c["original"]["stack"] = {"H'0004": "4:H'%08X" % OUT2}
+        c["rebuilt"]["regs"] = {"er0": "H'%08X" % OUT1,
+                                "er1": "H'%08X" % OUT2}
+
+spec = {
+    "_comment": [
+        "The four routines screen_frame_update calls directly, and the",
+        "step cursor, the hub, the smoother and the small geometry the",
+        "whole screen block leans on. Generated by gen_frame_cases.py;",
+        "edit that, not this.",
+        "",
+        "H'227294, H'22F8E0, H'22F258, H'21CD9A and H'21D58C are still",
+        "the original's and are reached natively, so both sides run the",
+        "same bytes for them.",
+        "",
+        "The stitch_place plans carry real geometry on purpose: the first",
+        "set had every point at the same coordinates, which passed and",
+        "measured nothing.",
+    ],
+    "originalImage": "EmbroideryModule/MemoryDump-EmbroideryModule-"
+                     "SRMV03.01-NoPCCard-2026-08-25_21-03-18.bin",
+    "rebuiltImage": "/tmp/emb_merged.bin",
+    "symbols": "EmbroideryModule/application/app.sym",
+    "cases": cases,
+}
+open('frame_routines.json', 'w').write(json.dumps(spec, indent=2) + "\n")
+print(len(cases), "cases")

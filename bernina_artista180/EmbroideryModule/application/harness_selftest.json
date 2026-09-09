@@ -1,0 +1,409 @@
+{
+  "_comment": [
+    "A self-test of tool/compare_routines.dart itself, not of the rebuild.",
+    "",
+    "Both sides run ORIGINAL code, so nothing here says anything about the",
+    "reconstruction. What it checks is that the harness's two newer comparisons",
+    "can actually decide something:",
+    "",
+    "  * the CCR comparison ('flags'), for routines that return their answer in",
+    "    the condition codes and nowhere else -- H'2010AC, the doubles compare,",
+    "    wraps its whole body in STC/LDC and the caller branches on what it",
+    "    left. It writes no memory and returns nothing in a register, so before",
+    "    'flags' existed there was no way to check it at all.",
+    "",
+    "  * the register-pair result ('er0:er1'), for a routine whose answer is 64",
+    "    bits across two registers. H'200E5E, the doubles library's shared",
+    "    unpack prologue, is the one here: it leaves the first operand's halves",
+    "    in ER0:ER1 and does not restore them, because it tail-jumps back",
+    "    through the stacked return address rather than returning.",
+    "",
+    "Each group carries a NEGATIVE CONTROL marked 'expectFail'. Those point the",
+    "rebuilt side at a routine that cannot agree, and the case passes only when",
+    "the comparison notices. Without them a green run would prove nothing: the",
+    "first draft of this file had two controls that passed by coincidence, which",
+    "is exactly the failure mode they exist to catch.",
+    "",
+    "  dart run tool/compare_routines.dart \\",
+    "      EmbroideryModule/application/harness_selftest.json",
+    "  COMPARE_SHOW_FLAGS=1 ...   to see the flags and results each side left"
+  ],
+  "originalImage": "EmbroideryModule/MemoryDump-EmbroideryModule-SRMV03.01-NoPCCard-2026-08-25_21-03-18.bin",
+  "rebuiltImage": "EmbroideryModule/MemoryDump-EmbroideryModule-SRMV03.01-NoPCCard-2026-08-25_21-03-18.bin",
+  "symbols": "EmbroideryModule/application/app.sym",
+  "cases": [
+    {
+      "name": "selftest/equal",
+      "seed": {
+        "H'030000": "H'3F",
+        "H'030001": "H'F0",
+        "H'030002": "H'00",
+        "H'030003": "H'00",
+        "H'030004": "H'00",
+        "H'030005": "H'00",
+        "H'030006": "H'00",
+        "H'030007": "H'00",
+        "H'030008": "H'3F",
+        "H'030009": "H'F0",
+        "H'03000A": "H'00",
+        "H'03000B": "H'00",
+        "H'03000C": "H'00",
+        "H'03000D": "H'00",
+        "H'03000E": "H'00",
+        "H'03000F": "H'00"
+      },
+      "original": {
+        "addr": "H'2010AC",
+        "regs": {
+          "er6": "H'030000",
+          "er5": "H'030008"
+        },
+        "flags": "nzvc"
+      },
+      "rebuilt": {
+        "addr": "H'2010AC",
+        "regs": {
+          "er6": "H'030000",
+          "er5": "H'030008"
+        },
+        "flags": "nzvc"
+      }
+    },
+    {
+      "name": "selftest/a-greater",
+      "seed": {
+        "H'030000": "H'40",
+        "H'030001": "H'00",
+        "H'030002": "H'00",
+        "H'030003": "H'00",
+        "H'030004": "H'00",
+        "H'030005": "H'00",
+        "H'030006": "H'00",
+        "H'030007": "H'00",
+        "H'030008": "H'3F",
+        "H'030009": "H'F0",
+        "H'03000A": "H'00",
+        "H'03000B": "H'00",
+        "H'03000C": "H'00",
+        "H'03000D": "H'00",
+        "H'03000E": "H'00",
+        "H'03000F": "H'00"
+      },
+      "original": {
+        "addr": "H'2010AC",
+        "regs": {
+          "er6": "H'030000",
+          "er5": "H'030008"
+        },
+        "flags": "nzvc"
+      },
+      "rebuilt": {
+        "addr": "H'2010AC",
+        "regs": {
+          "er6": "H'030000",
+          "er5": "H'030008"
+        },
+        "flags": "nzvc"
+      }
+    },
+    {
+      "name": "selftest/b-greater",
+      "seed": {
+        "H'030000": "H'3F",
+        "H'030001": "H'F0",
+        "H'030002": "H'00",
+        "H'030003": "H'00",
+        "H'030004": "H'00",
+        "H'030005": "H'00",
+        "H'030006": "H'00",
+        "H'030007": "H'00",
+        "H'030008": "H'40",
+        "H'030009": "H'00",
+        "H'03000A": "H'00",
+        "H'03000B": "H'00",
+        "H'03000C": "H'00",
+        "H'03000D": "H'00",
+        "H'03000E": "H'00",
+        "H'03000F": "H'00"
+      },
+      "original": {
+        "addr": "H'2010AC",
+        "regs": {
+          "er6": "H'030000",
+          "er5": "H'030008"
+        },
+        "flags": "nzvc"
+      },
+      "rebuilt": {
+        "addr": "H'2010AC",
+        "regs": {
+          "er6": "H'030000",
+          "er5": "H'030008"
+        },
+        "flags": "nzvc"
+      }
+    },
+    {
+      "name": "selftest/negatives",
+      "seed": {
+        "H'030000": "H'BF",
+        "H'030001": "H'F0",
+        "H'030002": "H'00",
+        "H'030003": "H'00",
+        "H'030004": "H'00",
+        "H'030005": "H'00",
+        "H'030006": "H'00",
+        "H'030007": "H'00",
+        "H'030008": "H'C0",
+        "H'030009": "H'00",
+        "H'03000A": "H'00",
+        "H'03000B": "H'00",
+        "H'03000C": "H'00",
+        "H'03000D": "H'00",
+        "H'03000E": "H'00",
+        "H'03000F": "H'00"
+      },
+      "original": {
+        "addr": "H'2010AC",
+        "regs": {
+          "er6": "H'030000",
+          "er5": "H'030008"
+        },
+        "flags": "nzvc"
+      },
+      "rebuilt": {
+        "addr": "H'2010AC",
+        "regs": {
+          "er6": "H'030000",
+          "er5": "H'030008"
+        },
+        "flags": "nzvc"
+      }
+    },
+    {
+      "name": "selftest/low-half",
+      "seed": {
+        "H'030000": "H'3F",
+        "H'030001": "H'F0",
+        "H'030002": "H'00",
+        "H'030003": "H'00",
+        "H'030004": "H'00",
+        "H'030005": "H'00",
+        "H'030006": "H'00",
+        "H'030007": "H'01",
+        "H'030008": "H'3F",
+        "H'030009": "H'F0",
+        "H'03000A": "H'00",
+        "H'03000B": "H'00",
+        "H'03000C": "H'00",
+        "H'03000D": "H'00",
+        "H'03000E": "H'00",
+        "H'03000F": "H'00"
+      },
+      "original": {
+        "addr": "H'2010AC",
+        "regs": {
+          "er6": "H'030000",
+          "er5": "H'030008"
+        },
+        "flags": "nzvc"
+      },
+      "rebuilt": {
+        "addr": "H'2010AC",
+        "regs": {
+          "er6": "H'030000",
+          "er5": "H'030008"
+        },
+        "flags": "nzvc"
+      }
+    },
+    {
+      "name": "selftest/must-fail",
+      "seed": {
+        "H'030000": "H'3F",
+        "H'030001": "H'F0",
+        "H'030002": "H'00",
+        "H'030003": "H'00",
+        "H'030004": "H'00",
+        "H'030005": "H'00",
+        "H'030006": "H'00",
+        "H'030007": "H'00",
+        "H'030008": "H'40",
+        "H'030009": "H'00",
+        "H'03000A": "H'00",
+        "H'03000B": "H'00",
+        "H'03000C": "H'00",
+        "H'03000D": "H'00",
+        "H'03000E": "H'00",
+        "H'03000F": "H'00"
+      },
+      "original": {
+        "addr": "H'2010AC",
+        "regs": {
+          "er6": "H'030000",
+          "er5": "H'030008"
+        },
+        "flags": "nzvc"
+      },
+      "rebuilt": {
+        "addr": "H'200B90",
+        "regs": {
+          "er6": "H'030000",
+          "er5": "H'030008"
+        },
+        "flags": "nzvc"
+      },
+      "_note": "The negative control. These inputs make the original leave N and C; H'200B90's ADDS do not touch the flags at all, so it leaves none. This case MUST fail -- if it passes, the flag comparison is not deciding anything.",
+      "expectFail": true
+    },
+    {
+      "name": "pair/one",
+      "seed": {
+        "H'030000": "H'3F",
+        "H'030001": "H'F0",
+        "H'030002": "H'00",
+        "H'030003": "H'00",
+        "H'030004": "H'00",
+        "H'030005": "H'00",
+        "H'030006": "H'00",
+        "H'030007": "H'00",
+        "H'030008": "H'3F",
+        "H'030009": "H'F0",
+        "H'03000A": "H'00",
+        "H'03000B": "H'00",
+        "H'03000C": "H'00",
+        "H'03000D": "H'00",
+        "H'03000E": "H'00",
+        "H'03000F": "H'00"
+      },
+      "original": {
+        "regs": {
+          "er6": "H'030000",
+          "er5": "H'030008"
+        },
+        "result": "er0:er1",
+        "addr": "H'200E5E"
+      },
+      "rebuilt": {
+        "regs": {
+          "er6": "H'030000",
+          "er5": "H'030008"
+        },
+        "result": "er0:er1",
+        "addr": "H'200E5E"
+      }
+    },
+    {
+      "name": "pair/fraction",
+      "seed": {
+        "H'030000": "H'3F",
+        "H'030001": "H'B3",
+        "H'030002": "H'74",
+        "H'030003": "H'BC",
+        "H'030004": "H'6A",
+        "H'030005": "H'7E",
+        "H'030006": "H'F9",
+        "H'030007": "H'DB",
+        "H'030008": "H'3F",
+        "H'030009": "H'F0",
+        "H'03000A": "H'00",
+        "H'03000B": "H'00",
+        "H'03000C": "H'00",
+        "H'03000D": "H'00",
+        "H'03000E": "H'00",
+        "H'03000F": "H'00"
+      },
+      "original": {
+        "regs": {
+          "er6": "H'030000",
+          "er5": "H'030008"
+        },
+        "result": "er0:er1",
+        "addr": "H'200E5E"
+      },
+      "rebuilt": {
+        "regs": {
+          "er6": "H'030000",
+          "er5": "H'030008"
+        },
+        "result": "er0:er1",
+        "addr": "H'200E5E"
+      }
+    },
+    {
+      "name": "pair/negative",
+      "seed": {
+        "H'030000": "H'BF",
+        "H'030001": "H'F0",
+        "H'030002": "H'00",
+        "H'030003": "H'00",
+        "H'030004": "H'12",
+        "H'030005": "H'34",
+        "H'030006": "H'56",
+        "H'030007": "H'78",
+        "H'030008": "H'3F",
+        "H'030009": "H'F0",
+        "H'03000A": "H'00",
+        "H'03000B": "H'00",
+        "H'03000C": "H'00",
+        "H'03000D": "H'00",
+        "H'03000E": "H'00",
+        "H'03000F": "H'00"
+      },
+      "original": {
+        "regs": {
+          "er6": "H'030000",
+          "er5": "H'030008"
+        },
+        "result": "er0:er1",
+        "addr": "H'200E5E"
+      },
+      "rebuilt": {
+        "regs": {
+          "er6": "H'030000",
+          "er5": "H'030008"
+        },
+        "result": "er0:er1",
+        "addr": "H'200E5E"
+      }
+    },
+    {
+      "name": "pair/must-fail",
+      "seed": {
+        "H'030000": "H'3F",
+        "H'030001": "H'B3",
+        "H'030002": "H'74",
+        "H'030003": "H'BC",
+        "H'030004": "H'6A",
+        "H'030005": "H'7E",
+        "H'030006": "H'F9",
+        "H'030007": "H'DB",
+        "H'030008": "H'3F",
+        "H'030009": "H'F0",
+        "H'03000A": "H'00",
+        "H'03000B": "H'00",
+        "H'03000C": "H'00",
+        "H'03000D": "H'00",
+        "H'03000E": "H'00",
+        "H'03000F": "H'00"
+      },
+      "original": {
+        "regs": {
+          "er6": "H'030000",
+          "er5": "H'030008"
+        },
+        "result": "er0:er1",
+        "addr": "H'200E5E"
+      },
+      "rebuilt": {
+        "regs": {
+          "er6": "H'030000",
+          "er5": "H'030008"
+        },
+        "result": "er0:er1",
+        "addr": "H'200B90"
+      },
+      "expectFail": true
+    }
+  ]
+}

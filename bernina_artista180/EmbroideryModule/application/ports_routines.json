@@ -1,0 +1,1742 @@
+{
+  "_comment": [
+    "Checks the per-pass leaves in app_ports.c against the original bytes,",
+    "one routine at a time, with tool/compare_routines.dart. The originals",
+    "take no argument and read their state from fixed addresses; the rebuild",
+    "is called by symbol. Neither returns a value, so no 'result' is named --",
+    "the comparison is of every byte of memory each side changed.",
+    "",
+    "Inputs are seeded into memory: the two port data registers a poll reads",
+    "(P8DR at H'FFFFCF, PCDR at H'FFFFD7) and the flag and handshake bytes at",
+    "H'FFFDxx / H'FFFExx / H'0203xx. Nothing is attached to the port pins in",
+    "the harness, so a port read returns what memory holds and both sides see",
+    "the same value. The call cases seed the callee's state so it takes its",
+    "short early-exit (H'201A6A -> H'201B0A, H'210A30 -> H'210CF2) and the",
+    "window stays small and identical on both sides.",
+    "",
+    "  cd EmbroideryModule/application && make && ./mergeapp \\",
+    "    -a app_low.bin -c app_code.bin -m <dump> -o /tmp/emb_merged.bin",
+    "  dart run tool/compare_routines.dart \\",
+    "",
+    "delay_service (H'213BA0) is a busy-wait that polls H'20022A once per",
+    "unit. The wait itself changes no memory and the harness cannot check it;",
+    "what the cases check is the poll count, made visible by pointing the boot",
+    "ROM's vector at H'000004 at the tick counter H'21878C, which increments",
+    "H'0208EC and returns. The redirect goes on both images.",
+    "    EmbroideryModule/application/ports_routines.json"
+  ],
+  "originalImage": "EmbroideryModule/MemoryDump-EmbroideryModule-SRMV03.01-NoPCCard-2026-08-25_21-03-18.bin",
+  "rebuiltImage": "/tmp/emb_merged.bin",
+  "symbols": "EmbroideryModule/application/app.sym",
+  "cases": [
+    {
+      "name": "panel_switch_poll/all-low",
+      "seed": {
+        "H'FFFFCF": "H'00",
+        "H'FFFFD7": "H'00",
+        "H'FFFED9": "H'00",
+        "H'FFFDB9": "H'AA"
+      },
+      "original": {
+        "addr": "H'210716"
+      },
+      "rebuilt": {
+        "symbol": "_panel_switch_poll"
+      }
+    },
+    {
+      "name": "panel_switch_poll/all-high",
+      "seed": {
+        "H'FFFFCF": "H'03",
+        "H'FFFFD7": "H'01",
+        "H'FFFED9": "H'FF",
+        "H'FFFDB9": "H'00"
+      },
+      "original": {
+        "addr": "H'210716"
+      },
+      "rebuilt": {
+        "symbol": "_panel_switch_poll"
+      }
+    },
+    {
+      "name": "panel_switch_poll/p8-bit0",
+      "seed": {
+        "H'FFFFCF": "H'01",
+        "H'FFFFD7": "H'00",
+        "H'FFFED9": "H'55",
+        "H'FFFDB9": "H'01"
+      },
+      "original": {
+        "addr": "H'210716"
+      },
+      "rebuilt": {
+        "symbol": "_panel_switch_poll"
+      }
+    },
+    {
+      "name": "panel_switch_poll/p8-bit1-pc0",
+      "seed": {
+        "H'FFFFCF": "H'02",
+        "H'FFFFD7": "H'01",
+        "H'FFFED9": "H'00",
+        "H'FFFDB9": "H'01"
+      },
+      "original": {
+        "addr": "H'210716"
+      },
+      "rebuilt": {
+        "symbol": "_panel_switch_poll"
+      }
+    },
+    {
+      "name": "link_flags_clear/set",
+      "seed": {
+        "H'FFFDBF": "H'5A",
+        "H'FFFEF4": "H'A5"
+      },
+      "original": {
+        "addr": "H'210A1C"
+      },
+      "rebuilt": {
+        "symbol": "_link_flags_clear"
+      }
+    },
+    {
+      "name": "request_c0_dispatch/idle",
+      "seed": {
+        "H'0203DF": "H'33"
+      },
+      "original": {
+        "addr": "H'2109B0"
+      },
+      "rebuilt": {
+        "symbol": "_request_c0_dispatch"
+      }
+    },
+    {
+      "name": "request_c0_dispatch/c0",
+      "seed": {
+        "H'0203DF": "H'C0",
+        "H'FFFED8": "H'01"
+      },
+      "original": {
+        "addr": "H'2109B0"
+      },
+      "rebuilt": {
+        "symbol": "_request_c0_dispatch"
+      }
+    },
+    {
+      "name": "link_handshake_step/clear",
+      "seed": {
+        "H'FFFDBD": "H'00",
+        "H'FFFDBE": "H'11",
+        "H'FFFEF4": "H'22"
+      },
+      "original": {
+        "addr": "H'2109D0"
+      },
+      "rebuilt": {
+        "symbol": "_link_handshake_step"
+      }
+    },
+    {
+      "name": "link_handshake_step/complete",
+      "seed": {
+        "H'FFFDBD": "H'10",
+        "H'FFFEF4": "H'BB",
+        "H'FFFDBE": "H'33",
+        "H'FFFDBF": "H'44"
+      },
+      "original": {
+        "addr": "H'2109D0"
+      },
+      "rebuilt": {
+        "symbol": "_link_handshake_step"
+      }
+    },
+    {
+      "name": "link_handshake_step/pending",
+      "seed": {
+        "H'FFFDBD": "H'10",
+        "H'FFFEF4": "H'00",
+        "H'FFFDBF": "H'10",
+        "H'FFFDBE": "H'0A"
+      },
+      "original": {
+        "addr": "H'2109D0"
+      },
+      "rebuilt": {
+        "symbol": "_link_handshake_step"
+      }
+    },
+    {
+      "name": "status_ready_query/ready",
+      "seed": {
+        "H'FFFED9": "H'00"
+      },
+      "original": {
+        "addr": "H'20F11E",
+        "result": "r6l"
+      },
+      "rebuilt": {
+        "symbol": "_status_ready_query",
+        "result": "r0l"
+      }
+    },
+    {
+      "name": "status_ready_query/busy",
+      "seed": {
+        "H'FFFED9": "H'40"
+      },
+      "original": {
+        "addr": "H'20F11E",
+        "result": "r6l"
+      },
+      "rebuilt": {
+        "symbol": "_status_ready_query",
+        "result": "r0l"
+      }
+    },
+    {
+      "name": "status_ready_query/other-bits",
+      "seed": {
+        "H'FFFED9": "H'BF"
+      },
+      "original": {
+        "addr": "H'20F11E",
+        "result": "r6l"
+      },
+      "rebuilt": {
+        "symbol": "_status_ready_query",
+        "result": "r0l"
+      }
+    },
+    {
+      "name": "status_ready_query/all-set",
+      "seed": {
+        "H'FFFED9": "H'FF"
+      },
+      "original": {
+        "addr": "H'20F11E",
+        "result": "r6l"
+      },
+      "rebuilt": {
+        "symbol": "_status_ready_query",
+        "result": "r0l"
+      }
+    },
+    {
+      "name": "item_attr3_query/set",
+      "seed": {
+        "H'020422": "H'00",
+        "H'0201DC": "H'05",
+        "H'0240BD": "H'08"
+      },
+      "original": {
+        "addr": "H'21BF4E",
+        "result": "r6l"
+      },
+      "rebuilt": {
+        "symbol": "_item_attr3_query",
+        "result": "r0l"
+      }
+    },
+    {
+      "name": "item_attr3_query/clear",
+      "seed": {
+        "H'020422": "H'00",
+        "H'0201DC": "H'05",
+        "H'0240BD": "H'00"
+      },
+      "original": {
+        "addr": "H'21BF4E",
+        "result": "r6l"
+      },
+      "rebuilt": {
+        "symbol": "_item_attr3_query",
+        "result": "r0l"
+      }
+    },
+    {
+      "name": "item_attr3_query/other-index",
+      "seed": {
+        "H'020422": "H'00",
+        "H'0201DC": "H'10",
+        "H'0240C8": "H'FF"
+      },
+      "original": {
+        "addr": "H'21BF4E",
+        "result": "r6l"
+      },
+      "rebuilt": {
+        "symbol": "_item_attr3_query",
+        "result": "r0l"
+      }
+    },
+    {
+      "name": "serial0_tx_gate/basic",
+      "seed": {
+        "H'FFFFB2": "H'FF",
+        "H'FFFFD2": "H'00"
+      },
+      "original": {
+        "addr": "H'21688E"
+      },
+      "rebuilt": {
+        "symbol": "_serial0_tx_gate"
+      }
+    },
+    {
+      "name": "serial0_tx_gate/preset",
+      "seed": {
+        "H'FFFFB2": "H'5A",
+        "H'FFFFD2": "H'FC"
+      },
+      "original": {
+        "addr": "H'21688E"
+      },
+      "rebuilt": {
+        "symbol": "_serial0_tx_gate"
+      }
+    },
+    {
+      "name": "item_record_valid/all-match",
+      "seed": {
+        "H'020422": "H'00",
+        "H'02001C": "H'32",
+        "H'02001D": "H'32",
+        "H'02001E": "H'32",
+        "H'02001F": "H'32",
+        "H'020020": "H'5F",
+        "H'020021": "H'00",
+        "H'020022": "H'24",
+        "H'020023": "H'32",
+        "H'020024": "H'32",
+        "H'020026": "H'00",
+        "H'020027": "H'00"
+      },
+      "original": {
+        "addr": "H'20935A",
+        "result": "r6l"
+      },
+      "rebuilt": {
+        "symbol": "_item_record_valid",
+        "result": "r0l"
+      }
+    },
+    {
+      "name": "item_record_valid/first-bad",
+      "seed": {
+        "H'020422": "H'00",
+        "H'02001C": "H'00"
+      },
+      "original": {
+        "addr": "H'20935A",
+        "result": "r6l"
+      },
+      "rebuilt": {
+        "symbol": "_item_record_valid",
+        "result": "r0l"
+      }
+    },
+    {
+      "name": "item_record_valid/mid-bad",
+      "seed": {
+        "H'020422": "H'00",
+        "H'02001C": "H'32",
+        "H'02001D": "H'32",
+        "H'02001E": "H'32",
+        "H'02001F": "H'32",
+        "H'020020": "H'5F",
+        "H'020021": "H'00",
+        "H'020022": "H'99"
+      },
+      "original": {
+        "addr": "H'20935A",
+        "result": "r6l"
+      },
+      "rebuilt": {
+        "symbol": "_item_record_valid",
+        "result": "r0l"
+      }
+    },
+    {
+      "name": "item_record_valid/last-bad",
+      "seed": {
+        "H'020422": "H'00",
+        "H'02001C": "H'32",
+        "H'02001D": "H'32",
+        "H'02001E": "H'32",
+        "H'02001F": "H'32",
+        "H'020020": "H'5F",
+        "H'020021": "H'00",
+        "H'020022": "H'24",
+        "H'020023": "H'32",
+        "H'020024": "H'32",
+        "H'020027": "H'00",
+        "H'020026": "H'01"
+      },
+      "original": {
+        "addr": "H'20935A",
+        "result": "r6l"
+      },
+      "rebuilt": {
+        "symbol": "_item_record_valid",
+        "result": "r0l"
+      }
+    },
+    {
+      "name": "link_session_reset/already-open",
+      "seed": {
+        "H'020886": "H'01",
+        "H'02088C": "H'AA",
+        "H'02088E": "H'BB",
+        "H'02088F": "H'CC",
+        "H'020888": "H'DD",
+        "H'FFFFB2": "H'00"
+      },
+      "original": {
+        "addr": "H'2167F2"
+      },
+      "rebuilt": {
+        "symbol": "_link_session_reset"
+      }
+    },
+    {
+      "name": "link_session_reset/kind3-gate-open",
+      "seed": {
+        "H'020886": "H'00",
+        "H'020889": "H'03",
+        "H'0203D8": "H'00",
+        "H'FFFED8": "H'00",
+        "H'FFFFB2": "H'00"
+      },
+      "original": {
+        "addr": "H'2167F2"
+      },
+      "rebuilt": {
+        "symbol": "_link_session_reset"
+      }
+    },
+    {
+      "name": "link_session_reset/kind3-gate-closed",
+      "seed": {
+        "H'020886": "H'00",
+        "H'020889": "H'03",
+        "H'0203D8": "H'01",
+        "H'FFFED8": "H'00",
+        "H'FFFFB2": "H'00"
+      },
+      "original": {
+        "addr": "H'2167F2"
+      },
+      "rebuilt": {
+        "symbol": "_link_session_reset"
+      }
+    },
+    {
+      "name": "link_session_reset/kind4",
+      "seed": {
+        "H'020886": "H'00",
+        "H'020889": "H'04",
+        "H'FFFED8": "H'00",
+        "H'FFFFB2": "H'00"
+      },
+      "original": {
+        "addr": "H'2167F2"
+      },
+      "rebuilt": {
+        "symbol": "_link_session_reset"
+      }
+    },
+    {
+      "name": "link_session_reset/kind1",
+      "seed": {
+        "H'020886": "H'00",
+        "H'020889": "H'01",
+        "H'FFFED8": "H'00",
+        "H'FFFFB2": "H'00"
+      },
+      "original": {
+        "addr": "H'2167F2"
+      },
+      "rebuilt": {
+        "symbol": "_link_session_reset"
+      }
+    },
+    {
+      "name": "link_session_reset/kind13-set",
+      "seed": {
+        "H'020886": "H'00",
+        "H'020889": "H'0D",
+        "H'02088A": "H'01",
+        "H'FFFED8": "H'00",
+        "H'FFFFB2": "H'00"
+      },
+      "original": {
+        "addr": "H'2167F2"
+      },
+      "rebuilt": {
+        "symbol": "_link_session_reset"
+      }
+    },
+    {
+      "name": "link_session_reset/kind13-clear",
+      "seed": {
+        "H'020886": "H'00",
+        "H'020889": "H'0D",
+        "H'02088A": "H'00",
+        "H'FFFED8": "H'00",
+        "H'FFFFB2": "H'00"
+      },
+      "original": {
+        "addr": "H'2167F2"
+      },
+      "rebuilt": {
+        "symbol": "_link_session_reset"
+      }
+    },
+    {
+      "name": "link_session_reset/kind-other",
+      "seed": {
+        "H'020886": "H'00",
+        "H'020889": "H'07",
+        "H'FFFED8": "H'00",
+        "H'FFFFB2": "H'00"
+      },
+      "original": {
+        "addr": "H'2167F2"
+      },
+      "rebuilt": {
+        "symbol": "_link_session_reset"
+      }
+    },
+    {
+      "name": "item_defaults_reset/poison-AA",
+      "seed": {
+        "H'020426": "H'AA",
+        "H'020427": "H'AA",
+        "H'020428": "H'AA",
+        "H'020429": "H'AA",
+        "H'02042A": "H'AA",
+        "H'02042B": "H'AA",
+        "H'02042C": "H'AA",
+        "H'02042D": "H'AA",
+        "H'02042E": "H'AA",
+        "H'020430": "H'AA",
+        "H'020431": "H'AA"
+      },
+      "original": {
+        "addr": "H'2023D2"
+      },
+      "rebuilt": {
+        "symbol": "_item_defaults_reset"
+      }
+    },
+    {
+      "name": "stream_position_reset/idle",
+      "seed": {
+        "H'FFFEE8": "H'00",
+        "H'FFFD64": "H'11",
+        "H'FFFD65": "H'22",
+        "H'FFFD66": "H'33",
+        "H'FFFD67": "H'44",
+        "H'028F44": "H'55",
+        "H'020439": "H'66",
+        "H'FFFDB6": "H'77",
+        "H'FFFED7": "H'FF"
+      },
+      "original": {
+        "addr": "H'2018F2"
+      },
+      "rebuilt": {
+        "symbol": "_stream_position_reset"
+      }
+    },
+    {
+      "name": "stream_position_reset/busy",
+      "seed": {
+        "H'FFFEE8": "H'01",
+        "H'FFFD64": "H'11",
+        "H'028F44": "H'55",
+        "H'020439": "H'66",
+        "H'FFFDB6": "H'77",
+        "H'FFFED7": "H'FF"
+      },
+      "original": {
+        "addr": "H'2018F2"
+      },
+      "rebuilt": {
+        "symbol": "_stream_position_reset"
+      }
+    },
+    {
+      "name": "block_index_locate/natural",
+      "original": {
+        "addr": "H'20F130"
+      },
+      "rebuilt": {
+        "symbol": "_block_index_locate"
+      }
+    },
+    {
+      "name": "block_index_locate/idx0",
+      "seed": {
+        "H'028F40": "H'DE",
+        "H'028F41": "H'AD",
+        "H'028F42": "H'BE",
+        "H'028F43": "H'EF",
+        "H'FFFD64": "H'00",
+        "H'FFFD65": "H'00",
+        "H'FFFD66": "H'01",
+        "H'FFFD67": "H'00",
+        "H'0205AE": "H'00",
+        "H'0205AF": "H'00",
+        "H'0205B0": "H'10",
+        "H'0205B1": "H'00"
+      },
+      "original": {
+        "addr": "H'20F130"
+      },
+      "rebuilt": {
+        "symbol": "_block_index_locate"
+      }
+    },
+    {
+      "name": "block_index_locate/advance",
+      "seed": {
+        "H'028F40": "H'00",
+        "H'028F41": "H'00",
+        "H'028F42": "H'00",
+        "H'028F43": "H'00",
+        "H'FFFD64": "H'00",
+        "H'FFFD65": "H'00",
+        "H'FFFD66": "H'01",
+        "H'FFFD67": "H'00",
+        "H'0205AE": "H'00",
+        "H'0205AF": "H'00",
+        "H'0205B0": "H'00",
+        "H'0205B1": "H'10",
+        "H'0205B2": "H'00",
+        "H'0205B3": "H'00",
+        "H'0205B4": "H'00",
+        "H'0205B5": "H'20",
+        "H'0205B6": "H'00",
+        "H'0205B7": "H'00",
+        "H'0205B8": "H'10",
+        "H'0205B9": "H'00",
+        "H'0205AA": "H'00",
+        "H'0205AB": "H'00",
+        "H'0205AC": "H'00",
+        "H'0205AD": "H'00",
+        "H'020422": "H'00",
+        "H'0201DC": "H'00",
+        "H'02409C": "H'40"
+      },
+      "original": {
+        "addr": "H'20F130"
+      },
+      "rebuilt": {
+        "symbol": "_block_index_locate"
+      }
+    },
+    {
+      "name": "request_c0_action/exit-mode21",
+      "seed": {
+        "H'FFFED8": "H'01"
+      },
+      "original": {
+        "addr": "H'201A6A"
+      },
+      "rebuilt": {
+        "symbol": "_request_c0_action"
+      }
+    },
+    {
+      "name": "request_c0_action/exit-session",
+      "seed": {
+        "H'FFFED8": "H'00",
+        "H'020886": "H'01"
+      },
+      "original": {
+        "addr": "H'201A6A"
+      },
+      "rebuilt": {
+        "symbol": "_request_c0_action"
+      }
+    },
+    {
+      "name": "request_c0_action/exit-pending",
+      "seed": {
+        "H'FFFED8": "H'00",
+        "H'020886": "H'00",
+        "H'02089E": "H'01"
+      },
+      "original": {
+        "addr": "H'201A6A"
+      },
+      "rebuilt": {
+        "symbol": "_request_c0_action"
+      }
+    },
+    {
+      "name": "request_c0_action/exit-mode22",
+      "seed": {
+        "H'FFFED8": "H'02",
+        "H'020886": "H'00",
+        "H'02089E": "H'00"
+      },
+      "original": {
+        "addr": "H'201A6A"
+      },
+      "rebuilt": {
+        "symbol": "_request_c0_action"
+      }
+    },
+    {
+      "name": "port_ab_all_high/basic",
+      "seed": {
+        "H'FFFFD3": "H'00",
+        "H'FFFFD6": "H'55"
+      },
+      "original": {
+        "addr": "H'213B94"
+      },
+      "rebuilt": {
+        "symbol": "_port_ab_all_high"
+      }
+    },
+    {
+      "name": "addr_in_range/low",
+      "original": {
+        "addr": "H'2169F6",
+        "regs": {
+          "er6": "H'00000000"
+        },
+        "result": "r6"
+      },
+      "rebuilt": {
+        "symbol": "_addr_in_range",
+        "regs": {
+          "er0": "H'00000000"
+        },
+        "result": "r0"
+      }
+    },
+    {
+      "name": "addr_in_range/boundary",
+      "original": {
+        "addr": "H'2169F6",
+        "regs": {
+          "er6": "H'00DFFFFF"
+        },
+        "result": "r6"
+      },
+      "rebuilt": {
+        "symbol": "_addr_in_range",
+        "regs": {
+          "er0": "H'00DFFFFF"
+        },
+        "result": "r0"
+      }
+    },
+    {
+      "name": "addr_in_range/above",
+      "original": {
+        "addr": "H'2169F6",
+        "regs": {
+          "er6": "H'00E00000"
+        },
+        "result": "r6"
+      },
+      "rebuilt": {
+        "symbol": "_addr_in_range",
+        "regs": {
+          "er0": "H'00E00000"
+        },
+        "result": "r0"
+      }
+    },
+    {
+      "name": "addr_in_range/high",
+      "original": {
+        "addr": "H'2169F6",
+        "regs": {
+          "er6": "H'00FFFFFF"
+        },
+        "result": "r6"
+      },
+      "rebuilt": {
+        "symbol": "_addr_in_range",
+        "regs": {
+          "er0": "H'00FFFFFF"
+        },
+        "result": "r0"
+      }
+    },
+    {
+      "name": "tick_counter_inc/basic",
+      "seed": {
+        "H'0208EC": "H'41"
+      },
+      "original": {
+        "addr": "H'21878C"
+      },
+      "rebuilt": {
+        "symbol": "_tick_counter_inc"
+      }
+    },
+    {
+      "name": "tick_counter_inc/wrap",
+      "seed": {
+        "H'0208EC": "H'FF"
+      },
+      "original": {
+        "addr": "H'21878C"
+      },
+      "rebuilt": {
+        "symbol": "_tick_counter_inc"
+      }
+    },
+    {
+      "name": "tick_counter_reset/basic",
+      "seed": {
+        "H'0208EC": "H'55",
+        "H'0208BE": "H'00"
+      },
+      "original": {
+        "addr": "H'216CEA"
+      },
+      "rebuilt": {
+        "symbol": "_tick_counter_reset"
+      }
+    },
+    {
+      "name": "porta_update_from_dc8/apply",
+      "seed": {
+        "H'FFFDC8": "H'00",
+        "H'FFFFD3": "H'AA"
+      },
+      "original": {
+        "addr": "H'212C3C"
+      },
+      "rebuilt": {
+        "symbol": "_porta_update_from_dc8"
+      }
+    },
+    {
+      "name": "porta_update_from_dc8/skip",
+      "seed": {
+        "H'FFFDC8": "H'02",
+        "H'FFFFD3": "H'AA"
+      },
+      "original": {
+        "addr": "H'212C3C"
+      },
+      "rebuilt": {
+        "symbol": "_porta_update_from_dc8"
+      }
+    },
+    {
+      "name": "portb_update_from_dc9/apply",
+      "seed": {
+        "H'FFFDC9": "H'00",
+        "H'FFFFD6": "H'AA"
+      },
+      "original": {
+        "addr": "H'212C58"
+      },
+      "rebuilt": {
+        "symbol": "_portb_update_from_dc9"
+      }
+    },
+    {
+      "name": "portb_update_from_dc9/skip",
+      "seed": {
+        "H'FFFDC9": "H'10",
+        "H'FFFFD6": "H'AA"
+      },
+      "original": {
+        "addr": "H'212C58"
+      },
+      "rebuilt": {
+        "symbol": "_portb_update_from_dc9"
+      }
+    },
+    {
+      "name": "abs_word/positive",
+      "original": {
+        "addr": "H'22F8CC",
+        "regs": {
+          "er6": "H'00000005"
+        },
+        "result": "r6"
+      },
+      "rebuilt": {
+        "symbol": "_abs_word",
+        "regs": {
+          "er0": "H'00000005"
+        },
+        "result": "r0"
+      }
+    },
+    {
+      "name": "abs_word/negative",
+      "original": {
+        "addr": "H'22F8CC",
+        "regs": {
+          "er6": "H'0000FFFB"
+        },
+        "result": "r6"
+      },
+      "rebuilt": {
+        "symbol": "_abs_word",
+        "regs": {
+          "er0": "H'0000FFFB"
+        },
+        "result": "r0"
+      }
+    },
+    {
+      "name": "abs_word/zero",
+      "original": {
+        "addr": "H'22F8CC",
+        "regs": {
+          "er6": "H'00000000"
+        },
+        "result": "r6"
+      },
+      "rebuilt": {
+        "symbol": "_abs_word",
+        "regs": {
+          "er0": "H'00000000"
+        },
+        "result": "r0"
+      }
+    },
+    {
+      "name": "abs_word/int16-min",
+      "original": {
+        "addr": "H'22F8CC",
+        "regs": {
+          "er6": "H'00008000"
+        },
+        "result": "r6"
+      },
+      "rebuilt": {
+        "symbol": "_abs_word",
+        "regs": {
+          "er0": "H'00008000"
+        },
+        "result": "r0"
+      }
+    },
+    {
+      "name": "tick_counter_get/basic",
+      "seed": {
+        "H'0208EC": "H'3C"
+      },
+      "original": {
+        "addr": "H'21921A",
+        "result": "r6l"
+      },
+      "rebuilt": {
+        "symbol": "_tick_counter_get",
+        "result": "r0l"
+      }
+    },
+    {
+      "name": "store_word_21CC0/basic",
+      "seed": {
+        "H'021CC0": "H'00",
+        "H'021CC1": "H'00"
+      },
+      "original": {
+        "addr": "H'219224",
+        "regs": {
+          "er6": "H'0000ABCD"
+        },
+        "result": "r6"
+      },
+      "rebuilt": {
+        "symbol": "_store_word_21CC0",
+        "regs": {
+          "er0": "H'0000ABCD"
+        },
+        "result": "r0"
+      }
+    },
+    {
+      "name": "clear_long_21CBC/basic",
+      "seed": {
+        "H'021CBC": "H'11",
+        "H'021CBD": "H'22",
+        "H'021CBE": "H'33",
+        "H'021CBF": "H'44"
+      },
+      "original": {
+        "addr": "H'219656"
+      },
+      "rebuilt": {
+        "symbol": "_clear_long_21CBC"
+      }
+    },
+    {
+      "name": "region_bounds_init/basic",
+      "seed": {
+        "H'021CB4": "H'FF",
+        "H'021CB5": "H'FF",
+        "H'021CB6": "H'FF",
+        "H'021CB7": "H'FF",
+        "H'021CB8": "H'FF",
+        "H'021CB9": "H'FF",
+        "H'021CBA": "H'FF",
+        "H'021CBB": "H'FF",
+        "H'021CC8": "H'FF",
+        "H'021CC9": "H'FF",
+        "H'021CCA": "H'FF",
+        "H'021CCB": "H'FF"
+      },
+      "original": {
+        "addr": "H'2192D4"
+      },
+      "rebuilt": {
+        "symbol": "_region_bounds_init"
+      }
+    },
+    {
+      "name": "p8_bit0_latch/low",
+      "seed": {
+        "H'FFFFCF": "H'00",
+        "H'FFFED2": "H'00",
+        "H'FFFD43": "H'99"
+      },
+      "original": {
+        "addr": "H'213A36"
+      },
+      "rebuilt": {
+        "symbol": "_p8_bit0_latch"
+      }
+    },
+    {
+      "name": "p8_bit0_latch/high",
+      "seed": {
+        "H'FFFFCF": "H'01",
+        "H'FFFED2": "H'00",
+        "H'FFFD43": "H'99"
+      },
+      "original": {
+        "addr": "H'213A36"
+      },
+      "rebuilt": {
+        "symbol": "_p8_bit0_latch"
+      }
+    },
+    {
+      "name": "stream_remaining/basic",
+      "seed": {
+        "H'0208E0": "H'05",
+        "H'0208F2": "H'00",
+        "H'0208F3": "H'02",
+        "H'0208F4": "H'00",
+        "H'0208F5": "H'00"
+      },
+      "original": {
+        "addr": "H'217274",
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_stream_remaining",
+        "result": "er0"
+      }
+    },
+    {
+      "name": "pos_reached_target/match",
+      "seed": {
+        "H'028F42": "H'12",
+        "H'028F43": "H'34",
+        "H'021EE0": "H'12",
+        "H'021EE1": "H'34",
+        "H'021EE8": "H'00",
+        "H'021EE9": "H'00"
+      },
+      "original": {
+        "addr": "H'218548",
+        "result": "r6"
+      },
+      "rebuilt": {
+        "symbol": "_pos_reached_target",
+        "result": "r0"
+      }
+    },
+    {
+      "name": "pos_reached_target/mismatch",
+      "seed": {
+        "H'028F42": "H'12",
+        "H'028F43": "H'34",
+        "H'021EE0": "H'00",
+        "H'021EE1": "H'99",
+        "H'021EE8": "H'00",
+        "H'021EE9": "H'00"
+      },
+      "original": {
+        "addr": "H'218548",
+        "result": "r6"
+      },
+      "rebuilt": {
+        "symbol": "_pos_reached_target",
+        "result": "r0"
+      }
+    },
+    {
+      "name": "p8_bit0_counter/low",
+      "seed": {
+        "H'FFFFCF": "H'00",
+        "H'FFFD60": "H'01",
+        "H'FFFD61": "H'FF"
+      },
+      "original": {
+        "addr": "H'213A54"
+      },
+      "rebuilt": {
+        "symbol": "_p8_bit0_counter"
+      }
+    },
+    {
+      "name": "p8_bit0_counter/high",
+      "seed": {
+        "H'FFFFCF": "H'01",
+        "H'FFFD60": "H'01",
+        "H'FFFD61": "H'FF"
+      },
+      "original": {
+        "addr": "H'213A54"
+      },
+      "rebuilt": {
+        "symbol": "_p8_bit0_counter"
+      }
+    },
+    {
+      "name": "item_kind_not3/is3",
+      "seed": {
+        "H'020422": "H'00",
+        "H'0201DF": "H'03"
+      },
+      "original": {
+        "addr": "H'20E956",
+        "result": "r6l"
+      },
+      "rebuilt": {
+        "symbol": "_item_kind_not3",
+        "result": "r0l"
+      }
+    },
+    {
+      "name": "item_kind_not3/not3",
+      "seed": {
+        "H'020422": "H'00",
+        "H'0201DF": "H'01"
+      },
+      "original": {
+        "addr": "H'20E956",
+        "result": "r6l"
+      },
+      "rebuilt": {
+        "symbol": "_item_kind_not3",
+        "result": "r0l"
+      }
+    },
+    {
+      "name": "word_scan_len/basic",
+      "seed": {
+        "H'028100": "H'00",
+        "H'028101": "H'01",
+        "H'028102": "H'00",
+        "H'028103": "H'02",
+        "H'028104": "H'00",
+        "H'028105": "H'03",
+        "H'028106": "H'80",
+        "H'028107": "H'81"
+      },
+      "original": {
+        "addr": "H'2185BC",
+        "regs": {
+          "er6": "H'00028100"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_word_scan_len",
+        "regs": {
+          "er0": "H'00028100"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "word_scan_len/immediate",
+      "seed": {
+        "H'028100": "H'80",
+        "H'028101": "H'81"
+      },
+      "original": {
+        "addr": "H'2185BC",
+        "regs": {
+          "er6": "H'00028100"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_word_scan_len",
+        "regs": {
+          "er0": "H'00028100"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "store_matrix_slot/idx1",
+      "seed": {
+        "H'020D06": "H'FF",
+        "H'020D07": "H'FF",
+        "H'020D08": "H'FF",
+        "H'020D09": "H'FF",
+        "H'020D0A": "H'FF",
+        "H'020D0B": "H'FF",
+        "H'020D0C": "H'FF",
+        "H'020D0D": "H'FF",
+        "H'020D0E": "H'FF",
+        "H'020D0F": "H'FF",
+        "H'020D10": "H'FF",
+        "H'020D11": "H'FF"
+      },
+      "original": {
+        "addr": "H'2187A0",
+        "regs": {
+          "er6": "H'00000001"
+        },
+        "stack": {
+          "H'4": "4:H'12345678"
+        }
+      },
+      "rebuilt": {
+        "symbol": "_store_matrix_slot",
+        "regs": {
+          "er0": "H'00000001",
+          "er1": "H'12345678"
+        }
+      }
+    },
+    {
+      "name": "store_matrix_slot/idx3-noop",
+      "seed": {
+        "H'020D06": "H'FF",
+        "H'020D07": "H'FF",
+        "H'020D08": "H'FF",
+        "H'020D09": "H'FF",
+        "H'020D0A": "H'FF",
+        "H'020D0B": "H'FF",
+        "H'020D0C": "H'FF",
+        "H'020D0D": "H'FF",
+        "H'020D0E": "H'FF",
+        "H'020D0F": "H'FF",
+        "H'020D10": "H'FF",
+        "H'020D11": "H'FF"
+      },
+      "original": {
+        "addr": "H'2187A0",
+        "regs": {
+          "er6": "H'00000003"
+        },
+        "stack": {
+          "H'4": "4:H'AABBCCDD"
+        }
+      },
+      "rebuilt": {
+        "symbol": "_store_matrix_slot",
+        "regs": {
+          "er0": "H'00000003",
+          "er1": "H'AABBCCDD"
+        }
+      }
+    },
+    {
+      "name": "str_copy/basic",
+      "seed": {
+        "H'028200": "H'48",
+        "H'028201": "H'69",
+        "H'028202": "H'00",
+        "H'028240": "H'FF",
+        "H'028241": "H'FF",
+        "H'028242": "H'FF",
+        "H'028243": "H'FF"
+      },
+      "original": {
+        "addr": "H'22F1CE",
+        "regs": {
+          "er6": "H'00028240"
+        },
+        "stack": {
+          "H'4": "4:H'00028200"
+        },
+        "result": "er6"
+      },
+      "rebuilt": {
+        "symbol": "_str_copy",
+        "regs": {
+          "er0": "H'00028240",
+          "er1": "H'00028200"
+        },
+        "result": "er0"
+      }
+    },
+    {
+      "name": "stitch_ready_flag/gate-off",
+      "seed": {
+        "H'021CCA": "H'00",
+        "H'021DD6": "H'00"
+      },
+      "original": {
+        "addr": "H'219712",
+        "result": "r6"
+      },
+      "rebuilt": {
+        "symbol": "_stitch_ready_flag",
+        "result": "r0"
+      }
+    },
+    {
+      "name": "stitch_ready_flag/mode0",
+      "seed": {
+        "H'021CCA": "H'01",
+        "H'021DD6": "H'00"
+      },
+      "original": {
+        "addr": "H'219712",
+        "result": "r6"
+      },
+      "rebuilt": {
+        "symbol": "_stitch_ready_flag",
+        "result": "r0"
+      }
+    },
+    {
+      "name": "stitch_ready_flag/mode1",
+      "seed": {
+        "H'021CCA": "H'01",
+        "H'021DD6": "H'01"
+      },
+      "original": {
+        "addr": "H'219712",
+        "result": "r6"
+      },
+      "rebuilt": {
+        "symbol": "_stitch_ready_flag",
+        "result": "r0"
+      }
+    },
+    {
+      "name": "stitch_ready_flag/mode2",
+      "seed": {
+        "H'021CCA": "H'01",
+        "H'021DD6": "H'02"
+      },
+      "original": {
+        "addr": "H'219712",
+        "result": "r6"
+      },
+      "rebuilt": {
+        "symbol": "_stitch_ready_flag",
+        "result": "r0"
+      }
+    },
+    {
+      "name": "stitch_ready_flag/mode-other",
+      "seed": {
+        "H'021CCA": "H'01",
+        "H'021DD6": "H'07"
+      },
+      "original": {
+        "addr": "H'219712",
+        "result": "r6"
+      },
+      "rebuilt": {
+        "symbol": "_stitch_ready_flag",
+        "result": "r0"
+      }
+    },
+    {
+      "name": "p8_bit1_debounce/count",
+      "seed": {
+        "H'FFFFCF": "H'00",
+        "H'FFFED6": "H'10",
+        "H'FFFED3": "H'00",
+        "H'FFFD44": "H'99"
+      },
+      "original": {
+        "addr": "H'213A74"
+      },
+      "rebuilt": {
+        "symbol": "_p8_bit1_debounce"
+      }
+    },
+    {
+      "name": "p8_bit1_debounce/reset",
+      "seed": {
+        "H'FFFFCF": "H'02",
+        "H'FFFED6": "H'10",
+        "H'FFFED3": "H'00",
+        "H'FFFD44": "H'99"
+      },
+      "original": {
+        "addr": "H'213A74"
+      },
+      "rebuilt": {
+        "symbol": "_p8_bit1_debounce"
+      }
+    },
+    {
+      "name": "p8_bit1_debounce/trip",
+      "seed": {
+        "H'FFFFCF": "H'00",
+        "H'FFFED6": "H'B3",
+        "H'FFFED3": "H'00",
+        "H'FFFD44": "H'99"
+      },
+      "original": {
+        "addr": "H'213A74"
+      },
+      "rebuilt": {
+        "symbol": "_p8_bit1_debounce"
+      }
+    },
+    {
+      "name": "span_reached_target/match",
+      "seed": {
+        "H'021B96": "H'00",
+        "H'021B97": "H'00",
+        "H'021B98": "H'12",
+        "H'021B99": "H'34",
+        "H'021B92": "H'00",
+        "H'021B93": "H'00",
+        "H'021B94": "H'00",
+        "H'021B95": "H'00",
+        "H'021EE0": "H'12",
+        "H'021EE1": "H'34",
+        "H'021EE8": "H'00",
+        "H'021EE9": "H'00"
+      },
+      "original": {
+        "addr": "H'218500",
+        "result": "r6"
+      },
+      "rebuilt": {
+        "symbol": "_span_reached_target",
+        "result": "r0"
+      }
+    },
+    {
+      "name": "span_reached_target/mismatch",
+      "seed": {
+        "H'021B96": "H'00",
+        "H'021B97": "H'00",
+        "H'021B98": "H'00",
+        "H'021B99": "H'05",
+        "H'021B92": "H'00",
+        "H'021B93": "H'00",
+        "H'021B94": "H'00",
+        "H'021B95": "H'00",
+        "H'021EE0": "H'12",
+        "H'021EE1": "H'34",
+        "H'021EE8": "H'00",
+        "H'021EE9": "H'00"
+      },
+      "original": {
+        "addr": "H'218500",
+        "result": "r6"
+      },
+      "rebuilt": {
+        "symbol": "_span_reached_target",
+        "result": "r0"
+      }
+    },
+    {
+      "name": "clear_pos_tables/basic",
+      "seed": {
+        "H'021EF4": "H'AA",
+        "H'021EF5": "H'BB",
+        "H'021EFE": "H'CC",
+        "H'021EFF": "H'DD",
+        "H'021F1A": "H'EE",
+        "H'021F1B": "H'FF",
+        "H'021F1E": "H'11",
+        "H'021F1F": "H'22",
+        "H'021F28": "H'33",
+        "H'021F34": "H'44",
+        "H'021F44": "H'55",
+        "H'021F45": "H'66"
+      },
+      "original": {
+        "addr": "H'21C96C"
+      },
+      "rebuilt": {
+        "symbol": "_clear_pos_tables"
+      }
+    },
+    {
+      "name": "delay_service/zero",
+      "seed": {
+        "H'000004": "H'00",
+        "H'000005": "H'21",
+        "H'000006": "H'87",
+        "H'000007": "H'8C",
+        "H'0208EC": "H'00",
+        "H'FFFED9": "H'00"
+      },
+      "original": {
+        "addr": "H'213BA0",
+        "regs": {
+          "er6": "H'00000000"
+        }
+      },
+      "rebuilt": {
+        "symbol": "_delay_service",
+        "regs": {
+          "er0": "H'00000000"
+        }
+      }
+    },
+    {
+      "name": "delay_service/one",
+      "seed": {
+        "H'000004": "H'00",
+        "H'000005": "H'21",
+        "H'000006": "H'87",
+        "H'000007": "H'8C",
+        "H'0208EC": "H'00",
+        "H'FFFED9": "H'00"
+      },
+      "original": {
+        "addr": "H'213BA0",
+        "regs": {
+          "er6": "H'00000001"
+        }
+      },
+      "rebuilt": {
+        "symbol": "_delay_service",
+        "regs": {
+          "er0": "H'00000001"
+        }
+      }
+    },
+    {
+      "name": "delay_service/two",
+      "seed": {
+        "H'000004": "H'00",
+        "H'000005": "H'21",
+        "H'000006": "H'87",
+        "H'000007": "H'8C",
+        "H'0208EC": "H'00",
+        "H'FFFED9": "H'00"
+      },
+      "original": {
+        "addr": "H'213BA0",
+        "regs": {
+          "er6": "H'00000002"
+        }
+      },
+      "rebuilt": {
+        "symbol": "_delay_service",
+        "regs": {
+          "er0": "H'00000002"
+        }
+      }
+    },
+    {
+      "name": "delay_service/five",
+      "seed": {
+        "H'000004": "H'00",
+        "H'000005": "H'21",
+        "H'000006": "H'87",
+        "H'000007": "H'8C",
+        "H'0208EC": "H'00",
+        "H'FFFED9": "H'00"
+      },
+      "original": {
+        "addr": "H'213BA0",
+        "regs": {
+          "er6": "H'00000005"
+        }
+      },
+      "rebuilt": {
+        "symbol": "_delay_service",
+        "regs": {
+          "er0": "H'00000005"
+        }
+      }
+    },
+    {
+      "name": "delay_service/thirty-one",
+      "seed": {
+        "H'000004": "H'00",
+        "H'000005": "H'21",
+        "H'000006": "H'87",
+        "H'000007": "H'8C",
+        "H'0208EC": "H'00",
+        "H'FFFED9": "H'00"
+      },
+      "original": {
+        "addr": "H'213BA0",
+        "regs": {
+          "er6": "H'0000001F"
+        }
+      },
+      "rebuilt": {
+        "symbol": "_delay_service",
+        "regs": {
+          "er0": "H'0000001F"
+        }
+      }
+    },
+    {
+      "name": "delay_service/wrap-256",
+      "seed": {
+        "H'000004": "H'00",
+        "H'000005": "H'21",
+        "H'000006": "H'87",
+        "H'000007": "H'8C",
+        "H'0208EC": "H'00",
+        "H'FFFED9": "H'00"
+      },
+      "original": {
+        "addr": "H'213BA0",
+        "regs": {
+          "er6": "H'00000100"
+        }
+      },
+      "rebuilt": {
+        "symbol": "_delay_service",
+        "regs": {
+          "er0": "H'00000100"
+        }
+      }
+    },
+    {
+      "name": "delay_service/wrap-257",
+      "seed": {
+        "H'000004": "H'00",
+        "H'000005": "H'21",
+        "H'000006": "H'87",
+        "H'000007": "H'8C",
+        "H'0208EC": "H'00",
+        "H'FFFED9": "H'00"
+      },
+      "original": {
+        "addr": "H'213BA0",
+        "regs": {
+          "er6": "H'00000101"
+        }
+      },
+      "rebuilt": {
+        "symbol": "_delay_service",
+        "regs": {
+          "er0": "H'00000101"
+        }
+      }
+    },
+    {
+      "name": "delay_service/from-nonzero",
+      "seed": {
+        "H'000004": "H'00",
+        "H'000005": "H'21",
+        "H'000006": "H'87",
+        "H'000007": "H'8C",
+        "H'0208EC": "H'FE",
+        "H'FFFED9": "H'00"
+      },
+      "original": {
+        "addr": "H'213BA0",
+        "regs": {
+          "er6": "H'00000003"
+        }
+      },
+      "rebuilt": {
+        "symbol": "_delay_service",
+        "regs": {
+          "er0": "H'00000003"
+        }
+      }
+    },
+    {
+      "name": "delay_service/strap-set",
+      "seed": {
+        "H'000004": "H'00",
+        "H'000005": "H'21",
+        "H'000006": "H'87",
+        "H'000007": "H'8C",
+        "H'0208EC": "H'00",
+        "H'FFFED9": "H'02"
+      },
+      "original": {
+        "addr": "H'213BA0",
+        "regs": {
+          "er6": "H'00000004"
+        }
+      },
+      "rebuilt": {
+        "symbol": "_delay_service",
+        "regs": {
+          "er0": "H'00000004"
+        }
+      }
+    },
+    {
+      "name": "delay_service/strap-set-31",
+      "seed": {
+        "H'000004": "H'00",
+        "H'000005": "H'21",
+        "H'000006": "H'87",
+        "H'000007": "H'8C",
+        "H'0208EC": "H'00",
+        "H'FFFED9": "H'02"
+      },
+      "original": {
+        "addr": "H'213BA0",
+        "regs": {
+          "er6": "H'0000001F"
+        }
+      },
+      "rebuilt": {
+        "symbol": "_delay_service",
+        "regs": {
+          "er0": "H'0000001F"
+        }
+      }
+    },
+    {
+      "name": "delay_service/strap-other",
+      "seed": {
+        "H'000004": "H'00",
+        "H'000005": "H'21",
+        "H'000006": "H'87",
+        "H'000007": "H'8C",
+        "H'0208EC": "H'00",
+        "H'FFFED9": "H'FD"
+      },
+      "original": {
+        "addr": "H'213BA0",
+        "regs": {
+          "er6": "H'00000004"
+        }
+      },
+      "rebuilt": {
+        "symbol": "_delay_service",
+        "regs": {
+          "er0": "H'00000004"
+        }
+      }
+    }
+  ]
+}
