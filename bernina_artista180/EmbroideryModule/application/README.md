@@ -2702,21 +2702,21 @@ routine.
 
 ### Twenty more negative controls
 
-For `d_split`, against the suite at 483 cases:
+For `d_split`:
 
 | mutant | cases failed |
 | --- | --- |
-| the zero test is the other way round | 155 |
-| the exponent's bias is 1021 | 152 |
-| the exponent's bias is 1023 | 152 |
-| the mantissa's exponent field is 3FD | 152 |
-| the mantissa's exponent field is 3FF | 152 |
-| the mantissa's two halves are swapped | 152 |
-| the exponent's shift is three | 146 |
-| the exponent's shift is five | 141 |
-| the mantissa's exponent field is replaced by an or alone | 139 |
-| the mantissa keeps five bits, not four | 93 |
-| the mantissa keeps the original's low sixteen bits of the high word | 81 |
+| the zero test is the other way round | 349 |
+| the mantissa's two halves are swapped | 346 |
+| the exponent's bias is 1021 | 343 |
+| the exponent's bias is 1023 | 343 |
+| the mantissa's exponent field is 3FD | 343 |
+| the mantissa's exponent field is 3FF | 343 |
+| the exponent's shift is three | 340 |
+| the exponent's shift is five | 333 |
+| the mantissa's exponent field is replaced by an or alone | 333 |
+| the mantissa keeps five bits, not four | 279 |
+| the mantissa keeps the original's low sixteen bits of the high word | 176 |
 | the mantissa's low half comes from the high longword | 23 |
 | the mantissa's low half is not written | 23 |
 | the exponent keeps the sign bit | 5 |
@@ -2725,8 +2725,10 @@ For `d_split`, against the suite at 483 cases:
 | the zero path leaves the exponent alone | 3 |
 | the zero test looks at the low longword too | 2 |
 | the zero test looks at the whole high longword | 1 |
+| the exponent's mask keeps only the exponent field | **0** |
 
-Nineteen fail cases. The twentieth is withdrawn rather than counted: making
+Nineteen fail cases, re-measured against the 755-case suite. The
+twentieth is withdrawn rather than counted: making
 the exponent's mask `H'7FF0` instead of `H'7FFF` keeps four bits that the
 `>> 4` immediately after it discards, so the two are the same expression
 written differently. That is an equivalent mutant, not a missing case.
@@ -2929,74 +2931,76 @@ cases with both coordinates negative now do, and both mutants fail eight.
 | mutant | cases failed |
 | --- | --- |
 | the parity test is against zero | 149 |
+| straight left is tested the other way | 146 |
+| the horizontal arm answers pi/2 | 142 |
+| the ratio is not multiplied by x | 138 |
 | the forward arms are picked by pass two | 137 |
-| the ratio is not multiplied by x | 137 |
-| the ratio is upside down | 135 |
-| the numerator's last term is multiplied in | 134 |
-| the tail is subtracted, not added | 134 |
+| the ratio is upside down | 136 |
+| the tail is subtracted, not added | 136 |
+| the numerator's last term is multiplied in | 135 |
 | the forward pass-1 arm gets the extra block too | 132 |
 | the block moves by the whole count | 129 |
-| the denominator's leading term is multiplied, not added | 128 |
-| the numerator loses a term | 128 |
+| the denominator's leading term is multiplied, not added | 129 |
+| the numerator loses a term | 129 |
+| the two tail constants are swapped | 128 |
 | the forward pass flips to one, not two | 127 |
-| the two tail constants are swapped | 127 |
-| the denominator misses its square | 124 |
+| the denominator misses its square | 125 |
+| the last multiply uses the square | 125 |
 | the fold's test is the other way round | 124 |
-| the last multiply uses the square | 124 |
-| the numerator's third and fourth constants are swapped | 122 |
-| the square is not squared | 120 |
-| the arctan's sign test is >= | 118 |
-| the first two numerator constants are swapped | 114 |
-| pi/4 is added on the small arm too | 111 |
-| the y difference is taken the other way round | 100 |
+| the numerator's third and fourth constants are swapped | 123 |
+| the arctan's sign test is >= | 122 |
+| the square is not squared | 121 |
+| the first two numerator constants are swapped | 115 |
+| pi/4 is added on the small arm too | 112 |
+| the y difference is taken the other way round | 103 |
 | the forward pass-2 arm loses its extra block | 97 |
 | the third quadrant turns on the slope being positive | 88 |
-| the slope is inverted | 85 |
+| the slope is inverted | 86 |
+| the second quadrant is not corrected | 42 |
 | the second quadrant adds 2*pi | 41 |
-| the second quadrant is not corrected | 41 |
 | pi/4 is not added after the fold | 37 |
 | the fold's result is not narrowed to a float | 37 |
 | the tail adds pi/2 rather than pi/4 | 37 |
+| the arctan does not mask the sign off | 35 |
 | the vertical zero test is dropped | 35 |
-| straight left is tested the other way | 34 |
-| the arctan does not mask the sign off | 32 |
-| the horizontal arm answers pi/2 | 31 |
-| the arctan flips the whole answer's low bit | 28 |
-| the arctan's sign is never put back | 28 |
+| the arctan flips the whole answer's low bit | 31 |
+| the arctan's sign is never put back | 31 |
 | the fold is inverted | 27 |
 | the fold's denominator subtracts where it adds | 27 |
 | the fold's numerator adds where it subtracts | 27 |
-| one answers pi/2 | 24 |
-| one answers zero instead of pi/4 | 24 |
+| one answers pi/2 | 26 |
+| one answers zero instead of pi/4 | 26 |
 | the equal test is dropped | 22 |
 | the out-of-range flag is not cleared | 21 |
+| the two axis tests are the other way round | 20 |
 | straight down is tested the other way | 18 |
-| the two axis tests are the other way round | 18 |
+| the fourth quadrant adds pi | 18 |
+| the fourth quadrant is not corrected | 17 |
+| the slope's sign is read unsigned | 17 |
 | the vertical test compares x2 with y1 | 16 |
 | the vertical arm answers pi | 15 |
-| the fourth quadrant adds pi | 14 |
-| the fourth quadrant is not corrected | 14 |
 | the numerator's and denominator's constant terms are swapped | 14 |
-| the slope's sign is read unsigned | 14 |
 | the direction is read from the whole longword | 10 |
 | the two backward arms are swapped | 10 |
 | the magnitude is not made absolute | 9 |
 | the comparison is a plain signed integer one | 8 |
 | the comparison's both-negative arm is not reversed | 8 |
 | the backward pass-1 arm loses its extra block | 6 |
+| the horizontal arm answers 2*pi for the left | 5 |
 | the third quadrant is not corrected | 5 |
 | the arctan's sign is put back unconditionally | 4 |
 | the backward pass flips to one, not two | 4 |
 | the backward pass-2 arm gets an extra block | 4 |
 | the out-of-range flag is one, not H'FFFF | 4 |
 | straight down subtracts instead of adding | 3 |
-| the horizontal arm answers 2*pi for the left | 3 |
 | the out-of-range test is >= | 2 |
 | the out-of-range test is unsigned | 2 |
 | the arctan's guard looks at the low word | 1 |
 | the halving is unsigned | 1 |
 | the square is a double multiply | 1 |
 | the two differences are taken the other way round | 1 |
+| the fold's test is >= | **0** |
+| the tail's two operands are the other way round | **0** |
 
 **All sixty-nine fail cases**, from one to 149 each. Two are withdrawn
 rather than counted, because they are equivalent and not uncovered:
@@ -3134,12 +3138,19 @@ visible; it now fails nine.
 | the ring's empty marker is 7000 | 1 |
 | the small-turn test is >= | 1 |
 | the turn is not made absolute | 1 |
+| the corner scaling's gate is >= | **0** |
 | the far guard is not made absolute | **0** |
+| the flush blanks only the x | **0** |
+| the leftover starts from the distance | **0** |
 | the leftover test is >= | **0** |
+| the leftover test is not made absolute | **0** |
 | the pull-back guard runs for both signs | **0** |
 | the scan needs only one live slot | **0** |
+| the step count is read unsigned | **0** |
 
-**Fifty-four fail cases.** Five more were run and are withdrawn rather than
+**Fifty-four fail cases**, re-measured against the 755-case suite -- the
+placer's numbers came back identical, since the cases added since do not
+reach it. Five more were run and are withdrawn rather than
 counted, because they are equivalent and not uncovered:
 
 - *the step count is read unsigned.* The count is already a `u16`, so
@@ -3222,26 +3233,130 @@ give-up path's `step_angle` measures to the CURRENT point; the outside
 path's, twenty lines earlier in the listing and otherwise identical,
 measures to the NEXT one. One line, and the trace found it in a minute.
 
-### The negative controls are NOT finished, and the numbers are withheld
+### A bug in the mutation harness, and what it cost
 
-Seventy-two mutants were written and run, and **the run is not trustworthy**
--- so nothing from it is reported here. The parallel mutation harness said
-that inverting the routine's very first window test failed ZERO of 116
-cases; applying the same mutation by hand, rebuilding and running the same
-spec fails ONE HUNDRED of them. The harness is wrong somewhere between
-copying the source into its worker trees and reading the result back, and
-until that is found its numbers say nothing.
+The first run of these mutants said that inverting the routine's very
+first window test failed ZERO of 116 cases. Applying the same mutation by
+hand and running the same spec failed ONE HUNDRED of them. The harness was
+lying, and it is worth writing down why, because the failure mode is silent
+and it is not specific to this project.
 
-What IS established for this routine is the direct comparison: **116 cases,
-every one of them passing**, against the original at its own address, with
-the whole three-deep history, both windows, the length ratios, the curl
-decision and the two tables it writes all seeded per case. Probes confirm
-the accept path and the folded-angle retry are reached (28 cases each), the
-"too sharp" arm by 38 and the give-up path by 11.
+The parallel mutation runner copies the source tree into a worker directory
+with `cp -R`, which gives every copied file the same mtime **to the
+second**. It then rewrites one `.c` and runs `make`. Make compares mtimes at
+one-second granularity -- so a source rewritten in the same second as its
+own object file is NOT newer, `make` reports it up to date, and the run
+measures the PREVIOUS binary. Nothing fails; the numbers are simply wrong,
+and wrong in the direction that flatters the reconstruction, because an
+unrebuilt mutant looks exactly like a mutant nothing can detect.
 
-That is weaker than every other block in this file, and it is left as
-such rather than dressed up. The harness needs fixing and the mutants need
-re-running before this section can claim what the others claim.
+The fix is to delete the object files rather than trust the timestamps.
+`tool/mutate_one.sh` had always done that; the parallel runner written for
+this block did not.
+
+**Every mutant table in this file was re-measured afterwards.** Nothing in
+the conclusions changed: no mutant that had been reported as killed turned
+out to fail nothing, no reported gap turned out to be killed, and not one
+number went DOWN. The magnitudes moved up, because the suite has grown from
+457 cases to 755 since the earlier tables were taken.
+
+### Seventy-five negative controls
+
+| mutant | cases failed |
+| --- | --- |
+| the window's two ends are swapped | 100 |
+| the sharpness test is the other way round | 68 |
+| the answer word is not cleared on the way in | 46 |
+| the last length is not remembered | 42 |
+| the straightness test is > | 40 |
+| the accept does not raise E6A2 | 39 |
+| the run counter is not advanced | 39 |
+| the history shift runs once | 37 |
+| the history shifts the wrong way | 37 |
+| the point is not carried forward | 37 |
+| the step counter keeps its own value | 37 |
+| the flag table's stride is wrong | 36 |
+| the answer is one, not H'FFFF | 33 |
+| the curl's two arms are swapped | 33 |
+| the history's word stride is four | 33 |
+| the curl fold adds where it subtracts | 32 |
+| the sharpness is measured from the wrong angle | 21 |
+| the give-up shortfall uses the other counter | 20 |
+| the sharpness is measured against 2*pi | 20 |
+| the restart does not raise E6A2 | 12 |
+| the restart leaves EE76 clear | 12 |
+| the give-up does not call H'2269AA | 11 |
+| the restart does not raise E70C | 11 |
+| the give-up angle is the next step's | 9 |
+| the too-sharp arms are swapped | 6 |
+| the length ratio test is > | 4 |
+| the curl decision is inverted | 3 |
+| the run-of-one arms are swapped | 3 |
+| the sharpness is not wrapped | 3 |
+| the window's high test is dropped | 3 |
+| E70C is not cleared on the accept | 2 |
+| EE76 is not cleared | 2 |
+| the E70E counter is not raised | 2 |
+| the curl break uses the other shortfall | 2 |
+| the curl test is >= | 2 |
+| the length ratio is taken the wrong way | 2 |
+| the narrow window is 45, not 20 | 2 |
+| the ninety-degree bound is forty-five | 2 |
+| the second length test is not made absolute | 2 |
+| the wide window is 20, not 45 | 2 |
+| the closing table's stride is wrong | 1 |
+| the first point's bound test is >= | 1 |
+| the folded pair is compared the other way | 1 |
+| the give-up run test is >= | 1 |
+| the outside angle is not wrapped | 1 |
+| the outside give-up needs only one flag | 1 |
+| the run-of-one test is against two | 1 |
+| the too-sharp arm does not raise E70A | 1 |
+| the window's low test is > | 1 |
+| minus pi is not guarded | **0** |
+| the EE76 arm is not taken | **0** |
+| the angle is not carried forward | **0** |
+| the answer word is not tested | **0** |
+| the check's run test is > | **0** |
+| the closing angle is not made absolute | **0** |
+| the closing angle's bound test is >= | **0** |
+| the closing tolerance is 0.01 | **0** |
+| the curl fold uses 2*pi | **0** |
+| the curvature bound is 1.0 | **0** |
+| the first arm's run test is two | **0** |
+| the fold's first test is >= | **0** |
+| the fold's second operand is the other way | **0** |
+| the fold's second test subtracts from pi | **0** |
+| the folded angles use the same history entry | **0** |
+| the folded pair's retry does not clear E70A | **0** |
+| the held angle is not remembered | **0** |
+| the ninety-degree test is > | **0** |
+| the outside run test is >= | **0** |
+| the plan length test is > | **0** |
+| the second arm's length is the plan's | **0** |
+| the second arm's run test is three | **0** |
+| the sharpness test is >= | **0** |
+| the short-step bound is 3, not 4 | **0** |
+| the too-sharp arm ignores E70A | **0** |
+| the too-sharp bound is 4, not 3 | **0** |
+
+**Forty-nine fail cases, and twenty-six do not.** That is the worst ratio in
+this file by a wide margin, and it is not the harness's fault -- these
+numbers are from the fixed runner. The routine has four tolerance tests,
+two run-length gates and a fold that appear only on paths the 116 cases
+reach shallowly, and the boundary mutants among them (`>` against `>=`,
+one constant against its neighbour) need a case that sits exactly ON the
+boundary. Forty such cases were built -- an angle unit of 0.0625 makes both
+windows land on round numbers, so `H'04E700` can be seeded to the boundary
+exactly -- and they moved the count by two.
+
+The twenty-six are listed above rather than summarised, and they are what
+somebody continuing this should attack first: roughly half are boundary
+tests wanting an exact-equality case, and the rest sit on the second and
+third arms of the "too sharp" branch, which the cases enter but do not
+explore. **The routine is verified by 116 passing comparison cases; the
+mutant coverage behind that is thin, and this says so.**
+
 
 ## Next
 
@@ -3429,11 +3544,13 @@ still the original's on both sides of every comparison:
 | `H'220BB0` | 43 | `H'220A8A` | 34 | `H'220B20` | 33 |
 | `H'22F8E0` | 8 | `H'22F258` | 7 | `H'229790` | -- |
 
-**Fix the mutation harness first**, and re-run `app_outline.c`'s seventy-two
-negative controls; the numbers it produced are known to be wrong and the
-routine is the only one in the tree without a trustworthy mutant table.
+~~Fix the mutation harness~~ **-- done.** The object-deletion fix is in
+`tool/run_mutants` and every table in this file has been re-measured with
+it; nothing in the conclusions changed. `app_outline.c`'s table is no
+longer withheld, and its twenty-six undecided mutants are the thinnest
+coverage in the tree.
 
-After that, `H'225F4A` (615) is the largest left, then `H'22B854` (453),
+`H'225F4A` (615) is the largest left, then `H'22B854` (453),
 `H'21EE46` (400) and `H'223DD4` (316) -- the other three of the hub's four
 arms and the one under them.
 
