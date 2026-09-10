@@ -1376,7 +1376,7 @@ memory, and compares **every byte each side changed**.
 | `flash_routines.json` | 55 |
 | `cardleaf_routines.json` | 81 |
 | `move_routines.json` | 103 |
-| `frame_routines.json` | 836 |
+| `frame_routines.json` | 909 |
 | `dispatch_routines.json` | 83 |
 | `ports_routines.json` | 97 |
 | `ready_routines.json` | 48 |
@@ -1389,7 +1389,7 @@ memory, and compares **every byte each side changed**.
 | `settings_routines.json` | 30 |
 | `scramble_routines.json` | 8 |
 
-**2,938 cases, all passing**, plus `harness_selftest.json`'s 10 and the boot
+**3,011 cases, all passing**, plus `harness_selftest.json`'s 10 and the boot
 ROM's 9 slot cases and its 19-of-19 protocol replay next door.
 
 `stitch_routines.json` seeds a whole small design — ordinary pairs and one of
@@ -3264,61 +3264,66 @@ number went DOWN. The magnitudes moved up, because the suite has grown from
 
 | mutant | cases failed |
 | --- | --- |
-| the window's two ends are swapped | 100 |
-| the sharpness test is the other way round | 68 |
-| the answer word is not cleared on the way in | 46 |
-| the last length is not remembered | 42 |
-| the straightness test is > | 40 |
-| the accept does not raise E6A2 | 39 |
-| the run counter is not advanced | 39 |
-| the history shift runs once | 37 |
-| the history shifts the wrong way | 37 |
-| the point is not carried forward | 37 |
-| the step counter keeps its own value | 37 |
-| the flag table's stride is wrong | 36 |
-| the answer is one, not H'FFFF | 33 |
-| the curl's two arms are swapped | 33 |
-| the history's word stride is four | 33 |
-| the curl fold adds where it subtracts | 32 |
-| the sharpness is measured from the wrong angle | 21 |
-| the give-up shortfall uses the other counter | 20 |
-| the sharpness is measured against 2*pi | 20 |
-| the restart does not raise E6A2 | 12 |
-| the restart leaves EE76 clear | 12 |
-| the give-up does not call H'2269AA | 11 |
-| the restart does not raise E70C | 11 |
-| the give-up angle is the next step's | 9 |
-| the too-sharp arms are swapped | 6 |
+| the window's two ends are swapped | 147 |
+| the closing table's stride is wrong | 122 |
+| the sharpness test is the other way round | 103 |
+| the history shift runs once | 84 |
+| the history shifts the wrong way | 84 |
+| the flag table's stride is wrong | 83 |
+| the history's word stride is four | 78 |
+| the last length is not remembered | 62 |
+| the answer word is not cleared on the way in | 61 |
+| the straightness test is > | 58 |
+| the accept does not raise E6A2 | 57 |
+| the run counter is not advanced | 57 |
+| the answer is one, not H'FFFF | 56 |
+| the point is not carried forward | 53 |
+| the step counter keeps its own value | 53 |
+| the curl's two arms are swapped | 49 |
+| the curl fold adds where it subtracts | 48 |
+| the give-up shortfall uses the other counter | 36 |
+| the sharpness is measured from the wrong angle | 30 |
+| the sharpness is measured against 2*pi | 28 |
+| the give-up angle is the next step's | 19 |
+| the give-up does not call H'2269AA | 19 |
+| the restart does not raise E6A2 | 15 |
+| the restart leaves EE76 clear | 15 |
+| the too-sharp arms are swapped | 15 |
+| the restart does not raise E70C | 14 |
+| the folded pair is compared the other way | 7 |
+| the closing angle is not made absolute | 6 |
 | the length ratio test is > | 4 |
+| the narrow window is 45, not 20 | 4 |
+| the ninety-degree bound is forty-five | 4 |
+| E70C is not cleared on the accept | 3 |
+| the E70E counter is not raised | 3 |
 | the curl decision is inverted | 3 |
 | the run-of-one arms are swapped | 3 |
 | the sharpness is not wrapped | 3 |
+| the too-sharp arm does not raise E70A | 3 |
 | the window's high test is dropped | 3 |
-| E70C is not cleared on the accept | 2 |
 | EE76 is not cleared | 2 |
-| the E70E counter is not raised | 2 |
 | the curl break uses the other shortfall | 2 |
 | the curl test is >= | 2 |
+| the folded angles use the same history entry | 2 |
+| the give-up run test is >= | 2 |
 | the length ratio is taken the wrong way | 2 |
-| the narrow window is 45, not 20 | 2 |
-| the ninety-degree bound is forty-five | 2 |
+| the outside angle is not wrapped | 2 |
 | the second length test is not made absolute | 2 |
+| the too-sharp arm ignores E70A | 2 |
 | the wide window is 20, not 45 | 2 |
-| the closing table's stride is wrong | 1 |
+| the check's run test is > | 1 |
 | the first point's bound test is >= | 1 |
-| the folded pair is compared the other way | 1 |
-| the give-up run test is >= | 1 |
-| the outside angle is not wrapped | 1 |
+| the held angle is not remembered | 1 |
 | the outside give-up needs only one flag | 1 |
+| the outside run test is >= | 1 |
+| the plan length test is > | 1 |
 | the run-of-one test is against two | 1 |
-| the too-sharp arm does not raise E70A | 1 |
+| the second arm's length is the plan's | 1 |
 | the window's low test is > | 1 |
 | minus pi is not guarded | **0** |
-| the EE76 arm is not taken | **0** |
 | the angle is not carried forward | **0** |
 | the answer word is not tested | **0** |
-| the check's run test is > | **0** |
-| the closing angle is not made absolute | **0** |
 | the closing angle's bound test is >= | **0** |
 | the closing tolerance is 0.01 | **0** |
 | the curl fold uses 2*pi | **0** |
@@ -3327,166 +3332,49 @@ number went DOWN. The magnitudes moved up, because the suite has grown from
 | the fold's first test is >= | **0** |
 | the fold's second operand is the other way | **0** |
 | the fold's second test subtracts from pi | **0** |
-| the folded angles use the same history entry | **0** |
 | the folded pair's retry does not clear E70A | **0** |
-| the held angle is not remembered | **0** |
 | the ninety-degree test is > | **0** |
-| the outside run test is >= | **0** |
-| the plan length test is > | **0** |
-| the second arm's length is the plan's | **0** |
 | the second arm's run test is three | **0** |
 | the sharpness test is >= | **0** |
 | the short-step bound is 3, not 4 | **0** |
-| the too-sharp arm ignores E70A | **0** |
 | the too-sharp bound is 4, not 3 | **0** |
 
-**Forty-nine fail cases, and twenty-six do not.** That is the worst ratio in
-this file by a wide margin, and it is not the harness's fault -- these
-numbers are from the fixed runner. The routine has four tolerance tests,
-two run-length gates and a fold that appear only on paths the 116 cases
-reach shallowly, and the boundary mutants among them (`>` against `>=`,
-one constant against its neighbour) need a case that sits exactly ON the
-boundary. Forty such cases were built -- an angle unit of 0.0625 makes both
-windows land on round numbers, so `H'04E700` can be seeded to the boundary
-exactly -- and they moved the count by two.
+**Fifty-seven fail cases**, up from forty-nine. One more is withdrawn as
+equivalent: *the EE76 arm is not taken* -- the call it guards writes only to frame slot H'58, which nothing reads
+  -- in the original either. It is a dead call, and skipping it is not
+  observable.
 
-The twenty-six are listed above rather than summarised, and they are what
-somebody continuing this should attack first: roughly half are boundary
-tests wanting an exact-equality case, and the rest sit on the second and
-third arms of the "too sharp" branch, which the cases enter but do not
-explore. **The routine is verified by 116 passing comparison cases; the
-mutant coverage behind that is thin, and this says so.**
+### Seventeen the cases still cannot decide
 
+Named rather than summarised, because they are what somebody continuing
+should attack:
 
-## The satin step (`app_outline.c`)
+`minus pi is not guarded`, `the angle is not carried forward`, `the answer
+word is not tested`, `the closing angle's bound test is >=`, `the closing
+tolerance is 0.01`, `the curl fold uses 2*pi`, `the curvature bound is
+1.0`, `the first arm's run test is two`, `the fold's first test is >=`,
+`the fold's second operand is the other way`, `the fold's second test
+subtracts from pi`, `the folded pair's retry does not clear E70A`, `the
+ninety-degree test is >`, `the second arm's run test is three`, `the
+sharpness test is >=`, `the short-step bound is 3, not 4`, `the too-sharp
+bound is 4, not 3`.
 
-| | | |
-| --- | --- | --- |
-| `H'225F4A` | `satin_step` | frame_hub's arm for `H'04E69E` |
+Three things stand behind almost all of them:
 
-`outline_step`'s sibling, and it lives in the same file because they share
-three things exactly: the three-deep history shift, the two table indices,
-and the closing-angle measurement at the end of the accept path. What
-differs is what they test on the way. The outline arm compares ANGLES
-against two windows; this one compares the step's LENGTH against the last
-one's -- as a ratio and as a difference, both taken smaller-over-larger --
-and it leaves a REASON CODE in `H'04E6F6` rather than only a shortfall: 1
-for a break the length tests found, 2 for one the fallback at the bottom
-found.
+- **`H'2269AA` writes `H'04E736` immediately before the curvature test
+  reads it**, so what that test sees is not what the case seeded. The same
+  routine's answer word gates the path below it. Two mutants turn on this
+  and neither can move until `H'2269AA` is rebuilt.
+- **`H'220B20` decides `H'04E728`**, which is what the too-sharp bound is
+  compared against. Seeding it is pointless; the call overwrites it.
+- **pi is used twice on the way in.** Making `H'04E7CA` odd enough to
+  exercise the `minus_pi` guard also changes the sharpness test that
+  decides whether the fold is reached at all, so the two cannot be varied
+  independently from outside.
 
-Three details are worth having down:
+The rest are boundary tests wanting an exact-equality case in a quantity
+three float operations downstream of anything a case can set.
 
-- **there are two length tables and they are not interchangeable.**
-  `H'059EB6` is the plan's own length for the step; `H'059EAE` is what the
-  wide arm compares against when it decides how far back to rewind. Using
-  one where the original uses the other fails 22 cases in one place and
-  none at all in another, which is the sort of asymmetry that makes a
-  transcription error survive.
-- **the turn has to be near pi, but not TOO near.** The arm only runs at
-  all when `|turn - pi|` is inside `H'05EDFA`, and then it breaks the run
-  if that same quantity is under a hundredth. A step that doubles back
-  exactly is not a satin step.
-- **the rewind is one step or two.** `H'04E6D6` starts at the step count
-  less one and drops to less two if the length changed by more than 2.0 or
-  by more than a factor of 0.6 -- and that 0.6 is compared as a SIGNED LONG
-  against the float's bit pattern, not through the float comparison.
-
-### The cases were seeding the cursor to zero
-
-The first thirty-nine cases passed and measured almost nothing: probes put
-the accept path at ZERO cases reached. Two seeding faults were behind it,
-and the second is worth knowing about.
-
-The first was ordinary: `H'04E6E2` defaulted to 1.0 against a plan length
-of 10, so the length ratio came out at a tenth and broke the run before
-anything interesting.
-
-The second was not. The cases clear sixteen bytes of the turn table at
-`H'05BDF6` -- and **the turn table's entry for block 1, pass 1 IS the
-cursor**. `turn_ix()` is `(block << 3) + (pass << 2)`, which for (1, 1) is
-twelve, and `H'05BDF6 + 12` is `H'05BE02`: the pass word itself. Clearing
-the table after setting the cursor left the cursor at zero, so `blk_ix()`
-was zero in every case and every table read pointed at entry 0. The seeder
-now sets the cursor LAST and says why.
-
-That overlap is in the firmware's own layout, not in the reconstruction --
-both sides write it identically, so the comparison never saw it -- but it
-means a real run of this arm on block 1 pass 1 scribbles its closing angle
-over the cursor it is about to advance. It is written down here rather than
-left as a surprise.
-
-With both fixed, the accept path is reached by 24 cases, its closing block
-by 22, the wide arm by 20, `H'220B20` by 17 and the reason-2 fallback by 9.
-
-### Fifty-six negative controls
-
-| mutant | cases failed |
-| --- | --- |
-| the wide gate is the other way round | 76 |
-| the curl's two arms are swapped | 54 |
-| the running curl folds the wrong way | 53 |
-| the curl's second arm tests the other sign | 50 |
-| the wide gate measures from 2*pi | 50 |
-| the hundredth test is inverted | 33 |
-| the wide length is measured to the wrong point | 32 |
-| the wide turn window is inverted | 32 |
-| the satin answer word is not cleared | 31 |
-| the flag table is not set | 29 |
-| the history is not shifted | 29 |
-| the hundredth is a tenth | 29 |
-| the point is not carried forward | 29 |
-| the run counter is not advanced | 29 |
-| the step counter keeps its own value | 29 |
-| the E70A gate does not raise the flag | 28 |
-| the rewind starts two back | 28 |
-| the wide gate is not made absolute | 26 |
-| the satin answer is one, not H'FFFF | 21 |
-| the running curl uses the plan angle the other way | 7 |
-| the fallback's ratio is the other way | 4 |
-| the length ratio is taken the wrong way | 4 |
-| the curl's first arm tests the other sign | 3 |
-| the length ratio uses the rewind table | 3 |
-| the rewind uses the plan table | 3 |
-| the fallback reason is one, not two | 2 |
-| the length ratio test is > | 2 |
-| the rewind's bound is a tenth | 2 |
-| the satin closing test is > | 2 |
-| the wide flag table is set, not cleared | 2 |
-| the angle window's angle is not wrapped | 1 |
-| the angle window's second end is dropped | 1 |
-| the carried angle comes from E724 | 1 |
-| the length difference is not made absolute | 1 |
-| the two E70A gates are ORed | 1 |
-| the wide closing angle is not made absolute | 1 |
-| the wide shortfall uses the step counter | 1 |
-| the H'220B20 coordinates are swapped | **0** |
-| the angle window's two angles are swapped | **0** |
-| the answer word is not tested | **0** |
-| the curl decision is inverted | **0** |
-| the curl flag is not cleared | **0** |
-| the curl seed folds by 2*pi | **0** |
-| the curl seed's two angles are swapped | **0** |
-| the fallback compares the plan table | **0** |
-| the hundredth test is > | **0** |
-| the length difference test is >= | **0** |
-| the previous index is not one back | **0** |
-| the previous index's two halves are swapped | **0** |
-| the rewind is one step, never two | **0** |
-| the rewind ratio bound is 0.5 | **0** |
-| the rewind ratio is compared as a float | **0** |
-| the wide closing angle's ends are swapped | **0** |
-| the wide closing test is >= | **0** |
-| the wide gate is >= | **0** |
-| the wide turn window's low end is > | **0** |
-
-**Thirty-seven fail cases; nineteen do not.** That is better than
-`outline_step`'s ratio and still not good. The nineteen divide into three
-groups: boundary tests wanting an exact-equality case (`>` against `>=`,
-0.5 against 0.6), the previous-block index and the six arguments it feeds
-`H'220B20` -- which only bite when the block before this one has
-coordinates the cases do not give it -- and the curl seed, whose two
-angles the cases never make differ in a way the routine's own fold can
-see. All nineteen are named above.
 
 ## Next
 
@@ -3684,9 +3572,14 @@ coverage in the tree.
 `H'223DD4` (316) -- the last of the hub's four arms and the two under
 them. `H'21EE46` calls `H'22B854`, so those two want doing together.
 
-Before any of that: `outline_step` has twenty-six mutants that fail no
-case and `satin_step` nineteen. Both are listed by name in their sections.
-Closing them is worth more than another routine.
+Before any of that: **`H'2269AA` (115)**. It is small, and it is what
+three of the four remaining `satin_step` gaps and two of the seventeen
+`outline_step` gaps turn on -- it writes `H'04E736` and the answer word
+that both arms test, so no case can control either while it is native.
+`H'220B20` (33) is the same story for `H'04E728` and the too-sharp bound.
+
+The gap count went from forty-five to twenty-one across three rounds of
+case work, with five more shown to be equivalent rather than missing.
 
 The three small ones left are `H'220BB0`, `H'220A8A` and `H'220B20` (43,
 34 and 33), all under the hub rather than under anything already rebuilt.

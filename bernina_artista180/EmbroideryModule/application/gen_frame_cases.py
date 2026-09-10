@@ -1096,7 +1096,7 @@ OUT_DEFAULTS = dict(
     e710=0x00000000, e714=0x00000000,
     ee16=0x42C80000, ee1e=0x3F800000, ee22=0x41200000, ee26=0x3F000000,
     ee42=0x3F800000, ee52=0x3F800000, ee76=0x0000, ee78=0x0000,
-    ee7a=0x00000000, ee0a=0x00000000, s77a8=0x0000)
+    ee7a=0x00000000, ee0a=0x00000000, s77a8=0x0000, e7ca=0x40490FDC)
 
 OUT_MAP = (
     ("e7da", 0x04E7DA, 4), ("e700", 0x04E700, 4),
@@ -1122,7 +1122,8 @@ OUT_MAP = (
     ("ee26", 0x05EE26, 4), ("ee42", 0x05EE42, 4),
     ("ee52", 0x05EE52, 4), ("ee76", 0x05EE76, 2),
     ("ee78", 0x05EE78, 2), ("ee7a", 0x05EE7A, 4),
-    ("ee0a", 0x05EE0A, 4), ("s77a8", 0x0577A8, 2))
+    ("ee0a", 0x05EE0A, 4), ("s77a8", 0x0577A8, 2),
+    ("e7ca", 0x04E7CA, 4))
 
 
 def outline_seed(**kw):
@@ -1304,6 +1305,142 @@ OUTLINE = [
     ("edge-index-two",     dict(e6e6=PIF, e6f2=0x0002, e6f4=0x0001)),
     ("edge-index-zero",    dict(e6e6=PIF, e6f2=0x0000, e6f4=0x0000)),
     ("edge-answer-neg",    dict(e6e6=PIF, e736=0x3F000000, e6d2=0x0001)),
+    # ---- the folded block, which needs |f34| >= H'04E7DA * 90 -----------
+    # The earlier sharp cases turned the NEXT step, which put the two
+    # measured angles about 2.2 apart and returned at the ninety-degree
+    # gate before the fold ever ran. Keeping the next step COLLINEAR makes
+    # both angles zero, the difference pi, and the gate open.
+    ("fold-reached",      dict(e6ea=0x42200000, e6ee=0x00000000,
+                               e6e6=0x40490FDC, e6ae=0x3F000000)),
+    ("fold-swap",         dict(e6ea=0x42200000, e6ee=0x00000000,
+                               e6e6=0x3F000000, e6ae=0x40490FDC)),
+    ("fold-both-above-pi", dict(e6ea=0x42200000, e6ee=0x00000000,
+                                e6e6=0x40A00000, e6ae=0x40C00000)),
+    ("fold-minus-pi",     dict(e6ea=0x42200000, e6ee=0x00000000,
+                               e6e6=0x00000000, e6ae=0x3F000000)),
+    ("fold-minus-pi-b",   dict(e6ea=0x42200000, e6ee=0x00000000,
+                               e6e6=0x3F000000, e6ae=0x00000000)),
+    ("fold-equal",        dict(e6ea=0x42200000, e6ee=0x00000000,
+                               e6e6=0x40490FDC, e6ae=0x40490FDC)),
+    ("fold-pi-odd",       dict(e6ea=0x42200000, e6ee=0x00000000,
+                               e6e6=0x40490FDC, e6ae=0x3F000000,
+                               e7ca=0x00001234)),
+    ("fold-retry-breaks", dict(e6ea=0x42200000, e6ee=0x00000000,
+                               e6e6=0x40490FDC, e6ae=0x3F000000,
+                               e714=PIF, ee42=0x3DCCCCCD)),
+    ("fold-retry-accepts", dict(e6ea=0x42200000, e6ee=0x00000000,
+                                e6e6=0x40490FDC, e6ae=0x3F000000,
+                                e714=0x00000000, ee42=0x40490FDC)),
+    ("fold-e70c-arm",     dict(e6ea=0x42200000, e6ee=0x00000000,
+                               e70c=0x0001, e6e6=0x40490FDC,
+                               e6ae=0x3F000000)),
+    ("fold-ninety-small", dict(e6ea=0x40A00000, e6ee=0x41A00000,
+                               e7da=0x3B8EFA03, e6e6=0x40490FDC,
+                               e6ae=0x3F000000)),
+    ("fold-ninety-exact", dict(e6ea=0x42200000, e6ee=0x00000000,
+                               e7da=0x3D1A0EA1, e6e6=0x40490FDC,
+                               e6ae=0x3F000000)),
+    # the first arm of too_sharp, which reads the PLAN table
+    ("sharp-if-plan-exact", dict(e6ea=0x42200000, e6ee=0x00000000,
+                                 e70c=0x0001, ee16=0x41200000)),
+    ("sharp-if-plan-under", dict(e6ea=0x42200000, e6ee=0x00000000,
+                                 e70c=0x0001, ee16=0x41300000)),
+    ("sharp-if-run-gate", dict(e6ea=0x42200000, e6ee=0x00000000,
+                               e70c=0x0001, e6d4=0x0002)),
+    ("sharp-else-run-gate", dict(e6ea=0x42200000, e6ee=0x00000000,
+                                 e70c=0x0000, e6d4=0x0002)),
+    ("sharp-else-e6e2",   dict(e6ea=0x42200000, e6ee=0x00000000,
+                               e70c=0x0000, e6e2=0x3DCCCCCD,
+                               ee16=0x3F800000)),
+    # the sharpness gate exactly on its bound: t = ||E720| - pi| == f50
+    ("sharp-gate-exact",  dict(e7da=0x3D800000, e6e6=0x3FA00000)),
+    ("sharp-gate-under",  dict(e7da=0x3D800000, e6e6=0x3F99999A)),
+    # the closing angle with a negative difference, and on its bound
+    ("closing-negative",  dict(e6e6=PIF, e6aa=0x40490FDC,
+                               e6b2=0x3F000000, ee1e=0x3DCCCCCD)),
+    ("closing-2pi-exact", dict(e6e6=PIF, e6aa=0x40C90FDA)),
+    # the straightness tolerance, and the curvature bound
+    ("straight-mid",      dict(e6e6=PIF, e718=0x3C23D70A)),
+    ("straight-just-over", dict(e6e6=PIF, e718=0x3B03126F)),
+
+    # ---- aimed at the mutants the first two passes could not tell apart
+    # H'04E7D2 is seeded as H'40C90FDA, so a case that wants "exactly 2*pi"
+    # has to use that pattern and not the nearest float to 6.28318531.
+    ("edge-closing-2pi-exact", dict(e6e6=PIF, e6aa=0x40C90FDA,
+                                    e6b2=0x40000000)),
+    ("edge-closing-just-under", dict(e6e6=PIF, e6aa=0x40C90FD9,
+                                     e6b2=0x40000000)),
+    ("edge-closing-negative", dict(e6e6=PIF, e6aa=0x40490FDC,
+                                   e6b2=0x3F800000, ee1e=0x3DCCCCCD)),
+    # a step that is not horizontal, so H'04E724 is not zero and carrying
+    # it forward is visible
+    ("accept-vertical",   dict(e6e6=0x3FC90FD8, e6be=0x41A00000,
+                               e6ca=0x00000000, e6da=0x41A00000,
+                               e6de=0x41200000)),
+    ("accept-diagonal",   dict(e6e6=0x3F490FDB, e6be=0x00000000,
+                               e6ca=0x00000000, e6da=0x41200000,
+                               e6de=0x41200000)),
+    ("accept-e718-live",  dict(e6e6=0x3FC90FD8, e6be=0x41A00000,
+                               e6ca=0x00000000, e6da=0x41A00000,
+                               e6de=0x41200000, e718=0x3F800000)),
+    # the run counter exactly on each gate
+    ("check-run-exactly-three", dict(e6e6=PIF, e6d4=0x0003, e714=PIF,
+                                     ee42=0x3DCCCCCD)),
+    ("outside-run-exactly-three", dict(e700=0x3C23D70A, e6d4=0x0003,
+                                       e714=PIF, ee42=0x3DCCCCCD)),
+    ("outside-run-four",  dict(e700=0x3C23D70A, e6d4=0x0004, e714=PIF,
+                               ee42=0x3DCCCCCD)),
+    # the held angle, on the arm that remembers it
+    ("held-angle-live",   dict(e700=0x3C23D70A, e70c=0x0000,
+                               e6e6=0x40490FDC)),
+    ("held-angle-zero",   dict(e700=0x3C23D70A, e70c=0x0000,
+                               e6e6=0x00000000)),
+    # the too-sharp arm with E70A already up
+    ("sharp-e70a-set",    dict(e6ea=0x40A00000, e6ee=0x41A00000,
+                               e70a=0x0001)),
+    ("sharp-e70a-e70c",   dict(e6ea=0x40A00000, e6ee=0x41A00000,
+                               e70a=0x0001, e70c=0x0001)),
+    # the two run gates inside the too-sharp arms
+    ("sharp-else-run-two", dict(e6ea=0x40A00000, e6ee=0x41A00000,
+                                e6d4=0x0002, e70c=0x0000)),
+    ("sharp-else-run-one", dict(e6ea=0x40A00000, e6ee=0x41A00000,
+                                e6d4=0x0001, e70c=0x0000)),
+    ("sharp-if-run-three", dict(e6ea=0x40A00000, e6ee=0x41A00000,
+                                e6d4=0x0003, e70c=0x0001)),
+    ("sharp-if-run-two",  dict(e6ea=0x40A00000, e6ee=0x41A00000,
+                               e6d4=0x0002, e70c=0x0001)),
+    # the plan-length gate, exactly on its bound
+    ("sharp-plan-exact",  dict(e6ea=0x40A00000, e6ee=0x41A00000,
+                               ee16=0x41200000)),
+    ("sharp-plan-under",  dict(e6ea=0x40A00000, e6ee=0x41A00000,
+                               ee16=0x41300000)),
+    # the second arm reads H'04E6E2, not the plan table
+    ("sharp-e6e2-differs", dict(e6ea=0x40A00000, e6ee=0x41A00000,
+                                e6e2=0x3DCCCCCD, ee16=0x3F800000)),
+    ("sharp-e6e2-large",  dict(e6ea=0x40A00000, e6ee=0x41A00000,
+                               e6e2=0x42C80000, ee16=0x41A00000)),
+    # the folded pair, with the two history angles genuinely different
+    ("fold-angles-differ", dict(e6ea=0x40A00000, e6ee=0x41A00000,
+                                e6e6=0x40490FDC, e6ae=0x3F000000)),
+    ("fold-angles-swap",  dict(e6ea=0x40A00000, e6ee=0x41A00000,
+                               e6e6=0x3F000000, e6ae=0x40490FDC)),
+    ("fold-above-pi",     dict(e6ea=0x40A00000, e6ee=0x41A00000,
+                               e6e6=0x40A00000, e6ae=0x40C00000)),
+    ("fold-at-minus-pi",  dict(e6ea=0x40A00000, e6ee=0x41A00000,
+                               e6e6=0x00000000, e6ae=0x40490FDC)),
+    ("fold-pi-tiny",      dict(e6ea=0x40A00000, e6ee=0x41A00000,
+                               e6e6=0x40490FDC, e6ae=0x3F000000,
+                               e7ca=0x00001234)),
+    # the short-step tolerance, between three and four
+    ("step-len-three-half", dict(e6e6=PIF, e6be=0x00000000,
+                                 e6ca=0x00000000, e6da=0x40600000,
+                                 e6de=0x00000000)),
+    ("step-len-four",     dict(e6e6=PIF, e6be=0x00000000, e6ca=0x00000000,
+                               e6da=0x40800000, e6de=0x00000000)),
+    # the straightness tolerance, between a thousandth and a hundredth
+    ("straight-between",  dict(e6e6=PIF, e718=0x3BA3D70A)),
+    ("straight-tiny",     dict(e6e6=PIF, e718=0x3A03126F)),
+
 
 
 ]
@@ -1329,7 +1466,8 @@ SAT_EXTRA = dict(
     ee7e=0x0000, ee2e=0x3F000000, ee2a=0x41200000, ee32=0x3F800000,
     e6fc=0x00000000, e71c=0x00000000, ee02=0x3F800000, ee0e=0x3DCCCCCD,
     ee1a=0x40400000, e6d6=0x0000, s297a=0x00000000, s9eae=0x41200000,
-    s9eb6=0x41200000)
+    s9eb6=0x41200000, prevx=0x41200000, prevy=0x40A00000,
+    be02=0x0001, be04=0x0001, curx=0x42480000, cury=0x42700000)
 
 SAT_MAP = (
     ("edfa", 0x05EDFA, 4), ("s77a6", 0x0577A6, 2),
@@ -1360,6 +1498,13 @@ def satin_seed(**kw):
             sd["H'" + ("%06X" % (a + k))] = "H'" + (
                 "%02X" % ((n >> (8 * (size - 1 - k))) & 0xFF))
 
+    # The clears come FIRST: H'0577A0's sixteen bytes cover H'0577A6 and
+    # H'0577A8, the two curl flags, and doing it the other way round left
+    # both at zero -- so the curl-seed block was reached by no case at all.
+    # Same trap as the cursor under H'05BDF6.
+    for k in range(16):
+        sd["H'" + ("%06X" % (0x0577A0 + k))] = "H'00"
+        sd["H'" + ("%06X" % (0x058748 + k))] = "H'00"
     for name, addr, size in SAT_MAP:
         put(addr, v[name], size)
     ix = (1 << 3) + (1 << 2)
@@ -1367,9 +1512,21 @@ def satin_seed(**kw):
     put(0x059EAE + ix, v["s9eae"], 4)
     put(0x059EB6 + ix, v["s9eb6"], 4)
     put(0x059EAE + ((0 << 3) + (1 << 2)), v["s9eae"], 4)
-    for k in range(16):
-        sd["H'" + ("%06X" % (0x0577A0 + k))] = "H'00"
-        sd["H'" + ("%06X" % (0x058748 + k))] = "H'00"
+    # the previous block's coordinates, which H'220B20 is handed
+    put(0x04EAFA + ((0 << 3) + (1 << 2)), v["prevx"], 4)
+    put(0x050A3A + ((0 << 3) + (1 << 2)), v["prevy"], 4)
+    # a DIFFERENT pair at the current index, so an off-by-one in prev_ix
+    # reads something it should not
+    put(0x04EAFA + ((1 << 3) + (1 << 2)), v["curx"], 4)
+    put(0x050A3A + ((1 << 3) + (1 << 2)), v["cury"], 4)
+    put(0x04EAFA + ((1 << 3) + (2 << 2)), v["curx"], 4)
+    put(0x050A3A + ((0 << 3) + (2 << 2)), v["cury"], 4)
+    put(0x059EAE + ((1 << 3) + (2 << 2)), v["s9eae"], 4)
+    put(0x059EB6 + ((1 << 3) + (2 << 2)), v["s9eb6"], 4)
+    put(0x05297A + ((1 << 3) + (2 << 2)), v["s297a"], 4)
+    # the cursor LAST, for the reason given in outline_seed
+    put(0x05BE02, v["be02"], 2)
+    put(0x05BE04, v["be04"], 2)
     return sd
 
 
@@ -1494,6 +1651,53 @@ SATIN = [
     ("fallback-rewind",   dict(e700=NEARPI, s9eb6=0x42C80000,
                                ee2e=0x3F800000, s9eae=0x41A00000,
                                e6e2=0x41200000)),
+    # ---- aimed squarely at the mutants nothing could tell apart -------
+    # the curl seed, which was unreachable until the H'0577A0 clear was
+    # moved ahead of the flag it was wiping
+    ("curl-seed-a",       dict(e700=NEARPI, s77a6=0x0001, e74a=0x3F800000,
+                               e74e=0x40490FDC, s297a=0x3F000000)),
+    ("curl-seed-b",       dict(e700=NEARPI, s77a6=0x0001, e74a=0x40490FDC,
+                               e74e=0x3F800000, s297a=0x40000000)),
+    ("curl-seed-c",       dict(e700=NEARPI, s77a6=0x0001, e74a=0x00000000,
+                               e74e=0x40C90FDA, s297a=0x3F800000)),
+    ("curl-seed-d",       dict(e700=NEARPI, s77a6=0x0001, e74a=0x40C90FDA,
+                               e74e=0x00000000, s297a=0x40490FDC)),
+    ("curl-seed-wide",    dict(e700=0x3F800000, s77a6=0x0001,
+                               e74a=0x3F800000, e74e=0x40490FDC)),
+    # exact-equality seeds for the boundary tests
+    ("edge-wide-gate",    dict(e700=NEARPI, edfa=0x3D4CCC80)),
+    ("edge-wide-gate-under", dict(e700=NEARPI, edfa=0x3D4CCC81)),
+    ("edge-diff-equal",   dict(e700=NEARPI, s9eb6=0x41A00000,
+                               e6e2=0x41200000, ee2a=0x41200000)),
+    ("edge-turn-window",  dict(e700=0x3F800000, ee0e=0x3F800000)),
+    ("edge-turn-window-hi", dict(e700=0x40C90FDA, ee0e=0x00000000)),
+    ("edge-closing-2pi",  dict(e700=0x3F800000, e6ae=0x40C90FDA)),
+    ("edge-closing-under", dict(e700=0x3F800000, e6ae=0x40C90FD9)),
+    # the previous-block index, which only bites when the block is not 1
+    ("prev-block-two",    dict(e700=0x3F800000, be04=0x0002, be02=0x0001,
+                               e6f4=0x0002, e6f2=0x0001)),
+    ("prev-block-two-p2", dict(e700=0x3F800000, be04=0x0002, be02=0x0002,
+                               e6f4=0x0002, e6f2=0x0002)),
+    ("prev-coords-differ", dict(e700=0x3F800000, prevx=0x40000000,
+                                prevy=0x40400000, curx=0x42C80000,
+                                cury=0x42F00000)),
+    # the rewind, and the shortfall that is the only way to see it
+    ("rewind-two-shortfall", dict(e700=0x3F800000, s9eae=0x42C80000,
+                                  e6e2=0x41200000, ee16=0x00000000,
+                                  e6d8=0x0040)),
+    ("rewind-one-shortfall", dict(e700=0x3F800000, s9eae=0x41200000,
+                                  e6e2=0x41200000, ee16=0x00000000,
+                                  e6d8=0x0040)),
+    ("rewind-ratio-shortfall", dict(e700=0x3F800000, s9eae=0x41F00000,
+                                    e6e2=0x41200000, ee16=0x00000000,
+                                    e6d8=0x0040)),
+    # the reason-2 fallback against the OTHER length table
+    ("fallback-tables-differ", dict(e700=NEARPI, s9eb6=0x42C80000,
+                                    ee2e=0x3F800000, s9eae=0x41200000,
+                                    e6e2=0x41200000)),
+    ("fallback-tables-swap", dict(e700=NEARPI, s9eb6=0x41200000,
+                                  e6e2=0x41200000, ee2a=0x00000000,
+                                  s9eae=0x42C80000)),
     ("reason-two",        dict(e700=NEARPI, s9eb6=0x42C80000, ee2e=0x3F800000,
                                s9eae=0x42C80000, e6e2=0x3DCCCCCD)),
     ("reason-one-kept",   dict(e700=NEARPI, s9eb6=0x42C80000, ee2e=0x3F800000,
