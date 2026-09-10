@@ -1096,7 +1096,10 @@ OUT_DEFAULTS = dict(
     e710=0x00000000, e714=0x00000000,
     ee16=0x42C80000, ee1e=0x3F800000, ee22=0x41200000, ee26=0x3F000000,
     ee42=0x3F800000, ee52=0x3F800000, ee76=0x0000, ee78=0x0000,
-    ee7a=0x00000000, ee0a=0x00000000, s77a8=0x0000, e7ca=0x40490FDC)
+    ee7a=0x00000000, ee0a=0x00000000, s77a8=0x0000, e7ca=0x40490FDC,
+    e72e=0x00000000, e732=0x3F800000, ee4a=0x40000000,
+    ee4e=0x3F000000, ee56=0x40400000, ee5a=0x3F000000,
+    ee5e=0x3DCCCCCD)
 
 OUT_MAP = (
     ("e7da", 0x04E7DA, 4), ("e700", 0x04E700, 4),
@@ -1123,7 +1126,10 @@ OUT_MAP = (
     ("ee52", 0x05EE52, 4), ("ee76", 0x05EE76, 2),
     ("ee78", 0x05EE78, 2), ("ee7a", 0x05EE7A, 4),
     ("ee0a", 0x05EE0A, 4), ("s77a8", 0x0577A8, 2),
-    ("e7ca", 0x04E7CA, 4))
+    ("e7ca", 0x04E7CA, 4), ("e72e", 0x04E72E, 4),
+    ("e732", 0x04E732, 4), ("ee4a", 0x05EE4A, 4),
+    ("ee4e", 0x05EE4E, 4), ("ee56", 0x05EE56, 4),
+    ("ee5a", 0x05EE5A, 4), ("ee5e", 0x05EE5E, 4))
 
 
 def outline_seed(**kw):
@@ -1305,6 +1311,44 @@ OUTLINE = [
     ("edge-index-two",     dict(e6e6=PIF, e6f2=0x0002, e6f4=0x0001)),
     ("edge-index-zero",    dict(e6e6=PIF, e6f2=0x0000, e6f4=0x0000)),
     ("edge-answer-neg",    dict(e6e6=PIF, e736=0x3F000000, e6d2=0x0001)),
+    # ---- now that curve_check is C, the two things it decides can be
+    # driven from a case: the answer word it leaves, and H'04E736.
+    ("curve-bound-between", dict(e6e6=PIF, e6a2=0x0001, e6d4=0x0004,
+                                 e6ba=0x41200000, e6c6=0x40A00000,
+                                 e6be=0x41A00000, e6ca=0x00000000,
+                                 e6da=0x00000000, e6de=0x00000000,
+                                 ee4e=0x3C23D70A, ee4a=0x42C80000,
+                                 e732=0x3F800000)),
+    ("curve-bound-arc2",  dict(e6e6=PIF, e6a2=0x0001, e6d4=0x0004,
+                               e6ba=0x41200000, e6c6=0x41200000,
+                               e6be=0x41A00000, e6ca=0x00000000,
+                               e6da=0x00000000, e6de=0x00000000,
+                               ee4e=0x3C23D70A, ee4a=0x42C80000,
+                               e732=0x3F800000)),
+    ("curve-bound-arc3",  dict(e6e6=PIF, e6a2=0x0001, e6d4=0x0004,
+                               e6ba=0x40A00000, e6c6=0x40A00000,
+                               e6be=0x41200000, e6ca=0x00000000,
+                               e6da=0x00000000, e6de=0x00000000,
+                               ee4e=0x3C23D70A, ee4a=0x42C80000,
+                               e732=0x3F800000)),
+    ("curve-says-break",  dict(e6e6=PIF, e6a2=0x0001, e6d4=0x0004,
+                               e732=0x3F800000, ee4e=0x40800000,
+                               ee4a=0x40800000)),
+    ("curve-says-carry",  dict(e6e6=PIF, e6a2=0x0001, e6d4=0x0004,
+                               e732=0x3F800000, ee4e=0x3C23D70A,
+                               ee4a=0x42C80000)),
+    ("curve-fwd-break",   dict(e6e6=PIF, e6a2=0x0000, e6d4=0x0004,
+                               e72e=0x3F800000, ee4e=0x40800000,
+                               ee5a=0x00000000, e700=0x3F800000,
+                               ee5e=0x3DCCCCCD)),
+    ("curve-history-low", dict(e6e6=PIF, e6a2=0x0001, e6d4=0x0004,
+                               e732=0x3DCCCCCD, ee4e=0x3C23D70A,
+                               ee4a=0x42C80000)),
+    ("curve-history-high", dict(e6e6=PIF, e6a2=0x0001, e6d4=0x0004,
+                                e732=0x42C80000, ee4e=0x3C23D70A,
+                                ee4a=0x42C80000)),
+    ("curve-run-short",   dict(e6e6=PIF, e6d4=0x0001)),
+
     # ---- the folded block, which needs |f34| >= H'04E7DA * 90 -----------
     # The earlier sharp cases turned the NEXT step, which put the two
     # measured angles about 2.2 apart and returned at the ninety-degree
@@ -1698,6 +1742,15 @@ SATIN = [
     ("fallback-tables-swap", dict(e700=NEARPI, s9eb6=0x41200000,
                                   e6e2=0x41200000, ee2a=0x00000000,
                                   s9eae=0x42C80000)),
+    ("curve-says-break",  dict(e700=NEARPI, e6a2=0x0001, e6d4=0x0004,
+                               e732=0x3F800000, ee4e=0x40800000,
+                               ee4a=0x40800000)),
+    ("curve-says-carry",  dict(e700=NEARPI, e6a2=0x0001, e6d4=0x0004,
+                               e732=0x3F800000, ee4e=0x3C23D70A,
+                               ee4a=0x42C80000)),
+    ("curve-fwd",         dict(e700=NEARPI, e6a2=0x0000, e6d4=0x0004,
+                               e72e=0x3F800000, ee4e=0x3C23D70A,
+                               ee4a=0x42C80000)),
     ("reason-two",        dict(e700=NEARPI, s9eb6=0x42C80000, ee2e=0x3F800000,
                                s9eae=0x42C80000, e6e2=0x3DCCCCCD)),
     ("reason-one-kept",   dict(e700=NEARPI, s9eb6=0x42C80000, ee2e=0x3F800000,
@@ -1711,6 +1764,152 @@ for nm, kw in SATIN:
         "original": {"addr": "H'225F4A",
                      "regs": {"er6": "H'" + ("%08X" % OUT_W)}},
         "rebuilt": {"symbol": "_satin_step",
+                    "regs": {"er0": "H'" + ("%08X" % OUT_W)}},
+        "steps": 20000000})
+
+
+# ---- curve_check (H'2269AA) -------------------------------------------
+# The routine both arms call immediately before the test that reads
+# H'04E736 -- which is why that test could not be controlled from a case
+# while this was native. It keeps a three-deep curvature history and
+# answers H'FFFF when the newest value falls outside the band the two
+# settings scale out of the one before it.
+def curve_seed(**kw):
+    sd = satin_seed(**kw)
+    for k in range(4):
+        sd["H'" + ("%06X" % (0x04E736 + k))] = "H'5A"
+    return sd
+
+
+CURVE = [
+    ("run-too-short",     dict(e6d4=0x0001)),
+    ("run-exactly-two",   dict(e6d4=0x0002)),
+    ("run-of-four",       dict(e6d4=0x0004)),
+    # the backward arm
+    ("back-arm",          dict(e6a2=0x0001)),
+    ("back-arm-far",      dict(e6a2=0x0001, e6ba=0x45DAC000)),
+    ("back-arm-far-near", dict(e6a2=0x0001, e6ba=0x45DABFFF)),
+    ("back-zero-history", dict(e6a2=0x0001, e732=0x00000000)),
+    ("back-negative-history", dict(e6a2=0x0001, e732=0xBF800000)),
+    ("back-band-low",     dict(e6a2=0x0001, ee4e=0x40800000)),
+    ("back-band-high",    dict(e6a2=0x0001, ee4a=0x3DCCCCCD)),
+    ("back-band-wide",    dict(e6a2=0x0001, ee4e=0x3C23D70A,
+                               ee4a=0x42C80000)),
+    ("back-band-equal",   dict(e6a2=0x0001, ee4e=0x3F800000,
+                               ee4a=0x3F800000)),
+    # the forward arm
+    ("fwd-arm",           dict(e6a2=0x0000)),
+    ("fwd-arm-far",       dict(e6a2=0x0000, e6be=0x45DAC000)),
+    ("fwd-arm-e70a",      dict(e6a2=0x0000, e70a=0x0001)),
+    ("fwd-zero-history",  dict(e6a2=0x0000, e72e=0x00000000)),
+    ("fwd-live-history",  dict(e6a2=0x0000, e72e=0x3F800000)),
+    ("fwd-negative-history", dict(e6a2=0x0000, e72e=0xBF800000)),
+    ("fwd-band-low",      dict(e6a2=0x0000, e72e=0x3F800000,
+                               ee4e=0x40800000)),
+    ("fwd-band-high",     dict(e6a2=0x0000, e72e=0x3F800000,
+                               ee4a=0x3DCCCCCD)),
+    ("fwd-ee5a-blocks",   dict(e6a2=0x0000, e72e=0x3F800000,
+                               ee4e=0x40800000, ee5a=0x42C80000)),
+    ("fwd-ee56-blocks",   dict(e6a2=0x0000, e72e=0x3F800000,
+                               ee4a=0x3DCCCCCD, ee56=0x00000000)),
+    ("fwd-turn-near-pi",  dict(e6a2=0x0000, e72e=0x3F800000,
+                               ee4e=0x40800000, e700=0x40490FDC,
+                               ee5e=0x3DCCCCCD)),
+    ("fwd-turn-far-pi",   dict(e6a2=0x0000, e72e=0x3F800000,
+                               ee4e=0x40800000, e700=0x3F800000,
+                               ee5e=0x3DCCCCCD)),
+    ("fwd-turn-at-bound", dict(e6a2=0x0000, e72e=0x3F800000,
+                               ee4e=0x40800000, e700=0x404C430E,
+                               ee5e=0x3D4CCC80)),
+    ("fwd-average",       dict(e6a2=0x0000, e72e=0x3F800000,
+                               ee4e=0x3C23D70A, ee4a=0x42C80000)),
+    ("fwd-average-zero",  dict(e6a2=0x0000, e72e=0x3F000000,
+                               ee4e=0x00000000, ee4a=0x42C80000)),
+    # the history shift itself
+    # ---- geometry that actually curves ---------------------------------
+    # The first pass gave H'220B20 three collinear points, so H'04E736 came
+    # back at zero and every band test below it compared zero with zero.
+    # An arc through (0,0), (10,5), (20,0) gives it something to measure.
+    ("arc-back",          dict(e6a2=0x0001, e6ba=0x41200000,
+                               e6c6=0x40A00000, e6be=0x41A00000,
+                               e6ca=0x00000000, e6da=0x00000000,
+                               e6de=0x00000000)),
+    ("arc-back-run-two",  dict(e6a2=0x0001, e6d4=0x0002, e6ba=0x41200000,
+                               e6c6=0x40A00000, e6be=0x41A00000,
+                               e6ca=0x00000000, e6da=0x00000000,
+                               e6de=0x00000000, e732=0x3F800000)),
+    ("arc-back-neg-count", dict(e6a2=0x0001, e6d4=0xFFFF,
+                                e6ba=0x41200000, e6c6=0x40A00000,
+                                e6be=0x41A00000, e6ca=0x00000000)),
+    ("arc-back-zero-hist", dict(e6a2=0x0001, e732=0x00000000,
+                                e6ba=0x41200000, e6c6=0x40A00000,
+                                e6be=0x41A00000, e6ca=0x00000000,
+                                e6da=0x00000000, e6de=0x00000000)),
+    ("arc-back-neg-hist", dict(e6a2=0x0001, e732=0xBF800000,
+                               e6ba=0x41200000, e6c6=0x40A00000,
+                               e6be=0x41A00000, e6ca=0x00000000,
+                               e6da=0x00000000, e6de=0x00000000)),
+    ("arc-back-far-signed", dict(e6a2=0x0001, e6ba=0x46EA6000,
+                                 e6c6=0x40A00000, e6be=0x41A00000,
+                                 e6ca=0x00000000)),
+    ("arc-back-band-tight", dict(e6a2=0x0001, e6ba=0x41200000,
+                                 e6c6=0x40A00000, e6be=0x41A00000,
+                                 e6ca=0x00000000, e6da=0x00000000,
+                                 e6de=0x00000000, ee4e=0x3F800000,
+                                 ee4a=0x3F800000)),
+    ("arc-back-band-swap", dict(e6a2=0x0001, e6ba=0x41200000,
+                                e6c6=0x40A00000, e6be=0x41A00000,
+                                e6ca=0x00000000, e6da=0x00000000,
+                                e6de=0x00000000, ee4e=0x40000000,
+                                ee4a=0x3F000000)),
+    ("arc-back-hist-two", dict(e6a2=0x0001, e6ba=0x41200000,
+                               e6c6=0x40A00000, e6be=0x41A00000,
+                               e6ca=0x00000000, e6da=0x00000000,
+                               e6de=0x00000000, e72e=0x40000000,
+                               e732=0x3F000000)),
+    ("arc-fwd",           dict(e6a2=0x0000, e6be=0x00000000,
+                               e6ca=0x00000000, e6da=0x41200000,
+                               e6de=0x40A00000, e6ea=0x41A00000,
+                               e6ee=0x00000000, e72e=0x3F800000)),
+    ("arc-fwd-run-two",   dict(e6a2=0x0000, e6d4=0x0002, e6be=0x00000000,
+                               e6ca=0x00000000, e6da=0x41200000,
+                               e6de=0x40A00000, e6ea=0x41A00000,
+                               e6ee=0x00000000, e72e=0x3F800000)),
+    ("arc-fwd-band-low",  dict(e6a2=0x0000, e6be=0x00000000,
+                               e6ca=0x00000000, e6da=0x41200000,
+                               e6de=0x40A00000, e6ea=0x41A00000,
+                               e6ee=0x00000000, e72e=0x3F800000,
+                               ee4e=0x40800000, ee5a=0x00000000)),
+    ("arc-fwd-band-low-blocked", dict(e6a2=0x0000, e6be=0x00000000,
+                                      e6ca=0x00000000, e6da=0x41200000,
+                                      e6de=0x40A00000, e6ea=0x41A00000,
+                                      e6ee=0x00000000, e72e=0x3F800000,
+                                      ee4e=0x40800000, ee5a=0x42C80000)),
+    ("arc-fwd-band-high", dict(e6a2=0x0000, e6be=0x00000000,
+                               e6ca=0x00000000, e6da=0x41200000,
+                               e6de=0x40A00000, e6ea=0x41A00000,
+                               e6ee=0x00000000, e72e=0x3F800000,
+                               ee4a=0x3C23D70A, ee56=0x00000000)),
+    ("arc-fwd-average",   dict(e6a2=0x0000, e6be=0x00000000,
+                               e6ca=0x00000000, e6da=0x41200000,
+                               e6de=0x40A00000, e6ea=0x41A00000,
+                               e6ee=0x00000000, e72e=0x40000000,
+                               e732=0x40400000, ee4e=0x3C23D70A,
+                               ee4a=0x42C80000)),
+    ("shift-distinct",    dict(e6d4=0x0001, e72e=0x40000000,
+                               e732=0x40400000)),
+    ("shift-from-back",   dict(e6a2=0x0001, e72e=0x40000000,
+                               e732=0x40400000, ee4e=0x3C23D70A,
+                               ee4a=0x42C80000)),
+]
+
+for nm, kw in CURVE:
+    cases.append({
+        "name": "curve_check/" + nm,
+        "seed": curve_seed(**kw),
+        "original": {"addr": "H'2269AA",
+                     "regs": {"er6": "H'" + ("%08X" % OUT_W)}},
+        "rebuilt": {"symbol": "_curve_check",
                     "regs": {"er0": "H'" + ("%08X" % OUT_W)}},
         "steps": 20000000})
 

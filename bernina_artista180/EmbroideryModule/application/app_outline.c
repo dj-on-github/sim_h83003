@@ -11,7 +11,9 @@
  * the step's LENGTH against the last one's and keeps a reason code in
  * H'04E6F6 for the hub to read.
  *
- * H'2269AA (115) and H'220B20 (33) are still the original's.
+ * H'220B20 (33) is still the original's; H'2269AA is rebuilt here as
+ * curve_check, because it writes H'04E736 immediately before both arms
+ * test it and no case could control that test while it was native.
  */
 
 /* H'2225FE, the outline step.
@@ -263,7 +265,7 @@ check:
     }
 
     REG32(0x0004E706UL) = f10;
-    nat_a(0x002269AAUL, out);
+    curve_check(out);
     if ((s32)REG32(0x0004E736UL) > (s32)F1_5) {
         shortfall_from_d2();
         goto fail;
@@ -437,7 +439,7 @@ give_up:
         && fp_cmp(fp_subtract(TWO_PI, REG32(0x0005EE42UL)), f00) > 0)
         goto fail;
 
-    nat_a(0x002269AAUL, out);
+    curve_check(out);
     if ((s16)REG16(out) < 0)
         goto fail;
 
@@ -583,7 +585,7 @@ void satin_step(u32 out)
         goto other_reason;
     }
 
-    nat_a(0x002269AAUL, out);
+    curve_check(out);
     if ((s16)REG16(out) < 0) {
         REG16(0x0004E6F6UL) = 0x0001;
         goto other_reason;
@@ -704,4 +706,107 @@ other_reason:
 
 broken:
     REG16(out) = 0xFFFF;
+}
+
+/* ---- H'2269AA: the curvature check ------------------------------------
+ *
+ * Both arms above call this immediately before the test that reads
+ * H'04E736 -- which is why no case could ever control that test: this
+ * routine WRITES H'04E736 on the way past.
+ *
+ * It keeps a three-deep history of curvature, H'04E72E / H'04E732 /
+ * H'04E736, shifts it down by one on the way out, and answers H'FFFF in
+ * its caller's word when the newest value is outside the band the two
+ * settings H'05EE4A and H'05EE4E scale out of the one before it.
+ *
+ * There are two arms and they are not symmetric:
+ *
+ *   H'04E6A2 set    measure BACKWARDS from the current point through the
+ *                   two behind it, and flag outright if the new curvature
+ *                   is outside the band
+ *   H'04E6A2 clear  measure FORWARDS through the next point instead, and
+ *                   flag only if the turn at H'04E700 is also more than
+ *                   H'05EE5E away from pi -- with two extra bounds,
+ *                   H'05EE56 and H'05EE5A, that let a value through the
+ *                   band test and into an AVERAGING step instead
+ *
+ * Both "out of band" exits return WITHOUT shifting the history; the
+ * averaging step and every early bail shift it.
+ *
+ * The two comparisons against 7000.0 are exact equality on the bit
+ * pattern (BEQ after CMP.L), not the signed-magnitude test the rest of
+ * this block uses for that constant.
+ */
+void curve_check(u32 out)
+{
+    u32 t;
+
+    REG16(out) = 0;
+    REG32(0x0004E736UL) = 0;
+
+    if ((s16)REG16(0x0004E6D4UL) < 2)
+        goto shift;
+
+    if (REG16(0x0004E6A2UL) != 0) {
+        if (REG32(0x0004E6BAUL) == FAR_OFF)
+            goto shift;
+        {
+            const u32 args[6] = {
+                REG32(0x0004E6DEUL), REG32(0x0004E6BAUL),
+                REG32(0x0004E6C6UL), REG32(0x0004E6BEUL),
+                REG32(0x0004E6CAUL), 0x0004E736UL
+            };
+
+            nat_stk6l(0x00220B20UL, args, REG32(0x0004E6DAUL));
+        }
+        if (!((s32)REG32(0x0004E732UL) > 0))
+            goto shift;
+
+        if (fp_cmp(fp_multiply(REG32(0x0005EE4EUL), REG32(0x0004E732UL)),
+                   REG32(0x0004E736UL)) < 0
+            || fp_cmp(fp_multiply(REG32(0x0005EE4AUL), REG32(0x0004E732UL)),
+                      REG32(0x0004E736UL)) > 0) {
+            REG16(out) = 0xFFFF;
+            return;
+        }
+        goto shift;
+    }
+
+    /* ---- the forward arm --------------------------------------------- */
+    if (REG32(0x0004E6BEUL) == FAR_OFF)
+        goto shift;
+    if (REG16(0x0004E70AUL) != 0)
+        goto shift;
+    {
+        const u32 args[6] = {
+            REG32(0x0004E6EEUL), REG32(0x0004E6BEUL), REG32(0x0004E6CAUL),
+            REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E736UL
+        };
+
+        nat_stk6l(0x00220B20UL, args, REG32(0x0004E6EAUL));
+    }
+    if (!((s32)REG32(0x0004E72EUL) > 0))
+        goto shift;
+
+    if ((!(fp_cmp(fp_multiply(REG32(0x0005EE4EUL), REG32(0x0004E72EUL)),
+                  REG32(0x0004E736UL)) >= 0)
+         && fp_cmp(REG32(0x0004E736UL), REG32(0x0005EE5AUL)) > 0)
+        || (fp_cmp(fp_multiply(REG32(0x0005EE4AUL), REG32(0x0004E72EUL)),
+                   REG32(0x0004E736UL)) > 0
+            && !(fp_cmp(REG32(0x0004E736UL), REG32(0x0005EE56UL)) >= 0))) {
+        /* Out of band -- but only a turn well away from pi is a break. */
+        t = fp_subtract(REG32(0x0004E700UL), PI) & 0x7FFFFFFFUL;
+        if (fp_cmp(t, REG32(0x0005EE5EUL)) > 0)
+            REG16(out) = 0xFFFF;
+        return;
+    }
+
+    /* In band: the new curvature is averaged with the one before it. */
+    REG32(0x0004E736UL) =
+        fp_multiply(fp_add_sub(REG32(0x0004E736UL), REG32(0x0004E72EUL)),
+                    0x3F000000UL);
+
+shift:
+    REG32(0x0004E72EUL) = REG32(0x0004E732UL);
+    REG32(0x0004E732UL) = REG32(0x0004E736UL);
 }
