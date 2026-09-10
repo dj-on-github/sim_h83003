@@ -2432,6 +2432,320 @@ for nm, x1, y1, x2, y2 in (
                     "stack": {"H'0004": "4:H'%08X" % y2,
                               "H'0008": "4:H'%08X" % ANG_OUT}}})
 
+# ---- plan_sweep (H'22B854) --------------------------------------------
+# The hub's fourth arm, and the widest-reaching routine in this spec: it
+# walks the plan cursor a step at a time, reads three tables indexed by
+# that cursor, and hands whole runs to H'22180A -- which is still the
+# original's and does real work on both sides.
+SW_COUNT = 0x05EF00      # the step count the caller points at
+SW_SPARE = 0x05EF04      # the scratch word plan_arm lends it
+SW_FLAG  = 0x05EF08      # the caller's answer word
+
+
+def sweep_seed(count=8, ta=0x0001, tb=0x0001,
+               ee36=0x3F800000, ee3a=0x3F800000, ee3e=0x3DCCCCCD,
+               curl=(), angles=(), spans=(), flag=0x0000, e6a6=0x0000,
+               **kw):
+    """seeds() plus everything the sweep reads.
+
+    `curl` is the word table at H'0577A4 indexed by 4*block + 2*pass,
+    `angles` the longword table at H'05BDFE indexed by 8*block + 4*pass,
+    and `spans` the longword table at H'059EB6 on the same index. Each is
+    given as a list of (block, pass, value).
+    """
+    sd = seeds(**kw)
+
+    def b(a, v):
+        sd["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+
+    def w(a, v):
+        b(a, v >> 8); b(a + 1, v)
+
+    def l(a, v):
+        b(a, v >> 24); b(a + 1, v >> 16); b(a + 2, v >> 8); b(a + 3, v)
+
+    w(SW_COUNT, count)
+    w(SW_SPARE, 0)
+    w(SW_FLAG, flag)
+    # the six per-block scales and their two flags, NOT at the values the
+    # sweep writes -- or writing them is invisible
+    for k in range(6):
+        l(0x05ED28 + 4 * k, 0x40000000)
+    w(0x05ED40, 0x0005); w(0x05ED42, 0x0005)
+    w(0x05ED5C, 0x0007); w(0x05ED5E, 0x0007)
+    w(0x04E6A6, e6a6)
+    w(0x058748 + 2, ta)
+    w(0x058748 + 4, tb)
+    l(0x05EE36, ee36)
+    l(0x05EE3A, ee3a)
+    l(0x05EE3E, ee3e)
+    # the three cursor-indexed tables, cleared over the range the sweep
+    # can reach and then filled from the lists
+    for blk in range(0, 12):
+        for ps in (1, 2):
+            w(0x0577A4 + 4 * blk + 2 * ps, 0)
+            l(0x05BDFE + 8 * blk + 4 * ps, 0)
+            l(0x059EB6 + 8 * blk + 4 * ps, 0)
+    for blk, ps, v in curl:
+        w(0x0577A4 + 4 * blk + 2 * ps, v)
+    for blk, ps, v in angles:
+        l(0x05BDFE + 8 * blk + 4 * ps, v)
+    for blk, ps, v in spans:
+        l(0x059EB6 + 8 * blk + 4 * ps, v)
+    return sd
+
+
+TWO_PI = 0x40C90FDA          # what seeds() puts at H'04E7D2
+NEAR_PI = 0x40490FDC
+
+for nm, start, kw in (
+        ("plain",             1, dict()),
+        ("count-zero",        1, dict(count=0)),
+        ("count-one",         1, dict(count=1)),
+        ("count-long",        1, dict(count=40)),
+        ("count-two",         1, dict(count=2)),
+        ("count-three",       1, dict(count=3)),
+        ("count-four",        1, dict(count=4)),
+        ("count-five",        1, dict(count=5)),
+        ("count-six",         1, dict(count=6)),
+        ("start-mid",         4, dict()),
+        ("empty-table",       1, dict(tb=0x0000)),
+        ("empty-table-a",     1, dict(ta=0x0000)),
+        ("wide-ratio",        1, dict(ee36=0x3DCCCCCD)),
+        ("narrow-ratio",      1, dict(ee3a=0x3DCCCCCD)),
+        ("both-over",         1, dict(ee36=0x3DCCCCCD, ee3a=0x3DCCCCCD)),
+        ("curl-at-2",         1, dict(curl=((0, 2, 1),))),
+        ("curl-spread",       1, dict(curl=((0, 2, 1), (1, 1, 1), (1, 2, 1)))),
+        ("angle-over-2pi",    1, dict(angles=((2, 1, 0x41200000),))),
+        ("angle-small",       1, dict(angles=((2, 1, 0x3C23D70A),))),
+        ("angle-in-band",     1, dict(angles=((2, 1, NEAR_PI),))),
+        ("angle-at-edge",     1, dict(angles=((2, 1, 0x3DCCCCCD),))),
+        ("spans-live",        1, dict(spans=((1, 1, 0x3F800000),
+                                             (1, 2, 0x40000000),
+                                             (2, 1, 0x40400000)))),
+        ("cursor-preset",     1, dict(be02=0x0002, be04=0x0003)),
+        ("e6a6-set",          1, dict()),
+        ("even-span",         2, dict(count=9)),
+        ("odd-span",          1, dict(count=9)),
+        # ---- second round: aimed at what the first left undecided ------
+        # the cursors saved on the way in and put back on the way out,
+        # distinct so that swapping them shows
+        ("cursors-distinct",  1, dict(be02=0x0003, be04=0x0005, count=1)),
+        ("cursors-empty",     1, dict(be02=0x0003, be04=0x0005, ta=0, tb=0)),
+        ("cursors-wide",      1, dict(be02=0x0003, be04=0x0005,
+                                      ee36=0x3DCCCCCD)),
+        ("cursors-kept",      1, dict(be02=0x0003, be04=0x0005, count=1,
+                                      e6a6=0x0001)),
+        # the two ratios differing, which is what tells them apart
+        ("ratios-differ",     1, dict(ta=1, tb=6, ee3a=0x3F000000)),
+        ("wide-one-only",     1, dict(ta=1, tb=8, ee36=0x3F000000)),
+        ("wide-equal",        1, dict(ta=4, tb=4, ee36=0x3F000000)),
+        ("narrow-one-only",   1, dict(ta=1, tb=6, ee3a=0x3F000000)),
+        ("narrow-equal",      1, dict(ta=4, tb=4, ee3a=0x3F000000)),
+        # the narrow arm, at several counts, so the half count and the
+        # retry both have something to decide
+        ("narrow-odd",        1, dict(count=9, ee3a=0x3DCCCCCD)),
+        ("narrow-seven",      1, dict(count=7, ee3a=0x3DCCCCCD)),
+        ("narrow-long",       1, dict(count=21, ee3a=0x3DCCCCCD)),
+        ("narrow-three",      1, dict(count=3, ee3a=0x3DCCCCCD)),
+        ("narrow-both",       1, dict(ta=3, tb=5, count=9,
+                                      ee3a=0x3DCCCCCD)),
+        ("narrow-start",      3, dict(count=11, ee3a=0x3DCCCCCD)),
+        ("narrow-tb-big",     1, dict(tb=7, count=9, ee3a=0x3DCCCCCD)),
+        # the closing angle: at two pi exactly, negative, and on the
+        # band's upper edge -- which is exact when the band is pi wide,
+        # because the seeded 2*pi is exactly twice the seeded pi
+        ("angle-at-2pi",      1, dict(angles=((2, 1, 0x40C90FDA),))),
+        ("angle-negative",    1, dict(angles=((2, 1, 0xC0400000),))),
+        ("angle-high-edge",   1, dict(ee3e=0x40490FDA,
+                                      angles=((2, 1, 0x40490FDA),))),
+        ("angle-low-edge",    1, dict(ee3e=0x40490FDA,
+                                      angles=((2, 1, 0x40490FD9),))),
+        # the answer word seeded, so clearing it shows
+        ("flag-seeded",       1, dict(flag=0x5A5A)),
+        ("flag-seeded-empty", 1, dict(flag=0x5A5A, ta=0, tb=0)),
+):
+    cases.append({
+        "name": "plan_sweep/" + nm,
+        "seed": sweep_seed(**kw),
+        "original": {"addr": "H'22B854",
+                     "regs": {"er6": "H'%08X" % start},
+                     "stack": {"H'0004": "4:H'%08X" % SW_COUNT,
+                               "H'0008": "4:H'%08X" % SW_SPARE,
+                               "H'000C": "4:H'%08X" % SW_FLAG}},
+        "rebuilt": {"symbol": "_plan_sweep",
+                    "regs": {"er0": "H'%08X" % start,
+                             "er1": "H'%08X" % SW_COUNT,
+                             "er2": "H'%08X" % SW_SPARE},
+                    "stack": {"H'0004": "4:H'%08X" % SW_FLAG}},
+        "steps": 20000000})
+
+# ---- plan_blocks (H'21EE46) -------------------------------------------
+# The design-list arm. H'05BE08 is the design index and H'05ECEA the last
+# one; the table at H'05DD44 holds two words per design, so H'05DD48
+# indexed by a design IS H'05DD44 indexed by the next one -- the seeder
+# below fills it as one flat run of words for that reason.
+SW_START = 0x05EF0C
+
+
+def fbits(x):
+    import struct
+    return struct.unpack('>I', struct.pack('>f', x))[0]
+
+
+def blocks_seed(dd=(1, 2, 3, 4, 5, 6, 7, 8), last=3, ed04=0x3DCCCCCD,
+                ed02=0x0000, start=1, pts=None, spread=1.0,
+                lens=(1.0,), marks=(0,), **kw):
+    """sweep_seed() plus a whole design list.
+
+    The point tables run as a RAMP by default rather than as zeros: the
+    first pass of these cases left them all zero, so the gap between two
+    designs came out at zero, the grouping test never fired and three of
+    four probes measured nothing. The tables at H'059EB6 and H'04E73A get
+    distinct values for the same reason -- copying zero over zero is
+    invisible.
+    """
+    sd = sweep_seed(**kw)
+
+    def b(a, v):
+        sd["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+
+    def w(a, v):
+        b(a, v >> 8); b(a + 1, v)
+
+    def l(a, v):
+        b(a, v >> 24); b(a + 1, v >> 16); b(a + 2, v >> 8); b(a + 3, v)
+
+    w(SW_START, start)
+    w(0x05ECEA, last)
+    w(0x05ED02, ed02)
+    w(0x05ED00, 0)
+    w(0x05ED26, 0)
+    w(0x05ECF4, 0)
+    l(0x05ED04, ed04)
+    for k in range(32):
+        w(0x05DD44 + 2 * k, 0)
+    for k, v in enumerate(dd):
+        w(0x05DD44 + 2 * k, v)
+    for i in range(0, 32):
+        l(0x04EAFA + 4 * i, fbits(spread * i))
+        l(0x050A3A + 4 * i, fbits(0.0))
+        l(0x059EB6 + 4 * i, 0x40000000 + 4 * i)
+        l(0x04E73A + 4 * i, 0x5A5A0000 + i)
+    if pts:
+        for i, x, y in pts:
+            l(0x04EAFA + 4 * i, x)
+            l(0x050A3A + 4 * i, y)
+    # H'21F682 BUILDS the design list -- seeding H'05DD44 and H'05ECEA is
+    # pointless, it overwrites both. What it reads instead is the length
+    # table at H'0548BA (8*block + 4*pass) and the flag table at H'056800
+    # (4*block + 2*pass), so those are what a case has to vary.
+    for blk in range(0, 16):
+        for ps in (1, 2):
+            l(0x0548BA + 8 * blk + 4 * ps, fbits(lens[(2 * blk + ps - 1)
+                                                     % len(lens)]))
+            w(0x056800 + 4 * blk + 2 * ps, marks[(2 * blk + ps - 1)
+                                                 % len(marks)])
+    return sd
+
+
+for nm, kw in (
+        ("plain",             dict()),
+        ("one-design",        dict(last=1)),
+        ("two-designs",       dict(last=2)),
+        ("long-list",         dict(last=6, dd=tuple(range(1, 16)))),
+        ("second-pass-empty", dict(dd=(1, 2, 0, 0, 0, 0, 0, 0))),
+        ("wide-steps",        dict(dd=(1, 9, 17, 25, 33, 41, 49, 57))),
+        ("gap-bound-tiny",    dict(ed04=0x3DCCCCCD)),
+        ("gap-bound-huge",    dict(ed04=0x461C4000)),
+        ("ed02-set",          dict(ed02=0x0001)),
+        ("start-past-end",    dict(start=9)),
+        ("points-together",   dict(spread=0.0)),
+        ("points-far",        dict(spread=100.0)),
+        ("designs-long",      dict(dd=(1, 5, 9, 13, 17, 21, 25, 29))),
+        ("designs-uneven",    dict(dd=(1, 2, 3, 9, 10, 11, 12, 13))),
+        ("last-is-list-end",  dict(last=1, dd=(1, 2, 0, 0))),
+        ("start-two",         dict(start=2)),
+        ("start-five",        dict(start=5)),
+        ("long-run",          dict(last=8, dd=tuple(range(1, 20)))),
+        ("lens-ramp",         dict(lens=(1.0, 2.0, 3.0, 4.0, 5.0))),
+        ("lens-long",         dict(lens=(50.0,))),
+        ("lens-short",        dict(lens=(0.05,))),
+        ("lens-mixed",        dict(lens=(0.1, 40.0))),
+        ("marks-set",         dict(marks=(1,))),
+        ("marks-alternate",   dict(marks=(0, 1))),
+        ("marks-and-lens",    dict(marks=(0, 1), lens=(0.1, 40.0))),
+        ("marks-sparse",      dict(marks=(0, 0, 0, 1))),
+        # the two arms the probes found thinnest: a long list of marked
+        # steps is what drives the grouping walk and the drop into
+        # plan_sweep, so these push on it from several sides
+        ("marks-set-wide",    dict(marks=(1,), spread=100.0)),
+        ("marks-set-tight",   dict(marks=(1,), spread=0.01)),
+        ("marks-set-bound",   dict(marks=(1,), ed04=0x461C4000)),
+        ("marks-set-long",    dict(marks=(1,), lens=(50.0,))),
+        ("marks-set-start",   dict(marks=(1,), start=3)),
+        ("marks-pairs",       dict(marks=(1, 1, 0, 0))),
+        ("marks-triples",     dict(marks=(1, 1, 1, 0))),
+        ("marks-ed02",        dict(marks=(1,), ed02=0x0001)),
+        # the gap on each of its two bounds: adjacent points are one
+        # unit apart at spread 1.0 and eight apart at spread 8.0
+        ("gap-on-low",        dict(marks=(1,), ed04=0x3F800000)),
+        ("gap-on-high",       dict(marks=(1,), spread=8.0,
+                                   ed04=0x461C4000)),
+        ("gap-just-high",     dict(marks=(1,), spread=6.0,
+                                   ed04=0x461C4000)),
+        ("gap-over-high",     dict(marks=(1,), spread=12.0,
+                                   ed04=0x461C4000)),
+        # design lists of other shapes, from other flag patterns
+        ("marks-long-runs",   dict(marks=(1, 1, 1, 1, 0, 0))),
+        ("marks-single",      dict(marks=(0, 0, 0, 0, 0, 1))),
+        ("marks-edge",        dict(marks=(1, 0, 0, 0, 0, 0, 0, 1))),
+        ("marks-dense",       dict(marks=(1, 1, 1, 1, 1, 1, 1, 0))),
+        ("marks-lens-ramp",   dict(marks=(1,), lens=(0.5, 1.0, 1.5, 2.0))),
+        ("marks-lens-zero",   dict(marks=(1,), lens=(0.0,))),
+        ("marks-start-four",  dict(marks=(1,), start=4)),
+        ("marks-start-seven", dict(marks=(1, 0), start=7)),
+        ("marks-spread-mix",  dict(marks=(1, 0, 1), spread=3.0)),
+):
+    cases.append({
+        "name": "plan_blocks/" + nm,
+        "seed": blocks_seed(**kw),
+        "original": {"addr": "H'21EE46",
+                     "regs": {"er6": "H'%08X" % SW_START},
+                     "stack": {"H'0004": "4:H'%08X" % SW_COUNT,
+                               "H'0008": "4:H'%08X" % SW_FLAG}},
+        "rebuilt": {"symbol": "_plan_blocks",
+                    "regs": {"er0": "H'%08X" % SW_START,
+                             "er1": "H'%08X" % SW_COUNT,
+                             "er2": "H'%08X" % SW_FLAG}},
+        "steps": 30000000})
+
+# ---- plan_arm (H'220BB0) ----------------------------------------------
+# The choice, and nothing else: H'04E69E picks the sweep or H'21EE46.
+for nm, kw in (
+        ("sweep",             dict(e69e=0x0001)),
+        ("sweep-count-one",   dict(e69e=0x0001, count=1)),
+        ("sweep-count-long",  dict(e69e=0x0001, count=20)),
+        ("sweep-empty",       dict(e69e=0x0001, tb=0x0000, ta=0x0000)),
+        ("other-arm",         dict(e69e=0x0000)),
+        ("other-arm-long",    dict(e69e=0x0000, count=20)),
+        ("other-arm-two",     dict(e69e=0x0000, count=2)),
+        ("other-arm-eight",   dict(e69e=0x0000, count=8)),
+        ("sweep-flag-seeded", dict(e69e=0x0001, flag=0x5A5A)),
+        ("sweep-empty-flag",  dict(e69e=0x0001, ta=0, tb=0, flag=0x5A5A)),
+        ("other-flag-seeded", dict(e69e=0x0000, flag=0x5A5A)),
+):
+    cases.append({
+        "name": "plan_arm/" + nm,
+        "seed": sweep_seed(**kw),
+        "original": {"addr": "H'220BB0",
+                     "regs": {"er6": "H'%08X" % SW_COUNT},
+                     "stack": {"H'0004": "4:H'%08X" % SW_FLAG}},
+        "rebuilt": {"symbol": "_plan_arm",
+                    "regs": {"er0": "H'%08X" % SW_COUNT,
+                             "er1": "H'%08X" % SW_FLAG}},
+        "steps": 20000000})
+
 # ---- fp_tan (H'22F48C) ------------------------------------------------
 # Cody and Waite's TAN with the argument measured in eighths of a turn.
 # The four things a case has to work are the OCTANT (n & 3, which decides

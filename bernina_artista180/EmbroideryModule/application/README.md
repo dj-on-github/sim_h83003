@@ -1376,7 +1376,7 @@ memory, and compares **every byte each side changed**.
 | `flash_routines.json` | 55 |
 | `cardleaf_routines.json` | 81 |
 | `move_routines.json` | 103 |
-| `frame_routines.json` | 1,081 |
+| `frame_routines.json` | 1,187 |
 | `dispatch_routines.json` | 83 |
 | `ports_routines.json` | 97 |
 | `ready_routines.json` | 48 |
@@ -1389,7 +1389,7 @@ memory, and compares **every byte each side changed**.
 | `settings_routines.json` | 30 |
 | `scramble_routines.json` | 8 |
 
-**3,183 cases, all passing**, plus `harness_selftest.json`'s 10 and the boot
+**3,289 cases, all passing**, plus `harness_selftest.json`'s 10 and the boot
 ROM's 9 slot cases and its 19-of-19 protocol replay next door.
 
 `stitch_routines.json` seeds a whole small design — ordinary pairs and one of
@@ -3925,6 +3925,296 @@ did not close these.
 
 
 
+## The hub's fourth arm (`app_arm.c`)
+
+| | | |
+| --- | --- | --- |
+| `H'220BB0` | `plan_arm` | which of the two below runs |
+| `H'22B854` | `plan_sweep` | walk one design's plan, watching the angles |
+| `H'21EE46` | `plan_blocks` | walk the DESIGN LIST, grouping what is close |
+
+The last of the four arms `frame_hub` dispatches a step to, and the largest
+single thing rebuilt in this project: 853 instructions across the two
+bodies, plus the forty-three that choose between them.
+
+`plan_arm` does nothing but choose. With `H'04E69E` set it calls the sweep
+and then, if `H'04E6A6` came back clear, raises `H'05ECF6` and hands the
+step count to `H'22952A`; with `H'04E69E` clear it calls `plan_blocks`
+instead. Both arms get the same three things -- the caller's step count, a
+scratch word of `plan_arm`'s own, and the caller's answer word -- but they
+take them differently: the sweep gets the scratch word's ADDRESS and the
+other word's VALUE, and `plan_blocks` gets the other word's ADDRESS.
+
+`plan_sweep` walks the plan cursor one step at a time from `H'05BE02` and
+`H'05BE04`, copying each step's span into `H'04E73A` as it goes, counting
+the curled steps per pass, and stopping when the closing angle at
+`H'05BDFE` falls inside the band `H'05EE3E` sets either side of pi. It
+hands each run it settles on to `H'22180A` and then picks up where that run
+ended. Two ratios decided before it starts -- each pass's entry in
+`H'058748` over the step count -- send it down one of three roads: too wide
+for either and it gives up at once, too narrow for either and it goes to
+`H'22C32C` instead, and anything else walks.
+
+`plan_blocks` works one level up. `H'05BE08` is the design index and
+`H'05ECEA` the last one; the table at `H'05DD44` holds two words per
+design. It groups neighbouring designs that are both short -- no more than
+one step in either pass -- and far enough apart to be worth joining, hands
+each group to `H'21E7EA`, and drops into `plan_sweep` for a group that runs
+past two designs.
+
+`H'22180A` (600+), `H'22C32C`, `H'21E7EA` and `H'21F682` are still the
+original's and are reached natively.
+
+### The stack pointer moves under the frame reads
+
+Two of the frame accesses in `plan_sweep` happen with a PUSH still in
+flight, so the same `@(disp,ER7)` means a different local:
+
+    H'22B8AE  MOV.W R5,@(H'002A:16,ER7)    SP at the frame base -> H'2A
+    H'22B9A8  MOV.W R5,@(H'002A:16,ER7)    SP four bytes lower  -> H'26
+
+The first is the block cursor saved on the way in; the second is the pass
+table's word, kept for the "is there anything to sweep at all" test four
+instructions later. **Reading both as H'2A gives a routine that overwrites
+the saved cursor with a table word and then reads an uninitialised frame
+slot** -- which is exactly what the first draft of this file did, and it
+went in with a paragraph calling the uninitialised read a firmware bug.
+The comparison caught it on the first run: the rebuild put a 1 into
+`H'05BE04` where the original left it alone.
+
+The same trap is in the `H'22C32C` call, where six pushes shift five reads
+by up to 34 bytes, and in all four `H'22180A` calls.
+
+### A missing clobber, and the tool that found it
+
+`H'22180A` takes four stacked longwords and a word; `H'22C32C` takes a word
+and five longwords. Both needed new thunks, and both thunks use ER2 to
+carry each argument from the array to the stack -- **and the first version
+did not declare ER2 clobbered.**
+
+GCC had put `&REG16(H'05BE04)` in ER2 across the call, so the store that
+restores the block cursor after each run went to the argument array
+instead. Twenty-six cases: six passed. The symptom said nothing useful --
+the two sides agreed on every call and every argument, and diverged only
+inside 600 instructions of `H'22180A` -- so `tool/write_diff.dart` came out
+of it: it runs both images and prints the first memory write where the two
+disagree, with the PC that made it. It pointed straight at
+
+      > 130  orig pc=H'22BCE4 H'05BE04=00    rebuild pc=H'24836A H'05BE02=00
+
+-- the original restoring the block cursor, the rebuild already two
+instructions past it. `nat_stk6l` had had ER2 in its clobber list all
+along; the two new thunks did not.
+
+### The cases measured almost nothing, twice
+
+`plan_blocks` passed eighteen cases at the first attempt and four probes
+said the routine was barely running:
+
+| probe | cases failed |
+| --- | --- |
+| the design loop never runs | 15 |
+| the group walk never runs | **0** |
+| the second plan_index is skipped | **0** |
+| plan_sweep is never reached | **0** |
+
+Two things were wrong, and both are the same mistake in different clothes:
+
+- **the tables the routine copies were all zero**, so copying them was
+  invisible. `H'059EB6` and `H'04E73A` now get distinct values.
+- **`H'21F682` BUILDS the design list.** Seeding `H'05DD44` and `H'05ECEA`
+  is pointless -- the call at the top of `plan_blocks` overwrites both. It
+  builds them from the length table at `H'0548BA` and the flag table at
+  `H'056800`, and those are what a case has to vary. With the flag table
+  set the widest case goes from 32,000 steps to 1.5 million and writes
+  3,659 bytes instead of 46.
+
+**That is the fifth time in this block that a reasonable-looking default
+measured nothing**, after `stitch_place`'s identical points,
+`outline_step`'s turning next step, `curve_check`'s collinear points and
+its arc that could not land on a band edge.
+
+### A hundred and eight negative controls, over two rounds
+
+Against the 1,187-case suite. The first round killed seventy; a second
+round of cases aimed at what it left closed eight more and reopened
+nothing.
+
+For `plan_sweep`:
+
+| mutant | cases failed |
+| --- | --- |
+| the cursors are not put back | 48 |
+| the ratio divides the other way | 48 |
+| the loop back test is >= | 45 |
+| the six scales are not set | 42 |
+| the scale loop runs five times | 42 |
+| the scales are set to zero | 42 |
+| the curl test is inverted | 42 |
+| the run gate is two | 41 |
+| the run's end is its start | 38 |
+| the next run starts where the last ended | 37 |
+| an odd run gives a step back too | 36 |
+| the finish does not raise the flag | 18 |
+| the sweep starts on the first pass | 15 |
+| the sweep starts on block one | 15 |
+| the cursor goes backwards | 15 |
+| the E73A store is indexed by the block | 15 |
+| the loop back does not put the cursors back | 12 |
+| the step test is > | 11 |
+| the E73A source drops the block | 11 |
+| the cursor snapshots are swapped | 11 |
+| the run gate is four | 9 |
+| the narrow test uses the wide setting | 8 |
+| the clamp is not applied | 6 |
+| the cursors go back whatever H'04E6A6 says | 5 |
+| the second ratio uses the first pass | 2 |
+| the empty test is ORed | 2 |
+| the narrow test is ANDed | 2 |
+| the band's low test is <= | 2 |
+| the band's high edge is not folded | 2 |
+| the finish hands over the run, not the count | 2 |
+| the kept table word is the second pass's | 1 |
+| the empty test looks at one pass | 1 |
+| the wide test is ORed | 1 |
+| the wide test is >= | 1 |
+| the angle is not made absolute | 1 |
+| the band's high test is > | 1 |
+| the parity test is against three | 1 |
+| an even run keeps its last step | 1 |
+| the give-back does not step the count down | 1 |
+| the cursors are not saved | **0** |
+| the saved cursors are swapped | **0** |
+| the half count is not halved | **0** |
+| the half count rounds up | **0** |
+| the empty exit's phase is four | **0** |
+| the counters are not cleared | **0** |
+| the curl counter is not advanced | **0** |
+| the two-pi test is >= | **0** |
+| the clamp flag is raised either way | **0** |
+| the narrow arm's answer is not tested for negative | **0** |
+| the retry flag is set on three | **0** |
+| the retry is dropped | **0** |
+| the retry does not halve | **0** |
+| the retry arm is not taken | **0** |
+
+For `plan_arm`:
+
+| mutant | cases failed |
+| --- | --- |
+| the two arms are swapped | 11 |
+| the sweep starts at zero | 6 |
+| the follow-up test is inverted | 6 |
+| the sweep gets the other word | 3 |
+| H'22952A is not called | 1 |
+| H'22952A gets the pointer, not the count | 1 |
+| the answer word is not cleared | **0** |
+
+For `plan_blocks`:
+
+| mutant | cases failed |
+| --- | --- |
+| the pass flag starts clear | 39 |
+| the tail flag is raised either way | 37 |
+| the first index's two outputs are swapped | 32 |
+| the E73A store is indexed by the block | 32 |
+| the list end test is >= | 31 |
+| the design index starts one higher | 25 |
+| the first index uses the second table | 25 |
+| the half-count test is >= | 18 |
+| the two gap points are the same | 17 |
+| the group's end is where it stopped | 12 |
+| the group length gate is three | 11 |
+| the drop into the sweep does not mark it | 11 |
+| the sweep's count is the group's start | 11 |
+| the sweep's spare word is the answer word | 11 |
+| the sweep's start is the count | 11 |
+| the mark is not cleared after the sweep | 11 |
+| the next design does not move on | 11 |
+| the pass flag is never cleared | 8 |
+| the pass-flag test is on the wrong table | 8 |
+| the pass-flag test is >= | 8 |
+| the short test is ORed | 6 |
+| the short test does not gate the group | 6 |
+| the short bound is two | 4 |
+| the group walk starts one later | 4 |
+| the group's start is always reset | 4 |
+| the hand-over picks the wrong table | 4 |
+| the hand-over does not move on | 4 |
+| the hand-over does not raise H'05ED00 | 3 |
+| the group walk's two tests are swapped | 2 |
+| the tail flag is not raised | 1 |
+| the group walk's bound is two | 1 |
+| the group's start is never reset | 1 |
+| the group length gate is >= | 1 |
+| the pass-flag test runs every design | **0** |
+| the gap's x and y are swapped | **0** |
+| the first design's span is measured too | **0** |
+| the second span is measured either way | **0** |
+| the gap's low test is >= | **0** |
+| the gap's high test is < | **0** |
+| the gap's high bound is dropped | **0** |
+| the upper gap bound is four, not eight | **0** |
+| the group walk ignores the pass flag | **0** |
+| the hand-over's fallback is dropped | **0** |
+| the hand-over's guard is >= | **0** |
+| the not-grouped counter is ANDed | **0** |
+| the not-grouped counter never moves | **0** |
+| the next design's step does not move on | **0** |
+| the outer end test is > | **0** |
+
+**Seventy-eight of the hundred and eight fail cases.**
+
+Three of the zeros are withdrawn as equivalent rather than counted, and two
+of them are things THE ORIGINAL COMPUTES AND NEVER USES:
+
+- *the counters are not cleared* and *the curl counter is not advanced* --
+  the per-pass counters at frame `H'00` and `H'02` are cleared, incremented
+  for every curled step, cleared again after every run, and **never read**.
+  Neither offset appears as a load anywhere in `H'22B854`; the only read
+  of either is the one the increment makes of itself. It is a dead
+  computation in the firmware, and no case can see it.
+- *the empty exit's phase is four* -- the phase is set and then `finish`
+  and `done` both run without reading it; `H'22BE9C` clears it, and the
+  register it lives in is popped back on the way out.
+- *the gap's x and y are swapped* -- `step_length` squares the two
+  differences and adds them, and `fp_add_sub` puts the larger magnitude
+  first before it does anything, so swapping which difference is which
+  gives the same sum.
+
+### Twenty-six the cases cannot decide
+
+That is the thinnest coverage in the tree, and it is worth being plain
+about why rather than listing it: **almost all of it sits behind the four
+routines this arm drives, which are still native.** A case can seed what
+goes INTO `H'22180A`, `H'22C32C`, `H'21F682` and `H'21E7EA`; it cannot
+choose what comes back.
+
+- *the cursors are not saved*, *the saved cursors are swapped* -- the
+  restore only runs when `H'04E6A6` is clear on the way out, and every
+  case that reaches it has had `H'22180A` set it. Forcing the restore DOES
+  fail cases, which is how that is known.
+- *the half count is not halved*, *rounds up*, and the four *retry*
+  mutants -- the half count goes only to `H'22C32C`, and the retry turns on
+  that routine answering two or three. No case has made it do either.
+- *the narrow arm's answer is not tested for negative* -- the same, for a
+  negative answer.
+- *the clamp flag is raised either way* -- the flag is read inside
+  `H'22180A` (at `H'221E5A`), and no case has made that read matter.
+- *the two-pi test is >=* -- a case puts an angle of exactly the seeded
+  2*pi where the test should read it, and it decides nothing. **Why is not
+  established**; it may be that the run gate stops the sweep before that
+  step, but that has not been checked.
+- the fourteen `plan_blocks` gaps -- `H'21F682` builds the design list, so
+  the spans, the gap and the pass flag are all whatever it made from the
+  length and flag tables. The gap bounds want a gap of exactly 1.0 and 8.0
+  and the list it builds does not land there.
+- *the answer word is not cleared* -- every path writes that word again
+  before anything reads it, but not provably so: two of the writers are
+  native.
+
+That is the argument for doing `H'21F682` next rather than `H'223DD4`.
+
 ## Next
 
 Re-measured after the card leaves went in, with `tool/_reach.dart` -- which
@@ -4097,7 +4387,9 @@ above leans on (`app_geom.c`: `H'223B32`, `H'220A14`, `H'2281F6`,
 of the step's direction (`app_angle.c`: `H'21E404`, `H'22F1FC`,
 `H'22F8F4`) and the stitch placer (`app_place.c`: `H'22AC02`) and the
 outline step, the satin step and the curvature check (`app_outline.c`:
-`H'2225FE`, `H'225F4A`, `H'2269AA`). See the caveats in those sections:
+`H'2225FE`, `H'225F4A`, `H'2269AA`) and the hub's fourth arm
+(`app_arm.c`: `H'220BB0`, `H'22B854`, `H'21EE46`). See the caveats in
+those sections:
 `outline_step` and `satin_step` still have the thinnest negative controls
 in the tree.
 
@@ -4112,9 +4404,14 @@ still the original's on both sides of every comparison:
 
 | | | | | | |
 | --- | --- | --- | --- | --- | --- |
-| `H'22B854` | 453 | `H'21EE46` | 400 | `H'223DD4` | 316 |
-| `H'2259D6` | 300 | `H'22FB94` | 256 | `H'2237BC` | 228 |
-| `H'22952A` | 96 | `H'220BB0` | 43 | | |
+| `H'22180A` | ~1,020 | `H'22C32C` | ~900 | `H'21E7EA` | ~425 |
+| `H'21F682` | ~410 | `H'223DD4` | 316 | `H'2259D6` | 300 |
+| `H'22FB94` | 256 | `H'2237BC` | 228 | `H'22952A` | 96 |
+
+The first four are new to this list: they are what the hub's fourth arm
+drives, and they are counted to the first `RTS` like everything else here,
+so they are rough. `H'22180A` is the biggest single routine left under the
+screen block.
 | `H'22F8E0` | 8 | `H'22F258` | 7 | `H'229790` | -- |
 
 ~~Fix the mutation harness~~ **-- done.** The object-deletion fix is in
@@ -4138,15 +4435,25 @@ negative controls, and it turned out to stand entirely on `app_double.c`,
 which was already finished -- so the 267 instructions came out as ninety
 lines of C that call nothing new.
 
-**`H'22B854` (453) is the one to do next**, with `H'21EE46` (400) after
-it: they are the last of the hub's four arms and the routine under it, and
-`H'21EE46` calls `H'22B854`, so they want doing together. `H'22B854` also
-reaches `H'22180A` and `H'22C32C`, which are outside this list.
+~~`H'22B854` and `H'21EE46`~~ **-- done**, as `plan_sweep` and
+`plan_blocks`, together with `H'220BB0` above them as `plan_arm`. That is
+the last of the hub's four arms. See that section for what it cost: a
+stack-pointer misreading, a missing clobber and two rounds of cases that
+measured nothing.
+
+**`H'223DD4` (316) is the last of the three from the original list**, and
+the smallest step left that is not a callee of something already rebuilt.
+The four new entries above are larger and all sit under `app_arm.c`, so
+they are the next block to take on after it -- `H'21F682` first, because
+it BUILDS the design list `plan_blocks` walks and no case can set that
+list while it is native.
 
 Across six rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 242, with nine shown to be equivalent
-rather than missing. All 242 are in
-`EmbroideryModule/application/mutants.json`.
+mutant set that grew from 131 to 350, with thirteen shown to be
+equivalent rather than missing. All 350 are in
+`EmbroideryModule/application/mutants.json`. The hub's fourth arm
+brought twenty-six new undecided ones, and they are mostly behind its four
+native callees -- see that section.
 
 | file | mutants | fail cases | withdrawn | undecided |
 | --- | --- | --- | --- | --- |
@@ -4156,7 +4463,10 @@ rather than missing. All 242 are in
 | `fp_tan` | 44 | 40 | 4 | -- |
 | `offset_from_line` | 23 | 22 | 1 | -- |
 | `offset_from_step` | 8 | 8 | -- | -- |
-| | **242** | **213** | **9** | **20** |
+| `plan_sweep` | 53 | 39 | 3 | 11 |
+| `plan_arm` | 7 | 6 | -- | 1 |
+| `plan_blocks` | 48 | 33 | 1 | 14 |
+| | **350** | **291** | **13** | **46** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -4170,8 +4480,8 @@ this round added; `stitch_place` (63, four undecided) and the angle block
 not re-run. `outline_step`'s seventeen are the bulk of what is left and
 are listed by name above.
 
-The one small one left is `H'220BB0` (43), under the hub rather than under
-anything already rebuilt.
+There is no small one left: `H'220BB0` was the last, and it is
+`plan_arm` now.
 
 `H'21CF70` -- outside this list, under `design_step_read` -- is the last
 thing between the reconstruction and the design data itself.

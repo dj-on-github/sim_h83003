@@ -1450,5 +1450,653 @@
   "file": "app_geom.c",
   "from": "        if (m[0] != 0)\n            m[0] ^= 0x80000000UL;",
   "to": "        m[0] ^= 0x80000000UL;"
+ },
+ {
+  "name": "sweep: the cursors are not saved",
+  "file": "app_arm.c",
+  "from": "    w2C = REG16(CURSOR_PASS);\n    w2A = REG16(CURSOR_BLOCK);",
+  "to": "    w2C = 0;\n    w2A = 0;"
+ },
+ {
+  "name": "sweep: the saved cursors are swapped",
+  "file": "app_arm.c",
+  "from": "    w2C = REG16(CURSOR_PASS);\n    w2A = REG16(CURSOR_BLOCK);",
+  "to": "    w2C = REG16(CURSOR_BLOCK);\n    w2A = REG16(CURSOR_PASS);"
+ },
+ {
+  "name": "sweep: the cursors are not put back",
+  "file": "app_arm.c",
+  "from": "    if (REG16(0x0004E6A6UL) == 0) {\n        REG16(CURSOR_PASS) = w2C;\n        REG16(CURSOR_BLOCK) = w2A;\n    }",
+  "to": "    if (0) {\n        REG16(CURSOR_PASS) = w2C;\n        REG16(CURSOR_BLOCK) = w2A;\n    }"
+ },
+ {
+  "name": "sweep: the cursors go back whatever H'04E6A6 says",
+  "file": "app_arm.c",
+  "from": "    if (REG16(0x0004E6A6UL) == 0) {\n        REG16(CURSOR_PASS) = w2C;",
+  "to": "    if (1) {\n        REG16(CURSOR_PASS) = w2C;"
+ },
+ {
+  "name": "sweep: the half count is not halved",
+  "file": "app_arm.c",
+  "from": "    w1E = (u16)((s32)(s16)REG16(count_at) / 2);",
+  "to": "    w1E = REG16(count_at);"
+ },
+ {
+  "name": "sweep: the half count rounds up",
+  "file": "app_arm.c",
+  "from": "    w1E = (u16)((s32)(s16)REG16(count_at) / 2);",
+  "to": "    w1E = (u16)(((s32)(s16)REG16(count_at) + 1) / 2);"
+ },
+ {
+  "name": "sweep: the six scales are not set",
+  "file": "app_arm.c",
+  "from": "        for (k = 1; !((s16)k > 6); k = (u16)(k + 1))",
+  "to": "        for (k = 1; !((s16)k > 0); k = (u16)(k + 1))"
+ },
+ {
+  "name": "sweep: the scale loop runs five times",
+  "file": "app_arm.c",
+  "from": "        for (k = 1; !((s16)k > 6); k = (u16)(k + 1))",
+  "to": "        for (k = 1; !((s16)k > 5); k = (u16)(k + 1))"
+ },
+ {
+  "name": "sweep: the scales are set to zero",
+  "file": "app_arm.c",
+  "from": "            REG32(0x0005ED28UL + ix16((u16)((u16)(k - 1) << 2))) =\n                0x3F800000UL;",
+  "to": "            REG32(0x0005ED28UL + ix16((u16)((u16)(k - 1) << 2))) = 0;"
+ },
+ {
+  "name": "sweep: the ratio divides the other way",
+  "file": "app_arm.c",
+  "from": "        f0C = fp_divide(num, den);",
+  "to": "        f0C = fp_divide(den, num);"
+ },
+ {
+  "name": "sweep: the second ratio uses the first pass",
+  "file": "app_arm.c",
+  "from": "            fp_from_int((u32)(s32)(s16)REG16(0x00058748UL +\n                                             ix16((u16)(PASS_B << 1))));",
+  "to": "            fp_from_int((u32)(s32)(s16)REG16(0x00058748UL +\n                                             ix16((u16)(PASS_A << 1))));"
+ },
+ {
+  "name": "sweep: the kept table word is the second pass's",
+  "file": "app_arm.c",
+  "from": "    w26 = table_a;",
+  "to": "    w26 = REG16(0x00058748UL + ix16((u16)(PASS_B << 1)));"
+ },
+ {
+  "name": "sweep: the empty test is ORed",
+  "file": "app_arm.c",
+  "from": "    if (w26 == 0 &&\n        REG16(0x00058748UL + ix16((u16)(PASS_B << 1))) == 0) {",
+  "to": "    if (w26 == 0 ||\n        REG16(0x00058748UL + ix16((u16)(PASS_B << 1))) == 0) {"
+ },
+ {
+  "name": "sweep: the empty test looks at one pass",
+  "file": "app_arm.c",
+  "from": "    if (w26 == 0 &&\n        REG16(0x00058748UL + ix16((u16)(PASS_B << 1))) == 0) {",
+  "to": "    if (w26 == 0) {"
+ },
+ {
+  "name": "sweep: the empty exit's phase is four",
+  "file": "app_arm.c",
+  "from": "        phase = 1;\n        goto finish;",
+  "to": "        phase = 4;\n        goto finish;"
+ },
+ {
+  "name": "sweep: the wide test is ORed",
+  "file": "app_arm.c",
+  "from": "    if (fp_cmp(f0C, REG32(0x0005EE36UL)) > 0 &&\n        fp_cmp(f08, REG32(0x0005EE36UL)) > 0) {",
+  "to": "    if (fp_cmp(f0C, REG32(0x0005EE36UL)) > 0 ||\n        fp_cmp(f08, REG32(0x0005EE36UL)) > 0) {"
+ },
+ {
+  "name": "sweep: the wide test is >=",
+  "file": "app_arm.c",
+  "from": "    if (fp_cmp(f0C, REG32(0x0005EE36UL)) > 0 &&\n        fp_cmp(f08, REG32(0x0005EE36UL)) > 0) {",
+  "to": "    if (fp_cmp(f0C, REG32(0x0005EE36UL)) >= 0 &&\n        fp_cmp(f08, REG32(0x0005EE36UL)) >= 0) {"
+ },
+ {
+  "name": "sweep: the narrow test is ANDed",
+  "file": "app_arm.c",
+  "from": "    if (fp_cmp(f0C, REG32(0x0005EE3AUL)) > 0 ||\n        fp_cmp(f08, REG32(0x0005EE3AUL)) > 0)",
+  "to": "    if (fp_cmp(f0C, REG32(0x0005EE3AUL)) > 0 &&\n        fp_cmp(f08, REG32(0x0005EE3AUL)) > 0)"
+ },
+ {
+  "name": "sweep: the narrow test uses the wide setting",
+  "file": "app_arm.c",
+  "from": "    if (fp_cmp(f0C, REG32(0x0005EE3AUL)) > 0 ||\n        fp_cmp(f08, REG32(0x0005EE3AUL)) > 0)",
+  "to": "    if (fp_cmp(f0C, REG32(0x0005EE36UL)) > 0 ||\n        fp_cmp(f08, REG32(0x0005EE36UL)) > 0)"
+ },
+ {
+  "name": "sweep: the sweep starts on the first pass",
+  "file": "app_arm.c",
+  "from": "    REG16(CURSOR_PASS) = PASS_B;\n    REG16(CURSOR_BLOCK) = 0;",
+  "to": "    REG16(CURSOR_PASS) = PASS_A;\n    REG16(CURSOR_BLOCK) = 0;"
+ },
+ {
+  "name": "sweep: the sweep starts on block one",
+  "file": "app_arm.c",
+  "from": "    REG16(CURSOR_PASS) = PASS_B;\n    REG16(CURSOR_BLOCK) = 0;",
+  "to": "    REG16(CURSOR_PASS) = PASS_B;\n    REG16(CURSOR_BLOCK) = 1;"
+ },
+ {
+  "name": "sweep: the counters are not cleared",
+  "file": "app_arm.c",
+  "from": "    cnt[PASS_A] = 0;\n    cnt[PASS_B] = 0;\n\nstep:",
+  "to": "\nstep:"
+ },
+ {
+  "name": "sweep: the step test is >",
+  "file": "app_arm.c",
+  "from": "    if (!((s16)REG16(count_at) >= (s16)jx))\n        goto tally;",
+  "to": "    if (!((s16)REG16(count_at) > (s16)jx))\n        goto tally;"
+ },
+ {
+  "name": "sweep: the cursor goes backwards",
+  "file": "app_arm.c",
+  "from": "    cursor_advance(1, CURSOR_PASS, CURSOR_BLOCK, flag_at);\n\n    REG32(0x0004E73AUL",
+  "to": "    cursor_advance(0xFFFF, CURSOR_PASS, CURSOR_BLOCK, flag_at);\n\n    REG32(0x0004E73AUL"
+ },
+ {
+  "name": "sweep: the E73A store is indexed by the block",
+  "file": "app_arm.c",
+  "from": "    REG32(0x0004E73AUL + ix16((u16)(REG16(CURSOR_PASS) << 2))) =\n        REG32(0x00059EB6UL +",
+  "to": "    REG32(0x0004E73AUL + ix16((u16)(REG16(CURSOR_BLOCK) << 2))) =\n        REG32(0x00059EB6UL +"
+ },
+ {
+  "name": "sweep: the E73A source drops the block",
+  "file": "app_arm.c",
+  "from": "        REG32(0x00059EB6UL +\n              ix16((u16)((u16)(REG16(CURSOR_BLOCK) << 3) +\n                         (u16)(REG16(CURSOR_PASS) << 2))));\n\n    if (REG16(0x000577A4UL +",
+  "to": "        REG32(0x00059EB6UL +\n              ix16((u16)((u16)(REG16(CURSOR_PASS) << 2))));\n\n    if (REG16(0x000577A4UL +"
+ },
+ {
+  "name": "sweep: the curl test is inverted",
+  "file": "app_arm.c",
+  "from": "                         (u16)(REG16(CURSOR_PASS) << 1)))) != 0) {\n        const u16 p = REG16(CURSOR_PASS);",
+  "to": "                         (u16)(REG16(CURSOR_PASS) << 1)))) == 0) {\n        const u16 p = REG16(CURSOR_PASS);"
+ },
+ {
+  "name": "sweep: the curl counter is not advanced",
+  "file": "app_arm.c",
+  "from": "        cnt[p] = (u16)(cnt[p] + 1);\n        goto step;",
+  "to": "        goto step;"
+ },
+ {
+  "name": "sweep: the run gate is two",
+  "file": "app_arm.c",
+  "from": "    if ((s16)(u16)(jx - ix) < 3)\n        goto step;",
+  "to": "    if ((s16)(u16)(jx - ix) < 2)\n        goto step;"
+ },
+ {
+  "name": "sweep: the run gate is four",
+  "file": "app_arm.c",
+  "from": "    if ((s16)(u16)(jx - ix) < 3)\n        goto step;",
+  "to": "    if ((s16)(u16)(jx - ix) < 4)\n        goto step;"
+ },
+ {
+  "name": "sweep: the two-pi test is >=",
+  "file": "app_arm.c",
+  "from": "               REG32(0x0004E7D2UL)) > 0)\n        goto step;",
+  "to": "               REG32(0x0004E7D2UL)) >= 0)\n        goto step;"
+ },
+ {
+  "name": "sweep: the angle is not made absolute",
+  "file": "app_arm.c",
+  "from": "                           (u16)(REG16(CURSOR_PASS) << 2)))) & 0x7FFFFFFFUL;",
+  "to": "                           (u16)(REG16(CURSOR_PASS) << 2))));"
+ },
+ {
+  "name": "sweep: the band's low test is <=",
+  "file": "app_arm.c",
+  "from": "    if (fp_cmp(f16, REG32(0x0005EE3EUL)) < 0)\n        goto tally;",
+  "to": "    if (fp_cmp(f16, REG32(0x0005EE3EUL)) <= 0)\n        goto tally;"
+ },
+ {
+  "name": "sweep: the band's high edge is not folded",
+  "file": "app_arm.c",
+  "from": "    if (fp_cmp(fp_subtract(REG32(0x0004E7D2UL), REG32(0x0005EE3EUL)), f16) >= 0)",
+  "to": "    if (fp_cmp(REG32(0x0005EE3EUL), f16) >= 0)"
+ },
+ {
+  "name": "sweep: the band's high test is >",
+  "file": "app_arm.c",
+  "from": "    if (fp_cmp(fp_subtract(REG32(0x0004E7D2UL), REG32(0x0005EE3EUL)), f16) >= 0)",
+  "to": "    if (fp_cmp(fp_subtract(REG32(0x0004E7D2UL), REG32(0x0005EE3EUL)), f16) > 0)"
+ },
+ {
+  "name": "sweep: the clamp is not applied",
+  "file": "app_arm.c",
+  "from": "        jx = REG16(count_at);\n        REG16(0x0005ED62UL) = 0x0001;",
+  "to": "        REG16(0x0005ED62UL) = 0x0001;"
+ },
+ {
+  "name": "sweep: the clamp flag is raised either way",
+  "file": "app_arm.c",
+  "from": "        jx = REG16(count_at);\n        REG16(0x0005ED62UL) = 0x0001;\n    } else {\n        REG16(0x0005ED62UL) = 0;\n    }",
+  "to": "        jx = REG16(count_at);\n    }\n    REG16(0x0005ED62UL) = 0x0001;"
+ },
+ {
+  "name": "sweep: the parity test is against three",
+  "file": "app_arm.c",
+  "from": "        const u16 halves = (u16)((s32)(s16)span / (s16)phase);",
+  "to": "        const u16 halves = (u16)((s32)(s16)span / 3);"
+ },
+ {
+  "name": "sweep: an odd run gives a step back too",
+  "file": "app_arm.c",
+  "from": "        if ((u16)(halves << 1) == span) {",
+  "to": "        if (1) {"
+ },
+ {
+  "name": "sweep: an even run keeps its last step",
+  "file": "app_arm.c",
+  "from": "        if ((u16)(halves << 1) == span) {",
+  "to": "        if (0) {"
+ },
+ {
+  "name": "sweep: the give-back does not step the count down",
+  "file": "app_arm.c",
+  "from": "            jx = (u16)(jx - 1);",
+  "to": "            (void)0;"
+ },
+ {
+  "name": "sweep: the run's end is its start",
+  "file": "app_arm.c",
+  "from": "    w1A = jx;\n    w20 = REG16(CURSOR_BLOCK);",
+  "to": "    w1A = ix;\n    w20 = REG16(CURSOR_BLOCK);"
+ },
+ {
+  "name": "sweep: the cursor snapshots are swapped",
+  "file": "app_arm.c",
+  "from": "    w20 = REG16(CURSOR_BLOCK);\n    w22 = REG16(CURSOR_PASS);",
+  "to": "    w20 = REG16(CURSOR_PASS);\n    w22 = REG16(CURSOR_BLOCK);"
+ },
+ {
+  "name": "sweep: the loop back does not put the cursors back",
+  "file": "app_arm.c",
+  "from": "    REG16(CURSOR_BLOCK) = w20;\n    REG16(CURSOR_PASS) = w22;\n    ix = (u16)(w1A + 1);",
+  "to": "    ix = (u16)(w1A + 1);"
+ },
+ {
+  "name": "sweep: the next run starts where the last ended",
+  "file": "app_arm.c",
+  "from": "    ix = (u16)(w1A + 1);\n    w10 = REG16(CURSOR_BLOCK);",
+  "to": "    ix = w1A;\n    w10 = REG16(CURSOR_BLOCK);"
+ },
+ {
+  "name": "sweep: the loop back test is >=",
+  "file": "app_arm.c",
+  "from": "    if (!((s16)REG16(count_at) > (s16)jx))\n        goto done;",
+  "to": "    if (!((s16)REG16(count_at) >= (s16)jx))\n        goto done;"
+ },
+ {
+  "name": "sweep: the narrow arm's answer is not tested for negative",
+  "file": "app_arm.c",
+  "from": "    if ((s16)w12 < 0) {\n        phase = 4;\n        goto finish;\n    }",
+  "to": "    if (0) {\n        phase = 4;\n        goto finish;\n    }"
+ },
+ {
+  "name": "sweep: the retry flag is set on three",
+  "file": "app_arm.c",
+  "from": "    if (w12 == 2)\n        w24 = 0x0001;",
+  "to": "    if (w12 == 3)\n        w24 = 0x0001;"
+ },
+ {
+  "name": "sweep: the retry is dropped",
+  "file": "app_arm.c",
+  "from": "    if (w12 == phase) {\n        REG16(0x0005ED62UL) = 0;",
+  "to": "    if (0) {\n        REG16(0x0005ED62UL) = 0;"
+ },
+ {
+  "name": "sweep: the retry does not halve",
+  "file": "app_arm.c",
+  "from": "        w10 = (u16)((s32)(s16)w04 / 2);",
+  "to": "        w10 = w04;"
+ },
+ {
+  "name": "sweep: the retry arm is not taken",
+  "file": "app_arm.c",
+  "from": "    if (w24 == 0)\n        goto finish;",
+  "to": "    goto finish;\n    if (w24 == 0)\n        goto finish;"
+ },
+ {
+  "name": "sweep: the finish does not raise the flag",
+  "file": "app_arm.c",
+  "from": "finish:\n    REG16(0x0005ED62UL) = 0x0001;",
+  "to": "finish:\n    REG16(0x0005ED62UL) = 0;"
+ },
+ {
+  "name": "sweep: the finish hands over the run, not the count",
+  "file": "app_arm.c",
+  "from": "        const u32 args[4] = { count_at, spare_at, (u32)&w14, flag_at };",
+  "to": "        const u32 args[4] = { (u32)&w1A, spare_at, (u32)&w14, flag_at };"
+ },
+ {
+  "name": "arm: the two arms are swapped",
+  "file": "app_arm.c",
+  "from": "    if (REG16(0x0004E69EUL) != 0) {\n        plan_sweep(one,",
+  "to": "    if (REG16(0x0004E69EUL) == 0) {\n        plan_sweep(one,"
+ },
+ {
+  "name": "arm: the answer word is not cleared",
+  "file": "app_arm.c",
+  "from": "    REG16(flag_at) = 0;\n\n    if (REG16(0x0004E69EUL) != 0) {",
+  "to": "    if (REG16(0x0004E69EUL) != 0) {"
+ },
+ {
+  "name": "arm: the sweep starts at zero",
+  "file": "app_arm.c",
+  "from": "        plan_sweep(one, count_at, (u32)&zero, flag_at);",
+  "to": "        plan_sweep(0, count_at, (u32)&zero, flag_at);"
+ },
+ {
+  "name": "arm: the sweep gets the other word",
+  "file": "app_arm.c",
+  "from": "        plan_sweep(one, count_at, (u32)&zero, flag_at);",
+  "to": "        plan_sweep(one, count_at, (u32)&one, flag_at);"
+ },
+ {
+  "name": "arm: the follow-up test is inverted",
+  "file": "app_arm.c",
+  "from": "        if (REG16(0x0004E6A6UL) == 0) {\n            REG16(0x0005ECF6UL) = 0x0001;",
+  "to": "        if (REG16(0x0004E6A6UL) != 0) {\n            REG16(0x0005ECF6UL) = 0x0001;"
+ },
+ {
+  "name": "arm: H'22952A is not called",
+  "file": "app_arm.c",
+  "from": "            nat_a(0x0022952AUL, REG16(count_at));",
+  "to": "            (void)0;"
+ },
+ {
+  "name": "arm: H'22952A gets the pointer, not the count",
+  "file": "app_arm.c",
+  "from": "            nat_a(0x0022952AUL, REG16(count_at));",
+  "to": "            nat_a(0x0022952AUL, count_at);"
+ },
+ {
+  "name": "blocks: the pass flag starts clear",
+  "file": "app_arm.c",
+  "from": "    r2 = 1;\n    r3 = 0;",
+  "to": "    r2 = 0;\n    r3 = 0;"
+ },
+ {
+  "name": "blocks: the pass flag is never cleared",
+  "file": "app_arm.c",
+  "from": "            r2 = 0;\n    }",
+  "to": "            r2 = r2;\n    }"
+ },
+ {
+  "name": "blocks: the pass-flag test is on the wrong table",
+  "file": "app_arm.c",
+  "from": "        if (!((s16)REG16(0x0005DD48UL +\n                         ix16((u16)(REG16(0x0005BE08UL) << 2))) > 0))",
+  "to": "        if (!((s16)REG16(0x0005DD46UL +\n                         ix16((u16)(REG16(0x0005BE08UL) << 2))) > 0))"
+ },
+ {
+  "name": "blocks: the pass-flag test is >=",
+  "file": "app_arm.c",
+  "from": "        if (!((s16)REG16(0x0005DD48UL +\n                         ix16((u16)(REG16(0x0005BE08UL) << 2))) > 0))\n            r2 = 0;",
+  "to": "        if (!((s16)REG16(0x0005DD48UL +\n                         ix16((u16)(REG16(0x0005BE08UL) << 2))) >= 0))\n            r2 = 0;"
+ },
+ {
+  "name": "blocks: the pass-flag test runs every design",
+  "file": "app_arm.c",
+  "from": "    if (REG16(0x0005BE08UL) == REG16(0x0005ECEAUL)) {",
+  "to": "    if (1) {"
+ },
+ {
+  "name": "blocks: the design index starts one higher",
+  "file": "app_arm.c",
+  "from": "    REG16(0x0005BE08UL) = (u16)(w04 - 1);",
+  "to": "    REG16(0x0005BE08UL) = w04;"
+ },
+ {
+  "name": "blocks: the list end test is >=",
+  "file": "app_arm.c",
+  "from": "    if ((s16)REG16(0x0005BE08UL) > (s16)REG16(0x0005ECEAUL)) {\n        /* Past the end",
+  "to": "    if ((s16)REG16(0x0005BE08UL) >= (s16)REG16(0x0005ECEAUL)) {\n        /* Past the end"
+ },
+ {
+  "name": "blocks: the tail flag is not raised",
+  "file": "app_arm.c",
+  "from": "        if (REG16(0x0005ED02UL) != 0)\n            REG16(0x0005ED00UL) = 0x0001;",
+  "to": "        if (0)\n            REG16(0x0005ED00UL) = 0x0001;"
+ },
+ {
+  "name": "blocks: the tail flag is raised either way",
+  "file": "app_arm.c",
+  "from": "        REG16(0x0005ED00UL) = 0;\n        if (REG16(0x0005ED02UL) != 0)",
+  "to": "        REG16(0x0005ED00UL) = 1;\n        if (REG16(0x0005ED02UL) != 0)"
+ },
+ {
+  "name": "blocks: the first index uses the second table",
+  "file": "app_arm.c",
+  "from": "    plan_index(REG16(0x0005DD46UL +\n                     ix16((u16)(REG16(0x0005BE08UL) << 2))),\n               (u32)&w0A, (u32)&w12);",
+  "to": "    plan_index(REG16(0x0005DD48UL +\n                     ix16((u16)(REG16(0x0005BE08UL) << 2))),\n               (u32)&w0A, (u32)&w12);"
+ },
+ {
+  "name": "blocks: the first index's two outputs are swapped",
+  "file": "app_arm.c",
+  "from": "               (u32)&w0A, (u32)&w12);",
+  "to": "               (u32)&w12, (u32)&w0A);"
+ },
+ {
+  "name": "blocks: the E73A store is indexed by the block",
+  "file": "app_arm.c",
+  "from": "    REG32(0x0004E73AUL + ix16((u16)(w0A << 2))) =",
+  "to": "    REG32(0x0004E73AUL + ix16((u16)(w12 << 2))) ="
+ },
+ {
+  "name": "blocks: the two gap points are the same",
+  "file": "app_arm.c",
+  "from": "        step_length(REG32(0x0004EAFAUL + i20), REG32(0x00050A3AUL + i20),\n                    REG32(0x0004EAFAUL + i1C), REG32(0x00050A3AUL + i1C),",
+  "to": "        step_length(REG32(0x0004EAFAUL + i20), REG32(0x00050A3AUL + i20),\n                    REG32(0x0004EAFAUL + i20), REG32(0x00050A3AUL + i20),"
+ },
+ {
+  "name": "blocks: the gap's x and y are swapped",
+  "file": "app_arm.c",
+  "from": "        step_length(REG32(0x0004EAFAUL + i20), REG32(0x00050A3AUL + i20),\n                    REG32(0x0004EAFAUL + i1C), REG32(0x00050A3AUL + i1C),",
+  "to": "        step_length(REG32(0x00050A3AUL + i20), REG32(0x0004EAFAUL + i20),\n                    REG32(0x00050A3AUL + i1C), REG32(0x0004EAFAUL + i1C),"
+ },
+ {
+  "name": "blocks: the first design's span is measured too",
+  "file": "app_arm.c",
+  "from": "    if ((s16)REG16(0x0005BE08UL) > 1) {\n        e0 =",
+  "to": "    if ((s16)REG16(0x0005BE08UL) > 0) {\n        e0 ="
+ },
+ {
+  "name": "blocks: the second span is measured either way",
+  "file": "app_arm.c",
+  "from": "    if (r2 != 0)\n        e1 = (u16)(REG16(0x0005DD48UL +",
+  "to": "    if (1)\n        e1 = (u16)(REG16(0x0005DD48UL +"
+ },
+ {
+  "name": "blocks: the short test is ORed",
+  "file": "app_arm.c",
+  "from": "    if (!((s16)e0 > 1) && !((s16)e1 > 1))\n        r3 = 0x0001;",
+  "to": "    if (!((s16)e0 > 1) || !((s16)e1 > 1))\n        r3 = 0x0001;"
+ },
+ {
+  "name": "blocks: the short bound is two",
+  "file": "app_arm.c",
+  "from": "    if (!((s16)e0 > 1) && !((s16)e1 > 1))\n        r3 = 0x0001;",
+  "to": "    if (!((s16)e0 > 2) && !((s16)e1 > 2))\n        r3 = 0x0001;"
+ },
+ {
+  "name": "blocks: the gap's low test is >=",
+  "file": "app_arm.c",
+  "from": "    if (!(fp_cmp(f0C, f14) > 0) && fp_cmp(f0C, f18) <= 0)",
+  "to": "    if (!(fp_cmp(f0C, f14) >= 0) && fp_cmp(f0C, f18) <= 0)"
+ },
+ {
+  "name": "blocks: the gap's high test is <",
+  "file": "app_arm.c",
+  "from": "    if (!(fp_cmp(f0C, f14) > 0) && fp_cmp(f0C, f18) <= 0)",
+  "to": "    if (!(fp_cmp(f0C, f14) > 0) && fp_cmp(f0C, f18) < 0)"
+ },
+ {
+  "name": "blocks: the gap's high bound is dropped",
+  "file": "app_arm.c",
+  "from": "    if (!(fp_cmp(f0C, f14) > 0) && fp_cmp(f0C, f18) <= 0)",
+  "to": "    if (!(fp_cmp(f0C, f14) > 0))"
+ },
+ {
+  "name": "blocks: the upper gap bound is four, not eight",
+  "file": "app_arm.c",
+  "from": "    f18 = 0x41000000UL;              /* 8.0, the upper gap bound */",
+  "to": "    f18 = 0x40800000UL;              /* 8.0, the upper gap bound */"
+ },
+ {
+  "name": "blocks: the short test does not gate the group",
+  "file": "app_arm.c",
+  "from": "    if (r3 == 0)\n        goto not_grouped;",
+  "to": "    if (0)\n        goto not_grouped;"
+ },
+ {
+  "name": "blocks: the group walk starts one later",
+  "file": "app_arm.c",
+  "from": "    r0 = (u16)(REG16(0x0005BE08UL) - 1);",
+  "to": "    r0 = REG16(0x0005BE08UL);"
+ },
+ {
+  "name": "blocks: the group walk ignores the pass flag",
+  "file": "app_arm.c",
+  "from": "        if (r2 == 0)\n            break;",
+  "to": "        if (0)\n            break;"
+ },
+ {
+  "name": "blocks: the group walk's two tests are swapped",
+  "file": "app_arm.c",
+  "from": "        if ((s16)(u16)(REG16(0x0005DD46UL +\n                             ix16((u16)(REG16(0x0005BE08UL) << 2))) -\n                       REG16(0x0005DD44UL +\n                             ix16((u16)(REG16(0x0005BE08UL) << 2)))) > 1)\n            break;",
+  "to": "        if ((s16)(u16)(REG16(0x0005DD44UL +\n                             ix16((u16)(REG16(0x0005BE08UL) << 2))) -\n                       REG16(0x0005DD46UL +\n                             ix16((u16)(REG16(0x0005BE08UL) << 2)))) > 1)\n            break;"
+ },
+ {
+  "name": "blocks: the group walk's bound is two",
+  "file": "app_arm.c",
+  "from": "                             ix16((u16)(REG16(0x0005BE08UL) << 2)))) > 1)\n            break;\n        if ((s16)(u16)(REG16(0x0005DD48UL +",
+  "to": "                             ix16((u16)(REG16(0x0005BE08UL) << 2)))) > 2)\n            break;\n        if ((s16)(u16)(REG16(0x0005DD48UL +"
+ },
+ {
+  "name": "blocks: the group's end is where it stopped",
+  "file": "app_arm.c",
+  "from": "    r1 = (u16)(REG16(0x0005BE08UL) - 1);",
+  "to": "    r1 = REG16(0x0005BE08UL);"
+ },
+ {
+  "name": "blocks: the group's start is never reset",
+  "file": "app_arm.c",
+  "from": "    if (!((s16)e2 > 0))\n        r0 = w04;",
+  "to": "    if (0)\n        r0 = w04;"
+ },
+ {
+  "name": "blocks: the group's start is always reset",
+  "file": "app_arm.c",
+  "from": "    if (!((s16)e2 > 0))\n        r0 = w04;",
+  "to": "    r0 = w04;"
+ },
+ {
+  "name": "blocks: the half-count test is >=",
+  "file": "app_arm.c",
+  "from": "    if ((s16)r0 > (s16)e3) {",
+  "to": "    if ((s16)r0 >= (s16)e3) {"
+ },
+ {
+  "name": "blocks: the hand-over picks the wrong table",
+  "file": "app_arm.c",
+  "from": "        w00 = REG16((r2 != 0 ? 0x0005DD48UL : 0x0005DD46UL) +\n                    ix16((u16)(r0 << 2)));",
+  "to": "        w00 = REG16((r2 != 0 ? 0x0005DD46UL : 0x0005DD48UL) +\n                    ix16((u16)(r0 << 2)));"
+ },
+ {
+  "name": "blocks: the hand-over's fallback is dropped",
+  "file": "app_arm.c",
+  "from": "        if (!((s16)w00 > 0))\n            w00 = REG16(count_at);\n\n        if ((s16)w04 > (s16)w02)",
+  "to": "        if (0)\n            w00 = REG16(count_at);\n\n        if ((s16)w04 > (s16)w02)"
+ },
+ {
+  "name": "blocks: the hand-over's guard is >=",
+  "file": "app_arm.c",
+  "from": "        if ((s16)w04 > (s16)w02)\n            return;",
+  "to": "        if ((s16)w04 >= (s16)w02)\n            return;"
+ },
+ {
+  "name": "blocks: the hand-over does not raise H'05ED00",
+  "file": "app_arm.c",
+  "from": "        REG16(0x0005ED00UL) = 0x0001;\n        nat_stkllll(0x0021E7EAUL, (u32)&w00,",
+  "to": "        REG16(0x0005ED00UL) = 0;\n        nat_stkllll(0x0021E7EAUL, (u32)&w00,"
+ },
+ {
+  "name": "blocks: the hand-over does not move on",
+  "file": "app_arm.c",
+  "from": "        w04 = (u16)(w02 + 1);\n        w06 = (u16)(w00 + 1);\n    }",
+  "to": "        w04 = w02;\n        w06 = w00;\n    }"
+ },
+ {
+  "name": "blocks: the group length gate is three",
+  "file": "app_arm.c",
+  "from": "    if (!((s16)(u16)(r1 - r0) > 2)) {",
+  "to": "    if (!((s16)(u16)(r1 - r0) > 3)) {"
+ },
+ {
+  "name": "blocks: the group length gate is >=",
+  "file": "app_arm.c",
+  "from": "    if (!((s16)(u16)(r1 - r0) > 2)) {",
+  "to": "    if (!((s16)(u16)(r1 - r0) >= 2)) {"
+ },
+ {
+  "name": "blocks: the drop into the sweep does not mark it",
+  "file": "app_arm.c",
+  "from": "    REG16(0x0005ED26UL) = 0x0001;\n    REG16(0x0005BE08UL) = w04;",
+  "to": "    REG16(0x0005BE08UL) = w04;"
+ },
+ {
+  "name": "blocks: the sweep's count is the group's start",
+  "file": "app_arm.c",
+  "from": "    w02 = r1;\n    w00 = REG16((r2 != 0 ? 0x0005DD48UL : 0x0005DD46UL) +\n                ix16((u16)(r1 << 2)));",
+  "to": "    w02 = r1;\n    w00 = REG16((r2 != 0 ? 0x0005DD48UL : 0x0005DD46UL) +\n                ix16((u16)(r0 << 2)));"
+ },
+ {
+  "name": "blocks: the sweep's spare word is the answer word",
+  "file": "app_arm.c",
+  "from": "    plan_sweep(w06, (u32)&w00, 0x0005BE08UL, flag_at);",
+  "to": "    plan_sweep(w06, (u32)&w00, flag_at, flag_at);"
+ },
+ {
+  "name": "blocks: the sweep's start is the count",
+  "file": "app_arm.c",
+  "from": "    plan_sweep(w06, (u32)&w00, 0x0005BE08UL, flag_at);",
+  "to": "    plan_sweep(w00, (u32)&w00, 0x0005BE08UL, flag_at);"
+ },
+ {
+  "name": "blocks: the mark is not cleared after the sweep",
+  "file": "app_arm.c",
+  "from": "    REG16(0x0005ED26UL) = 0;\n    goto next;",
+  "to": "    goto next;"
+ },
+ {
+  "name": "blocks: the not-grouped counter is ANDed",
+  "file": "app_arm.c",
+  "from": "    if ((s16)e0 > 1 || (s16)e1 > 1)\n        e2 = (u16)(e2 + 1);",
+  "to": "    if ((s16)e0 > 1 && (s16)e1 > 1)\n        e2 = (u16)(e2 + 1);"
+ },
+ {
+  "name": "blocks: the not-grouped counter never moves",
+  "file": "app_arm.c",
+  "from": "    if ((s16)e0 > 1 || (s16)e1 > 1)\n        e2 = (u16)(e2 + 1);",
+  "to": "    if (0)\n        e2 = (u16)(e2 + 1);"
+ },
+ {
+  "name": "blocks: the next design does not move on",
+  "file": "app_arm.c",
+  "from": "next:\n    w04 = (u16)(w02 + 1);",
+  "to": "next:\n    w04 = w02;"
+ },
+ {
+  "name": "blocks: the next design's step does not move on",
+  "file": "app_arm.c",
+  "from": "    w06 = (u16)(w00 + 1);\n    if ((s16)REG16(0x0005BE08UL) >=",
+  "to": "    w06 = w00;\n    if ((s16)REG16(0x0005BE08UL) >="
+ },
+ {
+  "name": "blocks: the outer end test is >",
+  "file": "app_arm.c",
+  "from": "    if ((s16)REG16(0x0005BE08UL) >= (s16)REG16(0x0005ECEAUL))\n        return;",
+  "to": "    if ((s16)REG16(0x0005BE08UL) > (s16)REG16(0x0005ECEAUL))\n        return;"
  }
 ]

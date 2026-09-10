@@ -14,7 +14,7 @@ def worker_spec(i):
     json.dump(sp, open(p,'w'))
     return p
 
-SRC = ('app_angle.c', 'app_geom.c', 'app_float.c', 'app_place.c',
+SRC = ('app_angle.c', 'app_geom.c', 'app_float.c', 'app_place.c', 'app_arm.c',
        'app_outline.c')
 
 

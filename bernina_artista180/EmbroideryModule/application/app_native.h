@@ -439,6 +439,66 @@ static inline void nat_stkllll(u32 addr, u32 first, u32 second, u32 third,
                      : "er5", "cc", "memory");
 }
 
+/* FOUR stacked longwords then a WORD, and ER6 -- H'22180A's shape. The
+ * word is pushed FIRST, so it sits furthest from the return address; the
+ * four longwords follow it downwards and `args[0]` is the one nearest the
+ * return address. Eighteen bytes of arguments in all.
+ */
+static inline __attribute__((always_inline)) void
+nat_stk4lw(u32 addr, const u32 *args, u16 word, u32 r6arg)
+{
+    register u32 a  __asm__("er0") = addr;
+    register u32 r6 __asm__("er6") = r6arg;
+    register const u32 *p __asm__("er1") = args;
+    register u32 w  __asm__("er3") = (u32)word;
+
+    __asm__ volatile("mov.w r3,@-er7\n\t"
+                     "mov.l @(12:16,er1),er2\n\t"
+                     "mov.l er2,@-er7\n\t"
+                     "mov.l @(8:16,er1),er2\n\t"
+                     "mov.l er2,@-er7\n\t"
+                     "mov.l @(4:16,er1),er2\n\t"
+                     "mov.l er2,@-er7\n\t"
+                     "mov.l @er1,er2\n\t"
+                     "mov.l er2,@-er7\n\t"
+                     "jsr @%0\n\t"
+                     "add.l #18,er7"
+                     : "+r"(a), "+r"(r6), "+r"(p), "+r"(w)
+                     :
+                     : "er2", "er4", "er5", "cc", "memory");
+}
+
+/* A WORD then FIVE stacked longwords, and ER6 -- H'22C32C's shape. Here the
+ * word is pushed LAST, so it is the argument NEAREST the return address and
+ * the five longwords sit above it: `args[0]` is the first of those.
+ * Twenty-two bytes in all.
+ */
+static inline __attribute__((always_inline)) void
+nat_stkw5l(u32 addr, u16 word, const u32 *args, u32 r6arg)
+{
+    register u32 a  __asm__("er0") = addr;
+    register u32 r6 __asm__("er6") = r6arg;
+    register const u32 *p __asm__("er1") = args;
+    register u32 w  __asm__("er3") = (u32)word;
+
+    __asm__ volatile("mov.l @(16:16,er1),er2\n\t"
+                     "mov.l er2,@-er7\n\t"
+                     "mov.l @(12:16,er1),er2\n\t"
+                     "mov.l er2,@-er7\n\t"
+                     "mov.l @(8:16,er1),er2\n\t"
+                     "mov.l er2,@-er7\n\t"
+                     "mov.l @(4:16,er1),er2\n\t"
+                     "mov.l er2,@-er7\n\t"
+                     "mov.l @er1,er2\n\t"
+                     "mov.l er2,@-er7\n\t"
+                     "mov.w r3,@-er7\n\t"
+                     "jsr @%0\n\t"
+                     "add.l #22,er7"
+                     : "+r"(a), "+r"(r6), "+r"(p), "+r"(w)
+                     :
+                     : "er2", "er4", "er5", "cc", "memory");
+}
+
 /* SIX stacked longwords and ER6 -- H'220B20's shape, and the only call in
  * the tree that needs more arguments than there are registers to hold them.
  * They are handed over as an ARRAY rather than as six parameters for that

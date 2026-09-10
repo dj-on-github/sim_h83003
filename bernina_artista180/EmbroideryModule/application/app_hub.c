@@ -28,7 +28,7 @@
  * turn between one step and the next).
  *
  * Still original, reached natively: H'2259D6, H'223DD4, H'2237BC,
- * H'22952A and H'220BB0.
+ * H'22952A. H'220BB0 is plan_arm in app_arm.c.
  */
 
 #include "app_native.h"
@@ -297,7 +297,7 @@ after:
         goto measure;
     }
     if (REG16(0x0004E6A2UL) != 0 || REG16(0x0004E69EUL) != 0)
-        nat_stkl(0x220BB0UL, blk, f);
+        plan_arm(f, blk);
     else if (REG16(0x0004E69CUL) != 0)
         stitch_place(REG16(f + 0));
     else
