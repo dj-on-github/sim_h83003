@@ -262,6 +262,7 @@ void path_smooth(u32 start, u32 blk);       /* H'224398 */
  */
 void block_reset(void);                     /* H'223B32 */
 void step_length(u32 x0, u32 y0, u32 x1, u32 y1, u32 out);  /* H'220A14 */
+u32  fp_tan(u32 x);                         /* H'22F48C */
 void offset_from_line(u32 x0, u32 y0, u32 x1, u32 y1, u32 heading,
                       u32 out);             /* H'220A8A */
 void offset_from_step(u32 x0, u32 y0, u32 x1, u32 y1, u32 x2, u32 y2,

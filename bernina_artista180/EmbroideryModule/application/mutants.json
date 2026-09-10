@@ -1082,14 +1082,14 @@
  {
   "name": "line: the slope is not asked for",
   "file": "app_geom.c",
-  "from": "    const u32 m = nat_al(0x0022F48CUL, heading);",
+  "from": "    const u32 m = fp_tan(heading);",
   "to": "    const u32 m = heading;"
  },
  {
   "name": "line: the slope is taken of nothing",
   "file": "app_geom.c",
-  "from": "    const u32 m = nat_al(0x0022F48CUL, heading);",
-  "to": "    const u32 m = nat_al(0x0022F48CUL, 0);"
+  "from": "    const u32 m = fp_tan(heading);",
+  "to": "    const u32 m = fp_tan(0);"
  },
  {
   "name": "line: y0 is added, not subtracted",
@@ -1186,5 +1186,269 @@
   "file": "app_geom.c",
   "from": "    offset_from_line(x0, y0, x1, y1, heading, out);",
   "to": "    offset_from_line(y0, x0, x1, y1, heading, out);"
+ },
+ {
+  "name": "tan: the sign flag is never set",
+  "file": "app_geom.c",
+  "from": "    neg = (u8)(nat_dcmp_ge((u32)a, (u32)z) ? 0 : 1);",
+  "to": "    neg = 0;"
+ },
+ {
+  "name": "tan: the sign test is > rather than >=",
+  "file": "app_geom.c",
+  "from": "    neg = (u8)(nat_dcmp_ge((u32)a, (u32)z) ? 0 : 1);",
+  "to": "    neg = (u8)(nat_dcmp_gt((u32)a, (u32)z) ? 0 : 1);"
+ },
+ {
+  "name": "tan: the magnitude is not taken",
+  "file": "app_geom.c",
+  "from": "    if (!nat_dcmp_ge((u32)a, (u32)z)) {",
+  "to": "    if (0) {"
+ },
+ {
+  "name": "tan: the magnitude is taken unconditionally",
+  "file": "app_geom.c",
+  "from": "    if (!nat_dcmp_ge((u32)a, (u32)z)) {",
+  "to": "    if (1) {"
+ },
+ {
+  "name": "tan: the magnitude's zero guard is dropped",
+  "file": "app_geom.c",
+  "from": "        if (a[0] != 0)\n            a[0] ^= 0x80000000UL;",
+  "to": "        a[0] ^= 0x80000000UL;"
+ },
+ {
+  "name": "tan: the reduction multiplies by pi/4",
+  "file": "app_geom.c",
+  "from": "    c[0] = 0x3FF45F30UL;\n    c[1] = 0x6DC9C882UL;\n    d_mul(a, c);",
+  "to": "    c[0] = 0x3FE921FBUL;\n    c[1] = 0x54442D18UL;\n    d_mul(a, c);"
+ },
+ {
+  "name": "tan: the reduction divides rather than multiplies",
+  "file": "app_geom.c",
+  "from": "    c[0] = 0x3FF45F30UL;\n    c[1] = 0x6DC9C882UL;\n    d_mul(a, c);",
+  "to": "    c[0] = 0x3FF45F30UL;\n    c[1] = 0x6DC9C882UL;\n    d_div(a, c);"
+ },
+ {
+  "name": "tan: the reduction is not done at all",
+  "file": "app_geom.c",
+  "from": "    c[0] = 0x3FF45F30UL;\n    c[1] = 0x6DC9C882UL;\n    d_mul(a, c);",
+  "to": "    c[0] = 0x3FF45F30UL;\n    c[1] = 0x6DC9C882UL;\n    (void)c;"
+ },
+ {
+  "name": "tan: the range limit is 1e6",
+  "file": "app_geom.c",
+  "from": "        lim[0] = 0x416312D0UL;              /* 1e7 */",
+  "to": "        lim[0] = 0x412E8480UL;              /* 1e6 */"
+ },
+ {
+  "name": "tan: the range test is <=",
+  "file": "app_geom.c",
+  "from": "        if (nat_dcmp_lt((u32)w, (u32)lim)) {",
+  "to": "        if (nat_dcmp_le((u32)w, (u32)lim)) {"
+ },
+ {
+  "name": "tan: the range test is the other way round",
+  "file": "app_geom.c",
+  "from": "        if (nat_dcmp_lt((u32)w, (u32)lim)) {",
+  "to": "        if (nat_dcmp_lt((u32)lim, (u32)w)) {"
+ },
+ {
+  "name": "tan: the range test is not made absolute",
+  "file": "app_geom.c",
+  "from": "        d_from_float(w, d_to_float(a) & 0x7FFFFFFFUL);",
+  "to": "        d_from_float(w, d_to_float(a));"
+ },
+ {
+  "name": "tan: the range test looks at the double, not the float",
+  "file": "app_geom.c",
+  "from": "        d_from_float(w, d_to_float(a) & 0x7FFFFFFFUL);",
+  "to": "        w[0] = a[0] & 0x7FFFFFFFUL; w[1] = a[1];"
+ },
+ {
+  "name": "tan: out of range keeps the fraction",
+  "file": "app_geom.c",
+  "from": "            b[0] = a[0];\n            b[1] = a[1];\n            a[0] = 0;\n            a[1] = 0;",
+  "to": "            b[0] = a[0];\n            b[1] = a[1];"
+ },
+ {
+  "name": "tan: out of range zeroes the octant instead",
+  "file": "app_geom.c",
+  "from": "            b[0] = a[0];\n            b[1] = a[1];\n            a[0] = 0;\n            a[1] = 0;",
+  "to": "            b[0] = 0;\n            b[1] = 0;"
+ },
+ {
+  "name": "tan: the fraction is not taken off",
+  "file": "app_geom.c",
+  "from": "            d_from_long(b, d_to_long(a));\n            d_sub_copy(a, b);",
+  "to": "            d_from_long(b, d_to_long(a));"
+ },
+ {
+  "name": "tan: the fraction is taken the other way round",
+  "file": "app_geom.c",
+  "from": "            d_from_long(b, d_to_long(a));\n            d_sub_copy(a, b);",
+  "to": "            d_from_long(b, d_to_long(a));\n            { u32 t2[2]; t2[0]=b[0]; t2[1]=b[1];\n              d_sub_copy(t2, a); a[0]=t2[0]; a[1]=t2[1]; }"
+ },
+ {
+  "name": "tan: the octant mask is seven",
+  "file": "app_geom.c",
+  "from": "        const s32 oct = d_to_long(b) & 3;",
+  "to": "        const s32 oct = d_to_long(b) & 7;"
+ },
+ {
+  "name": "tan: the octant mask is one",
+  "file": "app_geom.c",
+  "from": "        const s32 oct = d_to_long(b) & 3;",
+  "to": "        const s32 oct = d_to_long(b) & 1;"
+ },
+ {
+  "name": "tan: the octant is taken from the fraction",
+  "file": "app_geom.c",
+  "from": "        const s32 oct = d_to_long(b) & 3;",
+  "to": "        const s32 oct = d_to_long(a) & 3;"
+ },
+ {
+  "name": "tan: octant one does not take the reciprocal",
+  "file": "app_geom.c",
+  "from": "            a[1] = r[1];\n            flip = 1;\n        } else if (oct == 2) {",
+  "to": "            a[1] = r[1];\n        } else if (oct == 2) {"
+ },
+ {
+  "name": "tan: octant one does not fold",
+  "file": "app_geom.c",
+  "from": "        if (oct == 1) {\n            r = d_sub_copy(one, a);",
+  "to": "        if (oct == 1) {\n            r = d_sub_copy(one, one);"
+ },
+ {
+  "name": "tan: octant one toggles the sign as well",
+  "file": "app_geom.c",
+  "from": "            a[1] = r[1];\n            flip = 1;\n        } else if (oct == 2) {",
+  "to": "            a[1] = r[1];\n            flip = 1;\n            neg = (u8)(neg != 0 ? 0 : 1);\n        } else if (oct == 2) {"
+ },
+ {
+  "name": "tan: octant two does not take the reciprocal",
+  "file": "app_geom.c",
+  "from": "            neg = (u8)(neg != 0 ? 0 : 1);\n            flip = 1;\n        } else if (oct == 3) {",
+  "to": "            neg = (u8)(neg != 0 ? 0 : 1);\n        } else if (oct == 3) {"
+ },
+ {
+  "name": "tan: octant two does not toggle the sign",
+  "file": "app_geom.c",
+  "from": "            neg = (u8)(neg != 0 ? 0 : 1);\n            flip = 1;\n        } else if (oct == 3) {",
+  "to": "            flip = 1;\n        } else if (oct == 3) {"
+ },
+ {
+  "name": "tan: octant three takes the reciprocal too",
+  "file": "app_geom.c",
+  "from": "            a[1] = r[1];\n            neg = (u8)(neg != 0 ? 0 : 1);\n        }",
+  "to": "            a[1] = r[1];\n            neg = (u8)(neg != 0 ? 0 : 1);\n            flip = 1;\n        }"
+ },
+ {
+  "name": "tan: octant three does not toggle the sign",
+  "file": "app_geom.c",
+  "from": "            a[1] = r[1];\n            neg = (u8)(neg != 0 ? 0 : 1);\n        }",
+  "to": "            a[1] = r[1];\n        }"
+ },
+ {
+  "name": "tan: the fold is the other way round",
+  "file": "app_geom.c",
+  "from": "        if (oct == 1) {\n            r = d_sub_copy(one, a);",
+  "to": "        if (oct == 1) {\n            r = d_sub_copy(a, one); a[0] = r[0]; a[1] = r[1]; r = one;"
+ },
+ {
+  "name": "tan: the square is not squared",
+  "file": "app_geom.c",
+  "from": "        r = d_mul(sq, a);\n        b[0] = r[0];",
+  "to": "        r = sq;\n        b[0] = r[0];"
+ },
+ {
+  "name": "tan: the denominator drops q1",
+  "file": "app_geom.c",
+  "from": "        k[0] = 0xC051DA87UL; k[1] = 0xACC20270UL;       /* q1 */\n        d_add_copy(den, k);\n        d_mul(den, b);",
+  "to": "        d_mul(den, b);"
+ },
+ {
+  "name": "tan: the denominator's q1 is positive",
+  "file": "app_geom.c",
+  "from": "        k[0] = 0xC051DA87UL; k[1] = 0xACC20270UL;       /* q1 */",
+  "to": "        k[0] = 0x4051DA87UL; k[1] = 0xACC20270UL;       /* q1 */"
+ },
+ {
+  "name": "tan: the denominator drops the second multiply",
+  "file": "app_geom.c",
+  "from": "        d_add_copy(den, k);\n        d_mul(den, b);\n        k[0] = 0x4070DBC2UL;",
+  "to": "        d_add_copy(den, k);\n        k[0] = 0x4070DBC2UL;"
+ },
+ {
+  "name": "tan: the denominator drops q0",
+  "file": "app_geom.c",
+  "from": "        k[0] = 0x4070DBC2UL; k[1] = 0x9D1E6989UL;       /* q0 */\n        d_add_copy(den, k);",
+  "to": "        k[0] = 0x4070DBC2UL; k[1] = 0x9D1E6989UL;       /* q0 */"
+ },
+ {
+  "name": "tan: the numerator's p1 is positive",
+  "file": "app_geom.c",
+  "from": "        k[0] = 0xC0290ECAUL; k[1] = 0x80DAA207UL;       /* p1 */",
+  "to": "        k[0] = 0x40290ECAUL; k[1] = 0x80DAA207UL;       /* p1 */"
+ },
+ {
+  "name": "tan: the numerator drops p0",
+  "file": "app_geom.c",
+  "from": "        k[0] = 0x406A7B2EUL; k[1] = 0x094A33A8UL;       /* p0 */\n        d_add_copy(num, k);",
+  "to": "        k[0] = 0x406A7B2EUL; k[1] = 0x094A33A8UL;       /* p0 */"
+ },
+ {
+  "name": "tan: the numerator adds p1 rather than multiplying",
+  "file": "app_geom.c",
+  "from": "        k[0] = 0xC0290ECAUL; k[1] = 0x80DAA207UL;       /* p1 */\n        d_mul(num, k);",
+  "to": "        k[0] = 0xC0290ECAUL; k[1] = 0x80DAA207UL;       /* p1 */\n        d_add_copy(num, k);"
+ },
+ {
+  "name": "tan: the quotient is the other way up",
+  "file": "app_geom.c",
+  "from": "        d_div(num, den);\n        d_mul(a, num);",
+  "to": "        d_div(den, num);\n        d_mul(a, den);"
+ },
+ {
+  "name": "tan: the quotient is not multiplied by the argument",
+  "file": "app_geom.c",
+  "from": "        d_div(num, den);\n        d_mul(a, num);",
+  "to": "        d_div(num, den);\n        a[0] = num[0]; a[1] = num[1];"
+ },
+ {
+  "name": "tan: the reciprocal is never taken",
+  "file": "app_geom.c",
+  "from": "    if (flip != 0) {\n        u32 one[2], *r;",
+  "to": "    if (0) {\n        u32 one[2], *r;"
+ },
+ {
+  "name": "tan: the reciprocal is always taken",
+  "file": "app_geom.c",
+  "from": "    if (flip != 0) {\n        u32 one[2], *r;",
+  "to": "    if (1) {\n        u32 one[2], *r;"
+ },
+ {
+  "name": "tan: the reciprocal is the other way up",
+  "file": "app_geom.c",
+  "from": "        r = d_div(one, a);\n        a[0] = r[0];",
+  "to": "        r = d_div(a, one);\n        a[0] = r[0];"
+ },
+ {
+  "name": "tan: the sign is never put back",
+  "file": "app_geom.c",
+  "from": "    if (neg != 0) {\n        u32 m[2];",
+  "to": "    if (0) {\n        u32 m[2];"
+ },
+ {
+  "name": "tan: the sign is always put back",
+  "file": "app_geom.c",
+  "from": "    if (neg != 0) {\n        u32 m[2];",
+  "to": "    if (1) {\n        u32 m[2];"
+ },
+ {
+  "name": "tan: the final negation's zero guard is dropped",
+  "file": "app_geom.c",
+  "from": "        if (m[0] != 0)\n            m[0] ^= 0x80000000UL;",
+  "to": "        m[0] ^= 0x80000000UL;"
  }
 ]

@@ -3,6 +3,7 @@
  *   H'223B32  block_reset   put a colour block's working set back to its
  *                           defaults, and size the two per-step tables
  *   H'220A14  step_length   the distance between two points
+ *   H'22F48C  fp_tan            the tangent
  *   H'220A8A  offset_from_line  how far a point lies off a line
  *   H'220B20  offset_from_step  the same, with the line taken from a step
  *
@@ -141,6 +142,174 @@ void step_length(u32 x0, u32 y0, u32 x1, u32 y1, u32 out)
                                     fp_multiply(dx, dx)) & 0x7FFFFFFFUL);
 }
 
+/* ---- H'22F48C: the tangent ------------------------------------------
+ *
+ * A float in, a float out, and everything between the two in double
+ * precision. It is Cody and Waite's TAN, with the coefficients already
+ * scaled for an argument measured in EIGHTHS OF A TURN rather than in
+ * radians: `p0/q0` is exactly pi/4, which is what makes `r * P/Q` come out
+ * in radians when `r` does not.
+ *
+ *     4/pi   H'3FF45F30_6DC9C882   1.2732395447351625
+ *     q1     H'C051DA87_ACC20270   -71.4145309347748
+ *     q0     H'4070DBC2_9D1E6989   269.7350131214121
+ *     p1     H'C0290ECA_80DAA207   -12.5288887278448
+ *     p0     H'406A7B2E_094A33A8   211.849369664121
+ *
+ * The shape is: take the magnitude, multiply by 4/pi, split off the
+ * integer part `n`, and work on the fraction `r` with
+ *
+ *     tan = r * (p1*r^2 + p0) / ((r^2 + q1)*r^2 + q0)
+ *
+ * putting the octant back afterwards from `n & 3` -- the fourth quadrant
+ * is the third's answer negated, and the two odd octants are the even
+ * ones' reciprocal, so between them the two flags cover all four.
+ *
+ * Three things are worth writing down rather than leaving in the listing:
+ *
+ * - **the range reduction is ONE multiply.** There is no two-part
+ *   subtraction of pi/4 in extended precision, which is what Cody and
+ *   Waite's own reduction does and what keeps it accurate for large
+ *   arguments. This one is only as good as a double's worth of 4/pi, and
+ *   the guard against that is the plain range check below;
+ * - **out of range it answers tan(0) of the WRONG octant, not an error.**
+ *   Past 1e7 in units of pi/4 the fraction is set to ZERO and the octant
+ *   is taken from the unreduced value, so what comes back is 0, or the
+ *   reciprocal of 0 -- the library's saturated H'7FFFFFFF -- depending on
+ *   which octant the count lands in. Nothing above it checks;
+ * - **the integer part is TRUNCATED, not rounded to nearest**, so `r` is
+ *   always in [0, 1) and never in [-0.5, 0.5). That is what makes the
+ *   octant table below the plain `n & 3` it is.
+ *
+ * The sign question is asked TWICE against the same zero -- once for the
+ * flag and once for the branch that takes the magnitude. H'2010AC answers
+ * only in the CCR and writes nothing, so the two calls cannot disagree;
+ * both are kept so a trace of the reconstruction lines up with a trace of
+ * the original call for call.
+ *
+ * One instruction is dead and is not reproduced: at H'22F6BA the octant-0
+ * arm compares the octant count with the flip flag and branches to the
+ * instruction it would have fallen through to anyway.
+ */
+u32 fp_tan(u32 x)
+{
+    u32 a[2];               /* the working double: argument, then answer */
+    u32 b[2];               /* the octant count, then r*r */
+    u32 z[2], c[2];
+    u8  neg, flip;
+
+    d_from_float(a, x);
+
+    z[0] = 0;
+    z[1] = 0;
+    neg = (u8)(nat_dcmp_ge((u32)a, (u32)z) ? 0 : 1);
+
+    if (!nat_dcmp_ge((u32)a, (u32)z)) {
+        /* The magnitude, and the sign flip is guarded on the high longword
+         * being non-zero -- which it always is when the value is negative,
+         * because the sign bit lives there. */
+        if (a[0] != 0)
+            a[0] ^= 0x80000000UL;
+    }
+
+    c[0] = 0x3FF45F30UL;
+    c[1] = 0x6DC9C882UL;
+    d_mul(a, c);
+
+    flip = 0;
+
+    {
+        u32 lim[2], w[2];
+
+        lim[0] = 0x416312D0UL;              /* 1e7 */
+        lim[1] = 0x00000000UL;
+        d_from_float(w, d_to_float(a) & 0x7FFFFFFFUL);
+
+        if (nat_dcmp_lt((u32)w, (u32)lim)) {
+            d_from_long(b, d_to_long(a));
+            d_sub_copy(a, b);
+        } else {
+            b[0] = a[0];
+            b[1] = a[1];
+            a[0] = 0;
+            a[1] = 0;
+        }
+    }
+
+    {
+        const s32 oct = d_to_long(b) & 3;
+        u32 one[2], *r;
+
+        one[0] = 0x3FF00000UL;
+        one[1] = 0x00000000UL;
+
+        if (oct == 1) {
+            r = d_sub_copy(one, a);
+            a[0] = r[0];
+            a[1] = r[1];
+            flip = 1;
+        } else if (oct == 2) {
+            neg = (u8)(neg != 0 ? 0 : 1);
+            flip = 1;
+        } else if (oct == 3) {
+            r = d_sub_copy(one, a);
+            a[0] = r[0];
+            a[1] = r[1];
+            neg = (u8)(neg != 0 ? 0 : 1);
+        }
+    }
+
+    {
+        u32 num[2], den[2], k[2], sq[2], *r;
+
+        sq[0] = a[0];
+        sq[1] = a[1];
+        r = d_mul(sq, a);
+        b[0] = r[0];
+        b[1] = r[1];
+
+        den[0] = b[0];
+        den[1] = b[1];
+        k[0] = 0xC051DA87UL; k[1] = 0xACC20270UL;       /* q1 */
+        d_add_copy(den, k);
+        d_mul(den, b);
+        k[0] = 0x4070DBC2UL; k[1] = 0x9D1E6989UL;       /* q0 */
+        d_add_copy(den, k);
+
+        num[0] = b[0];
+        num[1] = b[1];
+        k[0] = 0xC0290ECAUL; k[1] = 0x80DAA207UL;       /* p1 */
+        d_mul(num, k);
+        k[0] = 0x406A7B2EUL; k[1] = 0x094A33A8UL;       /* p0 */
+        d_add_copy(num, k);
+
+        d_div(num, den);
+        d_mul(a, num);
+    }
+
+    if (flip != 0) {
+        u32 one[2], *r;
+
+        one[0] = 0x3FF00000UL;
+        one[1] = 0x00000000UL;
+        r = d_div(one, a);
+        a[0] = r[0];
+        a[1] = r[1];
+    }
+
+    if (neg != 0) {
+        u32 m[2];
+
+        m[1] = a[1];
+        m[0] = a[0];
+        if (m[0] != 0)
+            m[0] ^= 0x80000000UL;
+        return d_to_float(m);
+    }
+
+    return d_to_float(a);
+}
+
 /* ---- H'220A8A: how far a point lies off a line ----------------------
  *
  * The line is given as a point on it and a heading, and the heading is an
@@ -158,13 +327,12 @@ void step_length(u32 x0, u32 y0, u32 x1, u32 y1, u32 out)
  * multiply first, then y0 subtracted, then y1 added, each rounded
  * separately in single precision rather than as one expression.
  *
- * H'22F48C, the tangent, is STILL NATIVE. It is a double-precision
- * argument reduction against 4/pi with a range check of its own, and it is
- * the only thing under this pair that is not C.
+ * Nothing under this pair is native any more: `fp_tan` above is H'22F48C,
+ * and the double library it stands on is app_double.c.
  */
 void offset_from_line(u32 x0, u32 y0, u32 x1, u32 y1, u32 heading, u32 out)
 {
-    const u32 m = nat_al(0x0022F48CUL, heading);
+    const u32 m = fp_tan(heading);
     const u32 scale = fp_sqrt(fp_add_sub(fp_multiply(m, m), ONE));
     u32 num;
 

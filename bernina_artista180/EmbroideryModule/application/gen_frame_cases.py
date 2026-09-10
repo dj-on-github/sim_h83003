@@ -2432,6 +2432,89 @@ for nm, x1, y1, x2, y2 in (
                     "stack": {"H'0004": "4:H'%08X" % y2,
                               "H'0008": "4:H'%08X" % ANG_OUT}}})
 
+# ---- fp_tan (H'22F48C) ------------------------------------------------
+# Cody and Waite's TAN with the argument measured in eighths of a turn.
+# The four things a case has to work are the OCTANT (n & 3, which decides
+# the reciprocal and the sign between them), the SIGN of the argument, the
+# 1e7 range check, and the values where the tangent itself runs away.
+#
+# The range check compares |float(x * 4/pi)| against 1e7, so the argument
+# that sits exactly on it is 1e7 * pi/4 = 7853981.63, which is between the
+# two representable floats H'4AEFAF3A and H'4AEFAF3C -- both are here.
+for nm, w in (
+        # the eight octants, walked round once
+        ("zero",              0x00000000),
+        ("pi-over-8",         0x3EC90FDB),
+        ("pi-over-4",         0x3F490FDB),
+        ("3pi-over-8",        0x3F96CBE4),
+        ("pi-over-2",         0x3FC90FDB),
+        ("5pi-over-8",        0x3FFB53D1),
+        ("3pi-over-4",        0x4016CBE4),
+        ("7pi-over-8",        0x402FEDDF),
+        ("pi",                0x40490FDB),
+        ("9pi-over-8",        0x406231D6),
+        ("5pi-over-4",        0x407B53D1),
+        ("3pi-over-2",        0x4096CBE4),
+        ("7pi-over-4",        0x40AFEDDF),
+        ("15pi-over-8",       0x40BC7EDD),
+        ("two-pi",            0x40C90FDB),
+        # the same, negative: the sign is taken off at the front and put
+        # back at the very end, and the odd octants toggle it on the way
+        ("neg-pi-over-8",     0xBEC90FDB),
+        ("neg-pi-over-4",     0xBF490FDB),
+        ("neg-3pi-over-8",    0xBF96CBE4),
+        ("neg-pi-over-2",     0xBFC90FDB),
+        ("neg-5pi-over-8",    0xBFFB53D1),
+        ("neg-3pi-over-4",    0xC016CBE4),
+        ("neg-pi",            0xC0490FDB),
+        ("neg-5pi-over-4",    0xC07B53D1),
+        ("neg-3pi-over-2",    0xC096CBE4),
+        ("neg-7pi-over-4",    0xC0AFEDDF),
+        # an argument that lands on an exact octant boundary, so the
+        # fraction is zero and the octant is the whole answer
+        ("one-octant",        0x3F490FDB),
+        ("two-octants",       0x3FC90FDB),
+        ("boundary-below",    0x3F490FDA),
+        ("boundary-above",    0x3F490FDC),
+        # sizes
+        ("half",              0x3F000000),
+        ("one",               0x3F800000),
+        ("neg-one",           0xBF800000),
+        ("tiny",              0x358637BD),
+        ("very-tiny",         0x1E3CE508),
+        ("denormal",          0x00000001),
+        ("neg-zero",          0x80000000),
+        ("hundred",           0x42C80000),
+        ("thousand",          0x447A0000),
+        ("million",           0x49742400),
+        # the range check, from both sides
+        ("range-just-under",  0x4AEFAF3A),
+        ("range-on-it",       0x4AEFAF3B),
+        ("range-just-over",   0x4AEFAF3C),
+        ("range-over",        0x4B189680),
+        # the four octants past the bound: the fraction is zeroed, so the
+        # octant IS the answer -- 0, 1.0, the saturated reciprocal of zero,
+        # and -1.0, in that order
+        ("range-octant-0",    0x4B189681),
+        ("range-octant-1",    0x4B189682),
+        ("range-octant-3",    0x4B189683),
+        ("range-well-over",   0x4CBEBC20),
+        # past 2^31, where d_to_long saturates and the octant comes out of
+        # H'7FFFFFFF rather than out of the value
+        ("past-2-30",         0x4E800000),
+        ("past-2-31",         0x4F000000),
+        ("huge",              0x7149F2CA),
+        ("saturating",        0x7F000000),
+        ("neg-huge",          0xF149F2CA),
+        ("neg-saturating",    0xFF000000)):
+    cases.append({
+        "name": "fp_tan/" + nm,
+        "seed": seeds(),
+        "original": {"addr": "H'22F48C", "regs": {"er6": "H'%08X" % w},
+                     "result": "er6"},
+        "rebuilt": {"symbol": "_fp_tan",
+                    "regs": {"er0": "H'%08X" % w}, "result": "er0"}})
+
 # ---- offset_from_line (H'220A8A) --------------------------------------
 # |m*(x0-x1) - y0 + y1| / sqrt(m*m + 1), with m the tangent of `heading`.
 # H'22F48C, the tangent, is the one thing under this pair that is still

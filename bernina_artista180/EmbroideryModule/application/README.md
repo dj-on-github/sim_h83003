@@ -1376,7 +1376,7 @@ memory, and compares **every byte each side changed**.
 | `flash_routines.json` | 55 |
 | `cardleaf_routines.json` | 81 |
 | `move_routines.json` | 103 |
-| `frame_routines.json` | 1,028 |
+| `frame_routines.json` | 1,081 |
 | `dispatch_routines.json` | 83 |
 | `ports_routines.json` | 97 |
 | `ready_routines.json` | 48 |
@@ -1389,7 +1389,7 @@ memory, and compares **every byte each side changed**.
 | `settings_routines.json` | 30 |
 | `scramble_routines.json` | 8 |
 
-**3,130 cases, all passing**, plus `harness_selftest.json`'s 10 and the boot
+**3,183 cases, all passing**, plus `harness_selftest.json`'s 10 and the boot
 ROM's 9 slot cases and its 19-of-19 protocol replay next door.
 
 `stitch_routines.json` seeds a whole small design — ordinary pairs and one of
@@ -2596,6 +2596,7 @@ the disassembly that nothing has yet contradicted.
 | `H'2281F6` | `plan_index` | a step number becomes a (block, pass) pair |
 | `H'22F268` | `fp_sqrt` | the square root |
 | `H'2276EE` | `cursor_advance` | the (block, pass) pair moves on
+| `H'22F48C` | `fp_tan` | the tangent |
 | `H'220A8A` | `offset_from_line` | how far a point lies off a line |
 | `H'220B20` | `offset_from_step` | the same, with the line taken from a step |
 
@@ -2760,7 +2761,7 @@ reached at all.
 
     | m * (x0 - x1) - y0 + y1 | / sqrt(m * m + 1)
 
-with `m` the tangent of the heading, taken from `H'22F48C`. Three things
+with `m` the tangent of the heading, taken from `fp_tan` below. Three things
 about it are worth writing down:
 
 - **the line is infinite, and anchored at the step's start.** It is not a
@@ -2840,6 +2841,180 @@ For `offset_from_step`:
 All eight fail cases. `the point and the anchor are swapped` fails only
 one, and that one is the arc: for every other case the two points are
 placed so that swapping them leaves the same perpendicular distance.
+
+### The tangent
+
+| | | |
+| --- | --- | --- |
+| `H'22F48C` | `fp_tan` | the tangent |
+
+The last native routine under the outline and satin arms, and the only
+transcendental in the block that is not an arctan. A float in, a float out,
+and everything between the two in double precision -- which is why it could
+not be done until `app_double.c` was finished.
+
+It is Cody and Waite's `TAN`, with the coefficients already scaled for an
+argument measured in EIGHTHS OF A TURN rather than in radians:
+
+| | | |
+| --- | --- | --- |
+| `H'3FF45F30_6DC9C882` | 1.2732395447351625 | 4/pi |
+| `H'C051DA87_ACC20270` | -71.4145309347748 | q1 |
+| `H'4070DBC2_9D1E6989` | 269.7350131214121 | q0 |
+| `H'C0290ECA_80DAA207` | -12.5288887278448 | p1 |
+| `H'406A7B2E_094A33A8` | 211.849369664121 | p0 |
+
+`p0/q0` is exactly pi/4, which is what makes `r * P/Q` come out in radians
+when `r` does not. The shape is: take the magnitude, multiply by 4/pi,
+split off the integer part `n`, and evaluate
+
+    tan = r * (p1*r^2 + p0) / ((r^2 + q1)*r^2 + q0)
+
+on the fraction, putting the octant back afterwards from `n & 3`. Two
+one-bit flags carry it: `R3H` says take the reciprocal, `R3L` says negate,
+and between them the four cases of `n & 3` are covered --
+
+| `n & 3` | `r` becomes | reciprocal | sign |
+| --- | --- | --- | --- |
+| 0 | `r` | -- | as the argument |
+| 1 | `1 - r` | yes | as the argument |
+| 2 | `r` | yes | flipped |
+| 3 | `1 - r` | -- | flipped |
+
+Called at its own address it answers `H'3F800000` for pi/4, `H'BF800000`
+for 3*pi/4, `H'3ED413CD` (0.41421357) for pi/8 and `H'3FC75923`
+(1.5574077) for 1.0 -- so it really is the tangent, quite apart from the
+comparison agreeing byte for byte.
+
+### The range reduction is one multiply, and what happens past it
+
+**There is no two-part subtraction of pi/4 in extended precision.** That is
+what Cody and Waite's own reduction does and it is what keeps the argument
+accurate for large inputs; this one just multiplies by a double's worth of
+4/pi and truncates, so the fraction it works on is only as good as that
+product. What guards it is a plain range check: `|float(x * 4/pi)|` against
+1e7 (`H'416312D0_00000000`).
+
+**Past that bound it does not report an error -- it answers the tangent of
+the wrong thing.** The fraction is set to ZERO and the octant is taken from
+the unreduced count, so what comes back is one of four fixed values
+depending on where that count lands:
+
+| `n & 3` | answer past 1e7 |
+| --- | --- |
+| 0 | `H'00000000` |
+| 1 | 1.0 |
+| 2 | the library's saturated `H'7FFFFFFF`, or `H'FFFFFFFF` |
+| 3 | -1.0 |
+
+Octant 2 is the interesting one: `r` is zero, the polynomial gives zero,
+and the reciprocal step then divides 1.0 by it -- which in this library is
+not an infinity but `H'7FFFFFFF_FFFFFFFF`, and `d_to_float` turns that into
+the largest finite float with the sign it was given. Measured, not
+inferred: `H'4F000000` (2^31) answers `H'FFFFFFFF`, `H'7F000000` answers
+-1.0, and `H'4AEFAF3C` -- one float above the bound -- answers zero where
+`H'4AEFAF3A`, one float below it, still answers a real tangent.
+
+Nothing above `fp_tan` checks the bound, and nothing needs to: its only
+caller in this block is `offset_from_line`, whose heading comes from
+`step_angle` and is therefore in `[0, 2*pi)`. The other four call sites are
+in `H'2288xx`, under `frame_path_plan`, and are still the original's.
+
+**The integer part is TRUNCATED, not rounded to nearest**, so `r` is always
+in `[0, 1)` and never in `[-0.5, 0.5)`. That is what makes the octant table
+above the plain `n & 3` it is rather than a signed one.
+
+One more thing is written down rather than left in the listing: the sign
+question is asked TWICE against the same zero, once for the flag and once
+for the branch that takes the magnitude. `H'2010AC` answers only in the CCR
+and writes nothing, so the two calls cannot disagree; both are kept so a
+trace of the reconstruction lines up with a trace of the original call for
+call. And one instruction at `H'22F6BA` is dead -- the octant-0 arm
+compares the octant count with the flip flag and branches to the
+instruction it would have fallen through to anyway.
+
+### Forty-four negative controls, and four withdrawn
+
+Against the 1,081-case suite:
+
+| mutant | cases failed |
+| --- | --- |
+| the quotient is not multiplied by the argument | 341 |
+| the reciprocal is always taken | 305 |
+| the denominator drops q0 | 114 |
+| the numerator drops p0 | 113 |
+| the reduction multiplies by pi/4 | 112 |
+| the reduction divides rather than multiplies | 112 |
+| the reduction is not done at all | 111 |
+| the numerator adds p1 rather than multiplying | 106 |
+| the range test is the other way round | 99 |
+| the fraction is not taken off | 86 |
+| the denominator drops q1 | 86 |
+| the denominator's q1 is positive | 86 |
+| the numerator's p1 is positive | 86 |
+| the octant is taken from the fraction | 84 |
+| the quotient is the other way up | 80 |
+| the denominator drops the second multiply | 79 |
+| the fraction is taken the other way round | 78 |
+| the magnitude is taken unconditionally | 72 |
+| the octant mask is one | 55 |
+| the square is not squared | 51 |
+| the reciprocal is never taken | 49 |
+| the reciprocal is the other way up | 49 |
+| the sign is never put back | 46 |
+| the octant mask is seven | 42 |
+| the sign is always put back | 41 |
+| octant one does not fold | 31 |
+| octant three does not toggle the sign | 30 |
+| octant one does not take the reciprocal | 28 |
+| octant two does not take the reciprocal | 23 |
+| octant one toggles the sign as well | 22 |
+| octant three takes the reciprocal too | 19 |
+| octant two does not toggle the sign | 16 |
+| the fold is the other way round | 15 |
+| the sign flag is never set | 14 |
+| the magnitude is not taken | 14 |
+| out of range keeps the fraction | 14 |
+| out of range zeroes the octant instead | 14 |
+| the range limit is 1e6 | 2 |
+| the range test is <= | 2 |
+| the range test looks at the double, not the float | 1 |
+| the sign test is > rather than >= | **0** |
+| the magnitude's zero guard is dropped | **0** |
+| the range test is not made absolute | **0** |
+| the final negation's zero guard is dropped | **0** |
+
+**Forty of the forty-four fail cases.** The four that do not are all
+withdrawn as equivalent, and they are worth listing individually because
+each one is a test THE ORIGINAL MAKES THAT CANNOT FIRE -- three redundant
+guards and one comparison whose tie is unobservable:
+
+- *the sign test is > rather than >=* -- the two differ only when the
+  double is exactly +0.0, and the only floats that produce that are the
+  ones whose top word is zero, which `d_from_float` sends straight to a
+  true zero. From there every step below stays at zero, and the final
+  negation is guarded, so the flag cannot reach the answer.
+- *the magnitude's zero guard is dropped* -- that guard sits inside the
+  branch taken only when the value is NEGATIVE, so its high longword has
+  the sign bit set and is never zero.
+- *the range test is not made absolute* -- what it tests is the magnitude
+  multiplied by a positive constant, so the sign bit is already clear.
+- *the final negation's zero guard is dropped* -- this one is redundant for
+  a subtler reason. Without it a zero answer would be negated to
+  `H'80000000_00000000`, and `d_to_float` reads that as exponent zero,
+  underflows, and returns a plain `+0` -- the same answer the guard
+  produces by not negating at all.
+
+Three of the weakest survivors are worth a word, because they fail one or
+two cases and would fail none without a case placed deliberately:
+
+- *the range test looks at the double, not the float* fails ONE. The
+  original rounds the reduced value to a float and widens it again before
+  comparing, and the only place that round trip changes the answer is a
+  value within one float ulp of 1e7 -- which is what `range-on-it` is.
+- *the range limit is 1e6* and *the range test is <=* fail two each, and
+  both are the boundary triple `range-just-under` / `range-on-it` /
+  `range-just-over`.
 
 ### A bug in the float library, found by a saturating distance
 
@@ -3918,7 +4093,7 @@ showed the pass never got there. Every one of them sets it now, and the
 cursor they share (`app_step.c`), the hub (`app_hub.c`: `H'22D3F8`), the
 path smoother (`app_smooth.c`: `H'224398`), the small geometry everything
 above leans on (`app_geom.c`: `H'223B32`, `H'220A14`, `H'2281F6`,
-`H'22F268`, `H'2276EE`, `H'22F82C`, `H'220A8A`, `H'220B20`) and the whole
+`H'22F268`, `H'2276EE`, `H'22F82C`, `H'22F48C`, `H'220A8A`, `H'220B20`) and the whole
 of the step's direction (`app_angle.c`: `H'21E404`, `H'22F1FC`,
 `H'22F8F4`) and the stitch placer (`app_place.c`: `H'22AC02`) and the
 outline step, the satin step and the curvature check (`app_outline.c`:
@@ -3938,8 +4113,8 @@ still the original's on both sides of every comparison:
 | | | | | | |
 | --- | --- | --- | --- | --- | --- |
 | `H'22B854` | 453 | `H'21EE46` | 400 | `H'223DD4` | 316 |
-| `H'2259D6` | 300 | `H'22F48C` | 267 | `H'22FB94` | 256 |
-| `H'2237BC` | 228 | `H'22952A` | 96 | `H'220BB0` | 43 |
+| `H'2259D6` | 300 | `H'22FB94` | 256 | `H'2237BC` | 228 |
+| `H'22952A` | 96 | `H'220BB0` | 43 | | |
 | `H'22F8E0` | 8 | `H'22F258` | 7 | `H'229790` | -- |
 
 ~~Fix the mutation harness~~ **-- done.** The object-deletion fix is in
@@ -3947,10 +4122,6 @@ still the original's on both sides of every comparison:
 it; nothing in the conclusions changed. `app_outline.c`'s table is no
 longer withheld, and its twenty-six undecided mutants are the thinnest
 coverage in the tree.
-
-`H'22B854` (453) is the largest left, then `H'21EE46` (400) and
-`H'223DD4` (316) -- the last of the hub's four arms and the two under
-them. `H'21EE46` calls `H'22B854`, so those two want doing together.
 
 ~~`H'2269AA`~~ **-- done**, as `curve_check`. It settled one gap in each
 of the two arms above.
@@ -3961,28 +4132,37 @@ between them, thirty of which fail cases. It did NOT close the
 `curve_check` gaps it was billed as closing -- a flat step did that, and
 could have done it four rounds ago; see that section.
 
-**`H'22F48C` (267) is the one to do next.** It is the tangent, it is the
-only thing left under `offset_from_line`, and it is therefore the only
-native code left anywhere beneath the outline and satin arms. It is a
-double-precision argument reduction against 4/pi with a range check of its
-own, so it is not small -- but `fp_atan`, `fp_sqrt` and `d_split` are all
-already C, and it stands on the same double library they do.
+~~`H'22F48C`~~ **-- done**, as `fp_tan`. **Nothing under the outline arm,
+the satin arm or the curvature check is native any more.** Forty-four
+negative controls, and it turned out to stand entirely on `app_double.c`,
+which was already finished -- so the 267 instructions came out as ninety
+lines of C that call nothing new.
 
-Across five rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 198, with five shown to be equivalent
-rather than missing. All 198 are in
-`EmbroideryModule/application/mutants.json` and all of them were
-re-measured against the 1,028-case suite in this round, so every table in
-this file counts the same cases.
+**`H'22B854` (453) is the one to do next**, with `H'21EE46` (400) after
+it: they are the last of the hub's four arms and the routine under it, and
+`H'21EE46` calls `H'22B854`, so they want doing together. `H'22B854` also
+reaches `H'22180A` and `H'22C32C`, which are outside this list.
+
+Across six rounds the gaps went from forty-five to **twenty** over a
+mutant set that grew from 131 to 242, with nine shown to be equivalent
+rather than missing. All 242 are in
+`EmbroideryModule/application/mutants.json`.
 
 | file | mutants | fail cases | withdrawn | undecided |
 | --- | --- | --- | --- | --- |
 | `outline_step` | 75 | 58 | -- | 17 |
 | `satin_step` | 56 | 49 | 4 | 3 |
 | `curve_check` | 36 | 36 | -- | -- |
+| `fp_tan` | 44 | 40 | 4 | -- |
 | `offset_from_line` | 23 | 22 | 1 | -- |
 | `offset_from_step` | 8 | 8 | -- | -- |
-| | **198** | **173** | **5** | **20** |
+| | **242** | **213** | **9** | **20** |
+
+The first three rows and the last two were measured against 1,028 cases
+and `fp_tan`'s against 1,081. The difference does not move them: the
+fifty-three cases added since call `fp_tan` and nothing else, and a case
+that never enters a routine cannot be failed by a mutation confined to
+it.
 
 That table covers `app_outline.c` and the two routines in `app_geom.c`
 this round added; `stitch_place` (63, four undecided) and the angle block
