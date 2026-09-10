@@ -3,12 +3,20 @@
  *   H'223B32  block_reset   put a colour block's working set back to its
  *                           defaults, and size the two per-step tables
  *   H'220A14  step_length   the distance between two points
+ *   H'220A8A  offset_from_line  how far a point lies off a line
+ *   H'220B20  offset_from_step  the same, with the line taken from a step
  *
  * They are the two the smoother's own cases kept running into: block_reset
  * is what CLEARS H'04E6A4 on the way into every block -- so a case that
  * seeds it finds it gone again by the time anything reads it -- and
  * step_length is where every length the "still going the same way" tests
  * compare comes from.
+ *
+ * offset_from_step is the one the outline and satin steps put their
+ * curvature through -- six stacked arguments, and until now the last thing
+ * in either of them that was still native. It produces both H'04E728, the
+ * offset the too-sharp bound is compared against, and H'04E736, the newest
+ * entry of the curvature history curve_check keeps.
  *
  * H'22F268, the square root, is here too -- Newton's method, and almost
  * all of it in double precision -- together with H'22F82C, the split into
@@ -24,6 +32,7 @@
  * H'4158FAB8 is 13.561 and H'44424000 is 777.0; H'42C7FAE1 is 99.99. */
 #define FAR_OFF   0x45DAC000UL
 #define THIRTEEN  0x4158FAB8UL
+#define ONE       0x3F800000UL
 
 void block_reset(void)
 {
@@ -130,6 +139,66 @@ void step_length(u32 x0, u32 y0, u32 x1, u32 y1, u32 out)
 
     REG32(out) = fp_sqrt(fp_add_sub(fp_multiply(dy, dy),
                                     fp_multiply(dx, dx)) & 0x7FFFFFFFUL);
+}
+
+/* ---- H'220A8A: how far a point lies off a line ----------------------
+ *
+ * The line is given as a point on it and a heading, and the heading is an
+ * angle in radians of the kind step_angle produces. H'22F48C turns that
+ * angle into the line's slope, and what comes back is the ordinary
+ * point-to-line distance,
+ *
+ *     | m * (x0 - x1) - y0 + y1 | / sqrt(m * m + 1)
+ *
+ * made absolute at the very end by clearing the result's sign bit rather
+ * than by a comparison -- so a negative zero comes back as a positive one,
+ * which a test against zero elsewhere can see.
+ *
+ * The numerator is built in the original's order and it matters: the
+ * multiply first, then y0 subtracted, then y1 added, each rounded
+ * separately in single precision rather than as one expression.
+ *
+ * H'22F48C, the tangent, is STILL NATIVE. It is a double-precision
+ * argument reduction against 4/pi with a range check of its own, and it is
+ * the only thing under this pair that is not C.
+ */
+void offset_from_line(u32 x0, u32 y0, u32 x1, u32 y1, u32 heading, u32 out)
+{
+    const u32 m = nat_al(0x0022F48CUL, heading);
+    const u32 scale = fp_sqrt(fp_add_sub(fp_multiply(m, m), ONE));
+    u32 num;
+
+    num = fp_multiply(fp_subtract(x0, x1), m);
+    num = fp_subtract(num, y0);
+    num = fp_add_sub(num, y1);
+
+    REG32(out) = fp_divide(num, scale) & 0x7FFFFFFFUL;
+}
+
+/* ---- H'220B20: how far a point lies off a step ----------------------
+ *
+ * A wrapper, and nothing else: it takes the heading of the step from
+ * (x1,y1) to (x2,y2) and asks H'220A8A how far (x0,y0) lies off the line
+ * that runs through (x1,y1) on that heading. The heading goes into a
+ * longword on its own stack frame, so nothing outside can see it.
+ *
+ * The line is anchored at the step's START, not at its midpoint or at the
+ * point being measured, so the answer is a perpendicular offset from an
+ * infinite line rather than a distance to the segment: a point beyond
+ * either end of the step measures as though the step continued.
+ *
+ * Six of its seven arguments are stacked -- the only call in the tree that
+ * runs out of registers -- and the original leaves ER5 holding y2 across
+ * the second call, where it is not an argument to anything. It is the
+ * remains of the register it used to push y2 with, and it is dead.
+ */
+void offset_from_step(u32 x0, u32 y0, u32 x1, u32 y1, u32 x2, u32 y2,
+                      u32 out)
+{
+    u32 heading = 0;
+
+    step_angle(x1, y1, x2, y2, (u32)&heading);
+    offset_from_line(x0, y0, x1, y1, heading, out);
 }
 
 /* ---- H'2281F6: a plan index becomes a (block, pass) pair -------------

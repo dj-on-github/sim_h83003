@@ -444,6 +444,11 @@ static inline void nat_stkllll(u32 addr, u32 first, u32 second, u32 third,
  * They are handed over as an ARRAY rather than as six parameters for that
  * reason: `args[0]` is the one nearest the return address, so it is pushed
  * last, and the rest follow it upwards.
+ *
+ * NOTHING CALLS THIS ANY MORE: H'220B20 is `offset_from_step` in
+ * app_geom.c, so its call sites are ordinary C. It is kept because it is
+ * the tree's only worked example of that shape, and the next routine that
+ * runs out of registers will want it.
  */
 static inline __attribute__((always_inline)) void
 nat_stk6l(u32 addr, const u32 *args, u32 r6arg)

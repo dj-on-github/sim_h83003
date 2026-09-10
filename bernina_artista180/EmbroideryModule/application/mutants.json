@@ -1,0 +1,1190 @@
+[
+ {
+  "name": "curve: the answer word is not cleared",
+  "file": "app_outline.c",
+  "from": "    REG16(out) = 0;\n    REG32(0x0004E736UL) = 0;",
+  "to": "    REG32(0x0004E736UL) = 0;"
+ },
+ {
+  "name": "curve: the newest curvature is not cleared",
+  "file": "app_outline.c",
+  "from": "    REG16(out) = 0;\n    REG32(0x0004E736UL) = 0;",
+  "to": "    REG16(out) = 0;"
+ },
+ {
+  "name": "curve: the run gate is three",
+  "file": "app_outline.c",
+  "from": "    if ((s16)REG16(0x0004E6D4UL) < 2)\n        goto shift;",
+  "to": "    if ((s16)REG16(0x0004E6D4UL) < 3)\n        goto shift;"
+ },
+ {
+  "name": "curve: the run gate is unsigned",
+  "file": "app_outline.c",
+  "from": "    if ((s16)REG16(0x0004E6D4UL) < 2)\n        goto shift;",
+  "to": "    if (REG16(0x0004E6D4UL) < 2)\n        goto shift;"
+ },
+ {
+  "name": "curve: the two arms are swapped",
+  "file": "app_outline.c",
+  "from": "    if (REG16(0x0004E6A2UL) != 0) {\n        if (REG32(0x0004E6BAUL) == FAR_OFF)",
+  "to": "    if (REG16(0x0004E6A2UL) == 0) {\n        if (REG32(0x0004E6BAUL) == FAR_OFF)"
+ },
+ {
+  "name": "curve: the backward arm's far test is signed",
+  "file": "app_outline.c",
+  "from": "        if (REG32(0x0004E6BAUL) == FAR_OFF)\n            goto shift;",
+  "to": "        if ((s32)REG32(0x0004E6BAUL) >= (s32)FAR_OFF)\n            goto shift;"
+ },
+ {
+  "name": "curve: the backward arm reads the other point",
+  "file": "app_outline.c",
+  "from": "        if (REG32(0x0004E6BAUL) == FAR_OFF)\n            goto shift;",
+  "to": "        if (REG32(0x0004E6BEUL) == FAR_OFF)\n            goto shift;"
+ },
+ {
+  "name": "curve: the backward history test is >=",
+  "file": "app_outline.c",
+  "from": "        if (!((s32)REG32(0x0004E732UL) > 0))\n            goto shift;",
+  "to": "        if (!((s32)REG32(0x0004E732UL) >= 0))\n            goto shift;"
+ },
+ {
+  "name": "curve: the backward history is read unsigned",
+  "file": "app_outline.c",
+  "from": "        if (!((s32)REG32(0x0004E732UL) > 0))\n            goto shift;",
+  "to": "        if (!(REG32(0x0004E732UL) > 0))\n            goto shift;"
+ },
+ {
+  "name": "curve: the backward band's low test is >",
+  "file": "app_outline.c",
+  "from": "        if (fp_cmp(fp_multiply(REG32(0x0005EE4EUL), REG32(0x0004E732UL)),\n                   REG32(0x0004E736UL)) < 0",
+  "to": "        if (fp_cmp(fp_multiply(REG32(0x0005EE4EUL), REG32(0x0004E732UL)),\n                   REG32(0x0004E736UL)) > 0"
+ },
+ {
+  "name": "curve: the backward band's high test is <",
+  "file": "app_outline.c",
+  "from": "            || fp_cmp(fp_multiply(REG32(0x0005EE4AUL), REG32(0x0004E732UL)),\n                      REG32(0x0004E736UL)) > 0) {",
+  "to": "            || fp_cmp(fp_multiply(REG32(0x0005EE4AUL), REG32(0x0004E732UL)),\n                      REG32(0x0004E736UL)) < 0) {"
+ },
+ {
+  "name": "curve: the backward band's two settings are swapped",
+  "file": "app_outline.c",
+  "from": "        if (fp_cmp(fp_multiply(REG32(0x0005EE4EUL), REG32(0x0004E732UL)),\n                   REG32(0x0004E736UL)) < 0\n            || fp_cmp(fp_multiply(REG32(0x0005EE4AUL), REG32(0x0004E732UL)),",
+  "to": "        if (fp_cmp(fp_multiply(REG32(0x0005EE4AUL), REG32(0x0004E732UL)),\n                   REG32(0x0004E736UL)) < 0\n            || fp_cmp(fp_multiply(REG32(0x0005EE4EUL), REG32(0x0004E732UL)),"
+ },
+ {
+  "name": "curve: the backward band scales the wrong history",
+  "file": "app_outline.c",
+  "from": "        if (fp_cmp(fp_multiply(REG32(0x0005EE4EUL), REG32(0x0004E732UL)),",
+  "to": "        if (fp_cmp(fp_multiply(REG32(0x0005EE4EUL), REG32(0x0004E72EUL)),"
+ },
+ {
+  "name": "curve: the backward break also shifts",
+  "file": "app_outline.c",
+  "from": "            REG16(out) = 0xFFFF;\n            return;\n        }\n        goto shift;",
+  "to": "            REG16(out) = 0xFFFF;\n            goto shift;\n        }\n        goto shift;"
+ },
+ {
+  "name": "curve: the backward arm's two tests are ANDed",
+  "file": "app_outline.c",
+  "from": "                   REG32(0x0004E736UL)) < 0\n            || fp_cmp(fp_multiply(REG32(0x0005EE4AUL), REG32(0x0004E732UL)),\n                      REG32(0x0004E736UL)) > 0) {",
+  "to": "                   REG32(0x0004E736UL)) < 0\n            && fp_cmp(fp_multiply(REG32(0x0005EE4AUL), REG32(0x0004E732UL)),\n                      REG32(0x0004E736UL)) > 0) {"
+ },
+ {
+  "name": "curve: the forward arm's far test reads the other point",
+  "file": "app_outline.c",
+  "from": "    if (REG32(0x0004E6BEUL) == FAR_OFF)\n        goto shift;\n    if (REG16(0x0004E70AUL) != 0)",
+  "to": "    if (REG32(0x0004E6BAUL) == FAR_OFF)\n        goto shift;\n    if (REG16(0x0004E70AUL) != 0)"
+ },
+ {
+  "name": "curve: the forward arm ignores E70A",
+  "file": "app_outline.c",
+  "from": "    if (REG16(0x0004E70AUL) != 0)\n        goto shift;",
+  "to": "    if (0)\n        goto shift;"
+ },
+ {
+  "name": "curve: the forward history test is >=",
+  "file": "app_outline.c",
+  "from": "    if (!((s32)REG32(0x0004E72EUL) > 0))\n        goto shift;",
+  "to": "    if (!((s32)REG32(0x0004E72EUL) >= 0))\n        goto shift;"
+ },
+ {
+  "name": "curve: the forward band's low test is >=",
+  "file": "app_outline.c",
+  "from": "    if ((!(fp_cmp(fp_multiply(REG32(0x0005EE4EUL), REG32(0x0004E72EUL)),\n                  REG32(0x0004E736UL)) >= 0)",
+  "to": "    if ((!(fp_cmp(fp_multiply(REG32(0x0005EE4EUL), REG32(0x0004E72EUL)),\n                  REG32(0x0004E736UL)) > 0)"
+ },
+ {
+  "name": "curve: the EE5A guard is dropped",
+  "file": "app_outline.c",
+  "from": "         && fp_cmp(REG32(0x0004E736UL), REG32(0x0005EE5AUL)) > 0)",
+  "to": "         && 1)"
+ },
+ {
+  "name": "curve: the EE5A guard is >=",
+  "file": "app_outline.c",
+  "from": "         && fp_cmp(REG32(0x0004E736UL), REG32(0x0005EE5AUL)) > 0)",
+  "to": "         && fp_cmp(REG32(0x0004E736UL), REG32(0x0005EE5AUL)) >= 0)"
+ },
+ {
+  "name": "curve: the EE56 guard is dropped",
+  "file": "app_outline.c",
+  "from": "            && !(fp_cmp(REG32(0x0004E736UL), REG32(0x0005EE56UL)) >= 0))) {",
+  "to": "            && 1)) {"
+ },
+ {
+  "name": "curve: the EE56 guard is >",
+  "file": "app_outline.c",
+  "from": "            && !(fp_cmp(REG32(0x0004E736UL), REG32(0x0005EE56UL)) >= 0))) {",
+  "to": "            && !(fp_cmp(REG32(0x0004E736UL), REG32(0x0005EE56UL)) > 0))) {"
+ },
+ {
+  "name": "curve: the two forward guards are swapped",
+  "file": "app_outline.c",
+  "from": "         && fp_cmp(REG32(0x0004E736UL), REG32(0x0005EE5AUL)) > 0)\n        || (fp_cmp(fp_multiply(REG32(0x0005EE4AUL), REG32(0x0004E72EUL)),\n                   REG32(0x0004E736UL)) > 0\n            && !(fp_cmp(REG32(0x0004E736UL), REG32(0x0005EE56UL)) >= 0))) {",
+  "to": "         && fp_cmp(REG32(0x0004E736UL), REG32(0x0005EE56UL)) > 0)\n        || (fp_cmp(fp_multiply(REG32(0x0005EE4AUL), REG32(0x0004E72EUL)),\n                   REG32(0x0004E736UL)) > 0\n            && !(fp_cmp(REG32(0x0004E736UL), REG32(0x0005EE5AUL)) >= 0))) {"
+ },
+ {
+  "name": "curve: the forward arms are ANDed",
+  "file": "app_outline.c",
+  "from": "                  REG32(0x0004E736UL)) >= 0)\n         && fp_cmp(REG32(0x0004E736UL), REG32(0x0005EE5AUL)) > 0)\n        || (fp_cmp",
+  "to": "                  REG32(0x0004E736UL)) >= 0)\n         && fp_cmp(REG32(0x0004E736UL), REG32(0x0005EE5AUL)) > 0)\n        && (fp_cmp"
+ },
+ {
+  "name": "curve: the turn is measured from 2*pi",
+  "file": "app_outline.c",
+  "from": "        t = fp_subtract(REG32(0x0004E700UL), PI) & 0x7FFFFFFFUL;\n        if (fp_cmp(t, REG32(0x0005EE5EUL)) > 0)\n            REG16(out) = 0xFFFF;",
+  "to": "        t = fp_subtract(REG32(0x0004E700UL), TWO_PI) & 0x7FFFFFFFUL;\n        if (fp_cmp(t, REG32(0x0005EE5EUL)) > 0)\n            REG16(out) = 0xFFFF;"
+ },
+ {
+  "name": "curve: the turn test is >=",
+  "file": "app_outline.c",
+  "from": "        if (fp_cmp(t, REG32(0x0005EE5EUL)) > 0)\n            REG16(out) = 0xFFFF;",
+  "to": "        if (fp_cmp(t, REG32(0x0005EE5EUL)) >= 0)\n            REG16(out) = 0xFFFF;"
+ },
+ {
+  "name": "curve: the turn test is not made absolute",
+  "file": "app_outline.c",
+  "from": "        t = fp_subtract(REG32(0x0004E700UL), PI) & 0x7FFFFFFFUL;\n        if (fp_cmp(t, REG32(0x0005EE5EUL)) > 0)",
+  "to": "        t = fp_subtract(REG32(0x0004E700UL), PI);\n        if (fp_cmp(t, REG32(0x0005EE5EUL)) > 0)"
+ },
+ {
+  "name": "curve: the out-of-band forward exit shifts",
+  "file": "app_outline.c",
+  "from": "        if (fp_cmp(t, REG32(0x0005EE5EUL)) > 0)\n            REG16(out) = 0xFFFF;\n        return;\n    }",
+  "to": "        if (fp_cmp(t, REG32(0x0005EE5EUL)) > 0)\n            REG16(out) = 0xFFFF;\n        goto shift;\n    }"
+ },
+ {
+  "name": "curve: the average is not halved",
+  "file": "app_outline.c",
+  "from": "        fp_multiply(fp_add_sub(REG32(0x0004E736UL), REG32(0x0004E72EUL)),\n                    0x3F000000UL);",
+  "to": "        fp_add_sub(REG32(0x0004E736UL), REG32(0x0004E72EUL));"
+ },
+ {
+  "name": "curve: the average subtracts",
+  "file": "app_outline.c",
+  "from": "        fp_multiply(fp_add_sub(REG32(0x0004E736UL), REG32(0x0004E72EUL)),\n                    0x3F000000UL);",
+  "to": "        fp_multiply(fp_subtract(REG32(0x0004E736UL), REG32(0x0004E72EUL)),\n                    0x3F000000UL);"
+ },
+ {
+  "name": "curve: the average uses the older history",
+  "file": "app_outline.c",
+  "from": "        fp_multiply(fp_add_sub(REG32(0x0004E736UL), REG32(0x0004E72EUL)),\n                    0x3F000000UL);",
+  "to": "        fp_multiply(fp_add_sub(REG32(0x0004E736UL), REG32(0x0004E732UL)),\n                    0x3F000000UL);"
+ },
+ {
+  "name": "curve: the history shift goes the wrong way",
+  "file": "app_outline.c",
+  "from": "shift:\n    REG32(0x0004E72EUL) = REG32(0x0004E732UL);\n    REG32(0x0004E732UL) = REG32(0x0004E736UL);",
+  "to": "shift:\n    REG32(0x0004E732UL) = REG32(0x0004E72EUL);\n    REG32(0x0004E72EUL) = REG32(0x0004E736UL);"
+ },
+ {
+  "name": "curve: the history shift skips the middle",
+  "file": "app_outline.c",
+  "from": "shift:\n    REG32(0x0004E72EUL) = REG32(0x0004E732UL);\n    REG32(0x0004E732UL) = REG32(0x0004E736UL);",
+  "to": "shift:\n    REG32(0x0004E732UL) = REG32(0x0004E736UL);"
+ },
+ {
+  "name": "curve: the H'220B20 arguments are the forward arm's",
+  "file": "app_outline.c",
+  "from": "        offset_from_step(REG32(0x0004E6DAUL), REG32(0x0004E6DEUL),\n                         REG32(0x0004E6BAUL), REG32(0x0004E6C6UL),\n                         REG32(0x0004E6BEUL), REG32(0x0004E6CAUL),\n                         0x0004E736UL);",
+  "to": "        offset_from_step(REG32(0x0004E6DAUL), REG32(0x0004E6EEUL),\n                         REG32(0x0004E6BEUL), REG32(0x0004E6CAUL),\n                         REG32(0x0004E6DAUL), REG32(0x0004E6DEUL),\n                         0x0004E736UL);"
+ },
+ {
+  "name": "curve: the backward call's ER6 is the next point",
+  "file": "app_outline.c",
+  "from": "        offset_from_step(REG32(0x0004E6DAUL), REG32(0x0004E6DEUL),\n                         REG32(0x0004E6BAUL), REG32(0x0004E6C6UL),\n                         REG32(0x0004E6BEUL), REG32(0x0004E6CAUL),\n                         0x0004E736UL);",
+  "to": "        offset_from_step(REG32(0x0004E6EAUL), REG32(0x0004E6DEUL),\n                         REG32(0x0004E6BAUL), REG32(0x0004E6C6UL),\n                         REG32(0x0004E6BEUL), REG32(0x0004E6CAUL),\n                         0x0004E736UL);"
+ },
+ {
+  "name": "satin: the wide gate is >=",
+  "file": "app_outline.c",
+  "from": "    if (!(fp_cmp(t, REG32(0x0005EDFAUL)) < 0))\n        goto wide;",
+  "to": "    if (!(fp_cmp(t, REG32(0x0005EDFAUL)) <= 0))\n        goto wide;"
+ },
+ {
+  "name": "satin: the wide gate is the other way round",
+  "file": "app_outline.c",
+  "from": "    if (!(fp_cmp(t, REG32(0x0005EDFAUL)) < 0))\n        goto wide;",
+  "to": "    if (fp_cmp(t, REG32(0x0005EDFAUL)) < 0)\n        goto wide;"
+ },
+ {
+  "name": "satin: the wide gate measures from 2*pi",
+  "file": "app_outline.c",
+  "from": "    t = fp_subtract(REG32(0x0004E700UL), PI) & 0x7FFFFFFFUL;\n    if (!(fp_cmp(t, REG32(0x0005EDFAUL)) < 0))",
+  "to": "    t = fp_subtract(REG32(0x0004E700UL), TWO_PI) & 0x7FFFFFFFUL;\n    if (!(fp_cmp(t, REG32(0x0005EDFAUL)) < 0))"
+ },
+ {
+  "name": "satin: the wide gate is not made absolute",
+  "file": "app_outline.c",
+  "from": "    t = fp_subtract(REG32(0x0004E700UL), PI) & 0x7FFFFFFFUL;\n    if (!(fp_cmp(t, REG32(0x0005EDFAUL)) < 0))",
+  "to": "    t = fp_subtract(REG32(0x0004E700UL), PI);\n    if (!(fp_cmp(t, REG32(0x0005EDFAUL)) < 0))"
+ },
+ {
+  "name": "satin: the curl decision is inverted",
+  "file": "app_outline.c",
+  "from": "        REG16(0x0005EE7EUL) = ((s32)f00 < 0) ? 0x0001 : 0x0000;",
+  "to": "        REG16(0x0005EE7EUL) = ((s32)f00 < 0) ? 0x0000 : 0x0001;"
+ },
+ {
+  "name": "satin: the curl seed's two angles are swapped",
+  "file": "app_outline.c",
+  "from": "        f00 = fp_subtract(REG32(0x0004E74EUL), REG32(0x0004E74AUL));",
+  "to": "        f00 = fp_subtract(REG32(0x0004E74AUL), REG32(0x0004E74EUL));"
+ },
+ {
+  "name": "satin: the curl seed folds by 2*pi",
+  "file": "app_outline.c",
+  "from": "        f00 = fp_subtract(REG32(0x0004E74EUL), REG32(0x0004E74AUL));\n        if ((s32)f00 < 0)\n            f00 = fp_add_sub(f00, PI);",
+  "to": "        f00 = fp_subtract(REG32(0x0004E74EUL), REG32(0x0004E74AUL));\n        if ((s32)f00 < 0)\n            f00 = fp_add_sub(f00, TWO_PI);"
+ },
+ {
+  "name": "satin: the curl flag is not cleared",
+  "file": "app_outline.c",
+  "from": "        REG16(0x000577A6UL) = 0;",
+  "to": "        REG16(0x000577A6UL) = 1;"
+ },
+ {
+  "name": "satin: the running curl uses the plan angle the other way",
+  "file": "app_outline.c",
+  "from": "    f00 = fp_subtract(REG32(0x0004E74AUL),\n                      REG32(0x0005297AUL + blk_ix()));",
+  "to": "    f00 = fp_subtract(REG32(0x0005297AUL + blk_ix()),\n                      REG32(0x0004E74AUL));"
+ },
+ {
+  "name": "satin: the running curl folds the wrong way",
+  "file": "app_outline.c",
+  "from": "    f00 = fp_subtract(REG32(0x0004E74AUL),\n                      REG32(0x0005297AUL + blk_ix()));\n    if ((s32)f00 < 0)\n        f00 = fp_add_sub(f00, PI);\n    else\n        f00 = fp_subtract(f00, PI);",
+  "to": "    f00 = fp_subtract(REG32(0x0004E74AUL),\n                      REG32(0x0005297AUL + blk_ix()));\n    if ((s32)f00 < 0)\n        f00 = fp_subtract(f00, PI);\n    else\n        f00 = fp_add_sub(f00, PI);"
+ },
+ {
+  "name": "satin: the curl's two arms are swapped",
+  "file": "app_outline.c",
+  "from": "    if (REG16(0x0005EE7EUL) != 0) {\n        if ((s32)f00 < 0)\n            goto wide;",
+  "to": "    if (REG16(0x0005EE7EUL) == 0) {\n        if ((s32)f00 < 0)\n            goto wide;"
+ },
+ {
+  "name": "satin: the curl's first arm tests the other sign",
+  "file": "app_outline.c",
+  "from": "    if (REG16(0x0005EE7EUL) != 0) {\n        if ((s32)f00 < 0)\n            goto wide;\n        REG16(0x0005EE7EUL) = 0;",
+  "to": "    if (REG16(0x0005EE7EUL) != 0) {\n        if ((s32)f00 > 0)\n            goto wide;\n        REG16(0x0005EE7EUL) = 0;"
+ },
+ {
+  "name": "satin: the curl's second arm tests the other sign",
+  "file": "app_outline.c",
+  "from": "        if ((s32)f00 > 0)\n            goto wide;\n        REG16(0x0005EE7EUL) = 0x0001;",
+  "to": "        if ((s32)f00 < 0)\n            goto wide;\n        REG16(0x0005EE7EUL) = 0x0001;"
+ },
+ {
+  "name": "satin: the hundredth test is >",
+  "file": "app_outline.c",
+  "from": "        if (!nat_dcmp_ge((u32)dv, (u32)D_HUNDREDTH)) {",
+  "to": "        if (!nat_dcmp_gt((u32)dv, (u32)D_HUNDREDTH)) {"
+ },
+ {
+  "name": "satin: the hundredth test is inverted",
+  "file": "app_outline.c",
+  "from": "        if (!nat_dcmp_ge((u32)dv, (u32)D_HUNDREDTH)) {",
+  "to": "        if (nat_dcmp_ge((u32)dv, (u32)D_HUNDREDTH)) {"
+ },
+ {
+  "name": "satin: the hundredth is a tenth",
+  "file": "app_outline.c",
+  "from": "static const u32 D_HUNDREDTH[2] = { D_HUNDREDTH_HI, D_HUNDREDTH_LO };",
+  "to": "static const u32 D_HUNDREDTH[2] = { 0x3FB99999UL, 0x9999999AUL };"
+ },
+ {
+  "name": "satin: the length ratio is taken the wrong way",
+  "file": "app_outline.c",
+  "from": "    if (fp_cmp(REG32(0x00059EB6UL + blk_ix()), REG32(0x0004E6E2UL)) > 0) {\n        if (fp_cmp(fp_divide(REG32(0x0004E6E2UL),",
+  "to": "    if (fp_cmp(REG32(0x00059EB6UL + blk_ix()), REG32(0x0004E6E2UL)) < 0) {\n        if (fp_cmp(fp_divide(REG32(0x0004E6E2UL),"
+ },
+ {
+  "name": "satin: the length ratio uses the rewind table",
+  "file": "app_outline.c",
+  "from": "    if (fp_cmp(REG32(0x00059EB6UL + blk_ix()), REG32(0x0004E6E2UL)) > 0) {\n        if (fp_cmp(fp_divide(REG32(0x0004E6E2UL),\n                             REG32(0x00059EB6UL + blk_ix())),",
+  "to": "    if (fp_cmp(REG32(0x00059EAEUL + blk_ix()), REG32(0x0004E6E2UL)) > 0) {\n        if (fp_cmp(fp_divide(REG32(0x0004E6E2UL),\n                             REG32(0x00059EAEUL + blk_ix())),"
+ },
+ {
+  "name": "satin: the length ratio test is >",
+  "file": "app_outline.c",
+  "from": "                             REG32(0x00059EB6UL + blk_ix())),\n                   REG32(0x0005EE2EUL)) < 0) {",
+  "to": "                             REG32(0x00059EB6UL + blk_ix())),\n                   REG32(0x0005EE2EUL)) > 0) {"
+ },
+ {
+  "name": "satin: the length difference is not made absolute",
+  "file": "app_outline.c",
+  "from": "    t = fp_subtract(REG32(0x00059EB6UL + blk_ix()), REG32(0x0004E6E2UL))\n        & 0x7FFFFFFFUL;\n    if (fp_cmp(t, REG32(0x0005EE2AUL)) > 0) {",
+  "to": "    t = fp_subtract(REG32(0x00059EB6UL + blk_ix()), REG32(0x0004E6E2UL));\n    if (fp_cmp(t, REG32(0x0005EE2AUL)) > 0) {"
+ },
+ {
+  "name": "satin: the length difference test is >=",
+  "file": "app_outline.c",
+  "from": "    if (fp_cmp(t, REG32(0x0005EE2AUL)) > 0) {\n        REG16(0x0004E6F6UL) = 0x0001;",
+  "to": "    if (fp_cmp(t, REG32(0x0005EE2AUL)) >= 0) {\n        REG16(0x0004E6F6UL) = 0x0001;"
+ },
+ {
+  "name": "satin: the angle window's second end is dropped",
+  "file": "app_outline.c",
+  "from": "    if (fp_cmp(f04, REG32(0x0005EE32UL)) > 0\n        && fp_cmp(fp_subtract(TWO_PI, REG32(0x0005EE32UL)), f04) > 0) {",
+  "to": "    if (fp_cmp(f04, REG32(0x0005EE32UL)) > 0) {"
+ },
+ {
+  "name": "satin: the angle window's angle is not wrapped",
+  "file": "app_outline.c",
+  "from": "    f04 = fp_subtract(REG32(0x0004E6E6UL), REG32(0x0004E6FCUL));\n    if ((s32)f04 < 0)\n        f04 = fp_add_sub(f04, TWO_PI);",
+  "to": "    f04 = fp_subtract(REG32(0x0004E6E6UL), REG32(0x0004E6FCUL));"
+ },
+ {
+  "name": "satin: the angle window's two angles are swapped",
+  "file": "app_outline.c",
+  "from": "    f04 = fp_subtract(REG32(0x0004E6E6UL), REG32(0x0004E6FCUL));",
+  "to": "    f04 = fp_subtract(REG32(0x0004E6FCUL), REG32(0x0004E6E6UL));"
+ },
+ {
+  "name": "satin: the answer word is not tested",
+  "file": "app_outline.c",
+  "from": "    curve_check(out);\n    if ((s16)REG16(out) < 0) {\n        REG16(0x0004E6F6UL) = 0x0001;\n        goto other_reason;\n    }",
+  "to": "    curve_check(out);\n    if (0) {\n        REG16(0x0004E6F6UL) = 0x0001;\n        goto other_reason;\n    }"
+ },
+ {
+  "name": "satin: the run counter is not advanced",
+  "file": "app_outline.c",
+  "from": "    REG16(0x0004E6D4UL) = (u16)(REG16(0x0004E6D4UL) + 1);\n    history_shift();",
+  "to": "    history_shift();"
+ },
+ {
+  "name": "satin: the history is not shifted",
+  "file": "app_outline.c",
+  "from": "    REG16(0x0004E6D4UL) = (u16)(REG16(0x0004E6D4UL) + 1);\n    history_shift();",
+  "to": "    REG16(0x0004E6D4UL) = (u16)(REG16(0x0004E6D4UL) + 1);"
+ },
+ {
+  "name": "satin: the carried angle comes from E724",
+  "file": "app_outline.c",
+  "from": "    REG32(0x0004E718UL) = REG32(0x0004E71CUL);",
+  "to": "    REG32(0x0004E718UL) = REG32(0x0004E724UL);"
+ },
+ {
+  "name": "satin: the point is not carried forward",
+  "file": "app_outline.c",
+  "from": "    REG32(0x0004E6BEUL) = REG32(0x0004E6DAUL);\n    REG32(0x0004E6CAUL) = REG32(0x0004E6DEUL);\n    REG32(0x0004E718UL) = REG32(0x0004E71CUL);",
+  "to": "    REG32(0x0004E6CAUL) = REG32(0x0004E6DEUL);\n    REG32(0x0004E718UL) = REG32(0x0004E71CUL);"
+ },
+ {
+  "name": "satin: the step counter keeps its own value",
+  "file": "app_outline.c",
+  "from": "    REG16(0x0004E6D2UL) = (u16)(REG16(0x0004E6D8UL) - 1);\n    REG16(0x00056800UL + flag_ix()) = 0x0001;\n\n    if ((s16)REG16(0x0004E6D4UL) >= 3) {\n        step_angle(REG32(0x0004E6B6UL), REG32(0x0004E6C2UL),\n                   REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E6B2UL);\n        if (!(fp_cmp(REG32(0x0004E6AAUL), TWO_PI) > 0)) {\n            t = fp_subtract(REG32(0x0004E6B2UL), REG32(0x0004E6AAUL))\n                & 0x7FFFFFFFUL;\n            REG32(0x0005BDF6UL + turn_ix()) = t;\n            REG32(0x0004E720UL) = t;\n            if (!(fp_cmp(t, REG32(0x0005EE02UL)) < 0)",
+  "to": "    REG16(0x0004E6D2UL) = REG16(0x0004E6D8UL);\n    REG16(0x00056800UL + flag_ix()) = 0x0001;\n\n    if ((s16)REG16(0x0004E6D4UL) >= 3) {\n        step_angle(REG32(0x0004E6B6UL), REG32(0x0004E6C2UL),\n                   REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E6B2UL);\n        if (!(fp_cmp(REG32(0x0004E6AAUL), TWO_PI) > 0)) {\n            t = fp_subtract(REG32(0x0004E6B2UL), REG32(0x0004E6AAUL))\n                & 0x7FFFFFFFUL;\n            REG32(0x0005BDF6UL + turn_ix()) = t;\n            REG32(0x0004E720UL) = t;\n            if (!(fp_cmp(t, REG32(0x0005EE02UL)) < 0)"
+ },
+ {
+  "name": "satin: the flag table is not set",
+  "file": "app_outline.c",
+  "from": "    REG16(0x00056800UL + flag_ix()) = 0x0001;\n\n    if ((s16)REG16(0x0004E6D4UL) >= 3) {\n        step_angle(REG32(0x0004E6B6UL), REG32(0x0004E6C2UL),\n                   REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E6B2UL);\n        if (!(fp_cmp(REG32(0x0004E6AAUL), TWO_PI) > 0)) {\n            t = fp_subtract(REG32(0x0004E6B2UL), REG32(0x0004E6AAUL))\n                & 0x7FFFFFFFUL;\n            REG32(0x0005BDF6UL + turn_ix()) = t;\n            REG32(0x0004E720UL) = t;\n            if (!(fp_cmp(t, REG32(0x0005EE02UL)) < 0)",
+  "to": "    REG16(0x00056800UL + flag_ix()) = 0;\n\n    if ((s16)REG16(0x0004E6D4UL) >= 3) {\n        step_angle(REG32(0x0004E6B6UL), REG32(0x0004E6C2UL),\n                   REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E6B2UL);\n        if (!(fp_cmp(REG32(0x0004E6AAUL), TWO_PI) > 0)) {\n            t = fp_subtract(REG32(0x0004E6B2UL), REG32(0x0004E6AAUL))\n                & 0x7FFFFFFFUL;\n            REG32(0x0005BDF6UL + turn_ix()) = t;\n            REG32(0x0004E720UL) = t;\n            if (!(fp_cmp(t, REG32(0x0005EE02UL)) < 0)"
+ },
+ {
+  "name": "satin: the satin closing test is >",
+  "file": "app_outline.c",
+  "from": "    if ((s16)REG16(0x0004E6D4UL) >= 3) {\n        step_angle(REG32(0x0004E6B6UL), REG32(0x0004E6C2UL),\n                   REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E6B2UL);\n        if (!(fp_cmp(REG32(0x0004E6AAUL), TWO_PI) > 0)) {\n            t = fp_subtract(REG32(0x0004E6B2UL), REG32(0x0004E6AAUL))\n                & 0x7FFFFFFFUL;\n            REG32(0x0005BDF6UL + turn_ix()) = t;\n            REG32(0x0004E720UL) = t;\n            if (!(fp_cmp(t, REG32(0x0005EE02UL)) < 0)\n                && !(fp_cmp(fp_subtract(TWO_PI, REG32(0x0005EE02UL)),\n                            REG32(0x0004E720UL)) < 0)) {\n                REG16(0x000577A0UL + flag_ix()) = 0;",
+  "to": "    if ((s16)REG16(0x0004E6D4UL) > 3) {\n        step_angle(REG32(0x0004E6B6UL), REG32(0x0004E6C2UL),\n                   REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E6B2UL);\n        if (!(fp_cmp(REG32(0x0004E6AAUL), TWO_PI) > 0)) {\n            t = fp_subtract(REG32(0x0004E6B2UL), REG32(0x0004E6AAUL))\n                & 0x7FFFFFFFUL;\n            REG32(0x0005BDF6UL + turn_ix()) = t;\n            REG32(0x0004E720UL) = t;\n            if (!(fp_cmp(t, REG32(0x0005EE02UL)) < 0)\n                && !(fp_cmp(fp_subtract(TWO_PI, REG32(0x0005EE02UL)),\n                            REG32(0x0004E720UL)) < 0)) {\n                REG16(0x000577A0UL + flag_ix()) = 0;"
+ },
+ {
+  "name": "satin: the rewind is one step, never two",
+  "file": "app_outline.c",
+  "from": "    if (wider_than(REG32(0x0004E6E2UL),\n                   REG32(0x00059EAEUL + blk_ix()), D_TWO))\n        REG16(0x0004E6D6UL) = (u16)(REG16(0x0004E6D8UL) - 2);",
+  "to": "    if (0)\n        REG16(0x0004E6D6UL) = (u16)(REG16(0x0004E6D8UL) - 2);"
+ },
+ {
+  "name": "satin: the rewind's bound is a tenth",
+  "file": "app_outline.c",
+  "from": "static const u32 D_TWO[2] = { 0x40000000UL, 0x00000000UL };",
+  "to": "static const u32 D_TWO[2] = { 0x3FB99999UL, 0x9999999AUL };"
+ },
+ {
+  "name": "satin: the rewind uses the plan table",
+  "file": "app_outline.c",
+  "from": "    if (wider_than(REG32(0x0004E6E2UL),\n                   REG32(0x00059EAEUL + blk_ix()), D_TWO))",
+  "to": "    if (wider_than(REG32(0x0004E6E2UL),\n                   REG32(0x00059EB6UL + blk_ix()), D_TWO))"
+ },
+ {
+  "name": "satin: the rewind starts two back",
+  "file": "app_outline.c",
+  "from": "wide:\n    REG16(0x0004E6D6UL) = (u16)(REG16(0x0004E6D8UL) - 1);",
+  "to": "wide:\n    REG16(0x0004E6D6UL) = (u16)(REG16(0x0004E6D8UL) - 2);"
+ },
+ {
+  "name": "satin: the rewind ratio bound is 0.5",
+  "file": "app_outline.c",
+  "from": "        if (!((s32)fp_divide(REG32(0x0004E6E2UL),\n                             REG32(0x00059EAEUL + blk_ix())) >= (s32)F0_6))\n            REG16(0x0004E6D6UL) = (u16)(REG16(0x0004E6D8UL) - 2);",
+  "to": "        if (!((s32)fp_divide(REG32(0x0004E6E2UL),\n                             REG32(0x00059EAEUL + blk_ix())) >= (s32)0x3F000000UL))\n            REG16(0x0004E6D6UL) = (u16)(REG16(0x0004E6D8UL) - 2);"
+ },
+ {
+  "name": "satin: the rewind ratio is compared as a float",
+  "file": "app_outline.c",
+  "from": "        if (!((s32)fp_divide(REG32(0x00059EAEUL + blk_ix()),\n                             REG32(0x0004E6E2UL)) >= (s32)F0_6))\n            REG16(0x0004E6D6UL) = (u16)(REG16(0x0004E6D8UL) - 2);",
+  "to": "        if (!(fp_cmp(fp_divide(REG32(0x00059EAEUL + blk_ix()),\n                             REG32(0x0004E6E2UL)), F0_6) >= 0))\n            REG16(0x0004E6D6UL) = (u16)(REG16(0x0004E6D8UL) - 2);"
+ },
+ {
+  "name": "satin: the wide closing test is >=",
+  "file": "app_outline.c",
+  "from": "    if (!(fp_cmp(REG32(0x0004E6AEUL), TWO_PI) > 0)) {",
+  "to": "    if (!(fp_cmp(REG32(0x0004E6AEUL), TWO_PI) >= 0)) {"
+ },
+ {
+  "name": "satin: the wide closing angle is not made absolute",
+  "file": "app_outline.c",
+  "from": "        t = fp_subtract(f08, REG32(0x0004E6AEUL)) & 0x7FFFFFFFUL;\n        REG32(0x0005BDF6UL + turn_ix()) = t;",
+  "to": "        t = fp_subtract(f08, REG32(0x0004E6AEUL));\n        REG32(0x0005BDF6UL + turn_ix()) = t;"
+ },
+ {
+  "name": "satin: the wide closing angle's ends are swapped",
+  "file": "app_outline.c",
+  "from": "        t = fp_subtract(f08, REG32(0x0004E6AEUL)) & 0x7FFFFFFFUL;",
+  "to": "        t = fp_subtract(REG32(0x0004E6AEUL), f08) & 0x7FFFFFFFUL;"
+ },
+ {
+  "name": "satin: the wide flag table is set, not cleared",
+  "file": "app_outline.c",
+  "from": "            REG16(0x000577A0UL + flag_ix()) = 0;\n            REG16(0x00058748UL",
+  "to": "            REG16(0x000577A0UL + flag_ix()) = 1;\n            REG16(0x00058748UL"
+ },
+ {
+  "name": "satin: the wide length is measured to the wrong point",
+  "file": "app_outline.c",
+  "from": "    step_length(REG32(0x0004E6BAUL), REG32(0x0004E6C6UL),\n                REG32(0x0004E6BEUL), REG32(0x0004E6CAUL), 0x0004E706UL);",
+  "to": "    step_length(REG32(0x0004E6BAUL), REG32(0x0004E6C6UL),\n                REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E706UL);"
+ },
+ {
+  "name": "satin: the wide turn window's low end is >",
+  "file": "app_outline.c",
+  "from": "    if (!(fp_cmp(REG32(0x0004E700UL), REG32(0x0005EE0EUL)) >= 0\n          && fp_cmp(fp_subtract(TWO_PI, REG32(0x0005EE0EUL)),\n                    REG32(0x0004E700UL)) >= 0)) {",
+  "to": "    if (!(fp_cmp(REG32(0x0004E700UL), REG32(0x0005EE0EUL)) > 0\n          && fp_cmp(fp_subtract(TWO_PI, REG32(0x0005EE0EUL)),\n                    REG32(0x0004E700UL)) >= 0)) {"
+ },
+ {
+  "name": "satin: the wide turn window is inverted",
+  "file": "app_outline.c",
+  "from": "    if (!(fp_cmp(REG32(0x0004E700UL), REG32(0x0005EE0EUL)) >= 0\n          && fp_cmp(fp_subtract(TWO_PI, REG32(0x0005EE0EUL)),\n                    REG32(0x0004E700UL)) >= 0)) {\n        REG16(0x0004E6A2UL) = 0x0001;",
+  "to": "    if ((fp_cmp(REG32(0x0004E700UL), REG32(0x0005EE0EUL)) >= 0\n          && fp_cmp(fp_subtract(TWO_PI, REG32(0x0005EE0EUL)),\n                    REG32(0x0004E700UL)) >= 0)) {\n        REG16(0x0004E6A2UL) = 0x0001;"
+ },
+ {
+  "name": "satin: the previous index is not one back",
+  "file": "app_outline.c",
+  "from": "        (u16)((u16)(REG16(0x0005BE04UL) - 1) << 3)",
+  "to": "        (u16)((u16)(REG16(0x0005BE04UL)) << 3)"
+ },
+ {
+  "name": "satin: the previous index's two halves are swapped",
+  "file": "app_outline.c",
+  "from": "        (u16)((u16)(REG16(0x0005BE04UL) - 1) << 3)\n        + (u16)((u16)REG16(0x0005BE02UL) << 2));",
+  "to": "        (u16)((u16)(REG16(0x0005BE02UL) - 1) << 3)\n        + (u16)((u16)REG16(0x0005BE04UL) << 2));"
+ },
+ {
+  "name": "satin: the H'220B20 coordinates are swapped",
+  "file": "app_outline.c",
+  "from": "    offset_from_step(REG32(0x0004E6EAUL), REG32(0x0004E6EEUL),\n                     REG32(0x0004EAFAUL + prev_ix()),\n                     REG32(0x00050A3AUL + prev_ix()), REG32(0x0004E6DAUL),\n                     REG32(0x0004E6DEUL), 0x0004E728UL);",
+  "to": "    offset_from_step(REG32(0x0004E6EAUL), REG32(0x0004E6EEUL),\n                     REG32(0x00050A3AUL + prev_ix()),\n                     REG32(0x0004EAFAUL + prev_ix()), REG32(0x0004E6DAUL),\n                     REG32(0x0004E6DEUL), 0x0004E728UL);"
+ },
+ {
+  "name": "satin: the two E70A gates are ORed",
+  "file": "app_outline.c",
+  "from": "    if (fp_cmp(REG32(0x00059EB6UL + blk_ix()), REG32(0x0005EE16UL)) < 0\n        && fp_cmp(REG32(0x0004E728UL), REG32(0x0005EE1AUL)) < 0) {",
+  "to": "    if (fp_cmp(REG32(0x00059EB6UL + blk_ix()), REG32(0x0005EE16UL)) < 0\n        || fp_cmp(REG32(0x0004E728UL), REG32(0x0005EE1AUL)) < 0) {"
+ },
+ {
+  "name": "satin: the E70A gate does not raise the flag",
+  "file": "app_outline.c",
+  "from": "        REG16(0x0004E70AUL) = 0x0001;\n        return;\n    }\n\n    REG16(0x0004E6F6UL) =",
+  "to": "        return;\n    }\n\n    REG16(0x0004E6F6UL) ="
+ },
+ {
+  "name": "satin: the wide shortfall uses the step counter",
+  "file": "app_outline.c",
+  "from": "    REG16(0x0004E6F6UL) =\n        (u16)(REG16(0x0004E6D8UL) - REG16(0x0004E6D6UL));",
+  "to": "    REG16(0x0004E6F6UL) =\n        (u16)(REG16(0x0004E6D8UL) - REG16(0x0004E6D2UL));"
+ },
+ {
+  "name": "satin: the fallback reason is one, not two",
+  "file": "app_outline.c",
+  "from": "            REG16(0x0004E6F6UL) = 0x0002;\n    } else {",
+  "to": "            REG16(0x0004E6F6UL) = 0x0001;\n    } else {"
+ },
+ {
+  "name": "satin: the fallback compares the plan table",
+  "file": "app_outline.c",
+  "from": "other_reason:\n    if (fp_cmp(REG32(0x00059EAEUL + blk_ix()), REG32(0x0004E6E2UL)) > 0) {",
+  "to": "other_reason:\n    if (fp_cmp(REG32(0x00059EB6UL + blk_ix()), REG32(0x0004E6E2UL)) > 0) {"
+ },
+ {
+  "name": "satin: the fallback's ratio is the other way",
+  "file": "app_outline.c",
+  "from": "other_reason:\n    if (fp_cmp(REG32(0x00059EAEUL + blk_ix()), REG32(0x0004E6E2UL)) > 0) {\n        if (!((s32)fp_divide(REG32(0x0004E6E2UL),",
+  "to": "other_reason:\n    if (fp_cmp(REG32(0x00059EAEUL + blk_ix()), REG32(0x0004E6E2UL)) < 0) {\n        if (!((s32)fp_divide(REG32(0x0004E6E2UL),"
+ },
+ {
+  "name": "satin: the satin answer is one, not H'FFFF",
+  "file": "app_outline.c",
+  "from": "broken:\n    REG16(out) = 0xFFFF;",
+  "to": "broken:\n    REG16(out) = 0x0001;"
+ },
+ {
+  "name": "satin: the satin answer word is not cleared",
+  "file": "app_outline.c",
+  "from": "    REG16(out) = 0;\n\n    /* The turn has to be within a hundredth",
+  "to": "\n    /* The turn has to be within a hundredth"
+ },
+ {
+  "name": "outline: the wide window is 20, not 45",
+  "file": "app_outline.c",
+  "from": "f20 = fp_multiply(REG32(0x0004E7DAUL), F45);",
+  "to": "f20 = fp_multiply(REG32(0x0004E7DAUL), F20);"
+ },
+ {
+  "name": "outline: the narrow window is 45, not 20",
+  "file": "app_outline.c",
+  "from": "f50 = fp_multiply(REG32(0x0004E7DAUL), F20);",
+  "to": "f50 = fp_multiply(REG32(0x0004E7DAUL), F45);"
+ },
+ {
+  "name": "outline: the window's low test is >",
+  "file": "app_outline.c",
+  "from": "if (fp_cmp(REG32(0x0004E700UL), f20) >= 0\n        && fp_cmp",
+  "to": "if (fp_cmp(REG32(0x0004E700UL), f20) > 0\n        && fp_cmp"
+ },
+ {
+  "name": "outline: the window's high test is dropped",
+  "file": "app_outline.c",
+  "from": "if (fp_cmp(REG32(0x0004E700UL), f20) >= 0\n        && fp_cmp(fp_subtract(TWO_PI, f20), REG32(0x0004E700UL)) >= 0)",
+  "to": "if (fp_cmp(REG32(0x0004E700UL), f20) >= 0)"
+ },
+ {
+  "name": "outline: the window's two ends are swapped",
+  "file": "app_outline.c",
+  "from": "if (fp_cmp(REG32(0x0004E700UL), f20) >= 0\n        && fp_cmp(fp_subtract(TWO_PI, f20), REG32(0x0004E700UL)) >= 0)",
+  "to": "if (fp_cmp(f20, REG32(0x0004E700UL)) >= 0\n        && fp_cmp(REG32(0x0004E700UL), fp_subtract(TWO_PI, f20)) >= 0)"
+ },
+ {
+  "name": "outline: the outside give-up needs only one flag",
+  "file": "app_outline.c",
+  "from": "if (REG16(0x0004E70CUL) != 0 && REG16(0x0004E70AUL) != 0)\n        goto give_up;",
+  "to": "if (REG16(0x0004E70CUL) != 0)\n        goto give_up;"
+ },
+ {
+  "name": "outline: the outside run test is >=",
+  "file": "app_outline.c",
+  "from": "if ((s16)REG16(0x0004E6D4UL) > 3) {\n        step_angle(REG32(0x0004E6BEUL), REG32(0x0004E6CAUL),\n                   REG32(0x0004E6EAUL), REG32(0x0004E6EEUL), 0x0004E724UL);\n        f00 = fp_subtract(REG32(0x0004E724UL), REG32(0x0004E714UL));\n        if ((s32)f00 < 0)\n            f00 = fp_add_sub(f00, TWO_PI);\n        if (fp_cmp(f00, REG32(0x0005EE42UL)) > 0\n            && fp_cmp(fp_subtract(TWO_PI, REG32(0x0005EE42UL)), f00) > 0)\n            goto give_up;\n    }\n\n    if (REG16(0x0004E70CUL) != 0) {",
+  "to": "if ((s16)REG16(0x0004E6D4UL) >= 3) {\n        step_angle(REG32(0x0004E6BEUL), REG32(0x0004E6CAUL),\n                   REG32(0x0004E6EAUL), REG32(0x0004E6EEUL), 0x0004E724UL);\n        f00 = fp_subtract(REG32(0x0004E724UL), REG32(0x0004E714UL));\n        if ((s32)f00 < 0)\n            f00 = fp_add_sub(f00, TWO_PI);\n        if (fp_cmp(f00, REG32(0x0005EE42UL)) > 0\n            && fp_cmp(fp_subtract(TWO_PI, REG32(0x0005EE42UL)), f00) > 0)\n            goto give_up;\n    }\n\n    if (REG16(0x0004E70CUL) != 0) {"
+ },
+ {
+  "name": "outline: the outside angle is not wrapped",
+  "file": "app_outline.c",
+  "from": "        f00 = fp_subtract(REG32(0x0004E724UL), REG32(0x0004E714UL));\n        if ((s32)f00 < 0)\n            f00 = fp_add_sub(f00, TWO_PI);\n        if (fp_cmp(f00, REG32(0x0005EE42UL)) > 0\n            && fp_cmp(fp_subtract(TWO_PI, REG32(0x0005EE42UL)), f00) > 0)\n            goto give_up;\n    }\n\n    if (REG16(0x0004E70CUL) != 0) {",
+  "to": "        f00 = fp_subtract(REG32(0x0004E724UL), REG32(0x0004E714UL));\n        if (fp_cmp(f00, REG32(0x0005EE42UL)) > 0\n            && fp_cmp(fp_subtract(TWO_PI, REG32(0x0005EE42UL)), f00) > 0)\n            goto give_up;\n    }\n\n    if (REG16(0x0004E70CUL) != 0) {"
+ },
+ {
+  "name": "outline: the held angle is not remembered",
+  "file": "app_outline.c",
+  "from": "        REG32(0x0005EE7AUL) = REG32(0x0004E6E6UL);",
+  "to": "        REG32(0x0005EE7AUL) = 0;"
+ },
+ {
+  "name": "outline: the restart does not raise E6A2",
+  "file": "app_outline.c",
+  "from": "    REG16(0x0004E6A2UL) = 0x0001;\n    REG16(0x0004E70CUL) = 0x0001;",
+  "to": "    REG16(0x0004E70CUL) = 0x0001;"
+ },
+ {
+  "name": "outline: the restart does not raise E70C",
+  "file": "app_outline.c",
+  "from": "    REG16(0x0005EE76UL) = 0x0001;\n    REG16(0x0004E6A2UL) = 0x0001;\n    REG16(0x0004E70CUL) = 0x0001;\n    REG16(0x0004E70AUL) = 0;",
+  "to": "    REG16(0x0005EE76UL) = 0x0001;\n    REG16(0x0004E6A2UL) = 0x0001;\n    REG16(0x0004E70AUL) = 0;"
+ },
+ {
+  "name": "outline: the restart leaves EE76 clear",
+  "file": "app_outline.c",
+  "from": "    REG16(0x0005EE76UL) = 0x0001;\n    REG16(0x0004E6A2UL)",
+  "to": "    REG16(0x0005EE76UL) = 0;\n    REG16(0x0004E6A2UL)"
+ },
+ {
+  "name": "outline: the EE76 arm is not taken",
+  "file": "app_outline.c",
+  "from": "    if (REG16(0x0005EE76UL) != 0)\n        step_angle",
+  "to": "    if (0)\n        step_angle"
+ },
+ {
+  "name": "outline: EE76 is not cleared",
+  "file": "app_outline.c",
+  "from": "    REG16(0x0005EE76UL) = 0;\n\n    REG32(0x0004E720UL) =",
+  "to": "\n    REG32(0x0004E720UL) ="
+ },
+ {
+  "name": "outline: the sharpness is measured from the wrong angle",
+  "file": "app_outline.c",
+  "from": "    REG32(0x0004E720UL) =\n        fp_subtract(REG32(0x0004E6E6UL), REG32(0x0004E724UL));",
+  "to": "    REG32(0x0004E720UL) =\n        fp_subtract(REG32(0x0004E724UL), REG32(0x0004E6E6UL));"
+ },
+ {
+  "name": "outline: the sharpness is not wrapped",
+  "file": "app_outline.c",
+  "from": "    if ((s32)REG32(0x0004E720UL) < 0)\n        REG32(0x0004E720UL) = fp_add_sub(REG32(0x0004E720UL), TWO_PI);\n    t = fp_subtract(REG32(0x0004E720UL) & 0x7FFFFFFFUL, PI) & 0x7FFFFFFFUL;",
+  "to": "    t = fp_subtract(REG32(0x0004E720UL) & 0x7FFFFFFFUL, PI) & 0x7FFFFFFFUL;"
+ },
+ {
+  "name": "outline: the sharpness is measured against 2*pi",
+  "file": "app_outline.c",
+  "from": "    t = fp_subtract(REG32(0x0004E720UL) & 0x7FFFFFFFUL, PI) & 0x7FFFFFFFUL;",
+  "to": "    t = fp_subtract(REG32(0x0004E720UL) & 0x7FFFFFFFUL, TWO_PI) & 0x7FFFFFFFUL;"
+ },
+ {
+  "name": "outline: the sharpness test is >=",
+  "file": "app_outline.c",
+  "from": "    if (fp_cmp(t, f50) > 0)\n        goto too_sharp;",
+  "to": "    if (fp_cmp(t, f50) >= 0)\n        goto too_sharp;"
+ },
+ {
+  "name": "outline: the sharpness test is the other way round",
+  "file": "app_outline.c",
+  "from": "    if (fp_cmp(t, f50) > 0)\n        goto too_sharp;",
+  "to": "    if (fp_cmp(t, f50) < 0)\n        goto too_sharp;"
+ },
+ {
+  "name": "outline: the check's run test is >",
+  "file": "app_outline.c",
+  "from": "check:\n    if ((s16)REG16(0x0004E6D4UL) >= 3) {",
+  "to": "check:\n    if ((s16)REG16(0x0004E6D4UL) > 3) {"
+ },
+ {
+  "name": "outline: the run-of-one test is against two",
+  "file": "app_outline.c",
+  "from": "    if (REG16(0x0004E6D4UL) == 1) {",
+  "to": "    if (REG16(0x0004E6D4UL) == 2) {"
+ },
+ {
+  "name": "outline: the first point's bound test is >=",
+  "file": "app_outline.c",
+  "from": "        if ((s32)REG32(0x0004E6BAUL) < (s32)FAR_OFF)",
+  "to": "        if ((s32)REG32(0x0004E6BAUL) <= (s32)FAR_OFF)"
+ },
+ {
+  "name": "outline: the run-of-one arms are swapped",
+  "file": "app_outline.c",
+  "from": "        if ((s32)REG32(0x0004E6BAUL) < (s32)FAR_OFF)\n            step_angle(REG32(0x0004E6BAUL), REG32(0x0004E6C6UL),\n                       REG32(0x0004E6BEUL), REG32(0x0004E6CAUL),\n                       0x0005EE0AUL);\n        else",
+  "to": "        if (!((s32)REG32(0x0004E6BAUL) < (s32)FAR_OFF))\n            step_angle(REG32(0x0004E6BAUL), REG32(0x0004E6C6UL),\n                       REG32(0x0004E6BEUL), REG32(0x0004E6CAUL),\n                       0x0005EE0AUL);\n        else"
+ },
+ {
+  "name": "outline: the short-step bound is 3, not 4",
+  "file": "app_outline.c",
+  "from": "    if ((s32)f4C < (s32)F4)",
+  "to": "    if ((s32)f4C < (s32)F3)"
+ },
+ {
+  "name": "outline: the length ratio is taken the wrong way",
+  "file": "app_outline.c",
+  "from": "        if (fp_cmp(REG32(0x0004E706UL), f10) < 0) {",
+  "to": "        if (fp_cmp(REG32(0x0004E706UL), f10) > 0) {"
+ },
+ {
+  "name": "outline: the length ratio test is >",
+  "file": "app_outline.c",
+  "from": "            if (fp_cmp(fp_divide(REG32(0x0004E706UL), f10),\n                       REG32(0x0005EE26UL)) < 0) {",
+  "to": "            if (fp_cmp(fp_divide(REG32(0x0004E706UL), f10),\n                       REG32(0x0005EE26UL)) > 0) {"
+ },
+ {
+  "name": "outline: the second length test is not made absolute",
+  "file": "app_outline.c",
+  "from": "        t = fp_subtract(REG32(0x0004E706UL), f10) & 0x7FFFFFFFUL;\n        if (fp_cmp(t, REG32(0x0005EE22UL)) > 0) {\n            shortfall_from_d2();\n            goto fail;\n        }\n    }\n\n    REG32(0x0004E706UL) = f10;",
+  "to": "        t = fp_subtract(REG32(0x0004E706UL), f10);\n        if (fp_cmp(t, REG32(0x0005EE22UL)) > 0) {\n            shortfall_from_d2();\n            goto fail;\n        }\n    }\n\n    REG32(0x0004E706UL) = f10;"
+ },
+ {
+  "name": "outline: the last length is not remembered",
+  "file": "app_outline.c",
+  "from": "    REG32(0x0004E706UL) = f10;\n    curve_check(out);\n    if ((s32)REG32(0x0004E736UL) > (s32)F1_5) {",
+  "to": "    curve_check(out);\n    if ((s32)REG32(0x0004E736UL) > (s32)F1_5) {"
+ },
+ {
+  "name": "outline: the curvature bound is 1.0",
+  "file": "app_outline.c",
+  "from": "    if ((s32)REG32(0x0004E736UL) > (s32)F1_5) {",
+  "to": "    if ((s32)REG32(0x0004E736UL) > (s32)0x3F800000UL) {"
+ },
+ {
+  "name": "outline: the answer word is not tested",
+  "file": "app_outline.c",
+  "from": "    if ((s16)REG16(out) < 0) {\n        shortfall_from_d2();\n        goto fail;\n    }\n\n    f24 = F0_001;",
+  "to": "    if (0) {\n        shortfall_from_d2();\n        goto fail;\n    }\n\n    f24 = F0_001;"
+ },
+ {
+  "name": "outline: the closing tolerance is 0.01",
+  "file": "app_outline.c",
+  "from": "    f24 = F0_001;",
+  "to": "    f24 = 0x3C23D70AUL;"
+ },
+ {
+  "name": "outline: the straightness test is >",
+  "file": "app_outline.c",
+  "from": "    if (fp_cmp(t, f24) < 0) {\n        shortfall_from_d2();\n        goto fail;\n    }",
+  "to": "    if (fp_cmp(t, f24) > 0) {\n        shortfall_from_d2();\n        goto fail;\n    }"
+ },
+ {
+  "name": "outline: the accept does not raise E6A2",
+  "file": "app_outline.c",
+  "from": "    REG16(0x0004E6A2UL) = 0x0001;\n    REG16(0x0004E70AUL) = 0;\n    REG16(0x0004E6D4UL)",
+  "to": "    REG16(0x0004E70AUL) = 0;\n    REG16(0x0004E6D4UL)"
+ },
+ {
+  "name": "outline: the run counter is not advanced",
+  "file": "app_outline.c",
+  "from": "    REG16(0x0004E6D4UL) = (u16)(REG16(0x0004E6D4UL) + 1);\n\n    if ((s16)REG16(0x0004E6D4UL) > 3) {",
+  "to": "    REG16(0x0004E6D4UL) = (u16)(REG16(0x0004E6D4UL));\n\n    if ((s16)REG16(0x0004E6D4UL) > 3) {"
+ },
+ {
+  "name": "outline: the curl test is >=",
+  "file": "app_outline.c",
+  "from": "    if ((s16)REG16(0x0004E6D4UL) > 3) {\n        step_angle(REG32(0x0004E6B6UL)",
+  "to": "    if ((s16)REG16(0x0004E6D4UL) >= 3) {\n        step_angle(REG32(0x0004E6B6UL)"
+ },
+ {
+  "name": "outline: the curl decision is inverted",
+  "file": "app_outline.c",
+  "from": "            REG16(0x0005EE78UL) = ((s32)f0C < 0) ? 0x0001 : 0x0000;",
+  "to": "            REG16(0x0005EE78UL) = ((s32)f0C < 0) ? 0x0000 : 0x0001;"
+ },
+ {
+  "name": "outline: the curl fold adds where it subtracts",
+  "file": "app_outline.c",
+  "from": "        f0C = fp_subtract(f28, f40);\n        if ((s32)f0C < 0)\n            f0C = fp_add_sub(f0C, PI);\n        else\n            f0C = fp_subtract(f0C, PI);",
+  "to": "        f0C = fp_subtract(f28, f40);\n        if ((s32)f0C < 0)\n            f0C = fp_subtract(f0C, PI);\n        else\n            f0C = fp_add_sub(f0C, PI);"
+ },
+ {
+  "name": "outline: the curl fold uses 2*pi",
+  "file": "app_outline.c",
+  "from": "        f0C = fp_subtract(f28, f40);\n        if ((s32)f0C < 0)\n            f0C = fp_add_sub(f0C, PI);",
+  "to": "        f0C = fp_subtract(f28, f40);\n        if ((s32)f0C < 0)\n            f0C = fp_add_sub(f0C, TWO_PI);"
+ },
+ {
+  "name": "outline: the curl's two arms are swapped",
+  "file": "app_outline.c",
+  "from": "        if (REG16(0x0005EE78UL) != 0) {\n            if (!((s32)f0C > 0)) {",
+  "to": "        if (REG16(0x0005EE78UL) == 0) {\n            if (!((s32)f0C > 0)) {"
+ },
+ {
+  "name": "outline: the curl break uses the other shortfall",
+  "file": "app_outline.c",
+  "from": "            if (!((s32)f0C > 0)) {\n                shortfall_from_ce();",
+  "to": "            if (!((s32)f0C > 0)) {\n                shortfall_from_d2();"
+ },
+ {
+  "name": "outline: the history shift runs once",
+  "file": "app_outline.c",
+  "from": "    for (r2 = 1; !((s32)r2 > 2); r2++) {",
+  "to": "    for (r2 = 1; !((s32)r2 > 1); r2++) {"
+ },
+ {
+  "name": "outline: the history shifts the wrong way",
+  "file": "app_outline.c",
+  "from": "        REG32(0x0004E6B6UL + (u32)(s32)(r3 * 4)) =\n            REG32(0x0004E6BAUL + (u32)(s32)(r3 * 4));",
+  "to": "        REG32(0x0004E6BAUL + (u32)(s32)(r3 * 4)) =\n            REG32(0x0004E6B6UL + (u32)(s32)(r3 * 4));"
+ },
+ {
+  "name": "outline: the history's word stride is four",
+  "file": "app_outline.c",
+  "from": "        REG16(0x0004E6CEUL + (u32)(s32)(r3 * 2)) =\n            REG16(0x0004E6D0UL + (u32)(s32)(r3 * 2));",
+  "to": "        REG16(0x0004E6CEUL + (u32)(s32)(r3 * 4)) =\n            REG16(0x0004E6D0UL + (u32)(s32)(r3 * 4));"
+ },
+ {
+  "name": "outline: the point is not carried forward",
+  "file": "app_outline.c",
+  "from": "    REG32(0x0004E6BEUL) = REG32(0x0004E6DAUL);\n    REG32(0x0004E6CAUL) = REG32(0x0004E6DEUL);\n    REG32(0x0004E718UL) = REG32(0x0004E724UL);",
+  "to": "    REG32(0x0004E6CAUL) = REG32(0x0004E6DEUL);\n    REG32(0x0004E718UL) = REG32(0x0004E724UL);"
+ },
+ {
+  "name": "outline: the angle is not carried forward",
+  "file": "app_outline.c",
+  "from": "    REG32(0x0004E718UL) = REG32(0x0004E724UL);",
+  "to": "    REG32(0x0004E718UL) = 0;"
+ },
+ {
+  "name": "outline: the step counter keeps its own value",
+  "file": "app_outline.c",
+  "from": "    REG16(0x0004E6D2UL) = (u16)(REG16(0x0004E6D8UL) - 1);\n    REG16(0x00056800UL + flag_ix()) = 0x0001;\n\n    if ((s16)REG16(0x0004E6D4UL) >= 3) {\n        step_angle(REG32(0x0004E6B6UL), REG32(0x0004E6C2UL),\n                   REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E6B2UL);\n        if (!(fp_cmp(REG32(0x0004E6AAUL), TWO_PI) > 0)) {\n            t = fp_subtract(REG32(0x0004E6B2UL), REG32(0x0004E6AAUL))\n                & 0x7FFFFFFFUL;\n            REG32(0x0005BDF6UL + turn_ix()) = t;\n            REG32(0x0004E720UL) = t;\n            if (!(fp_cmp(t, REG32(0x0005EE1EUL)) < 0)",
+  "to": "    REG16(0x0004E6D2UL) = REG16(0x0004E6D8UL);\n    REG16(0x00056800UL + flag_ix()) = 0x0001;\n\n    if ((s16)REG16(0x0004E6D4UL) >= 3) {\n        step_angle(REG32(0x0004E6B6UL), REG32(0x0004E6C2UL),\n                   REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E6B2UL);\n        if (!(fp_cmp(REG32(0x0004E6AAUL), TWO_PI) > 0)) {\n            t = fp_subtract(REG32(0x0004E6B2UL), REG32(0x0004E6AAUL))\n                & 0x7FFFFFFFUL;\n            REG32(0x0005BDF6UL + turn_ix()) = t;\n            REG32(0x0004E720UL) = t;\n            if (!(fp_cmp(t, REG32(0x0005EE1EUL)) < 0)"
+ },
+ {
+  "name": "outline: the flag table's stride is wrong",
+  "file": "app_outline.c",
+  "from": "static u32 flag_ix(void)\n{\n    return (u32)(s32)(s16)(u16)((u16)((u16)REG16(0x0004E6F4UL) << 2)\n                                + (u16)((u16)REG16(0x0004E6F2UL) << 1));",
+  "to": "static u32 flag_ix(void)\n{\n    return (u32)(s32)(s16)(u16)((u16)((u16)REG16(0x0004E6F4UL) << 3)\n                                + (u16)((u16)REG16(0x0004E6F2UL) << 2));"
+ },
+ {
+  "name": "outline: the closing angle's bound test is >=",
+  "file": "app_outline.c",
+  "from": "        if (!(fp_cmp(REG32(0x0004E6AAUL), TWO_PI) > 0)) {\n            t = fp_subtract(REG32(0x0004E6B2UL), REG32(0x0004E6AAUL))\n                & 0x7FFFFFFFUL;\n            REG32(0x0005BDF6UL + turn_ix()) = t;\n            REG32(0x0004E720UL) = t;\n            if (!(fp_cmp(t, REG32(0x0005EE1EUL)) < 0)",
+  "to": "        if (!(fp_cmp(REG32(0x0004E6AAUL), TWO_PI) >= 0)) {\n            t = fp_subtract(REG32(0x0004E6B2UL), REG32(0x0004E6AAUL))\n                & 0x7FFFFFFFUL;\n            REG32(0x0005BDF6UL + turn_ix()) = t;\n            REG32(0x0004E720UL) = t;\n            if (!(fp_cmp(t, REG32(0x0005EE1EUL)) < 0)"
+ },
+ {
+  "name": "outline: the closing angle is not made absolute",
+  "file": "app_outline.c",
+  "from": "            t = fp_subtract(REG32(0x0004E6B2UL), REG32(0x0004E6AAUL))\n                & 0x7FFFFFFFUL;\n            REG32(0x0005BDF6UL + turn_ix()) = t;\n            REG32(0x0004E720UL) = t;\n            if (!(fp_cmp(t, REG32(0x0005EE1EUL)) < 0)",
+  "to": "            t = fp_subtract(REG32(0x0004E6B2UL), REG32(0x0004E6AAUL));\n            REG32(0x0005BDF6UL + turn_ix()) = t;\n            REG32(0x0004E720UL) = t;\n            if (!(fp_cmp(t, REG32(0x0005EE1EUL)) < 0)"
+ },
+ {
+  "name": "outline: the closing table's stride is wrong",
+  "file": "app_outline.c",
+  "from": "static u32 turn_ix(void)\n{\n    return (u32)(s32)(s16)(u16)((u16)((u16)REG16(0x0004E6F4UL) << 3)\n                                + (u16)((u16)REG16(0x0004E6F2UL) << 2));",
+  "to": "static u32 turn_ix(void)\n{\n    return (u32)(s32)(s16)(u16)((u16)((u16)REG16(0x0004E6F4UL) << 2)\n                                + (u16)((u16)REG16(0x0004E6F2UL) << 1));"
+ },
+ {
+  "name": "outline: the E70E counter is not raised",
+  "file": "app_outline.c",
+  "from": "    if (REG16(0x0004E70CUL) != 0)\n        REG16(0x0004E70EUL) = (u16)(REG16(0x0004E70EUL) + 1);",
+  "to": "    if (0)\n        REG16(0x0004E70EUL) = (u16)(REG16(0x0004E70EUL) + 1);"
+ },
+ {
+  "name": "outline: E70C is not cleared on the accept",
+  "file": "app_outline.c",
+  "from": "    REG16(0x0004E70CUL) = 0;\n    return;\n\n    /* ---- the turn is too sharp",
+  "to": "    return;\n\n    /* ---- the turn is too sharp"
+ },
+ {
+  "name": "outline: the too-sharp arm ignores E70A",
+  "file": "app_outline.c",
+  "from": "too_sharp:\n    if (REG16(0x0004E70AUL) != 0)\n        goto give_up;",
+  "to": "too_sharp:\n    if (0)\n        goto give_up;"
+ },
+ {
+  "name": "outline: the too-sharp bound is 4, not 3",
+  "file": "app_outline.c",
+  "from": "    f2C = F3;",
+  "to": "    f2C = F4;"
+ },
+ {
+  "name": "outline: the too-sharp arms are swapped",
+  "file": "app_outline.c",
+  "from": "    if (REG16(0x0004E70CUL) != 0) {\n        offset_from_step(REG32(0x0004E6EAUL), REG32(0x0004E6EEUL),\n                         REG32(0x0004E6BEUL), REG32(0x0004E6CAUL),",
+  "to": "    if (REG16(0x0004E70CUL) == 0) {\n        offset_from_step(REG32(0x0004E6EAUL), REG32(0x0004E6EEUL),\n                         REG32(0x0004E6BEUL), REG32(0x0004E6CAUL),"
+ },
+ {
+  "name": "outline: the plan length test is >",
+  "file": "app_outline.c",
+  "from": "        if (fp_cmp(REG32(0x00059EB6UL + blk_ix()), REG32(0x0005EE16UL)) >= 0)",
+  "to": "        if (fp_cmp(REG32(0x00059EB6UL + blk_ix()), REG32(0x0005EE16UL)) > 0)"
+ },
+ {
+  "name": "outline: the second arm's length is the plan's",
+  "file": "app_outline.c",
+  "from": "        if (fp_cmp(REG32(0x0004E6E2UL), REG32(0x0005EE16UL)) >= 0)",
+  "to": "        if (fp_cmp(REG32(0x00059EB6UL + blk_ix()), REG32(0x0005EE16UL)) >= 0)"
+ },
+ {
+  "name": "outline: the too-sharp arm does not raise E70A",
+  "file": "app_outline.c",
+  "from": "        REG16(0x0004E70AUL) = 0x0001;\n        if (!((s16)REG16(0x0004E6D4UL) >= 3))",
+  "to": "        if (!((s16)REG16(0x0004E6D4UL) >= 3))"
+ },
+ {
+  "name": "outline: the first arm's run test is two",
+  "file": "app_outline.c",
+  "from": "        if (!((s16)REG16(0x0004E6D4UL) >= 3))\n            return;\n    } else {",
+  "to": "        if (!((s16)REG16(0x0004E6D4UL) >= 2))\n            return;\n    } else {"
+ },
+ {
+  "name": "outline: the second arm's run test is three",
+  "file": "app_outline.c",
+  "from": "        if (!((s16)REG16(0x0004E6D4UL) >= 2))\n            return;\n\n        step_angle",
+  "to": "        if (!((s16)REG16(0x0004E6D4UL) >= 3))\n            return;\n\n        step_angle"
+ },
+ {
+  "name": "outline: the ninety-degree bound is forty-five",
+  "file": "app_outline.c",
+  "from": "        f30 = fp_multiply(REG32(0x0004E7DAUL), F90);",
+  "to": "        f30 = fp_multiply(REG32(0x0004E7DAUL), F45);"
+ },
+ {
+  "name": "outline: the ninety-degree test is >",
+  "file": "app_outline.c",
+  "from": "        if (!(fp_cmp(f34 & 0x7FFFFFFFUL, f30) >= 0))",
+  "to": "        if (!(fp_cmp(f34 & 0x7FFFFFFFUL, f30) > 0))"
+ },
+ {
+  "name": "outline: the folded pair is compared the other way",
+  "file": "app_outline.c",
+  "from": "    if (fp_cmp(f04 & 0x7FFFFFFFUL, f08 & 0x7FFFFFFFUL) >= 0)\n        return;",
+  "to": "    if (fp_cmp(f08 & 0x7FFFFFFFUL, f04 & 0x7FFFFFFFUL) >= 0)\n        return;"
+ },
+ {
+  "name": "outline: the folded pair's retry does not clear E70A",
+  "file": "app_outline.c",
+  "from": "    REG16(0x0004E70AUL) = 0;\n    goto check;",
+  "to": "    goto check;"
+ },
+ {
+  "name": "outline: the fold's first test is >=",
+  "file": "app_outline.c",
+  "from": "    if (fp_cmp(minus_pi(), a) > 0)\n        a = fp_add_sub(a, TWO_PI);",
+  "to": "    if (fp_cmp(minus_pi(), a) >= 0)\n        a = fp_add_sub(a, TWO_PI);"
+ },
+ {
+  "name": "outline: the fold's second test subtracts from pi",
+  "file": "app_outline.c",
+  "from": "    if (fp_cmp(a, PI) > 0)\n        a = fp_subtract(TWO_PI, a);",
+  "to": "    if (fp_cmp(a, PI) > 0)\n        a = fp_subtract(PI, a);"
+ },
+ {
+  "name": "outline: the fold's second operand is the other way",
+  "file": "app_outline.c",
+  "from": "        a = fp_subtract(TWO_PI, a);",
+  "to": "        a = fp_subtract(a, TWO_PI);"
+ },
+ {
+  "name": "outline: minus pi is not guarded",
+  "file": "app_outline.c",
+  "from": "    if ((u16)(v >> 16) != 0)\n        v ^= 0x80000000UL;",
+  "to": "    v ^= 0x80000000UL;"
+ },
+ {
+  "name": "outline: the folded angles use the same history entry",
+  "file": "app_outline.c",
+  "from": "    f08 = fold_to_pi(fp_subtract(REG32(0x0004E6AEUL), f14));",
+  "to": "    f08 = fold_to_pi(fp_subtract(REG32(0x0004E6E6UL), f14));"
+ },
+ {
+  "name": "outline: the give-up run test is >=",
+  "file": "app_outline.c",
+  "from": "give_up:\n    shortfall_from_d2();\n    if (!((s16)REG16(0x0004E6D4UL) > 3))",
+  "to": "give_up:\n    shortfall_from_d2();\n    if (!((s16)REG16(0x0004E6D4UL) >= 3))"
+ },
+ {
+  "name": "outline: the give-up shortfall uses the other counter",
+  "file": "app_outline.c",
+  "from": "give_up:\n    shortfall_from_d2();",
+  "to": "give_up:\n    shortfall_from_ce();"
+ },
+ {
+  "name": "outline: the give-up angle is the next step's",
+  "file": "app_outline.c",
+  "from": "    step_angle(REG32(0x0004E6BEUL), REG32(0x0004E6CAUL),\n               REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E724UL);\n    f00 = fp_subtract(REG32(0x0004E724UL), REG32(0x0004E714UL));",
+  "to": "    step_angle(REG32(0x0004E6BEUL), REG32(0x0004E6CAUL),\n               REG32(0x0004E6EAUL), REG32(0x0004E6EEUL), 0x0004E724UL);\n    f00 = fp_subtract(REG32(0x0004E724UL), REG32(0x0004E714UL));"
+ },
+ {
+  "name": "outline: the give-up does not call H'2269AA",
+  "file": "app_outline.c",
+  "from": "    curve_check(out);\n    if ((s16)REG16(out) < 0)\n        goto fail;",
+  "to": "    if ((s16)REG16(out) < 0)\n        goto fail;"
+ },
+ {
+  "name": "outline: the answer is one, not H'FFFF",
+  "file": "app_outline.c",
+  "from": "fail:\n    REG16(out) = 0xFFFF;",
+  "to": "fail:\n    REG16(out) = 0x0001;"
+ },
+ {
+  "name": "outline: the answer word is not cleared on the way in",
+  "file": "app_outline.c",
+  "from": "    REG16(out) = 0;\n    f50 =",
+  "to": "    f50 ="
+ },
+ {
+  "name": "line: the sign is not cleared",
+  "file": "app_geom.c",
+  "from": "    REG32(out) = fp_divide(num, scale) & 0x7FFFFFFFUL;",
+  "to": "    REG32(out) = fp_divide(num, scale);"
+ },
+ {
+  "name": "line: the sign is forced negative",
+  "file": "app_geom.c",
+  "from": "    REG32(out) = fp_divide(num, scale) & 0x7FFFFFFFUL;",
+  "to": "    REG32(out) = fp_divide(num, scale) | 0x80000000UL;"
+ },
+ {
+  "name": "line: the answer is not divided",
+  "file": "app_geom.c",
+  "from": "    REG32(out) = fp_divide(num, scale) & 0x7FFFFFFFUL;",
+  "to": "    REG32(out) = num & 0x7FFFFFFFUL;"
+ },
+ {
+  "name": "line: the division is the other way round",
+  "file": "app_geom.c",
+  "from": "    REG32(out) = fp_divide(num, scale) & 0x7FFFFFFFUL;",
+  "to": "    REG32(out) = fp_divide(scale, num) & 0x7FFFFFFFUL;"
+ },
+ {
+  "name": "line: the scale multiplies rather than divides",
+  "file": "app_geom.c",
+  "from": "    REG32(out) = fp_divide(num, scale) & 0x7FFFFFFFUL;",
+  "to": "    REG32(out) = fp_multiply(num, scale) & 0x7FFFFFFFUL;"
+ },
+ {
+  "name": "line: the scale drops the one",
+  "file": "app_geom.c",
+  "from": "    const u32 scale = fp_sqrt(fp_add_sub(fp_multiply(m, m), ONE));",
+  "to": "    const u32 scale = fp_sqrt(fp_multiply(m, m));"
+ },
+ {
+  "name": "line: the scale subtracts the one",
+  "file": "app_geom.c",
+  "from": "    const u32 scale = fp_sqrt(fp_add_sub(fp_multiply(m, m), ONE));",
+  "to": "    const u32 scale = fp_sqrt(fp_subtract(fp_multiply(m, m), ONE));"
+ },
+ {
+  "name": "line: the scale is not rooted",
+  "file": "app_geom.c",
+  "from": "    const u32 scale = fp_sqrt(fp_add_sub(fp_multiply(m, m), ONE));",
+  "to": "    const u32 scale = fp_add_sub(fp_multiply(m, m), ONE);"
+ },
+ {
+  "name": "line: the scale uses the slope, not its square",
+  "file": "app_geom.c",
+  "from": "    const u32 scale = fp_sqrt(fp_add_sub(fp_multiply(m, m), ONE));",
+  "to": "    const u32 scale = fp_sqrt(fp_add_sub(m, ONE));"
+ },
+ {
+  "name": "line: the scale's operands are the other way round",
+  "file": "app_geom.c",
+  "from": "    const u32 scale = fp_sqrt(fp_add_sub(fp_multiply(m, m), ONE));",
+  "to": "    const u32 scale = fp_sqrt(fp_add_sub(ONE, fp_multiply(m, m)));"
+ },
+ {
+  "name": "line: the x difference is the other way round",
+  "file": "app_geom.c",
+  "from": "    num = fp_multiply(fp_subtract(x0, x1), m);",
+  "to": "    num = fp_multiply(fp_subtract(x1, x0), m);"
+ },
+ {
+  "name": "line: the x difference is not scaled by the slope",
+  "file": "app_geom.c",
+  "from": "    num = fp_multiply(fp_subtract(x0, x1), m);",
+  "to": "    num = fp_subtract(x0, x1);"
+ },
+ {
+  "name": "line: the multiply's operands are swapped",
+  "file": "app_geom.c",
+  "from": "    num = fp_multiply(fp_subtract(x0, x1), m);",
+  "to": "    num = fp_multiply(m, fp_subtract(x0, x1));"
+ },
+ {
+  "name": "line: the slope is not asked for",
+  "file": "app_geom.c",
+  "from": "    const u32 m = nat_al(0x0022F48CUL, heading);",
+  "to": "    const u32 m = heading;"
+ },
+ {
+  "name": "line: the slope is taken of nothing",
+  "file": "app_geom.c",
+  "from": "    const u32 m = nat_al(0x0022F48CUL, heading);",
+  "to": "    const u32 m = nat_al(0x0022F48CUL, 0);"
+ },
+ {
+  "name": "line: y0 is added, not subtracted",
+  "file": "app_geom.c",
+  "from": "    num = fp_subtract(num, y0);",
+  "to": "    num = fp_add_sub(num, y0);"
+ },
+ {
+  "name": "line: y0 is not taken off at all",
+  "file": "app_geom.c",
+  "from": "    num = fp_subtract(num, y0);\n",
+  "to": ""
+ },
+ {
+  "name": "line: y0 is subtracted the other way",
+  "file": "app_geom.c",
+  "from": "    num = fp_subtract(num, y0);",
+  "to": "    num = fp_subtract(y0, num);"
+ },
+ {
+  "name": "line: y1 is subtracted, not added",
+  "file": "app_geom.c",
+  "from": "    num = fp_add_sub(num, y1);",
+  "to": "    num = fp_subtract(num, y1);"
+ },
+ {
+  "name": "line: y1 is not put back",
+  "file": "app_geom.c",
+  "from": "    num = fp_add_sub(num, y1);\n",
+  "to": ""
+ },
+ {
+  "name": "line: the two y terms are swapped",
+  "file": "app_geom.c",
+  "from": "    num = fp_subtract(num, y0);\n    num = fp_add_sub(num, y1);",
+  "to": "    num = fp_subtract(num, y1);\n    num = fp_add_sub(num, y0);"
+ },
+ {
+  "name": "line: the y terms are folded before the multiply",
+  "file": "app_geom.c",
+  "from": "    num = fp_multiply(fp_subtract(x0, x1), m);\n    num = fp_subtract(num, y0);\n    num = fp_add_sub(num, y1);",
+  "to": "    num = fp_subtract(fp_subtract(x0, x1), y0);\n    num = fp_add_sub(num, y1);\n    num = fp_multiply(num, m);"
+ },
+ {
+  "name": "line: the y difference is taken in one step",
+  "file": "app_geom.c",
+  "from": "    num = fp_subtract(num, y0);\n    num = fp_add_sub(num, y1);",
+  "to": "    num = fp_add_sub(num, fp_subtract(y1, y0));"
+ },
+ {
+  "name": "step: the heading comes from the run-up, not the step",
+  "file": "app_geom.c",
+  "from": "    step_angle(x1, y1, x2, y2, (u32)&heading);",
+  "to": "    step_angle(x0, y0, x1, y1, (u32)&heading);"
+ },
+ {
+  "name": "step: the step is taken backwards",
+  "file": "app_geom.c",
+  "from": "    step_angle(x1, y1, x2, y2, (u32)&heading);",
+  "to": "    step_angle(x2, y2, x1, y1, (u32)&heading);"
+ },
+ {
+  "name": "step: the heading's x and y are swapped",
+  "file": "app_geom.c",
+  "from": "    step_angle(x1, y1, x2, y2, (u32)&heading);",
+  "to": "    step_angle(y1, x1, y2, x2, (u32)&heading);"
+ },
+ {
+  "name": "step: the heading is never taken",
+  "file": "app_geom.c",
+  "from": "    step_angle(x1, y1, x2, y2, (u32)&heading);\n",
+  "to": ""
+ },
+ {
+  "name": "step: the line is anchored at the step's end",
+  "file": "app_geom.c",
+  "from": "    offset_from_line(x0, y0, x1, y1, heading, out);",
+  "to": "    offset_from_line(x0, y0, x2, y2, heading, out);"
+ },
+ {
+  "name": "step: the line is anchored at the point being measured",
+  "file": "app_geom.c",
+  "from": "    offset_from_line(x0, y0, x1, y1, heading, out);",
+  "to": "    offset_from_line(x0, y0, x0, y0, heading, out);"
+ },
+ {
+  "name": "step: the point and the anchor are swapped",
+  "file": "app_geom.c",
+  "from": "    offset_from_line(x0, y0, x1, y1, heading, out);",
+  "to": "    offset_from_line(x1, y1, x0, y0, heading, out);"
+ },
+ {
+  "name": "step: the measured point's x and y are swapped",
+  "file": "app_geom.c",
+  "from": "    offset_from_line(x0, y0, x1, y1, heading, out);",
+  "to": "    offset_from_line(y0, x0, x1, y1, heading, out);"
+ }
+]

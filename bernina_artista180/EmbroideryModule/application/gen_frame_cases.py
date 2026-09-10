@@ -1896,6 +1896,57 @@ CURVE = [
                                e6ee=0x00000000, e72e=0x40000000,
                                e732=0x40400000, ee4e=0x3C23D70A,
                                ee4a=0x42C80000)),
+    # ---- a step along the x axis, so the offset is EXACT ---------------
+    # The arc cases above measure something, but nothing anyone can put a
+    # band edge on: the offset comes out at 8.9442719, and no seedable
+    # setting multiplies the history to exactly that. A step along the x
+    # axis does: the heading is zero, the tangent of zero is zero, the
+    # scale is sqrt(0*0+1) = 1, and the offset is the measured point's y
+    # exactly. With H'04E736 pinned at 4.0 the five band tests below can
+    # each be put ON their edge.
+    ("flat-back-in-band", dict(e6a2=0x0001, e6ba=0x00000000,
+                               e6c6=0x00000000, e6be=0x41200000,
+                               e6ca=0x00000000, e6da=0x00000000,
+                               e6de=0x40800000, e72e=0x41000000,
+                               e732=0x40000000, ee4e=0x40800000,
+                               ee4a=0x3F800000)),
+    ("flat-back-hist-split", dict(e6a2=0x0001, e6ba=0x00000000,
+                                  e6c6=0x00000000, e6be=0x41200000,
+                                  e6ca=0x00000000, e6da=0x00000000,
+                                  e6de=0x40800000, e72e=0x41000000,
+                                  e732=0x3F000000, ee4e=0x40000000,
+                                  ee4a=0x3F800000)),
+    ("flat-back-edge-low", dict(e6a2=0x0001, e6ba=0x00000000,
+                                e6c6=0x00000000, e6be=0x41200000,
+                                e6ca=0x00000000, e6da=0x00000000,
+                                e6de=0x40800000, e72e=0x41000000,
+                                e732=0x40000000, ee4e=0x40800000,
+                                ee4a=0x40000000)),
+    ("flat-back-edge-high", dict(e6a2=0x0001, e6ba=0x00000000,
+                                 e6c6=0x00000000, e6be=0x41200000,
+                                 e6ca=0x00000000, e6da=0x00000000,
+                                 e6de=0x40800000, e72e=0x41000000,
+                                 e732=0x40000000, ee4e=0x40000000,
+                                 ee4a=0x3F800000)),
+    ("flat-fwd-average",  dict(e6a2=0x0000, e70a=0x0000, e6be=0x00000000,
+                               e6ca=0x00000000, e6da=0x41200000,
+                               e6de=0x00000000, e6ea=0x00000000,
+                               e6ee=0x40800000, e72e=0x40000000,
+                               e732=0x40400000, ee4e=0x40800000,
+                               ee4a=0x3F800000, ee5a=0x00000000,
+                               ee56=0x00000000)),
+    ("flat-fwd-ee5a-edge", dict(e6a2=0x0000, e70a=0x0000, e6be=0x00000000,
+                                e6ca=0x00000000, e6da=0x41200000,
+                                e6de=0x00000000, e6ea=0x00000000,
+                                e6ee=0x40800000, e72e=0x40000000,
+                                e732=0x40400000, ee4e=0x3F800000,
+                                ee4a=0x3F800000, ee5a=0x40800000)),
+    ("flat-fwd-low-edge", dict(e6a2=0x0000, e70a=0x0000, e6be=0x00000000,
+                               e6ca=0x00000000, e6da=0x41200000,
+                               e6de=0x00000000, e6ea=0x00000000,
+                               e6ee=0x40800000, e72e=0x40000000,
+                               e732=0x40400000, ee4e=0x40000000,
+                               ee4a=0x3F800000, ee5a=0x00000000)),
     ("shift-distinct",    dict(e6d4=0x0001, e72e=0x40000000,
                                e732=0x40400000)),
     ("shift-from-back",   dict(e6a2=0x0001, e72e=0x40000000,
@@ -2380,6 +2431,176 @@ for nm, x1, y1, x2, y2 in (
                              "er2": "H'%08X" % x2},
                     "stack": {"H'0004": "4:H'%08X" % y2,
                               "H'0008": "4:H'%08X" % ANG_OUT}}})
+
+# ---- offset_from_line (H'220A8A) --------------------------------------
+# |m*(x0-x1) - y0 + y1| / sqrt(m*m + 1), with m the tangent of `heading`.
+# H'22F48C, the tangent, is the one thing under this pair that is still
+# native, so the headings below are chosen to work it: the two where the
+# tangent runs away (pi/2 and 3*pi/2), one either side of each of them,
+# and two past the range check it does its argument reduction behind.
+OFF_OUT = 0x05EF00
+
+
+def off_seed():
+    """seeds() with a marker in the out word.
+
+    Several of the cases below measure a point that lies exactly ON the
+    line, so the right answer is zero -- and the scratch is already zero,
+    so a correct run would write nothing and the case would prove nothing.
+    The marker makes the store itself visible.
+    """
+    sd = seeds()
+    for k in range(4):
+        sd["H'" + ("%06X" % (OFF_OUT + k))] = "H'5A"
+    return sd
+
+H0     = 0x00000000     # 0
+HPI8   = 0x3EC90FDB     # pi/8
+HPI4   = 0x3F490FDB     # pi/4       -- slope 1
+H3PI8  = 0x3F96CBE4     # 3*pi/8
+HPI2   = 0x3FC90FDB     # pi/2       -- the tangent runs away
+H5PI8  = 0x3FFB53D1     # 5*pi/8
+H3PI4  = 0x4016CBE4     # 3*pi/4     -- slope -1
+HPI    = 0x40490FDB     # pi
+H5PI4  = 0x407B53D1     # 5*pi/4
+H3PI2  = 0x4096CBE4     # 3*pi/2     -- and again
+H7PI4  = 0x40AFEDDF     # 7*pi/4
+H2PI   = 0x40C90FDB     # 2*pi
+HNPI4  = 0xBF490FDB     # -pi/4, which step_angle never produces
+HTINY  = 0x358637BD     # 1e-6
+HFAR   = 0x447A0000     # 1000.0, well past a reduction anyone wants
+HHUGE  = 0x7F000000     # and past the range check outright
+
+P0     = 0x00000000
+P0_1   = 0x3DCCCCCD     # 0.1
+P1     = 0x3F800000
+P2_5   = 0x40200000
+P5     = 0x40A00000
+PN5    = 0xC0A00000
+P7     = 0x40E00000
+PN7    = 0xC0E00000
+P10    = 0x41200000
+P12    = 0x41400000
+P20    = 0x41A00000
+PN3    = 0xC0400000
+PBIG   = 0x46F23000     # 31000.0
+PSAT   = 0x7F000000
+
+for nm, x0, y0, x1, y1, hd in (
+        # the flat line: the offset is just the difference in y
+        ("flat/on-it",        P0,   P0,   P0, P0, H0),
+        ("flat/above",        P0,   P5,   P0, P0, H0),
+        ("flat/below",        P0,   PN5,  P0, P0, H0),
+        ("flat/along",        P10,  P0,   P0, P0, H0),
+        ("flat/cancels",      P0,   P5,   P0, P5, H0),
+        # slope 1 and slope -1
+        ("diag/above",        P0,   P5,   P0, P0, HPI4),
+        ("diag/beside",       P5,   P0,   P0, P0, HPI4),
+        ("diag/on-it",        P5,   P5,   P0, P0, HPI4),
+        ("diag/back",         P5,   P7,   P1, P2_5, H3PI4),
+        # the two headings the tangent runs away at, and their neighbours
+        ("steep/just-under",  P5,   P0,   P0, P0, H3PI8),
+        ("steep/at-pi-2",     P5,   P0,   P0, P0, HPI2),
+        ("steep/just-over",   P5,   P0,   P0, P0, H5PI8),
+        ("steep/at-3pi-2",    P5,   P0,   P0, P0, H3PI2),
+        ("steep/on-it",       P0,   P5,   P0, P0, HPI2),
+        # once round the circle
+        ("round/pi",          P5,   P7,   P1, P2_5, HPI),
+        ("round/5pi-4",       P5,   P7,   P1, P2_5, H5PI4),
+        ("round/7pi-4",       P5,   P7,   P1, P2_5, H7PI4),
+        ("round/2pi",         P5,   P7,   P1, P2_5, H2PI),
+        ("round/pi-8",        P5,   P7,   P1, P2_5, HPI8),
+        # headings step_angle cannot produce, which the tangent still sees
+        ("range/negative",    P5,   P7,   P1, P2_5, HNPI4),
+        ("range/tiny",        P5,   P7,   P1, P2_5, HTINY),
+        ("range/far",         P5,   P7,   P1, P2_5, HFAR),
+        ("range/huge",        P5,   P7,   P1, P2_5, HHUGE),
+        # negative coordinates, and both operands of a subtract negative
+        ("negative/quadrant", PN5,  PN7,  PN3, 0xBF800000, HPI4),
+        ("negative/x-only",   PN5,  P7,   P1, P2_5, HPI4),
+        ("negative/y-only",   P5,   PN7,  P1, P2_5, HPI4),
+        # what the sign-clearing at the end is for
+        ("sign/negative-num", P0,   P10,  P0, P0, H0),
+        ("sign/positive-num", P0,   P0,   P0, P10, H0),
+        ("sign/negative-zero", 0x80000000, P0, P0, P0, H0),
+        # sizes
+        ("size/tiny",         P0_1, P0,   P0, P0, HPI2),
+        ("size/big",          PBIG, P0,   P0, P0, HPI2),
+        ("size/saturating",   PSAT, P0,   0xFF000000, P0, HPI4),
+        ("size/mixed",        P20,  P12,  P2_5, P0_1, H3PI8)):
+    cases.append({
+        "name": "offset_from_line/" + nm,
+        "seed": off_seed(),
+        "original": {"addr": "H'220A8A",
+                     "regs": {"er6": "H'%08X" % x0},
+                     "stack": {"H'0004": "4:H'%08X" % y0,
+                               "H'0008": "4:H'%08X" % x1,
+                               "H'000C": "4:H'%08X" % y1,
+                               "H'0010": "4:H'%08X" % hd,
+                               "H'0014": "4:H'%08X" % OFF_OUT}},
+        "rebuilt": {"symbol": "_offset_from_line",
+                    "regs": {"er0": "H'%08X" % x0,
+                             "er1": "H'%08X" % y0,
+                             "er2": "H'%08X" % x1},
+                    "stack": {"H'0004": "4:H'%08X" % y1,
+                              "H'0008": "4:H'%08X" % hd,
+                              "H'000C": "4:H'%08X" % OFF_OUT}}})
+
+# ---- offset_from_step (H'220B20) --------------------------------------
+# The same measurement with the heading taken from a step rather than
+# handed over. The line is anchored at the step's START and runs on for
+# ever, so "beyond-the-end" and "behind-the-start" below measure the
+# perpendicular offset and not a distance to the segment -- which is the
+# whole difference between this and step_length, and the reason a point
+# level with the step but a long way past it still measures as close.
+for nm, x0, y0, x1, y1, x2, y2 in (
+        ("collinear",         P20,  P0,   P0,  P0,   P10,  P0),
+        ("perpendicular",     P0,   P5,   P0,  P0,   P10,  P0),
+        ("right-angle",       P10,  P10,  P0,  P0,   P10,  P0),
+        ("arc",               P0,   P0,   P10, P5,   P20,  P0),
+        ("reverse-step",      P0,   P5,   P10, P0,   P0,   P0),
+        ("vertical-step",     P5,   P0,   P0,  P0,   P0,   P10),
+        ("vertical-down",     P5,   P0,   P0,  P10,  P0,   P0),
+        ("step-at-45",        P0,   P10,  P0,  P0,   P10,  P10),
+        ("step-steep",        P10,  P0,   P0,  P0,   P1,   P10),
+        ("step-shallow",      P0,   P10,  P0,  P0,   P10,  P1),
+        # the step has no length, so step_angle answers zero and the line
+        # comes out flat wherever the two points are
+        ("degenerate-step",   P5,   P7,   P2_5, P2_5, P2_5, P2_5),
+        ("point-on-start",    P2_5, P2_5, P2_5, P2_5, P10,  P10),
+        # an infinite line, not a segment
+        ("beyond-the-end",    0x42C80000, P2_5, P0, P0, P10, P0),
+        ("behind-the-start",  0xC2C80000, P2_5, P0, P0, P10, P0),
+        # quadrants
+        ("q2-step",           P5,   P0,   P0,  P0,   PN5,  P5),
+        ("q3-step",           P5,   P0,   P0,  P0,   PN5,  PN5),
+        ("q4-step",           P0,   P5,   P0,  P0,   P5,   PN5),
+        ("all-negative",      PN5,  PN7,  PN3, PN5,  0xC1200000, 0xC1400000),
+        # sizes
+        ("tiny-step",         P1,   P0,   P0,  P0,   P0_1, P0_1),
+        ("tiny-offset",       P0,   P0_1, P0,  P0,   P10,  P0),
+        ("far-point",         P0,   PBIG, P0,  P0,   P10,  P0),
+        ("saturating",        PSAT, P0,   0xFF000000, P0, P10, P10),
+        ("mixed",             P20,  P12,  P2_5, P0_1, P7,  P5)):
+    cases.append({
+        "name": "offset_from_step/" + nm,
+        "seed": off_seed(),
+        "original": {"addr": "H'220B20",
+                     "regs": {"er6": "H'%08X" % x0},
+                     "stack": {"H'0004": "4:H'%08X" % y0,
+                               "H'0008": "4:H'%08X" % x1,
+                               "H'000C": "4:H'%08X" % y1,
+                               "H'0010": "4:H'%08X" % x2,
+                               "H'0014": "4:H'%08X" % y2,
+                               "H'0018": "4:H'%08X" % OFF_OUT}},
+        "rebuilt": {"symbol": "_offset_from_step",
+                    "regs": {"er0": "H'%08X" % x0,
+                             "er1": "H'%08X" % y0,
+                             "er2": "H'%08X" % x1},
+                    "stack": {"H'0004": "4:H'%08X" % y1,
+                              "H'0008": "4:H'%08X" % x2,
+                              "H'000C": "4:H'%08X" % y2,
+                              "H'0010": "4:H'%08X" % OFF_OUT}}})
 
 # ---- step_cursor_read (H'22A9A2) --------------------------------------
 # The cursor is a longword the caller owns; H'05EDCA is where the runner

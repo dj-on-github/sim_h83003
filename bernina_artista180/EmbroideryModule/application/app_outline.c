@@ -11,9 +11,10 @@
  * the step's LENGTH against the last one's and keeps a reason code in
  * H'04E6F6 for the hub to read.
  *
- * H'220B20 (33) is still the original's; H'2269AA is rebuilt here as
- * curve_check, because it writes H'04E736 immediately before both arms
- * test it and no case could control that test while it was native.
+ * Nothing either arm calls is native any more. curve_check is rebuilt
+ * here, because it writes H'04E736 immediately before both arms test it;
+ * offset_from_step, which PRODUCES H'04E728 and H'04E736, is rebuilt next
+ * door in app_geom.c.
  */
 
 /* H'2225FE, the outline step.
@@ -30,8 +31,8 @@
  * history down by one every time a step is accepted, and compares the new
  * step's direction against what came before at four different tolerances.
  *
- * H'2269AA (115) and H'220B20 (33) are still the original's and are reached
- * natively; everything else it calls -- step_angle, step_length -- is C.
+ * Everything it calls is C: step_angle and step_length and
+ * offset_from_step in app_geom.c, curve_check below.
  */
 
 #include "app_native.h"
@@ -370,12 +371,10 @@ too_sharp:
 
     f2C = F3;
     if (REG16(0x0004E70CUL) != 0) {
-        const u32 args[6] = {
-            REG32(0x0004E6EEUL), REG32(0x0004E6BEUL), REG32(0x0004E6CAUL),
-            REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E728UL
-        };
-
-        nat_stk6l(0x00220B20UL, args, REG32(0x0004E6EAUL));
+        offset_from_step(REG32(0x0004E6EAUL), REG32(0x0004E6EEUL),
+                         REG32(0x0004E6BEUL), REG32(0x0004E6CAUL),
+                         REG32(0x0004E6DAUL), REG32(0x0004E6DEUL),
+                         0x0004E728UL);
 
         if (fp_cmp(REG32(0x00059EB6UL + blk_ix()), REG32(0x0005EE16UL)) >= 0)
             goto give_up;
@@ -385,12 +384,10 @@ too_sharp:
         if (!((s16)REG16(0x0004E6D4UL) >= 3))
             return;
     } else {
-        const u32 args[6] = {
-            REG32(0x0004E6EEUL), REG32(0x0004E6BAUL), REG32(0x0004E6C6UL),
-            REG32(0x0004E6BEUL), REG32(0x0004E6CAUL), 0x0004E728UL
-        };
-
-        nat_stk6l(0x00220B20UL, args, REG32(0x0004E6EAUL));
+        offset_from_step(REG32(0x0004E6EAUL), REG32(0x0004E6EEUL),
+                         REG32(0x0004E6BAUL), REG32(0x0004E6C6UL),
+                         REG32(0x0004E6BEUL), REG32(0x0004E6CAUL),
+                         0x0004E728UL);
 
         if (fp_cmp(REG32(0x0004E6E2UL), REG32(0x0005EE16UL)) >= 0)
             goto give_up;
@@ -670,15 +667,10 @@ wide:
         return;
     }
 
-    {
-        const u32 args[6] = {
-            REG32(0x0004E6EEUL), REG32(0x0004EAFAUL + prev_ix()),
-            REG32(0x00050A3AUL + prev_ix()), REG32(0x0004E6DAUL),
-            REG32(0x0004E6DEUL), 0x0004E728UL
-        };
-
-        nat_stk6l(0x00220B20UL, args, REG32(0x0004E6EAUL));
-    }
+    offset_from_step(REG32(0x0004E6EAUL), REG32(0x0004E6EEUL),
+                     REG32(0x0004EAFAUL + prev_ix()),
+                     REG32(0x00050A3AUL + prev_ix()), REG32(0x0004E6DAUL),
+                     REG32(0x0004E6DEUL), 0x0004E728UL);
 
     if (fp_cmp(REG32(0x00059EB6UL + blk_ix()), REG32(0x0005EE16UL)) < 0
         && fp_cmp(REG32(0x0004E728UL), REG32(0x0005EE1AUL)) < 0) {
@@ -750,15 +742,10 @@ void curve_check(u32 out)
     if (REG16(0x0004E6A2UL) != 0) {
         if (REG32(0x0004E6BAUL) == FAR_OFF)
             goto shift;
-        {
-            const u32 args[6] = {
-                REG32(0x0004E6DEUL), REG32(0x0004E6BAUL),
-                REG32(0x0004E6C6UL), REG32(0x0004E6BEUL),
-                REG32(0x0004E6CAUL), 0x0004E736UL
-            };
-
-            nat_stk6l(0x00220B20UL, args, REG32(0x0004E6DAUL));
-        }
+        offset_from_step(REG32(0x0004E6DAUL), REG32(0x0004E6DEUL),
+                         REG32(0x0004E6BAUL), REG32(0x0004E6C6UL),
+                         REG32(0x0004E6BEUL), REG32(0x0004E6CAUL),
+                         0x0004E736UL);
         if (!((s32)REG32(0x0004E732UL) > 0))
             goto shift;
 
@@ -777,14 +764,9 @@ void curve_check(u32 out)
         goto shift;
     if (REG16(0x0004E70AUL) != 0)
         goto shift;
-    {
-        const u32 args[6] = {
-            REG32(0x0004E6EEUL), REG32(0x0004E6BEUL), REG32(0x0004E6CAUL),
-            REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E736UL
-        };
-
-        nat_stk6l(0x00220B20UL, args, REG32(0x0004E6EAUL));
-    }
+    offset_from_step(REG32(0x0004E6EAUL), REG32(0x0004E6EEUL),
+                     REG32(0x0004E6BEUL), REG32(0x0004E6CAUL),
+                     REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E736UL);
     if (!((s32)REG32(0x0004E72EUL) > 0))
         goto shift;
 
