@@ -499,6 +499,40 @@ nat_stkw5l(u32 addr, u16 word, const u32 *args, u32 r6arg)
                      : "er2", "er4", "er5", "cc", "memory");
 }
 
+/* A WORD then SIX stacked longwords, and ER6 -- H'2277C8's shape. The
+ * word is pushed last, so it is nearest the return address; `args[0]` is
+ * the first longword above it. Twenty-six bytes in all. ER2 carries each
+ * longword across and IS DECLARED CLOBBERED: the first thunks of this kind
+ * did not declare it, and GCC kept a live address there across the call.
+ */
+static inline __attribute__((always_inline)) void
+nat_stkw6l(u32 addr, u16 word, const u32 *args, u32 r6arg)
+{
+    register u32 a  __asm__("er0") = addr;
+    register u32 r6 __asm__("er6") = r6arg;
+    register const u32 *p __asm__("er1") = args;
+    register u32 w  __asm__("er3") = (u32)word;
+
+    __asm__ volatile("mov.l @(20:16,er1),er2\n\t"
+                     "mov.l er2,@-er7\n\t"
+                     "mov.l @(16:16,er1),er2\n\t"
+                     "mov.l er2,@-er7\n\t"
+                     "mov.l @(12:16,er1),er2\n\t"
+                     "mov.l er2,@-er7\n\t"
+                     "mov.l @(8:16,er1),er2\n\t"
+                     "mov.l er2,@-er7\n\t"
+                     "mov.l @(4:16,er1),er2\n\t"
+                     "mov.l er2,@-er7\n\t"
+                     "mov.l @er1,er2\n\t"
+                     "mov.l er2,@-er7\n\t"
+                     "mov.w r3,@-er7\n\t"
+                     "jsr @%0\n\t"
+                     "add.l #26,er7"
+                     : "+r"(a), "+r"(r6), "+r"(p), "+r"(w)
+                     :
+                     : "er2", "er4", "er5", "cc", "memory");
+}
+
 /* SIX stacked longwords and ER6 -- H'220B20's shape, and the only call in
  * the tree that needs more arguments than there are registers to hold them.
  * They are handed over as an ARRAY rather than as six parameters for that

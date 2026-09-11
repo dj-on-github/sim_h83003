@@ -274,6 +274,8 @@ void offset_from_step(u32 x0, u32 y0, u32 x1, u32 y1, u32 x2, u32 y2,
  */
 void plan_sweep(u16 start, u32 count_at, u32 spare_at, u32 flag_at);
                                             /* H'22B854 */
+void plan_list(u16 start, u32 count_at, u32 flag_at);
+                                            /* H'21F682 */
 void plan_blocks(u32 start_at, u32 count_at, u32 flag_at);
                                             /* H'21EE46 */
 void plan_arm(u32 count_at, u32 flag_at);    /* H'220BB0 */

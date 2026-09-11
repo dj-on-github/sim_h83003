@@ -1376,7 +1376,7 @@ memory, and compares **every byte each side changed**.
 | `flash_routines.json` | 55 |
 | `cardleaf_routines.json` | 81 |
 | `move_routines.json` | 103 |
-| `frame_routines.json` | 1,187 |
+| `frame_routines.json` | 1,232 |
 | `dispatch_routines.json` | 83 |
 | `ports_routines.json` | 97 |
 | `ready_routines.json` | 48 |
@@ -1389,7 +1389,7 @@ memory, and compares **every byte each side changed**.
 | `settings_routines.json` | 30 |
 | `scramble_routines.json` | 8 |
 
-**3,289 cases, all passing**, plus `harness_selftest.json`'s 10 and the boot
+**3,334 cases, all passing**, plus `harness_selftest.json`'s 10 and the boot
 ROM's 9 slot cases and its 19-of-19 protocol replay next door.
 
 `stitch_routines.json` seeds a whole small design — ordinary pairs and one of
@@ -3962,8 +3962,9 @@ one step in either pass -- and far enough apart to be worth joining, hands
 each group to `H'21E7EA`, and drops into `plan_sweep` for a group that runs
 past two designs.
 
-`H'22180A` (600+), `H'22C32C`, `H'21E7EA` and `H'21F682` are still the
-original's and are reached natively.
+`H'22180A`, `H'22C32C` and `H'21E7EA` are still the original's and are
+reached natively. `H'21F682`, which builds the design list, is `plan_list`
+-- see the section below.
 
 ### The stack pointer moves under the frame reads
 
@@ -4036,7 +4037,8 @@ its arc that could not land on a band edge.
 
 ### A hundred and eight negative controls, over two rounds
 
-Against the 1,187-case suite. The first round killed seventy; a second
+Against the 1,232-case suite -- re-measured after `plan_list` went in, and
+not one control changed sides. The first round killed seventy; a second
 round of cases aimed at what it left closed eight more and reopened
 nothing.
 
@@ -4047,67 +4049,67 @@ For `plan_sweep`:
 | the cursors are not put back | 48 |
 | the ratio divides the other way | 48 |
 | the loop back test is >= | 45 |
-| the six scales are not set | 42 |
+| the curl test is inverted | 42 |
 | the scale loop runs five times | 42 |
 | the scales are set to zero | 42 |
-| the curl test is inverted | 42 |
+| the six scales are not set | 42 |
 | the run gate is two | 41 |
 | the run's end is its start | 38 |
 | the next run starts where the last ended | 37 |
 | an odd run gives a step back too | 36 |
 | the finish does not raise the flag | 18 |
-| the sweep starts on the first pass | 15 |
-| the sweep starts on block one | 15 |
-| the cursor goes backwards | 15 |
 | the E73A store is indexed by the block | 15 |
+| the cursor goes backwards | 15 |
+| the sweep starts on block one | 15 |
+| the sweep starts on the first pass | 15 |
 | the loop back does not put the cursors back | 12 |
-| the step test is > | 11 |
 | the E73A source drops the block | 11 |
 | the cursor snapshots are swapped | 11 |
+| the step test is > | 11 |
 | the run gate is four | 9 |
 | the narrow test uses the wide setting | 8 |
 | the clamp is not applied | 6 |
 | the cursors go back whatever H'04E6A6 says | 5 |
-| the second ratio uses the first pass | 2 |
-| the empty test is ORed | 2 |
-| the narrow test is ANDed | 2 |
-| the band's low test is <= | 2 |
 | the band's high edge is not folded | 2 |
+| the band's low test is <= | 2 |
+| the empty test is ORed | 2 |
 | the finish hands over the run, not the count | 2 |
-| the kept table word is the second pass's | 1 |
-| the empty test looks at one pass | 1 |
-| the wide test is ORed | 1 |
-| the wide test is >= | 1 |
+| the narrow test is ANDed | 2 |
+| the second ratio uses the first pass | 2 |
+| an even run keeps its last step | 1 |
 | the angle is not made absolute | 1 |
 | the band's high test is > | 1 |
-| the parity test is against three | 1 |
-| an even run keeps its last step | 1 |
+| the empty test looks at one pass | 1 |
 | the give-back does not step the count down | 1 |
-| the cursors are not saved | **0** |
-| the saved cursors are swapped | **0** |
-| the half count is not halved | **0** |
-| the half count rounds up | **0** |
-| the empty exit's phase is four | **0** |
+| the kept table word is the second pass's | 1 |
+| the parity test is against three | 1 |
+| the wide test is >= | 1 |
+| the wide test is ORed | 1 |
+| the clamp flag is raised either way | **0** |
 | the counters are not cleared | **0** |
 | the curl counter is not advanced | **0** |
-| the two-pi test is >= | **0** |
-| the clamp flag is raised either way | **0** |
+| the cursors are not saved | **0** |
+| the empty exit's phase is four | **0** |
+| the half count is not halved | **0** |
+| the half count rounds up | **0** |
 | the narrow arm's answer is not tested for negative | **0** |
+| the retry arm is not taken | **0** |
+| the retry does not halve | **0** |
 | the retry flag is set on three | **0** |
 | the retry is dropped | **0** |
-| the retry does not halve | **0** |
-| the retry arm is not taken | **0** |
+| the saved cursors are swapped | **0** |
+| the two-pi test is >= | **0** |
 
 For `plan_arm`:
 
 | mutant | cases failed |
 | --- | --- |
 | the two arms are swapped | 11 |
-| the sweep starts at zero | 6 |
 | the follow-up test is inverted | 6 |
+| the sweep starts at zero | 6 |
 | the sweep gets the other word | 3 |
-| H'22952A is not called | 1 |
 | H'22952A gets the pointer, not the count | 1 |
+| H'22952A is not called | 1 |
 | the answer word is not cleared | **0** |
 
 For `plan_blocks`:
@@ -4116,52 +4118,52 @@ For `plan_blocks`:
 | --- | --- |
 | the pass flag starts clear | 39 |
 | the tail flag is raised either way | 37 |
-| the first index's two outputs are swapped | 32 |
 | the E73A store is indexed by the block | 32 |
+| the first index's two outputs are swapped | 32 |
 | the list end test is >= | 31 |
 | the design index starts one higher | 25 |
 | the first index uses the second table | 25 |
 | the half-count test is >= | 18 |
 | the two gap points are the same | 17 |
 | the group's end is where it stopped | 12 |
-| the group length gate is three | 11 |
 | the drop into the sweep does not mark it | 11 |
+| the group length gate is three | 11 |
+| the mark is not cleared after the sweep | 11 |
+| the next design does not move on | 11 |
 | the sweep's count is the group's start | 11 |
 | the sweep's spare word is the answer word | 11 |
 | the sweep's start is the count | 11 |
-| the mark is not cleared after the sweep | 11 |
-| the next design does not move on | 11 |
 | the pass flag is never cleared | 8 |
-| the pass-flag test is on the wrong table | 8 |
 | the pass-flag test is >= | 8 |
-| the short test is ORed | 6 |
+| the pass-flag test is on the wrong table | 8 |
 | the short test does not gate the group | 6 |
-| the short bound is two | 4 |
+| the short test is ORed | 6 |
 | the group walk starts one later | 4 |
 | the group's start is always reset | 4 |
-| the hand-over picks the wrong table | 4 |
 | the hand-over does not move on | 4 |
+| the hand-over picks the wrong table | 4 |
+| the short bound is two | 4 |
 | the hand-over does not raise H'05ED00 | 3 |
 | the group walk's two tests are swapped | 2 |
-| the tail flag is not raised | 1 |
+| the group length gate is >= | 1 |
 | the group walk's bound is two | 1 |
 | the group's start is never reset | 1 |
-| the group length gate is >= | 1 |
-| the pass-flag test runs every design | **0** |
-| the gap's x and y are swapped | **0** |
+| the tail flag is not raised | 1 |
 | the first design's span is measured too | **0** |
-| the second span is measured either way | **0** |
-| the gap's low test is >= | **0** |
-| the gap's high test is < | **0** |
 | the gap's high bound is dropped | **0** |
-| the upper gap bound is four, not eight | **0** |
+| the gap's high test is < | **0** |
+| the gap's low test is >= | **0** |
+| the gap's x and y are swapped | **0** |
 | the group walk ignores the pass flag | **0** |
 | the hand-over's fallback is dropped | **0** |
 | the hand-over's guard is >= | **0** |
+| the next design's step does not move on | **0** |
 | the not-grouped counter is ANDed | **0** |
 | the not-grouped counter never moves | **0** |
-| the next design's step does not move on | **0** |
 | the outer end test is > | **0** |
+| the pass-flag test runs every design | **0** |
+| the second span is measured either way | **0** |
+| the upper gap bound is four, not eight | **0** |
 
 **Seventy-eight of the hundred and eight fail cases.**
 
@@ -4205,15 +4207,184 @@ choose what comes back.
   2*pi where the test should read it, and it decides nothing. **Why is not
   established**; it may be that the run gate stops the sweep before that
   step, but that has not been checked.
-- the fourteen `plan_blocks` gaps -- `H'21F682` builds the design list, so
-  the spans, the gap and the pass flag are all whatever it made from the
-  length and flag tables. The gap bounds want a gap of exactly 1.0 and 8.0
-  and the list it builds does not land there.
+- the fourteen `plan_blocks` gaps -- the design list is built from the
+  length and flag tables, so the spans, the gap and the pass flag are all
+  whatever those tables make. The gap bounds want a gap of exactly 1.0 and
+  8.0, and the lists the cases build do not land there.
 - *the answer word is not cleared* -- every path writes that word again
   before anything reads it, but not provably so: two of the writers are
   native.
 
-That is the argument for doing `H'21F682` next rather than `H'223DD4`.
+~~That is the argument for doing `H'21F682` next rather than
+`H'223DD4`.~~ **That argument was wrong.** `H'21F682` is rebuilt now, as
+`plan_list`, and not one of these twenty-six changed sides: the whole arm
+set was re-run against the final cases to check. The list is built from
+the length and flag tables whichever image builds it, so making it C did
+not let a case set it -- which is what the argument assumed. It is the
+same mistake as the one corrected under `curve_check`: a gap put down to a
+routine being native, when what it wanted was a case nobody had written.
+
+### The design list
+
+| | | |
+| --- | --- | --- |
+| `H'21F682` | `plan_list` | builds the list `plan_blocks` walks |
+
+The routine the arm above could not be tested past while it was native:
+it BUILDS the design list, so no case could set the list `plan_blocks`
+walks. It clears the two-pass table at `H'05DD44` -- a thousand entries of
+two words -- and then asks `H'2277C8` for the plan one step at a time until
+that routine answers a negative word. Each MARKED step (a non-zero word in
+the flag table at `H'056800`) closes a design: the list cursor at
+`H'05BE06`/`H'05BE08` moves on and the step count so far goes into the
+table. On the way out the index it reached becomes `H'05ECEA`, the last
+design.
+
+It also produces `H'05ED04`, the gap bound `plan_blocks` groups against:
+the mean span of the steps in the last long design that were more than
+half the largest span seen -- or that largest span itself if no design was
+long enough -- capped at a tenth of `H'05EEAC` and scaled by `H'05EE88`.
+`H'2277C8`, which produces each step, is still the original's.
+
+Two things are reproduced as they stand:
+
+- **the span table is read the other way round.** At `H'21F996` it is
+  `H'059EB6` + 8 * `H'05BE02` + 4 * `H'05BE04` -- pass and block swapped
+  from every other reader in the tree, including this routine's own loop
+  at `H'21FAD8`.
+- **two frame words are read before anything writes them.** `H'1E` and
+  `H'20` hold the previous step's cursor, and `H'21F902` reads them on the
+  first step, when there is no previous step. This time the claim is not
+  made by eye: every frame access was put through a script that tracks the
+  stack pointer (the mistake in `plan_sweep` was exactly that kind), the
+  only stores to either word are at `H'21F988` and `H'21F992`, and a probe
+  that starts them at one instead of zero fails two cases -- so the read is
+  reached, and under the harness the original finds zero there. What it
+  finds on the machine is whatever `H'21EE46`'s frame left eighty bytes
+  down; that is not something a case can show.
+
+### What the first cases could not see
+
+Three things, and none was a wrong answer:
+
+- **the clear was invisible.** Two thousand words of zero written over
+  zero change nothing, so the first cases wrote fourteen bytes each and a
+  clear that ran one entry short or long would have passed. The table's
+  head, a slice of its middle, its tail and the words just past it are now
+  poisoned, and each case writes ninety.
+- **the reversed index decided nothing** -- not because it does not
+  matter, but because the running maximum SATURATES. The first span tables
+  repeated every four entries, so whichever way round the table was read,
+  the maximum came out at the table's peak. A ramp with no repeats and a
+  cap too high to bite separates the two.
+- **the second round made the arm above WORSE, and it was the seeder.**
+  The two settings `plan_list` scales the gap bound by, `H'05EEAC` and
+  `H'05EE88`, were added to the seeder every `plan_blocks` case shares, so
+  every one of those cases moved its gap bound and took different paths.
+  `plan_blocks` went from thirty-three controls failing cases to
+  twenty-eight before a whole run showed it. The two now default to
+  unseeded and only the `plan_list` cases set them; a diff of the
+  generated cases confirmed that only the forty-seven `plan_blocks` cases
+  moved, back to what they were.
+
+### Sixty-one negative controls
+
+Against the 1,232-case suite, over three rounds of cases -- the third put
+every bound it has on an exact value, by seeding `H'04E7DA` at 0.0625 so
+that ten and forty-five times it, and 2*pi less either, are all exact:
+
+| mutant | cases failed |
+| --- | --- |
+| the list cursor starts at one | 97 |
+| the list cursor starts on pass one | 97 |
+| the marked test is inverted | 96 |
+| the cap is a floor | 93 |
+| the clear starts at entry zero | 92 |
+| the end test is on zero | 92 |
+| the step count goes in as the start | 87 |
+| the maximum is a minimum | 83 |
+| the maximum is not kept | 83 |
+| the finish's gate is >= | 81 |
+| the cap is a tenth of ten | 74 |
+| the cap is not applied | 74 |
+| the last design is the list cursor's pass | 73 |
+| the close-out does not advance | 71 |
+| the list is not cleared | 71 |
+| the clear runs one pass | 68 |
+| the previous cursor is not remembered | 66 |
+| a marked step does not advance the list | 55 |
+| a marked step records the start, not the count | 55 |
+| the remembered cursor is swapped | 55 |
+| the w00 test is two | 55 |
+| the short-turn arm ignores the flag | 50 |
+| the clear runs 1001 entries | 45 |
+| the clear runs 999 entries | 45 |
+| the design start does not move on | 43 |
+| the marked test reads the list cursor | 40 |
+| the short-turn arm does not mark | 40 |
+| the short-turn arm writes one, not two | 40 |
+| the short-turn high edge is not folded | 39 |
+| the close-out is unconditional | 26 |
+| the start is not stepped back | 26 |
+| the measuring starts one step earlier | 21 |
+| the loop runs one long | 19 |
+| the look-ahead flag starts clear | 18 |
+| the long-design keep gate is one | 15 |
+| the look-ahead scale is 45, not 10 | 8 |
+| the mean is not divided | 8 |
+| the sum is not accumulated | 8 |
+| pass zero is not written as two | 6 |
+| the count is not kept | 6 |
+| the loop stops one early | 6 |
+| the measured block rounds down | 5 |
+| the measured pass is the block's parity | 5 |
+| the measured span uses the other order | 5 |
+| the short-turn scale is 10, not 45 | 4 |
+| the gap bound is not scaled | 3 |
+| the long-design keep gate is three | 3 |
+| the kept count is the step count | 2 |
+| the half-max test is >= | 1 |
+| the look-ahead high test is <= | 1 |
+| the look-ahead low test is >= | 1 |
+| the short-turn low test is <= | 1 |
+| the threshold is the whole maximum | 1 |
+| the cursor starts from the start, not the step before | **0** |
+| the gap bound is not cleared on the way in | **0** |
+| the long-design gate is four | **0** |
+| the long-design gate is two | **0** |
+| the look-ahead test is >= | **0** |
+| the look-ahead uses the real cursor | **0** |
+| the look-ahead's cursor is swapped | **0** |
+| the maximum test is > | **0** |
+
+**Fifty-three of the sixty-one fail cases.** Three are withdrawn as equivalent, with the argument rather than the
+count:
+
+- *the long-design gate is two* and *the long-design gate is four* --
+  the gate decides whether the measuring loop runs, but what the loop
+  finds is KEPT only if it went round more than twice, which needs a
+  design of at least five steps. At the lengths where the two gates
+  disagree with the original -- two steps and three -- the loop goes
+  round once, keeps nothing, and everything it touched is reset on the
+  very next step.
+- *the maximum test is >* -- `fp_cmp` answers "equal" only for identical
+  bit patterns (both-positive compares the words, both-negative the
+  magnitudes, mixed signs are never equal), so on a tie the original
+  replaces the running maximum with a value that is bit-for-bit the one
+  already there.
+
+Five the cases cannot decide:
+
+- *the cursor starts from the start, not the step before* and *the gap
+  bound is not cleared on the way in* -- both values are overwritten
+  before anything in `plan_list` reads them. What would decide either is
+  whether `H'2277C8` reads them in between, and it is native.
+- *the look-ahead test is >=*, *the look-ahead uses the real cursor* and
+  *the look-ahead's cursor is swapped* -- the look-ahead's only effect is
+  to clear `H'05ED24`, and once any step in the whole plan clears it, it
+  stays clear. Cases with one in-band step in two and in four were meant
+  to make WHICH step the look-ahead reads matter, and they did not. Why is
+  not established.
 
 ## Next
 
@@ -4388,7 +4559,8 @@ of the step's direction (`app_angle.c`: `H'21E404`, `H'22F1FC`,
 `H'22F8F4`) and the stitch placer (`app_place.c`: `H'22AC02`) and the
 outline step, the satin step and the curvature check (`app_outline.c`:
 `H'2225FE`, `H'225F4A`, `H'2269AA`) and the hub's fourth arm
-(`app_arm.c`: `H'220BB0`, `H'22B854`, `H'21EE46`). See the caveats in
+(`app_arm.c`: `H'220BB0`, `H'22B854`, `H'21EE46`, `H'21F682`). See the
+caveats in
 those sections:
 `outline_step` and `satin_step` still have the thinnest negative controls
 in the tree.
@@ -4405,13 +4577,13 @@ still the original's on both sides of every comparison:
 | | | | | | |
 | --- | --- | --- | --- | --- | --- |
 | `H'22180A` | ~1,020 | `H'22C32C` | ~900 | `H'21E7EA` | ~425 |
-| `H'21F682` | ~410 | `H'223DD4` | 316 | `H'2259D6` | 300 |
-| `H'22FB94` | 256 | `H'2237BC` | 228 | `H'22952A` | 96 |
+| `H'223DD4` | 316 | `H'2259D6` | 300 | `H'22FB94` | 256 |
+| `H'2237BC` | 228 | `H'22952A` | 96 | `H'2277C8` | ~77 |
 
-The first four are new to this list: they are what the hub's fourth arm
-drives, and they are counted to the first `RTS` like everything else here,
-so they are rough. `H'22180A` is the biggest single routine left under the
-screen block.
+The first three and the last are what the hub's fourth arm drives, and
+they are counted to the first `RTS` like everything else here, so they are
+rough. `H'22180A` is the biggest single routine left under the screen
+block; `H'2277C8` is the only native routine left under `plan_list`.
 | `H'22F8E0` | 8 | `H'22F258` | 7 | `H'229790` | -- |
 
 ~~Fix the mutation harness~~ **-- done.** The object-deletion fix is in
@@ -4441,16 +4613,17 @@ the last of the hub's four arms. See that section for what it cost: a
 stack-pointer misreading, a missing clobber and two rounds of cases that
 measured nothing.
 
-**`H'223DD4` (316) is the last of the three from the original list**, and
-the smallest step left that is not a callee of something already rebuilt.
-The four new entries above are larger and all sit under `app_arm.c`, so
-they are the next block to take on after it -- `H'21F682` first, because
-it BUILDS the design list `plan_blocks` walks and no case can set that
-list while it is native.
+~~`H'21F682`~~ **-- done**, as `plan_list`. See that section.
+
+**`H'2277C8` (~77) is the one to do next.** It is the only thing under
+`plan_list` still native, it is small, and it is what produces each plan
+step -- so it decides, among other things, whether `w00` ever reaches the
+three that opens the short-turn arm, and when the list ends. After it,
+`H'223DD4` (316) is the last of the three from the original list.
 
 Across six rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 350, with thirteen shown to be
-equivalent rather than missing. All 350 are in
+mutant set that grew from 131 to 411, with sixteen shown to be
+equivalent rather than missing. All 411 are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
 native callees -- see that section.
@@ -4466,7 +4639,8 @@ native callees -- see that section.
 | `plan_sweep` | 53 | 39 | 3 | 11 |
 | `plan_arm` | 7 | 6 | -- | 1 |
 | `plan_blocks` | 48 | 33 | 1 | 14 |
-| | **350** | **291** | **13** | **46** |
+| `plan_list` | 61 | 53 | 3 | 5 |
+| | **411** | **344** | **16** | **51** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the

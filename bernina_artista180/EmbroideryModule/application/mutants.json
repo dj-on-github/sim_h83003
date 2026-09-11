@@ -2098,5 +2098,371 @@
   "file": "app_arm.c",
   "from": "    if ((s16)REG16(0x0005BE08UL) >= (s16)REG16(0x0005ECEAUL))\n        return;",
   "to": "    if ((s16)REG16(0x0005BE08UL) > (s16)REG16(0x0005ECEAUL))\n        return;"
+ },
+ {
+  "name": "list: the list is not cleared",
+  "file": "app_arm.c",
+  "from": "            REG16(0x0005DD44UL +\n                  ix16((u16)((u16)(e2 << 2) + (u16)(r2 << 1)))) = 0;",
+  "to": "            (void)0;"
+ },
+ {
+  "name": "list: the clear runs one pass",
+  "file": "app_arm.c",
+  "from": "    for (r2 = 1; !((s16)r2 > 2); r2 = (u16)(r2 + 1))",
+  "to": "    for (r2 = 1; !((s16)r2 > 1); r2 = (u16)(r2 + 1))"
+ },
+ {
+  "name": "list: the clear runs 999 entries",
+  "file": "app_arm.c",
+  "from": "        for (e2 = 1; !((s16)e2 > 0x03E8); e2 = (u16)(e2 + 1))",
+  "to": "        for (e2 = 1; !((s16)e2 > 0x03E7); e2 = (u16)(e2 + 1))"
+ },
+ {
+  "name": "list: the clear runs 1001 entries",
+  "file": "app_arm.c",
+  "from": "        for (e2 = 1; !((s16)e2 > 0x03E8); e2 = (u16)(e2 + 1))",
+  "to": "        for (e2 = 1; !((s16)e2 > 0x03E9); e2 = (u16)(e2 + 1))"
+ },
+ {
+  "name": "list: the clear starts at entry zero",
+  "file": "app_arm.c",
+  "from": "        for (e2 = 1; !((s16)e2 > 0x03E8); e2 = (u16)(e2 + 1))",
+  "to": "        for (e2 = 0; !((s16)e2 > 0x03E8); e2 = (u16)(e2 + 1))"
+ },
+ {
+  "name": "list: the start is not stepped back",
+  "file": "app_arm.c",
+  "from": "    w00 = (u16)(start - 1);\n    r1 = w00;",
+  "to": "    w00 = start;\n    r1 = w00;"
+ },
+ {
+  "name": "list: the cursor starts from the start, not the step before",
+  "file": "app_arm.c",
+  "from": "    plan_index(w00, 0x0005BE02UL, 0x0005BE04UL);",
+  "to": "    plan_index(start, 0x0005BE02UL, 0x0005BE04UL);"
+ },
+ {
+  "name": "list: the list cursor starts on pass one",
+  "file": "app_arm.c",
+  "from": "    REG16(0x0005BE06UL) = 0x0002;\n    REG16(0x0005BE08UL) = 0;",
+  "to": "    REG16(0x0005BE06UL) = 0x0001;\n    REG16(0x0005BE08UL) = 0;"
+ },
+ {
+  "name": "list: the list cursor starts at one",
+  "file": "app_arm.c",
+  "from": "    REG16(0x0005BE06UL) = 0x0002;\n    REG16(0x0005BE08UL) = 0;",
+  "to": "    REG16(0x0005BE06UL) = 0x0002;\n    REG16(0x0005BE08UL) = 1;"
+ },
+ {
+  "name": "list: the look-ahead flag starts clear",
+  "file": "app_arm.c",
+  "from": "    REG16(0x0005ED24UL) = 0x0001;\n    REG32(0x0005ED04UL) = 0;",
+  "to": "    REG16(0x0005ED24UL) = 0;\n    REG32(0x0005ED04UL) = 0;"
+ },
+ {
+  "name": "list: the gap bound is not cleared on the way in",
+  "file": "app_arm.c",
+  "from": "    REG16(0x0005ED24UL) = 0x0001;\n    REG32(0x0005ED04UL) = 0;",
+  "to": "    REG16(0x0005ED24UL) = 0x0001;"
+ },
+ {
+  "name": "list: the step count goes in as the start",
+  "file": "app_arm.c",
+  "from": "        nat_stkw6l(0x002277C8UL, REG16(count_at), args, 1);",
+  "to": "        nat_stkw6l(0x002277C8UL, start, args, 1);"
+ },
+ {
+  "name": "list: the end test is on zero",
+  "file": "app_arm.c",
+  "from": "    if ((s16)REG16(flag_at) < 0) {\n        /* The plan is exhausted",
+  "to": "    if ((s16)REG16(flag_at) == 0) {\n        /* The plan is exhausted"
+ },
+ {
+  "name": "list: the close-out is unconditional",
+  "file": "app_arm.c",
+  "from": "                             (u16)(REG16(0x0005BE06UL) << 1)))) !=\n            REG16(count_at)) {",
+  "to": "                             (u16)(REG16(0x0005BE06UL) << 1)))) !=\n            REG16(count_at) || 1) {"
+ },
+ {
+  "name": "list: the close-out does not advance",
+  "file": "app_arm.c",
+  "from": "            cursor_advance(1, 0x0005BE06UL, 0x0005BE08UL, flag_at);\n            REG16(0x0005DD44UL +\n                  ix16((u16)((u16)(REG16(0x0005BE08UL) << 2) +\n                             (u16)(REG16(0x0005BE06UL) << 1)))) =\n                REG16(count_at);",
+  "to": "            REG16(0x0005DD44UL +\n                  ix16((u16)((u16)(REG16(0x0005BE08UL) << 2) +\n                             (u16)(REG16(0x0005BE06UL) << 1)))) =\n                REG16(count_at);"
+ },
+ {
+  "name": "list: the short-turn scale is 10, not 45",
+  "file": "app_arm.c",
+  "from": "    f1A = fp_multiply(REG32(0x0004E7DAUL), 0x42340000UL);   /* x45 */",
+  "to": "    f1A = fp_multiply(REG32(0x0004E7DAUL), 0x41200000UL);   /* x45 */"
+ },
+ {
+  "name": "list: the w00 test is two",
+  "file": "app_arm.c",
+  "from": "    if (w00 == 3) {",
+  "to": "    if (w00 == 2) {"
+ },
+ {
+  "name": "list: the short-turn low test is <=",
+  "file": "app_arm.c",
+  "from": "        if (!(fp_cmp(REG32(0x000548BAUL + ix), f1A) < 0) &&",
+  "to": "        if (!(fp_cmp(REG32(0x000548BAUL + ix), f1A) <= 0) &&"
+ },
+ {
+  "name": "list: the short-turn high edge is not folded",
+  "file": "app_arm.c",
+  "from": "                     fp_subtract(REG32(0x0004E7D2UL), f1A)) > 0) &&",
+  "to": "                     f1A) > 0) &&"
+ },
+ {
+  "name": "list: the short-turn arm ignores the flag",
+  "file": "app_arm.c",
+  "from": "                  ix16((u16)((u16)(w1E << 2) + (u16)(w20 << 1)))) == 0) {",
+  "to": "                  ix16((u16)((u16)(w1E << 2) + (u16)(w20 << 1)))) == 0 || 1) {"
+ },
+ {
+  "name": "list: the short-turn arm does not mark",
+  "file": "app_arm.c",
+  "from": "            REG16(0x00056800UL +\n                  ix16((u16)((u16)(w1E << 2) + (u16)(w20 << 1)))) = 0x0001;",
+  "to": "            (void)0;"
+ },
+ {
+  "name": "list: the short-turn arm writes one, not two",
+  "file": "app_arm.c",
+  "from": "                             (u16)(REG16(0x0005BE06UL) << 1)))) = 0x0002;",
+  "to": "                             (u16)(REG16(0x0005BE06UL) << 1)))) = 0x0001;"
+ },
+ {
+  "name": "list: the previous cursor is not remembered",
+  "file": "app_arm.c",
+  "from": "    w20 = REG16(0x0005BE02UL);\n    w1E = REG16(0x0005BE04UL);",
+  "to": "    (void)0;"
+ },
+ {
+  "name": "list: the remembered cursor is swapped",
+  "file": "app_arm.c",
+  "from": "    w20 = REG16(0x0005BE02UL);\n    w1E = REG16(0x0005BE04UL);",
+  "to": "    w20 = REG16(0x0005BE04UL);\n    w1E = REG16(0x0005BE02UL);"
+ },
+ {
+  "name": "list: the maximum is a minimum",
+  "file": "app_arm.c",
+  "from": "    if (fp_cmp(f2A, f02) >= 0)\n        f02 = f2A;",
+  "to": "    if (fp_cmp(f2A, f02) <= 0)\n        f02 = f2A;"
+ },
+ {
+  "name": "list: the maximum test is >",
+  "file": "app_arm.c",
+  "from": "    if (fp_cmp(f2A, f02) >= 0)\n        f02 = f2A;",
+  "to": "    if (fp_cmp(f2A, f02) > 0)\n        f02 = f2A;"
+ },
+ {
+  "name": "list: the maximum is not kept",
+  "file": "app_arm.c",
+  "from": "    if (fp_cmp(f2A, f02) >= 0)\n        f02 = f2A;",
+  "to": "    (void)f2A;"
+ },
+ {
+  "name": "list: the cap is a tenth of ten",
+  "file": "app_arm.c",
+  "from": "    f26 = fp_divide(REG32(0x0005EEACUL), 0x41200000UL);",
+  "to": "    f26 = fp_divide(REG32(0x0005EEACUL), 0x40000000UL);"
+ },
+ {
+  "name": "list: the cap is a floor",
+  "file": "app_arm.c",
+  "from": "    if (fp_cmp(f26, f02) <= 0)\n        f02 = f26;",
+  "to": "    if (fp_cmp(f26, f02) >= 0)\n        f02 = f26;"
+ },
+ {
+  "name": "list: the cap is not applied",
+  "file": "app_arm.c",
+  "from": "    if (fp_cmp(f26, f02) <= 0)\n        f02 = f26;",
+  "to": "    (void)f26;"
+ },
+ {
+  "name": "list: the marked test reads the list cursor",
+  "file": "app_arm.c",
+  "from": "              ix16((u16)((u16)(REG16(0x0005BE04UL) << 2) +\n                         (u16)(REG16(0x0005BE02UL) << 1)))) != 0) {",
+  "to": "              ix16((u16)((u16)(REG16(0x0005BE08UL) << 2) +\n                         (u16)(REG16(0x0005BE06UL) << 1)))) != 0) {"
+ },
+ {
+  "name": "list: the marked test is inverted",
+  "file": "app_arm.c",
+  "from": "              ix16((u16)((u16)(REG16(0x0005BE04UL) << 2) +\n                         (u16)(REG16(0x0005BE02UL) << 1)))) != 0) {",
+  "to": "              ix16((u16)((u16)(REG16(0x0005BE04UL) << 2) +\n                         (u16)(REG16(0x0005BE02UL) << 1)))) == 0) {"
+ },
+ {
+  "name": "list: a marked step does not advance the list",
+  "file": "app_arm.c",
+  "from": "        /* A marked step closes a design. */\n        cursor_advance(1, 0x0005BE06UL, 0x0005BE08UL, flag_at);",
+  "to": "        /* A marked step closes a design. */"
+ },
+ {
+  "name": "list: a marked step records the start, not the count",
+  "file": "app_arm.c",
+  "from": "                         (u16)(REG16(0x0005BE06UL) << 1)))) = w00;\n",
+  "to": "                         (u16)(REG16(0x0005BE06UL) << 1)))) = r1;\n"
+ },
+ {
+  "name": "list: the long-design gate is two",
+  "file": "app_arm.c",
+  "from": "        if (!((s16)(u16)(w00 - r1) < 3)) {",
+  "to": "        if (!((s16)(u16)(w00 - r1) < 2)) {"
+ },
+ {
+  "name": "list: the long-design gate is four",
+  "file": "app_arm.c",
+  "from": "        if (!((s16)(u16)(w00 - r1) < 3)) {",
+  "to": "        if (!((s16)(u16)(w00 - r1) < 4)) {"
+ },
+ {
+  "name": "list: the measuring starts one step earlier",
+  "file": "app_arm.c",
+  "from": "            e3 = (u16)(r1 + 1);\n            for (;;) {",
+  "to": "            e3 = r1;\n            for (;;) {"
+ },
+ {
+  "name": "list: the measured pass is the block's parity",
+  "file": "app_arm.c",
+  "from": "                r3 = (u16)((s32)(s16)e3 % 2);",
+  "to": "                r3 = (u16)((s32)(s16)(u16)(e3 + 1) % 2);"
+ },
+ {
+  "name": "list: pass zero is not written as two",
+  "file": "app_arm.c",
+  "from": "                if (r3 == 0)\n                    r3 = 2;",
+  "to": "                if (r3 == 0)\n                    r3 = 1;"
+ },
+ {
+  "name": "list: the measured block rounds down",
+  "file": "app_arm.c",
+  "from": "                w18 = (u16)((s32)(s16)(u16)(e3 + 1) / 2);",
+  "to": "                w18 = (u16)((s32)(s16)e3 / 2);"
+ },
+ {
+  "name": "list: the measured span uses the other order",
+  "file": "app_arm.c",
+  "from": "                    const u32 ix = ix16((u16)((u16)(w18 << 3) +\n                                              (u16)(r3 << 2)));",
+  "to": "                    const u32 ix = ix16((u16)((u16)(r3 << 3) +\n                                              (u16)(w18 << 2)));"
+ },
+ {
+  "name": "list: the half-max test is >=",
+  "file": "app_arm.c",
+  "from": "                               fp_multiply(f02, 0x3F000000UL)) > 0) {",
+  "to": "                               fp_multiply(f02, 0x3F000000UL)) >= 0) {"
+ },
+ {
+  "name": "list: the threshold is the whole maximum",
+  "file": "app_arm.c",
+  "from": "                               fp_multiply(f02, 0x3F000000UL)) > 0) {",
+  "to": "                               f02) > 0) {"
+ },
+ {
+  "name": "list: the sum is not accumulated",
+  "file": "app_arm.c",
+  "from": "                        f0A = fp_add_sub(f0A, REG32(0x00059EB6UL + ix));",
+  "to": "                        f0A = REG32(0x00059EB6UL + ix);"
+ },
+ {
+  "name": "list: the count is not kept",
+  "file": "app_arm.c",
+  "from": "                        w16 = (u16)(w16 + 1);",
+  "to": "                        (void)0;"
+ },
+ {
+  "name": "list: the loop stops one early",
+  "file": "app_arm.c",
+  "from": "                if (!((s16)(u16)(w00 - 1) > (s16)e3))\n                    break;",
+  "to": "                if (!((s16)(u16)(w00 - 2) > (s16)e3))\n                    break;"
+ },
+ {
+  "name": "list: the loop runs one long",
+  "file": "app_arm.c",
+  "from": "                if (!((s16)(u16)(w00 - 1) > (s16)e3))\n                    break;",
+  "to": "                if (!((s16)w00 > (s16)e3))\n                    break;"
+ },
+ {
+  "name": "list: the long-design keep gate is one",
+  "file": "app_arm.c",
+  "from": "            if ((s16)e1 > 2) {",
+  "to": "            if ((s16)e1 > 1) {"
+ },
+ {
+  "name": "list: the long-design keep gate is three",
+  "file": "app_arm.c",
+  "from": "            if ((s16)e1 > 2) {",
+  "to": "            if ((s16)e1 > 3) {"
+ },
+ {
+  "name": "list: the kept count is the step count",
+  "file": "app_arm.c",
+  "from": "                f0E = f0A;\n                e4 = w16;",
+  "to": "                f0E = f0A;\n                e4 = e1;"
+ },
+ {
+  "name": "list: the design start does not move on",
+  "file": "app_arm.c",
+  "from": "        r1 = w00;\n        goto top;",
+  "to": "        goto top;"
+ },
+ {
+  "name": "list: the look-ahead test is >=",
+  "file": "app_arm.c",
+  "from": "    if (!((s16)REG16(count_at) > (s16)w00))\n        goto top;",
+  "to": "    if (!((s16)REG16(count_at) >= (s16)w00))\n        goto top;"
+ },
+ {
+  "name": "list: the look-ahead uses the real cursor",
+  "file": "app_arm.c",
+  "from": "    cursor_advance(1, (u32)&w08, (u32)&w06, flag_at);",
+  "to": "    cursor_advance(1, 0x0005BE02UL, 0x0005BE04UL, flag_at);"
+ },
+ {
+  "name": "list: the look-ahead's cursor is swapped",
+  "file": "app_arm.c",
+  "from": "        const u32 ix = ix16((u16)((u16)(w06 << 3) + (u16)(w08 << 2)));",
+  "to": "        const u32 ix = ix16((u16)((u16)(w08 << 3) + (u16)(w06 << 2)));"
+ },
+ {
+  "name": "list: the look-ahead low test is >=",
+  "file": "app_arm.c",
+  "from": "        if (fp_cmp(REG32(0x000548BAUL + ix), f12) > 0 &&",
+  "to": "        if (fp_cmp(REG32(0x000548BAUL + ix), f12) >= 0 &&"
+ },
+ {
+  "name": "list: the look-ahead high test is <=",
+  "file": "app_arm.c",
+  "from": "                   fp_subtract(REG32(0x0004E7D2UL), f12)) < 0)\n            REG16(0x0005ED24UL) = 0;",
+  "to": "                   fp_subtract(REG32(0x0004E7D2UL), f12)) <= 0)\n            REG16(0x0005ED24UL) = 0;"
+ },
+ {
+  "name": "list: the look-ahead scale is 45, not 10",
+  "file": "app_arm.c",
+  "from": "    f12 = fp_multiply(REG32(0x0004E7DAUL), 0x41200000UL);   /* x10 */",
+  "to": "    f12 = fp_multiply(REG32(0x0004E7DAUL), 0x42340000UL);   /* x10 */"
+ },
+ {
+  "name": "list: the last design is the list cursor's pass",
+  "file": "app_arm.c",
+  "from": "    REG16(0x0005ECEAUL) = REG16(0x0005BE08UL);",
+  "to": "    REG16(0x0005ECEAUL) = REG16(0x0005BE06UL);"
+ },
+ {
+  "name": "list: the mean is not divided",
+  "file": "app_arm.c",
+  "from": "            v = fp_divide(f0E, fp_from_int((u32)(s32)(s16)e4));",
+  "to": "            v = f0E;"
+ },
+ {
+  "name": "list: the finish's gate is >=",
+  "file": "app_arm.c",
+  "from": "        if ((s16)e4 > 0)\n            v = fp_divide",
+  "to": "        if ((s16)e4 >= 0)\n            v = fp_divide"
+ },
+ {
+  "name": "list: the gap bound is not scaled",
+  "file": "app_arm.c",
+  "from": "        REG32(0x0005ED04UL) = fp_multiply(v, REG32(0x0005EE88UL));",
+  "to": "        REG32(0x0005ED04UL) = v;"
  }
 ]

@@ -17,6 +17,7 @@ table gets its first entries, its last entries and a slice out of the
 middle instead.
 """
 import json
+import struct
 
 from movestub import seed_into as seed_step_stub
 
@@ -2496,6 +2497,7 @@ def sweep_seed(count=8, ta=0x0001, tb=0x0001,
 
 
 TWO_PI = 0x40C90FDA          # what seeds() puts at H'04E7D2
+TWO_PI_F = struct.unpack('>f', struct.pack('>I', TWO_PI))[0]
 NEAR_PI = 0x40490FDC
 
 for nm, start, kw in (
@@ -2595,7 +2597,8 @@ def fbits(x):
 
 def blocks_seed(dd=(1, 2, 3, 4, 5, 6, 7, 8), last=3, ed04=0x3DCCCCCD,
                 ed02=0x0000, start=1, pts=None, spread=1.0,
-                lens=(1.0,), marks=(0,), **kw):
+                lens=(1.0,), marks=(0,), span_vals=None,
+                eeac=None, ee88=None, poison_list=False, **kw):
     """sweep_seed() plus a whole design list.
 
     The point tables run as a RAMP by default rather than as zeros: the
@@ -2630,8 +2633,27 @@ def blocks_seed(dd=(1, 2, 3, 4, 5, 6, 7, 8), last=3, ed04=0x3DCCCCCD,
     for i in range(0, 32):
         l(0x04EAFA + 4 * i, fbits(spread * i))
         l(0x050A3A + 4 * i, fbits(0.0))
-        l(0x059EB6 + 4 * i, 0x40000000 + 4 * i)
+        l(0x059EB6 + 4 * i, 0x40000000 + 4 * i if span_vals is None
+          else fbits(span_vals[i % len(span_vals)]))
         l(0x04E73A + 4 * i, 0x5A5A0000 + i)
+    # the two settings plan_list scales the gap bound by -- seeded only
+    # when a case asks. They used to be seeded always, and that moved the
+    # gap bound under every plan_blocks and plan_arm case: coverage there
+    # went DOWN by five controls before it was noticed.
+    if eeac is not None:
+        l(0x05EEAC, eeac)
+    if ee88 is not None:
+        l(0x05EE88, ee88)
+    if poison_list:
+        # plan_list CLEARS the two-pass table at H'05DD44 -- a thousand
+        # entries -- and zero written over zero is invisible. Its head, a
+        # slice of the middle and its tail are poisoned so the clear and
+        # its two bounds show; the words just past the tail are poisoned
+        # too, so a clear that runs one entry long shows as well.
+        for k in list(range(0, 48)) + list(range(996, 1016)) + \
+                list(range(3990, 4012)):
+            b(0x05DD44 + k, 0x5A)
+        w(0x05ED24, 0x5A5A)
     if pts:
         for i, x, y in pts:
             l(0x04EAFA + 4 * i, x)
@@ -2716,6 +2738,132 @@ for nm, kw in (
                                "H'0008": "4:H'%08X" % SW_FLAG}},
         "rebuilt": {"symbol": "_plan_blocks",
                     "regs": {"er0": "H'%08X" % SW_START,
+                             "er1": "H'%08X" % SW_COUNT,
+                             "er2": "H'%08X" % SW_FLAG}},
+        "steps": 30000000})
+
+# ---- plan_list (H'21F682) ---------------------------------------------
+# Builds the design list plan_blocks walks, one plan step at a time from
+# H'2277C8 (still native). The flag table at H'056800 is what closes a
+# design, the span table at H'059EB6 what the gap bound is made of, and
+# H'05EEAC and H'05EE88 cap and scale it -- so those are the levers.
+for nm, start, kw in (
+        ("unmarked",          1, dict()),
+        ("all-marked",        1, dict(marks=(1,))),
+        ("alternate",         1, dict(marks=(0, 1))),
+        ("sparse",            1, dict(marks=(0, 0, 0, 1))),
+        ("pairs",             1, dict(marks=(1, 1, 0, 0))),
+        ("long-runs",         1, dict(marks=(0, 0, 0, 0, 0, 1))),
+        ("start-three",       3, dict(marks=(0, 0, 0, 1))),
+        ("start-five",        5, dict(marks=(0, 0, 1))),
+        ("count-short",       1, dict(marks=(0, 1), count=4)),
+        ("count-long",        1, dict(marks=(0, 0, 1), count=30)),
+        ("spans-ramp",        1, dict(marks=(0, 0, 0, 1),
+                                      span_vals=(1.0, 2.0, 3.0, 4.0, 5.0))),
+        ("spans-one-big",     1, dict(marks=(0, 0, 0, 1),
+                                      span_vals=(1.0, 1.0, 9.0, 1.0))),
+        ("spans-equal",       1, dict(marks=(0, 0, 0, 1),
+                                      span_vals=(3.0,))),
+        ("spans-tiny",        1, dict(marks=(0, 0, 0, 1),
+                                      span_vals=(0.01, 0.02))),
+        ("cap-low",           1, dict(marks=(0, 0, 0, 1), eeac=0x3F800000,
+                                      span_vals=(1.0, 2.0, 3.0, 4.0))),
+        ("cap-high",          1, dict(marks=(0, 0, 0, 1), eeac=0x461C4000,
+                                      span_vals=(1.0, 2.0, 3.0, 4.0))),
+        ("scale-half",        1, dict(marks=(0, 0, 0, 1), ee88=0x3F000000)),
+        ("scale-zero",        1, dict(marks=(0, 0, 0, 1), ee88=0x00000000)),
+        ("lens-in-band",      1, dict(marks=(0, 0, 0, 1),
+                                      lens=(0.5, 1.0, 2.0, 3.0))),
+        ("lens-long",         1, dict(marks=(0, 0, 0, 1), lens=(50.0,))),
+        ("lens-short",        1, dict(marks=(0, 0, 0, 1), lens=(0.01,))),
+        ("lens-mixed",        1, dict(marks=(0, 1), lens=(0.01, 1.0, 50.0))),
+        # ---- second round ----------------------------------------------
+        # The span tables above repeat every four entries, so the running
+        # maximum saturates at the table's peak whichever way round the
+        # span is indexed -- and the reversed index at H'21F996 decided
+        # nothing. A ramp with no repeats and a cap too high to bite does.
+        ("ramp-unmarked",     1, dict(eeac=0x461C4000,
+                                      span_vals=tuple(float(i) for i in
+                                                      range(1, 33)))),
+        ("ramp-short",        1, dict(eeac=0x461C4000, count=5,
+                                      span_vals=tuple(float(i) for i in
+                                                      range(1, 33)))),
+        ("ramp-down",         1, dict(eeac=0x461C4000,
+                                      span_vals=tuple(float(33 - i) for i in
+                                                      range(1, 33)))),
+        ("ramp-start-four",   4, dict(eeac=0x461C4000,
+                                      span_vals=tuple(float(i) for i in
+                                                      range(1, 33)))),
+        # long designs, so the measuring loop runs and keeps what it finds
+        ("long-design",       1, dict(marks=(0, 0, 0, 0, 1), count=30,
+                                      eeac=0x461C4000,
+                                      span_vals=tuple(float(i) for i in
+                                                      range(1, 33)))),
+        ("longer-design",     1, dict(marks=(0, 0, 0, 0, 0, 0, 0, 1),
+                                      count=40, eeac=0x461C4000,
+                                      span_vals=tuple(float(i) for i in
+                                                      range(1, 33)))),
+        ("long-flat-spans",   1, dict(marks=(0, 0, 0, 0, 0, 1), count=30,
+                                      eeac=0x461C4000, span_vals=(2.0,))),
+        ("long-one-spike",    1, dict(marks=(0, 0, 0, 0, 0, 1), count=30,
+                                      eeac=0x461C4000,
+                                      span_vals=(1.0, 1.0, 1.0, 1.0, 1.0,
+                                                 9.0, 1.0, 1.0))),
+        ("long-capped",       1, dict(marks=(0, 0, 0, 0, 1), count=30,
+                                      eeac=0x41200000,
+                                      span_vals=tuple(float(i) for i in
+                                                      range(1, 33)))),
+        ("long-scaled",       1, dict(marks=(0, 0, 0, 0, 1), count=30,
+                                      eeac=0x461C4000, ee88=0x40000000,
+                                      span_vals=tuple(float(i) for i in
+                                                      range(1, 33)))),
+        ("two-long-designs",  1, dict(marks=(0, 0, 0, 1, 0, 0, 0, 1),
+                                      count=40, eeac=0x461C4000,
+                                      span_vals=tuple(float(i) for i in
+                                                      range(1, 33)))),
+        # ---- third round: every bound EXACT ----------------------------
+        # With H'04E7DA at 0.0625 the look-ahead bound is 10 * that =
+        # 0.625 and the short-turn bound 45 * that = 2.8125, both exact,
+        # and 2*pi less either is exact too (every term is a multiple of
+        # the seeded 2*pi's last place). So a step can sit ON a bound.
+        ("edge-look-low",     1, dict(e7da=0x3D800000, lens=(0.625,))),
+        ("edge-look-high",    1, dict(e7da=0x3D800000,
+                                      lens=(TWO_PI_F - 0.625,))),
+        ("edge-turn-low",     1, dict(e7da=0x3D800000, lens=(2.8125,))),
+        ("edge-turn-high",    1, dict(e7da=0x3D800000,
+                                      lens=(TWO_PI_F - 2.8125,))),
+        ("edge-between",      1, dict(e7da=0x3D800000, lens=(1.0,))),
+        # one in-band step in four, so WHICH step the look-ahead reads
+        # decides whether the flag clears
+        ("look-one-in-two",   1, dict(e7da=0x3D800000, lens=(50.0, 1.0))),
+        ("look-one-in-four",  1, dict(e7da=0x3D800000,
+                                      lens=(50.0, 50.0, 50.0, 1.0))),
+        ("look-first-of-four", 1, dict(e7da=0x3D800000,
+                                       lens=(1.0, 50.0, 50.0, 50.0))),
+        ("look-third-of-four", 1, dict(e7da=0x3D800000,
+                                       lens=(50.0, 50.0, 1.0, 50.0))),
+        ("look-at-end",       1, dict(e7da=0x3D800000, count=5,
+                                      lens=(50.0, 50.0, 50.0, 1.0))),
+        # a long design whose spans sit exactly on half the largest, and
+        # one whose spans sit between half and all of it
+        ("half-max-edge",     1, dict(marks=(0, 0, 0, 0, 0, 0, 0, 1),
+                                      count=40, eeac=0x461C4000,
+                                      span_vals=(2.0, 4.0))),
+        ("above-half-max",    1, dict(marks=(0, 0, 0, 0, 0, 0, 0, 1),
+                                      count=40, eeac=0x461C4000,
+                                      span_vals=(3.0, 4.0))),
+):
+    cases.append({
+        "name": "plan_list/" + nm,
+        "seed": blocks_seed(poison_list=True,
+                            **dict(dict(eeac=0x41200000, ee88=0x3F800000),
+                                   **kw)),
+        "original": {"addr": "H'21F682",
+                     "regs": {"er6": "H'%08X" % start},
+                     "stack": {"H'0004": "4:H'%08X" % SW_COUNT,
+                               "H'0008": "4:H'%08X" % SW_FLAG}},
+        "rebuilt": {"symbol": "_plan_list",
+                    "regs": {"er0": "H'%08X" % start,
                              "er1": "H'%08X" % SW_COUNT,
                              "er2": "H'%08X" % SW_FLAG}},
         "steps": 30000000})

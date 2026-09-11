@@ -3,6 +3,7 @@
  *   H'220BB0  plan_arm     picks between the two below on H'04E69E
  *   H'22B854  plan_sweep   walks the cursor forward, watching the angles
  *   H'21EE46  plan_blocks  walks the design list, grouping what is close
+ *   H'21F682  plan_list    builds that list, one plan step at a time
  *
  * `plan_arm` is forty-three instructions and does nothing but choose. With
  * H'04E69E set it calls `plan_sweep` and then, if H'04E6A6 came back clear,
@@ -16,9 +17,9 @@
  * pass cursor, and the array runs into the rest of the frame. It is set
  * out where it happens.
  *
- * What the three drive is still the original's and is reached natively:
- * H'22180A and H'22C32C under the sweep, H'21F682 and H'21E7EA under
- * plan_blocks. They are the next thing under here.
+ * H'21F682, which builds the design list, is plan_list here too. What is
+ * still the original's: H'22180A and H'22C32C under the sweep, H'21E7EA
+ * under plan_blocks and H'2277C8 under plan_list.
  */
 
 #include "app_native.h"
@@ -314,6 +315,218 @@ void plan_arm(u32 count_at, u32 flag_at)
     }
 }
 
+/* ---- H'21F682: the design list -----------------------------------------
+ *
+ * What plan_blocks walks, built from scratch every time. It clears the
+ * two-pass table at H'05DD44 -- a thousand entries of two words -- and
+ * then asks H'2277C8 for the plan one step at a time, until that routine
+ * answers a negative word. Each MARKED step (a non-zero word in the flag
+ * table at H'056800) closes a design: the cursor at H'05BE06/H'05BE08
+ * moves on and the step count so far goes into H'05DD44. On the way out
+ * the index it reached becomes H'05ECEA, the last design.
+ *
+ * It also works out H'05ED04, the gap bound plan_blocks groups against:
+ * the mean span of the steps in the last long design that were more than
+ * half the largest span seen, or that largest span itself if no design was
+ * long enough -- capped at a tenth of H'05EEAC and scaled by H'05EE88.
+ *
+ * Two things are reproduced as they stand:
+ *
+ *   - the span table H'059EB6 is read with the pass and block the OTHER WAY
+ *     ROUND from everywhere else in the tree: 8 * H'05BE02 + 4 * H'05BE04
+ *     at H'21F996, where every other reader -- including this routine's own
+ *     loop at H'21FAD8 -- uses 8 * block + 4 * pass;
+ *   - the frame words H'1E and H'20 are READ at H'21F902 before anything
+ *     has written them on the first pass. They hold the previous step's
+ *     cursor, and on the first step there is no previous step. The frame
+ *     offsets were checked mechanically rather than by eye (the mistake
+ *     made in plan_sweep). A probe that starts them at one instead of zero
+ *     fails two cases, so the read IS reached, and under the harness the
+ *     original finds zero there. On the machine it finds whatever
+ *     H'21EE46's frame left eighty bytes down.
+ *
+ * H'2277C8, which produces each step, is still the original's.
+ */
+void plan_list(u16 start, u32 count_at, u32 flag_at)
+{
+    u16 w00, w06, w08, w16, w18, w1E, w20, w22, w24;
+    u32 f02, f0A, f0E, f12, f1A, f26, f2A, f2E, f32;
+    u16 r1, r2, r3, e1, e2, e3, e4;
+
+    e4 = 0;
+    r2 = 0;
+    e2 = 0;
+    w22 = 0;
+    w00 = 0;
+    r1 = 0;
+    e3 = 0;
+    w08 = 0;
+    w06 = 0;
+    r3 = 0;
+    w18 = 0;
+    w24 = 0;
+    w1E = 0;
+    w20 = 0;
+    f12 = fp_multiply(REG32(0x0004E7DAUL), 0x41200000UL);   /* x10 */
+    f2E = 0x40400000UL;             /* 3.0 -- stored and never read */
+    REG16(0x0005ED24UL) = 0x0001;
+    REG32(0x0005ED04UL) = 0;
+    f0E = 0;
+    f32 = 0;                        /* stored and never read */
+    f02 = 0;
+    f0E = 0;
+    f0A = 0;
+    (void)f2E;
+    (void)f32;
+
+    for (r2 = 1; !((s16)r2 > 2); r2 = (u16)(r2 + 1))
+        for (e2 = 1; !((s16)e2 > 0x03E8); e2 = (u16)(e2 + 1))
+            REG16(0x0005DD44UL +
+                  ix16((u16)((u16)(e2 << 2) + (u16)(r2 << 1)))) = 0;
+
+    w22 = (u16)(start - 1);         /* stored and never read */
+    (void)w22;
+    w00 = (u16)(start - 1);
+    r1 = w00;
+    plan_index(w00, 0x0005BE02UL, 0x0005BE04UL);
+    REG16(0x0005BE06UL) = 0x0002;
+    REG16(0x0005BE08UL) = 0;
+
+top:
+    {
+        /* The same out-word is passed twice, at H'21F798 and H'21F7A4:
+         * two different offsets from two different stack pointers, both
+         * landing on H'24. */
+        const u32 args[6] = { (u32)&w00, 0x0005BE02UL, 0x0005BE04UL,
+                              (u32)&w24, (u32)&w24, flag_at };
+
+        nat_stkw6l(0x002277C8UL, REG16(count_at), args, 1);
+    }
+
+    if ((s16)REG16(flag_at) < 0) {
+        /* The plan is exhausted: close the last design if it is open. */
+        if (REG16(0x0005DD44UL +
+                  ix16((u16)((u16)(REG16(0x0005BE08UL) << 2) +
+                             (u16)(REG16(0x0005BE06UL) << 1)))) !=
+            REG16(count_at)) {
+            cursor_advance(1, 0x0005BE06UL, 0x0005BE08UL, flag_at);
+            REG16(0x0005DD44UL +
+                  ix16((u16)((u16)(REG16(0x0005BE08UL) << 2) +
+                             (u16)(REG16(0x0005BE06UL) << 1)))) =
+                REG16(count_at);
+        }
+        goto finish;
+    }
+
+    f1A = fp_multiply(REG32(0x0004E7DAUL), 0x42340000UL);   /* x45 */
+    if (w00 == 3) {
+        const u32 ix = ix16((u16)((u16)(REG16(0x0005BE04UL) << 3) +
+                                  (u16)(REG16(0x0005BE02UL) << 2)));
+
+        if (!(fp_cmp(REG32(0x000548BAUL + ix), f1A) < 0) &&
+            !(fp_cmp(REG32(0x000548BAUL + ix),
+                     fp_subtract(REG32(0x0004E7D2UL), f1A)) > 0) &&
+            REG16(0x00056800UL +
+                  ix16((u16)((u16)(w1E << 2) + (u16)(w20 << 1)))) == 0) {
+            REG16(0x00056800UL +
+                  ix16((u16)((u16)(w1E << 2) + (u16)(w20 << 1)))) = 0x0001;
+            cursor_advance(1, 0x0005BE06UL, 0x0005BE08UL, flag_at);
+            REG16(0x0005DD44UL +
+                  ix16((u16)((u16)(REG16(0x0005BE08UL) << 2) +
+                             (u16)(REG16(0x0005BE06UL) << 1)))) = 0x0002;
+        }
+    }
+
+    w20 = REG16(0x0005BE02UL);
+    w1E = REG16(0x0005BE04UL);
+    /* Pass and block the other way round -- see the header. */
+    f2A = REG32(0x00059EB6UL +
+                ix16((u16)((u16)(REG16(0x0005BE02UL) << 3) +
+                           (u16)(REG16(0x0005BE04UL) << 2))));
+    if (fp_cmp(f2A, f02) >= 0)
+        f02 = f2A;                  /* the largest span so far */
+    f26 = fp_divide(REG32(0x0005EEACUL), 0x41200000UL);
+    if (fp_cmp(f26, f02) <= 0)
+        f02 = f26;                  /* ... but no more than EEAC / 10 */
+    f0A = 0;
+    w16 = 0;
+    e1 = 0;
+
+    if (REG16(0x00056800UL +
+              ix16((u16)((u16)(REG16(0x0005BE04UL) << 2) +
+                         (u16)(REG16(0x0005BE02UL) << 1)))) != 0) {
+        /* A marked step closes a design. */
+        cursor_advance(1, 0x0005BE06UL, 0x0005BE08UL, flag_at);
+        REG16(0x0005DD44UL +
+              ix16((u16)((u16)(REG16(0x0005BE08UL) << 2) +
+                         (u16)(REG16(0x0005BE06UL) << 1)))) = w00;
+
+        if (!((s16)(u16)(w00 - r1) < 3)) {
+            /* Long enough to measure: add up the spans of its steps that
+             * are more than half the largest, and count them. */
+            e3 = (u16)(r1 + 1);
+            for (;;) {
+                e3 = (u16)(e3 + 1);
+                r3 = (u16)((s32)(s16)e3 % 2);
+                if (r3 == 0)
+                    r3 = 2;
+                w18 = (u16)((s32)(s16)(u16)(e3 + 1) / 2);
+                {
+                    const u32 ix = ix16((u16)((u16)(w18 << 3) +
+                                              (u16)(r3 << 2)));
+
+                    if (fp_cmp(REG32(0x00059EB6UL + ix),
+                               fp_multiply(f02, 0x3F000000UL)) > 0) {
+                        f0A = fp_add_sub(f0A, REG32(0x00059EB6UL + ix));
+                        w16 = (u16)(w16 + 1);
+                    }
+                }
+                e1 = (u16)(e1 + 1);
+                if (!((s16)(u16)(w00 - 1) > (s16)e3))
+                    break;
+            }
+            if ((s16)e1 > 2) {
+                f0E = f0A;
+                e4 = w16;
+            }
+        }
+        r1 = w00;
+        goto top;
+    }
+
+    if (!((s16)REG16(count_at) > (s16)w00))
+        goto top;
+
+    /* An unmarked step: look one step ahead, on a private cursor. */
+    w08 = REG16(0x0005BE02UL);
+    w06 = REG16(0x0005BE04UL);
+    cursor_advance(1, (u32)&w08, (u32)&w06, flag_at);
+    {
+        const u32 ix = ix16((u16)((u16)(w06 << 3) + (u16)(w08 << 2)));
+
+        if (fp_cmp(REG32(0x000548BAUL + ix), f12) > 0 &&
+            fp_cmp(REG32(0x000548BAUL + ix),
+                   fp_subtract(REG32(0x0004E7D2UL), f12)) < 0)
+            REG16(0x0005ED24UL) = 0;
+    }
+    goto top;
+
+finish:
+    REG16(0x0005ECEAUL) = REG16(0x0005BE08UL);
+    {
+        u32 v;
+
+        if ((s16)e4 > 0)
+            v = fp_divide(f0E, fp_from_int((u32)(s32)(s16)e4));
+        else
+            v = f02;
+        REG32(0x0005ED04UL) = v;
+        REG32(0x0005ED04UL) = fp_multiply(v, REG32(0x0005EE88UL));
+    }
+    (void)w18;
+    (void)e1;
+}
+
 /* ---- H'21EE46: the other arm -----------------------------------------
  *
  * Where the sweep walks one design's plan a step at a time, this walks the
@@ -323,7 +536,8 @@ void plan_arm(u32 count_at, u32 flag_at)
  * that are close enough together, hands each group to H'21E7EA, and drops
  * into `plan_sweep` for the one design that is not part of a group.
  *
- * The two it drives -- H'21F682 and H'21E7EA -- are still the original's.
+ * H'21F682, which builds the list, is plan_list above; H'21E7EA, which
+ * takes each group, is still the original's.
  *
  * `R2` is the pass this is working in: one means the second table
  * (H'05DD48) and zero the first (H'05DD46). It starts at one and is
@@ -357,7 +571,7 @@ void plan_blocks(u32 start_at, u32 count_at, u32 flag_at)
     r3 = 0;
 
     f14 = 0;
-    nat_stkll(0x0021F682UL, count_at, flag_at, REG16(start_at));
+    plan_list(REG16(start_at), count_at, flag_at);
     f14 = REG32(0x0005ED04UL);
 
 design:
