@@ -2355,9 +2355,12 @@ either). The reconstruction passes the word alone and says so.
 
 - **The twelve routines below it.** `H'223B32`, `H'2276EE`,
   `H'220A14`, `H'21E404`, `H'2225FE`, `H'2259D6`, `H'225F4A`, `H'223DD4`,
-  `H'2237BC`, `H'22952A`, `H'22AC02` and `H'220BB0` all run as the
-  original's on both sides. What they do is not decided here -- only what
-  they are handed and what the hub does with what comes back.
+  `H'2237BC`, `H'22952A`, `H'22AC02` and `H'220BB0` were all still native
+  when this was written; what they do was not decided here, only what they
+  were handed and what the hub did with what came back. (Most are C now --
+  `step_place`, `step_classify`, `pass_mode`, `step_plot`, `stitch_place`,
+  `plan_arm` and the geometry -- but `frame_hub`'s own controls have not been
+  re-measured against that, so this remains the honest account of them.)
 - **The dead store at `H'22D552`.** The block index is written to a frame
   slot and never read again. It is not reproduced, and no case could see it.
 
@@ -3083,6 +3086,44 @@ tiny non-zero float. All four controls fail cases.
 | the backward-skip guard uses OR | 22 |
 | the backward step is not negated | 10 |
 | the offset is not flushed to zero | 1 |
+
+
+## The pass-mode decider (`app_pass.c`)
+
+| | | |
+| --- | --- | --- |
+| `H'2237BC` | `pass_mode` | settle a pass's mode from the run state |
+
+`frame_hub` calls this once per pass to settle its mode. From the run state
+in the `H'04E6xx` block -- the pass flag `H'04E6A2`, the two-pass counts
+`H'04E6D2/D4/D6/D8`, the edge flags `H'04E70A/70E` and `H'04E6A8/A0/9C/9E` --
+it works out the mode word `H'04E6F6`, clamps it under the pass length
+`H'04E6D8`, and writes `H'04E6D8 - H'04E6F6` through the caller's frame
+pointer. It then winds the plan cursor back over the run with
+`step_cursor_read` until the per-step flags at `H'04E690` clear, and stores
+two plan points. `fp_cmp`, `plan_index` and `step_cursor_read` are C;
+nothing here is native. With it, `frame_hub` reaches nothing native at all.
+
+### The mode calculation only shows under direct cases
+
+The frame suite reaches `pass_mode` -- the point stores and the `r3` gate
+fail cases from there -- but it always arrives with a run state that leaves
+`H'04E6F6` at 0, so the mode word comes out as the pass length either way
+and the whole calculation (the even/odd base, the edge-flag arms, the
+pass-length clamp) is invisible. So the routine gets seventeen direct cases
+that hand-seed the `H'04E6xx` state, with the mode-out word in scratch where
+it is compared: even and odd counts, the two `H'04E6A2 == 0` exits, each
+`H'04E70E` edge, the `H'04E6D6` and `H'04E69C/9E` arms, and a length that
+overruns the clamp. Every one of the six controls fails cases.
+
+| mutant | cases failed |
+| --- | --- |
+| the r3 gate is inverted | 52 |
+| the first point stores Y as X | 48 |
+| the mode word is written raw | 15 |
+| the even branch uses the odd base | 5 |
+| the pass-length clamp is dropped | 2 |
+| the E70E > 1 edge test is > 0 | 1 |
 
 
 ## The path smoother (`app_smooth.c`)
@@ -5298,20 +5339,20 @@ file records how it was derived, and it does not reconcile with the table
 below it, which lists well over two thousand instructions still native.
 The table is the honest measure; the total was not.
 
-What is left is the routines the hub and the smoother call, all of them
-still the original's on both sides of every comparison:
+What is left is the routines the smoother calls, still the original's on
+both sides of every comparison:
 
-| | | | | | |
-| --- | --- | --- | --- | --- | --- |
-| `H'22FB94` | 256 | `H'2237BC` | 228 | | |
+| | | |
+| --- | --- | --- |
+| `H'22FB94` | 256 | (the smoother's remaining leaf) |
 
 **The hub's fourth arm now drives NOTHING natively at all -- not one
-instruction.** Its three big routines, `H'22180A`, `H'22C32C` and
-`H'21E7EA`, are `curve_fit`, `narrow_fit` and `group_commit`, and its two
-emit leaves `H'2278B4` and `H'227FA2` are `join_offsets` and `rail_emit`.
-The largest single routine still native under the screen block is now the
-smoother's ~256-instruction `H'22FB94`. Nothing under `plan_list` or
-`plan_blocks` is native any more.
+instruction** -- its three big routines are `curve_fit`, `narrow_fit` and
+`group_commit` and its two emit leaves are `join_offsets` and `rail_emit`;
+and with `H'2237BC` rebuilt as `pass_mode`, **`frame_hub` itself reaches
+nothing native either.** The one sizeable routine still native anywhere
+under the screen block is the smoother's ~256-instruction `H'22FB94`.
+Nothing under `plan_list`, `plan_blocks` or the hub is native any more.
 | `H'22F8E0` | 8 | `H'22F258` | 7 | `H'229790` | -- |
 
 ~~Fix the mutation harness~~ **-- done.** The object-deletion fix is in
@@ -5359,15 +5400,16 @@ the hub and `plan_arm` reach. Its previous-point and distance strand is
 dead in the original, which is why five of its controls are equivalent.
 
 With it, **the hub reaches nothing at the step level that is still
-native** -- all four arms and both straight-plot entries are C. And the
-hub's fourth arm now drives NOTHING natively at all: its three large
-routines are `curve_fit`, `narrow_fit` and `group_commit`, and its two emit
-leaves are `join_offsets` and `rail_emit`. What else is left under the
-screen block is `H'2237BC` and the smoother's `H'22FB94`.
+native** -- all four arms and both straight-plot entries are C. The hub's
+fourth arm drives nothing native (its routines are `curve_fit`,
+`narrow_fit`, `group_commit`, `join_offsets` and `rail_emit`), and with
+`H'2237BC` rebuilt as `pass_mode`, `frame_hub` itself reaches nothing native
+either. The one sizeable routine still native anywhere under the screen
+block is the smoother's `H'22FB94`.
 
 Across seven rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 617, with twenty-five shown to be
-equivalent rather than missing. All 617 are in
+mutant set that grew from 131 to 623, with twenty-five shown to be
+equivalent rather than missing. All 623 are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
 native callees -- see that section.
@@ -5393,7 +5435,8 @@ native callees -- see that section.
 | `group_commit` | 7 | 7 | 1 | -- |
 | `join_offsets` | 6 | 6 | -- | -- |
 | `rail_emit` | 4 | 4 | -- | -- |
-| | **617** | **521** | **25** | **79** |
+| `pass_mode` | 6 | 6 | -- | -- |
+| | **623** | **527** | **25** | **79** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the

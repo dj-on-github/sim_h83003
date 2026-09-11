@@ -3485,6 +3485,86 @@ for nm, kw in (
                               "H'0008": "4:H'%08X" % RE_FLAG}},
         "steps": 40000000})
 
+# ---- pass_mode (H'2237BC) ---------------------------------------------
+# The hub's pass-mode decider. The frame suite reaches it, but always with a
+# run state that leaves the mode word H'04E6F6 at 0, so the whole mode
+# calculation -- the even/odd base, the edge-flag arms and the pass-length
+# clamp -- never shows. These call it directly on a hand-seeded H'04E6xx run
+# state, with the mode-out word in scratch so it is compared.
+PM_FP = 0x05EF20
+
+
+def pass_seed(r3=1, w30=0, e6a2=1, e6f6=0, e6d2=2, e6d4=4, e6d6=0, e6d8=10,
+              e73c=3, e70a=1, e70e=3, e6a8=0, e6a0=0, e69c=0, e69e=0,
+              edca=0x20, e548ca=0x3F800000, e5ee0e=0x3F000000, coords=None,
+              **kw):
+    sd = seeds(**kw)
+
+    def b(a, v):
+        sd["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+
+    def w(a, v):
+        b(a, v >> 8); b(a + 1, v)
+
+    def l(a, v):
+        b(a, v >> 24); b(a + 1, v >> 16); b(a + 2, v >> 8); b(a + 3, v)
+
+    for a, v in ((0x04E6A2, e6a2), (0x04E6F6, e6f6), (0x04E6D2, e6d2),
+                 (0x04E6D4, e6d4), (0x04E6D6, e6d6), (0x04E6D8, e6d8),
+                 (0x04E73C, e73c), (0x04E70A, e70a), (0x04E70E, e70e),
+                 (0x04E6A8, e6a8), (0x04E6A0, e6a0), (0x04E69C, e69c),
+                 (0x04E69E, e69e)):
+        w(a, v)
+    l(0x05EDCA, edca)
+    l(0x000548CA, e548ca)
+    l(0x0005EE0E, e5ee0e)
+    for k in range(0, 8):
+        b(0x04E690 + k, 0)                 # the per-step flags, clear
+    w(PM_FP, 0x5A5A)                        # the mode-out word, poisoned
+    for blk in range(0, 20):
+        for ps in (1, 2):
+            idx = 8 * blk + 4 * ps
+            l(0x0004EAFA + idx, fbits(float(blk)))
+            l(0x00050A3A + idx, fbits(float(ps)))
+    for blk, ps, x, y in (coords or []):
+        idx = 8 * blk + 4 * ps
+        l(0x0004EAFA + idx, x)
+        l(0x00050A3A + idx, y)
+    return sd
+
+
+for nm, kw in (
+        ("even",         dict(e6d4=4, e73c=3)),
+        ("odd",          dict(e6d4=5, e6d2=2)),
+        ("even-vs-odd",  dict(e6d4=4, e73c=1, e6d2=7)),   # bases differ
+        ("clamp",        dict(e73c=0)),                    # E6F6 >= E6D8
+        ("clamp-neg",    dict(e73c=0xFFFC)),               # E73C < 0
+        ("a2-zero",      dict(e6a2=0, w30=0, e70a=1)),
+        ("a2-zero-w30",  dict(e6a2=0, w30=1)),
+        ("a2-zero-70a0", dict(e6a2=0, w30=0, e70a=0)),
+        ("e70e-one-a8",  dict(e70e=1, e6a8=1)),            # the >1 vs >0 edge
+        ("e70e-one",     dict(e70e=1, e6a8=0, e6d6=3)),
+        ("e70e-two",     dict(e70e=2, e6a8=0, e6d6=0)),
+        ("e6d6-pos",     dict(e70e=1, e6a8=0, e6d6=4)),
+        ("e69e-set",     dict(e70e=3, e69e=1, e6d8=6, e73c=1)),
+        ("e69c-set",     dict(e70e=3, e69e=0, e69c=1, e6d8=6, e73c=1)),
+        ("f6-preset",    dict(e6f6=0xFFFF)),               # E6F6 <= 0 path
+        ("r3-zero",      dict(r3=0)),                      # first gate
+        ("mode-big",     dict(e6d8=14, e73c=2)),
+):
+    cases.append({
+        "name": "pass_mode/" + nm,
+        "seed": pass_seed(**kw),
+        "original": {"addr": "H'2237BC",
+                     "regs": {"er6": "H'%08X" % kw.get("r3", 1)},
+                     "stack": {"H'0004": "2:H'%04X" % kw.get("w30", 0),
+                               "H'0006": "4:H'%08X" % PM_FP}},
+        "rebuilt": {"symbol": "_pass_mode",
+                    "regs": {"er0": "H'%08X" % kw.get("r3", 1),
+                             "er1": "H'%08X" % kw.get("w30", 0),
+                             "er2": "H'%08X" % PM_FP}},
+        "steps": 40000000})
+
 # ---- plan_step (H'2277C8) ---------------------------------------------
 # The next plan step, straight on or out of the two-pass list at H'05DD44.
 # H'05ED26 CLEAR is what sends it to the list -- the seeder defaults it

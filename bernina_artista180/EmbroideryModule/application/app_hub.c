@@ -27,8 +27,8 @@
  * H'059EB6 and H'05297A (what the two arms compute), and H'0548BA (the
  * turn between one step and the next).
  *
- * Still original, reached natively: H'2237BC,
- * H'22952A. H'220BB0 is plan_arm in app_arm.c.
+ * H'2237BC is pass_mode (app_pass.c), H'22952A is step_plot (app_move.c)
+ * and H'220BB0 is plan_arm (app_arm.c) -- frame_hub reaches nothing native.
  */
 
 #include "app_native.h"
@@ -533,11 +533,11 @@ after:
         REG32(f + 8) = fp_multiply(REG32(0x00050A46UL), REG32(0x0005EEB8UL));
     }
 
-    /* H'2237BC decides the pass's mode and writes it into the frame's
-     * first word. Only R6 is read on the way in -- E6 is pushed and
-     * restored -- so the high half of ER6, which is left over from the
-     * pointer the original had there, is not an argument. */
-    nat_stkwl(0x2237BCUL, REG16(f + 2), f, (u32)(u16)r3);
+    /* pass_mode (H'2237BC) decides the pass's mode and writes it into the
+     * frame's first word. Only R6 is read on the way in -- E6 is pushed and
+     * restored -- so the high half of the original's ER6, left over from the
+     * pointer it had there, was never an argument. */
+    pass_mode((u16)r3, REG16(f + 2), f);
 
     if (!((s16)REG16(f + 0) > 1))
         REG16(f + 0) = 0x0002;

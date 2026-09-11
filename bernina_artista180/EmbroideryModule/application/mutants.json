@@ -3700,5 +3700,41 @@
   "file": "app_join.c",
   "from": "cursor_advance((u16)(0u - (unsigned)n), AP(0x02), AP(0x00), flag_ptr);",
   "to": "cursor_advance(n, AP(0x02), AP(0x00), flag_ptr);"
+ },
+ {
+  "name": "pass: the mode word is written raw",
+  "file": "app_pass.c",
+  "from": "REG16(fp32) = (u16)(E6D8 - E6F6);",
+  "to": "REG16(fp32) = E6D8;"
+ },
+ {
+  "name": "pass: the r3 gate is inverted",
+  "file": "app_pass.c",
+  "from": "if (r3 == 0) goto L22385C;",
+  "to": "if (r3 != 0) goto L22385C;"
+ },
+ {
+  "name": "pass: the even branch uses the odd base",
+  "file": "app_pass.c",
+  "from": "E6F6 = (u16)(E6D8 - E73C);",
+  "to": "E6F6 = (u16)(E6D8 - E6D2);"
+ },
+ {
+  "name": "pass: the pass-length clamp is dropped",
+  "file": "app_pass.c",
+  "from": "if (!((s16)E6F6 < (s16)E6D8))",
+  "to": "if (0)"
+ },
+ {
+  "name": "pass: the E70E>1 edge test is >0",
+  "file": "app_pass.c",
+  "from": "if (!((s16)E70E > 1)) E6A8 = 0;",
+  "to": "if (!((s16)E70E > 0)) E6A8 = 0;"
+ },
+ {
+  "name": "pass: the first point stores Y as X",
+  "file": "app_pass.c",
+  "from": "REG32(0x0004E6DAUL) = X(idx);",
+  "to": "REG32(0x0004E6DAUL) = Y(idx);"
  }
 ]

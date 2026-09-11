@@ -227,6 +227,7 @@ void join_offsets(u16 runlen, u16 pass1, u16 block1, u32 pass2, u32 block2,
                   u32 ed08_ptr, u32 ed0c_ptr, u32 flag_ptr); /* H'2278B4 */
 void rail_emit(u16 n, u16 pass, u16 block, u32 acc_ptr,
                u32 flag_ptr);                                /* H'227FA2 */
+void pass_mode(u16 r3, u16 w30, u32 fp32);                   /* H'2237BC */
 
 /* ---- the stitch placer (app_place.c) --------------------------------- */
 void stitch_place(u16 n);                   /* H'22AC02 */

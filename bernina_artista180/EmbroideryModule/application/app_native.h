@@ -522,24 +522,8 @@ nat_stk6l(u32 addr, const u32 *args, u32 r6arg)
                      : "er2", "er3", "er4", "er5", "cc", "memory");
 }
 
-/* A stacked WORD and a stacked longword above it, with ER6 -- H'2237BC's
- * shape. The word is nearest the return address. */
-static inline void nat_stkwl(u32 addr, u16 word, u32 lword, u32 r6arg)
-{
-    register u32 a  __asm__("er0") = addr;
-    register u32 r6 __asm__("er6") = r6arg;
-    register u32 w1 __asm__("er1") = word;
-    register u32 l2 __asm__("er2") = lword;
-
-    __asm__ volatile("mov.l er2,@-er7\n\t"
-                     "mov.w r1,@-er7\n\t"
-                     "jsr @%0\n\t"
-                     "adds #2,er7\n\t"
-                     "adds #4,er7"
-                     : "+r"(a), "+r"(r6), "+r"(w1), "+r"(l2)
-                     :
-                     : "er3", "er4", "er5", "cc", "memory");
-}
+/* (The word+longword thunk H'2237BC needed is gone: that routine is now
+ * `pass_mode` in app_pass.c and the hub calls it directly.) */
 
 /* Three stacked longwords and ER6 -- H'228CEC, the step-count solver the
  * move planner calls, reads a pair of deltas and two out-parameters that
