@@ -3166,6 +3166,156 @@ for nm, kw in (
                               "H'0010": "4:H'%08X" % NF_CNT}},
         "steps": 40000000})
 
+# ---- group_commit (H'21E7EA) ------------------------------------------
+# plan_blocks reaches it, but only ever with the design-index state H'05ED24
+# at 0, so the ED24 == 1 arm (two consecutive long designs) and the argmax
+# tie-break never fire from the block suite. These call it directly on a
+# hand-built design table at H'05DD44 (three words a record at +0/+2/+4,
+# indexed by 4*index) and vary that state. The five caller words sit in the
+# H'05EF20 scratch, outside the frame window; curve_fit runs for real on
+# both sides, so whatever the seed makes it do, the two agree.
+GC_W06, GC_CNT, GC_W04 = 0x05EF20, 0x05EF24, 0x05EF28
+GC_END, GC_FLAG = 0x05EF2C, 0x05EF30
+
+
+def group_seed(ed24=0, words=None, start=1, end=6, run=6, ixarg=1, flag=0,
+               ed04=0x3F000000, coords=None, **kw):
+    sd = seeds(be04=ixarg, **kw)
+
+    def b(a, v):
+        sd["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+
+    def w(a, v):
+        b(a, v >> 8); b(a + 1, v)
+
+    def l(a, v):
+        b(a, v >> 24); b(a + 1, v >> 16); b(a + 2, v >> 8); b(a + 3, v)
+
+    # the design table: a flat run of boundary words. DD46(k)=word[2k+1],
+    # DD48(k)=word[2k+2], so word[2k+2]-word[2k+1] is design k's second-rail
+    # length -- the value the scans test.
+    if words is None:
+        words = [0, 1, 4, 5, 8, 9, 12, 13, 16, 17, 20, 21, 24, 25, 28, 29, 32]
+    for j, v in enumerate(words):
+        w(0x05DD44 + 2 * j, v)
+    w(0x05ED24, ed24)
+    w(0x05ECEA, end)
+    l(0x05ED04, ed04)
+    l(0x05ED08, 0)
+    l(0x05ED0C, 0)
+    # the point tables the turn scan and curve_fit read, as a ramp
+    for i in range(0, 96):
+        l(0x04EAFA + 4 * i, fbits(float(i)))
+        l(0x050A3A + 4 * i, fbits(0.0))
+        l(0x059EB6 + 4 * i, 0x40000000 + 4 * i)
+    for i, x, y in (coords or []):
+        l(0x04EAFA + 4 * i, x)
+        l(0x050A3A + 4 * i, y)
+    # a few scalars curve_fit's mode arm leans on
+    l(0x05EE8C, 0x3F800000)
+    l(0x05EEC4, 0)
+    l(0x05EEB4, 0x3F800000)
+    l(0x05EEB8, 0x3F800000)
+    # the five caller words
+    w(GC_W06, ixarg)
+    w(GC_CNT, run)
+    w(GC_W04, start)
+    w(GC_END, end)
+    w(GC_FLAG, flag)
+    return sd
+
+
+def _boundaries(diffs, gap=1):
+    """word chain for designs whose second-rail lengths are `diffs`; each
+    first rail is `gap` long."""
+    words = [0]
+    for d in diffs:
+        words.append(words[-1] + gap)      # DD46(k)
+        words.append(words[-1] + d)        # DD48(k) = DD44(k+1)
+    return words
+
+
+for nm, kw in (
+        ("scan-plain",   dict(ed24=0)),
+        ("scan-short",   dict(ed24=0, end=3)),
+        ("scan-long",    dict(ed24=0, end=10)),
+        ("two-long",     dict(ed24=1, words=_boundaries([3, 3, 3, 3, 3, 3]))),
+        ("two-long-mid", dict(ed24=1,
+                              words=_boundaries([1, 3, 3, 1, 3, 3, 3]))),
+        ("two-long-late", dict(ed24=1, end=9,
+                               words=_boundaries([1, 1, 3, 1, 3, 3, 3, 3]))),
+        ("two-long-none", dict(ed24=1, words=_boundaries([1, 1, 1, 1, 1]))),
+        ("tie-max",      dict(ed24=0, words=_boundaries([2, 5, 5, 2, 3]))),
+        ("tie-all",      dict(ed24=0, words=_boundaries([4, 4, 4, 4, 4]))),
+        ("tie-late",     dict(ed24=0, end=8,
+                              words=_boundaries([2, 3, 6, 6, 6, 2, 3]))),
+        ("max-first",    dict(ed24=0, words=_boundaries([7, 2, 2, 2, 2]))),
+        ("max-last",     dict(ed24=0, words=_boundaries([2, 2, 2, 2, 7]))),
+        ("flag-neg",     dict(ed24=0, flag=0xFFFF)),
+        ("start-two",    dict(ed24=0, start=2)),
+        ("end-at-ecea",  dict(ed24=0, end=5)),
+        ("turn-arc",     dict(ed24=0, coords=[(i, fbits(10.0 *
+                              __import__('math').cos(i * 0.3)),
+                              fbits(10.0 * __import__('math').sin(i * 0.3)))
+                              for i in range(0, 40)])),
+        ("run-long",     dict(ed24=0, run=12)),
+        ("ratio-preset", dict(ed24=0, ed04=0x40000000)),
+        # a second rail of exactly two: diff == 2 passes the >= 2 test but
+        # not a >= 3 one, so it separates the two-long boundary
+        ("two-long-2",   dict(ed24=1, words=_boundaries([2, 2, 2, 2, 2]))),
+        ("two-long-2mid", dict(ed24=1,
+                               words=_boundaries([2, 1, 2, 2, 1, 2, 2]))),
+        ("two-long-2late", dict(ed24=1, end=9,
+                                words=_boundaries([1, 2, 1, 2, 2, 2, 2, 2]))),
+        # tied maxima whose two designs sit in different point-table regions
+        # and carry different curvature, so which one the argmax keeps flips
+        # the join and shows
+        ("tie-spike-early", dict(ed24=0, end=8,
+                                 words=_boundaries([5, 2, 2, 5, 2, 2, 2]),
+                                 coords=[(3, fbits(0.0), fbits(9.0)),
+                                         (4, fbits(0.0), fbits(-9.0))])),
+        ("tie-spike-late", dict(ed24=0, end=8,
+                                words=_boundaries([2, 2, 5, 2, 2, 5, 2]),
+                                coords=[(11, fbits(0.0), fbits(9.0)),
+                                        (12, fbits(0.0), fbits(-9.0))])),
+        ("tie-two",      dict(ed24=0, end=6,
+                              words=_boundaries([3, 6, 3, 6, 3]),
+                              coords=[(4, fbits(2.0), fbits(8.0)),
+                                      (10, fbits(8.0), fbits(2.0))])),
+        # the tie-two layout ties the max second rail at designs 1 and 3;
+        # their DD46/DD48 boundaries map (via plan_index -> 8*block+4*pass)
+        # to point slots 7/13 and 18/24. Spiking those with opposite
+        # curvature makes the argmax's first-vs-last choice flip the join.
+        ("tie-flip",     dict(ed24=0, end=6,
+                              words=_boundaries([3, 6, 3, 6, 3]),
+                              coords=[(7, fbits(0.0), fbits(40.0)),
+                                      (13, fbits(0.0), fbits(-40.0)),
+                                      (18, fbits(0.0), fbits(-40.0)),
+                                      (24, fbits(0.0), fbits(40.0))])),
+        ("tie-flip-b",   dict(ed24=0, end=6,
+                              words=_boundaries([3, 6, 3, 6, 3]),
+                              coords=[(7, fbits(30.0), fbits(5.0)),
+                                      (13, fbits(-30.0), fbits(5.0)),
+                                      (18, fbits(-30.0), fbits(-5.0)),
+                                      (24, fbits(30.0), fbits(-5.0))])),
+):
+    cases.append({
+        "name": "group_commit/" + nm,
+        "seed": group_seed(**kw),
+        "original": {"addr": "H'21E7EA",
+                     "regs": {"er6": "H'%08X" % GC_W06},
+                     "stack": {"H'0004": "4:H'%08X" % GC_CNT,
+                               "H'0008": "4:H'%08X" % GC_W04,
+                               "H'000C": "4:H'%08X" % GC_END,
+                               "H'0010": "4:H'%08X" % GC_FLAG}},
+        "rebuilt": {"symbol": "_group_commit",
+                    "regs": {"er0": "H'%08X" % GC_W06,
+                             "er1": "H'%08X" % GC_CNT,
+                             "er2": "H'%08X" % GC_W04},
+                    "stack": {"H'0004": "4:H'%08X" % GC_END,
+                              "H'0008": "4:H'%08X" % GC_FLAG}},
+        "steps": 40000000})
+
 # ---- plan_step (H'2277C8) ---------------------------------------------
 # The next plan step, straight on or out of the two-pass list at H'05DD44.
 # H'05ED26 CLEAR is what sends it to the list -- the seeder defaults it

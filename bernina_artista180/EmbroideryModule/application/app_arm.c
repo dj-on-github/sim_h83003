@@ -644,8 +644,7 @@ step:
         REG16(0x0005ED00UL) = 0;
         if (REG16(0x0005ED02UL) != 0)
             REG16(0x0005ED00UL) = 0x0001;
-        nat_stkllll(0x0021E7EAUL, count_at, (u32)&w04, 0x0005ECEAUL,
-                    flag_at, (u32)&w06);
+        group_commit((u32)&w06, count_at, (u32)&w04, 0x0005ECEAUL, flag_at);
         return;
     }
 
@@ -728,8 +727,7 @@ step:
             return;
 
         REG16(0x0005ED00UL) = 0x0001;
-        nat_stkllll(0x0021E7EAUL, (u32)&w00, (u32)&w04, (u32)&w02,
-                    flag_at, (u32)&w06);
+        group_commit((u32)&w06, (u32)&w00, (u32)&w04, (u32)&w02, flag_at);
         REG16(0x0005ECF4UL) = 0x0001;
         e2 = 0;
         w04 = (u16)(w02 + 1);

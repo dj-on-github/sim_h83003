@@ -414,30 +414,9 @@ static inline int nat_dcmp_le(u32 left, u32 right)
     return (int)r6;
 }
 
-/* Four stacked longwords and ER6 -- H'220A14 and H'21E404, the two arms
- * the hub hands a step and a place to put the answer. `first` is the one
- * nearest the return address, so it is pushed last. */
-static inline void nat_stkllll(u32 addr, u32 first, u32 second, u32 third,
-                               u32 fourth, u32 r6arg)
-{
-    register u32 a  __asm__("er0") = addr;
-    register u32 r6 __asm__("er6") = r6arg;
-    register u32 l1 __asm__("er1") = first;
-    register u32 l2 __asm__("er2") = second;
-    register u32 l3 __asm__("er3") = third;
-    register u32 l4 __asm__("er4") = fourth;
-
-    __asm__ volatile("mov.l er4,@-er7\n\t"
-                     "mov.l er3,@-er7\n\t"
-                     "mov.l er2,@-er7\n\t"
-                     "mov.l er1,@-er7\n\t"
-                     "jsr @%0\n\t"
-                     "add.l #16,er7"
-                     : "+r"(a), "+r"(r6), "+r"(l1), "+r"(l2), "+r"(l3),
-                       "+r"(l4)
-                     :
-                     : "er5", "cc", "memory");
-}
+/* (The four-stacked-longwords thunk H'21E7EA once needed is gone: that
+ * routine is now `group_commit` in app_group.c and calls curve_fit and its
+ * two emit leaves as ordinary functions, so no thunk stands between them.) */
 
 /* FOUR stacked longwords then a WORD, and ER6 -- H'22180A's shape. The
  * word is pushed FIRST, so it sits furthest from the return address; the
@@ -745,6 +724,48 @@ fit_22E4AE(u32 r6, const u32 *a)
         "mov.w @(6:16,er1),r2\n\t"   "mov.w r2,@-er7\n\t"    /* E1     */
         "mov.w @(2:16,er1),r2\n\t"   "mov.w r2,@-er7\n\t"    /* UW0C   */
         "jsr @%0\n\t" "add.l #10,er7"
+        : "+r"(ad), "+r"(r), "+r"(p) : : "er2","er3","er4","er5","cc","memory");
+}
+
+/* H'227FA2 -- group_commit's per-rail emit. ER6 = word (1); stacked
+ * deepest-first: flag (longword), accumulator ptr (longword), block (word),
+ * pass (word) nearest the return address. Twelve bytes of arguments.
+ * a: (w)pass, (w)block, acc_ptr, flag_ptr  -- the two words in the low half
+ * of their slots. */
+static inline __attribute__((always_inline)) void
+hlp_227FA2(u32 r6, const u32 *a)
+{
+    register u32 ad __asm__("er0") = 0x00227FA2UL;
+    register u32 r  __asm__("er6") = r6;
+    register const u32 *p __asm__("er1") = a;
+    __asm__ volatile(
+        "mov.l @(12:16,er1),er2\n\t" "mov.l er2,@-er7\n\t"   /* flag  */
+        "mov.l @(8:16,er1),er2\n\t"  "mov.l er2,@-er7\n\t"   /* acc   */
+        "mov.w @(6:16,er1),r2\n\t"   "mov.w r2,@-er7\n\t"    /* block */
+        "mov.w @(2:16,er1),r2\n\t"   "mov.w r2,@-er7\n\t"    /* pass  */
+        "jsr @%0\n\t" "add.l #12,er7"
+        : "+r"(ad), "+r"(r), "+r"(p) : : "er2","er3","er4","er5","cc","memory");
+}
+
+/* H'2278B4 -- group_commit's long-run emit. ER6 = word (the run length);
+ * stacked deepest-first: flag, ED0C, ED08 (longwords), then f00, f04, f02,
+ * f06 (words) with f06 nearest the return address. Twenty bytes.
+ * a: (w)f06, (w)f02, (w)f04, (w)f00, ED08_ptr, ED0C_ptr, flag_ptr. */
+static inline __attribute__((always_inline)) void
+hlp_2278B4(u32 r6, const u32 *a)
+{
+    register u32 ad __asm__("er0") = 0x002278B4UL;
+    register u32 r  __asm__("er6") = r6;
+    register const u32 *p __asm__("er1") = a;
+    __asm__ volatile(
+        "mov.l @(24:16,er1),er2\n\t" "mov.l er2,@-er7\n\t"   /* flag */
+        "mov.l @(20:16,er1),er2\n\t" "mov.l er2,@-er7\n\t"   /* ED0C */
+        "mov.l @(16:16,er1),er2\n\t" "mov.l er2,@-er7\n\t"   /* ED08 */
+        "mov.w @(14:16,er1),r2\n\t"  "mov.w r2,@-er7\n\t"    /* f00  */
+        "mov.w @(10:16,er1),r2\n\t"  "mov.w r2,@-er7\n\t"    /* f04  */
+        "mov.w @(6:16,er1),r2\n\t"   "mov.w r2,@-er7\n\t"    /* f02  */
+        "mov.w @(2:16,er1),r2\n\t"   "mov.w r2,@-er7\n\t"    /* f06  */
+        "jsr @%0\n\t" "add.l #20,er7"
         : "+r"(ad), "+r"(r), "+r"(p) : : "er2","er3","er4","er5","cc","memory");
 }
 

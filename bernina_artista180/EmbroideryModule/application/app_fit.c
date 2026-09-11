@@ -161,12 +161,12 @@ L221B58:
         t = fp_multiply(L(0x4A), REG32(0x0005EE8CUL));
         t = fp_add_sub(t, fp_multiply(L(0x4E), REG32(0x0005EE8CUL)));
         t = fp_multiply(t, 0x3F000000UL);
-        t = fp_add_sub(t, L(0x60));
+        t = fp_add_sub(L(0x60), t);
         UW(0x5E) = (u16)(UW(0x5E) + 1);
-        L(0x60) = t;
-        L(0x60) = fp_divide(t, fp_from_int((u32)(s32)(s16)UW(0x5E)));
-        /* the divide's quotient is what H'05EEC4 receives */
-        REG32(0x0005EEC4UL) = fp_divide(t, fp_from_int((u32)(s32)(s16)UW(0x5E)));
+        L(0x60) = t;                       /* the running sum stays here */
+        /* the sum over the running count is what H'05EEC4 receives */
+        REG32(0x0005EEC4UL) =
+            fp_divide(L(0x60), fp_from_int((u32)(s32)(s16)UW(0x5E)));
     }
     if (mode == 0 && REG16(0x0004E6A2UL) != 0)
         L(0x2A) = REG32(0x0005EEC4UL);

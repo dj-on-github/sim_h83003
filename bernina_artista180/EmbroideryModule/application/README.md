@@ -2844,11 +2844,16 @@ tree is 3,481 passing, 0 failing.
 the block, and the reasons are structural rather than a matter of missing a
 boundary:
 
-- **the `mode` arm has no C caller.** All four `plan_sweep` call sites pass
-  the mode word as zero, and the routine's other two callers (`H'21EDxx`)
-  are still native, so the `mode != 0` path -- and the running mean it
-  keeps in `H'05EEC4` -- is unreachable from anything the tree can drive.
-  *The mode gate is inverted* is in that arm.
+- **the `mode` arm had no C caller** -- until `group_commit` (`H'21E7EA`,
+  below) was rebuilt. All four `plan_sweep` call sites pass the mode word as
+  zero, so when this section was written the `mode != 0` path -- and the
+  running mean it keeps in `H'05EEC4` -- was unreachable from the tree, and
+  *the mode gate is inverted* sat undecided in it. `group_commit` is the one
+  caller that passes `mode == 1`, and reaching that arm immediately caught a
+  real bug in it: the running-mean sum was being overwritten with its own
+  quotient, so `H'05EEC4` drifted from the second iteration on. That is
+  fixed, and two controls in the arm now fail cases (see `group_commit`).
+  The rest of the mode arm's undecided controls were not re-measured.
 - **the refinement writes only local frame slots.** The offset measures,
   the interpolation, the ring blend and the max-picks all land in the
   excluded frame; their only escape to comparable memory is through
@@ -2936,6 +2941,67 @@ The `H'22E4AE` hand-off is still native and runs the same bytes on both
 sides; its argument layout -- `ER6 = *w10`, then `&f+38`, `*count`, `E1` and
 the step count stacked deepest-first -- was read push-by-push from the call
 site at `H'22CFE8` and is recorded next to its thunk.
+
+
+## The design-list group committer (`app_group.c`)
+
+| | | |
+| --- | --- | --- |
+| `H'21E7EA` | `group_commit` | commit one group of designs to the plan |
+
+The last of the two big routines the hub's fourth arm drove natively -- ~423
+instructions, a 0x24-byte frame. `plan_blocks` groups neighbouring designs
+that are both short and close and hands each group here. It walks the
+design-index cursor `H'05BE08` over the design table at `H'05DD44` (three
+words a record, indexed by `4*index`), decides where the group's join goes
+-- two consecutive long designs (state `H'05ED24 == 1`), a curvature turn,
+or the far end -- accumulates a join ratio into `H'05ED08` / `H'05ED0C`, and
+hands the whole run to `curve_fit` twice, once in each mode. `plan_index`,
+`step_angle`, `curve_fit` and the float ops are C; two small emit routines,
+`H'227FA2` and `H'2278B4`, are still the original's, reached through the
+`hlp_227FA2` / `hlp_2278B4` thunks. It is a literal goto-translation over a
+byte frame, like its neighbours.
+
+### It is what finally exercised curve_fit's `mode` arm
+
+`curve_fit`'s `mode != 0` running-mean arm had no C caller and sat untested;
+`group_commit` calls it with `mode == 1`, and the very first tree run put a
+divergence at `H'05EEC4`. The bug was in `curve_fit`, not here: it stored the
+running sum and then **overwrote it with the sum-over-count quotient**, so
+every iteration after the first accumulated onto the wrong value. Reading the
+original one more time settled it -- the sum is written once and the quotient
+only goes to `H'05EEC4`. This is the whole point of rebuilding the callers of
+a routine whose arms the direct cases could not reach.
+
+### Verified past the same coverage trap
+
+1,448 tree cases pass, 0 failing. As with `narrow_fit`, the `plan_blocks`
+suite is not enough on its own: it only ever reaches `group_commit` with the
+state word `H'05ED24` at 0, so the two-consecutive-long-designs arm and the
+argmax tie-break never fire. So the routine gets thirty-four direct cases
+that seed a hand-built design table and vary that state -- including a design
+whose second rail is exactly two (which separates the `>= 2` boundary from a
+`>= 3` one) and a pair of tied maxima whose boundaries map, through
+`plan_index`, to point-table slots seeded with opposite curvature (so the
+argmax's first-vs-last choice flips the join and shows).
+
+| mutant | cases failed |
+| --- | --- |
+| ED62 is not set | 59 |
+| the first curve_fit runs mode 0 | 34 |
+| the join-ratio swap test is flipped | 27 |
+| the ED24 == 1 path gate is inverted | 17 |
+| EEC4 divides the running t not the stored sum (curve_fit) | 12 |
+| the emit-skip condition is ORed | 11 |
+| the two-long-designs test wants 3 | 2 |
+| the running sum drops the prior (curve_fit) | 2 |
+| the argmax test keeps ties | 1 |
+
+The one control withdrawn as **equivalent** is *the turn state is 2 not 3*:
+`H'05ED24` is set to 2 or 3, but nothing between there and the unconditional
+`H'05ED24 = 0` at the routine's end reads it -- not the emit, not `curve_fit`
+(which never touches `H'05ED24`) -- so the intermediate value is a dead write
+and the two are indistinguishable.
 
 
 ## The path smoother (`app_smooth.c`)
@@ -4465,10 +4531,9 @@ one step in either pass -- and far enough apart to be worth joining, hands
 each group to `H'21E7EA`, and drops into `plan_sweep` for a group that runs
 past two designs.
 
-`H'22180A` is `curve_fit` and `H'22C32C` is `narrow_fit` -- see their
-sections above. `H'21E7EA` is still the original's and reached natively.
-`H'21F682`, which builds the design list, is `plan_list` -- see the section
-below.
+`H'22180A` is `curve_fit`, `H'22C32C` is `narrow_fit` and `H'21E7EA` is
+`group_commit` -- see their sections above. `H'21F682`, which builds the
+design list, is `plan_list` -- see the section below.
 
 ### The stack pointer moves under the frame reads
 
@@ -4693,9 +4758,13 @@ of them are things THE ORIGINAL COMPUTES AND NEVER USES:
 
 That is the thinnest coverage in the tree, and it is worth being plain
 about why rather than listing it: **almost all of it sits behind the four
-routines this arm drives, which are still native.** A case can seed what
-goes INTO `H'22180A`, `H'22C32C`, `H'21F682` and `H'21E7EA`; it cannot
-choose what comes back.
+routines this arm drives.** A case can seed what goes INTO `H'22180A`,
+`H'22C32C`, `H'21F682` and `H'21E7EA`; it cannot choose what comes back.
+(All four are C now -- `curve_fit`, `narrow_fit`, `plan_list` and
+`group_commit` -- but these controls were measured while they were native
+and have not been re-run; rebuilding the callees is what let their own
+sections close the analogous gaps, so several of these may now be
+decidable.)
 
 - *the cursors are not saved*, *the saved cursors are swapped* -- the
   restore only runs when `H'04E6A6` is clear on the way out, and every
@@ -5153,14 +5222,16 @@ still the original's on both sides of every comparison:
 
 | | | | | | |
 | --- | --- | --- | --- | --- | --- |
-| `H'21E7EA` | ~425 | `H'2237BC` | 228 | `H'22FB94` | 256 |
+| `H'2278B4` | ~465 | `H'22FB94` | 256 | `H'2237BC` | 228 |
+| `H'227FA2` | ~155 | | | | |
 
-`H'21E7EA` is what the hub's fourth arm still drives natively, counted to
-the first `RTS` like everything else here, so it is rough. Both of the big
-routines the fourth arm used to drive are now C -- `H'22180A` is `curve_fit`
-and `H'22C32C` is `narrow_fit` -- so the largest single routine still native
-under the screen block is the smoother's ~256-instruction `H'22FB94`.
-Nothing under `plan_list` is native any more.
+**The hub's fourth arm now drives no big routine natively at all** -- its
+three large ones, `H'22180A`, `H'22C32C` and `H'21E7EA`, are `curve_fit`,
+`narrow_fit` and `group_commit`. What `group_commit` still reaches are the
+two emit routines `H'227FA2` and `H'2278B4` (sizes counted to the first
+`RTS`, so rough); `H'2278B4` at ~465 instructions is now the largest single
+routine still native under the screen block. Nothing under `plan_list` or
+`plan_blocks` is native any more.
 | `H'22F8E0` | 8 | `H'22F258` | 7 | `H'229790` | -- |
 
 ~~Fix the mutation harness~~ **-- done.** The object-deletion fix is in
@@ -5208,14 +5279,16 @@ the hub and `plan_arm` reach. Its previous-point and distance strand is
 dead in the original, which is why five of its controls are equivalent.
 
 With it, **the hub reaches nothing at the step level that is still
-native** -- all four arms and both straight-plot entries are C. What is
-left under the screen block is `H'21E7EA` (the last of the big routines the
-hub's fourth arm drives, now that `H'22180A` and `H'22C32C` are `curve_fit`
-and `narrow_fit`), `H'2237BC` beside it, and `H'22FB94`.
+native** -- all four arms and both straight-plot entries are C. And with
+`group_commit` the hub's fourth arm drives no big routine natively either:
+its three large ones are `curve_fit`, `narrow_fit` and `group_commit`. What
+is left under the screen block are the smaller leaves those still call --
+`group_commit`'s two emit routines `H'227FA2` and `H'2278B4`, `H'2237BC`,
+and the smoother's `H'22FB94`.
 
-Across six rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 598, with twenty-four shown to be
-equivalent rather than missing. All 598 are in
+Across seven rounds the gaps went from forty-five to **twenty** over a
+mutant set that grew from 131 to 607, with twenty-five shown to be
+equivalent rather than missing. All 607 are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
 native callees -- see that section.
@@ -5236,9 +5309,10 @@ native callees -- see that section.
 | `step_classify` | 54 | 53 | 1 | -- |
 | `step_place` | 46 | 32 | 2 | 12 |
 | `step_plot` | 18 | 18 | 5 | -- |
-| `curve_fit` | 37 | 21 | -- | 16 |
+| `curve_fit` | 39 | 23 | -- | 16 |
 | `narrow_fit` | 9 | 9 | -- | -- |
-| | **598** | **502** | **24** | **79** |
+| `group_commit` | 7 | 7 | 1 | -- |
+| | **607** | **511** | **25** | **79** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the

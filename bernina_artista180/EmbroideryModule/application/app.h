@@ -221,6 +221,8 @@ void curve_fit(u16 ix, u32 run_end_ptr, u32 spare_ptr, u32 w14_ptr,
                u32 flag_ptr, u16 mode);      /* H'22180A */
 void narrow_fit(u32 w10_ptr, u16 w1E, u32 f0C, u32 f08, u32 w04_ptr,
                 u32 w12_ptr, u32 count_ptr); /* H'22C32C */
+void group_commit(u32 w06_ptr, u32 count_ptr, u32 w04_ptr, u32 end_ptr,
+                  u32 flag_at);              /* H'21E7EA */
 
 /* ---- the stitch placer (app_place.c) --------------------------------- */
 void stitch_place(u16 n);                   /* H'22AC02 */

@@ -3586,5 +3586,59 @@
   "file": "app_curl.c",
   "from": "if ((s16)(u16)(BE04 - r1) < 5)",
   "to": "if ((s16)(u16)(BE04 - r1) < 0)"
+ },
+ {
+  "name": "group: the ED24==1 path gate is inverted",
+  "file": "app_group.c",
+  "from": "if (ED24 != 1)",
+  "to": "if (ED24 == 1)"
+ },
+ {
+  "name": "group: the two-long-designs test wants 3",
+  "file": "app_group.c",
+  "from": "if (diff < 2)",
+  "to": "if (diff < 3)"
+ },
+ {
+  "name": "group: the argmax test keeps ties",
+  "file": "app_group.c",
+  "from": "if ((s16)d > (s16)r1)",
+  "to": "if ((s16)d >= (s16)r1)"
+ },
+ {
+  "name": "group: the emit-skip condition is ORed",
+  "file": "app_group.c",
+  "from": "if ((s16)REG16(flag_at) >= 0 && (s16)r1 >= 4)",
+  "to": "if ((s16)REG16(flag_at) >= 0 || (s16)r1 >= 4)"
+ },
+ {
+  "name": "group: the join-ratio swap test is flipped",
+  "file": "app_group.c",
+  "from": "if (fp_cmp(ED08, ED0C) > 0)",
+  "to": "if (fp_cmp(ED08, ED0C) < 0)"
+ },
+ {
+  "name": "group: the first curve_fit runs mode 0",
+  "file": "app_group.c",
+  "from": "end_ptr, flag_at, 1);",
+  "to": "end_ptr, flag_at, 0);"
+ },
+ {
+  "name": "group: ED62 is not set",
+  "file": "app_group.c",
+  "from": "REG16(0x0005ED62UL) = 1;",
+  "to": "REG16(0x0005ED62UL) = 0;"
+ },
+ {
+  "name": "curve_fit(mode): the running sum drops the prior",
+  "file": "app_fit.c",
+  "from": "t = fp_add_sub(L(0x60), t);",
+  "to": "t = fp_add_sub(0, t);"
+ },
+ {
+  "name": "curve_fit(mode): EEC4 divides t not the stored sum",
+  "file": "app_fit.c",
+  "from": "L(0x60) = t;                       /* the running sum stays here */",
+  "to": "L(0x60) = 0;                       /* the running sum stays here */"
  }
 ]
