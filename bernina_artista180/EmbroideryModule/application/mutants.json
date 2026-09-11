@@ -3640,5 +3640,41 @@
   "file": "app_fit.c",
   "from": "L(0x60) = t;                       /* the running sum stays here */",
   "to": "L(0x60) = 0;                       /* the running sum stays here */"
+ },
+ {
+  "name": "join: rail-1 offset drops the along term",
+  "file": "app_join.c",
+  "from": "REG32(ed08_ptr) = fp_subtract(L(0x0C), L(0x08));",
+  "to": "REG32(ed08_ptr) = L(0x0C);"
+ },
+ {
+  "name": "join: rail-2 offset drops the along term",
+  "file": "app_join.c",
+  "from": "REG32(ed0c_ptr) = fp_subtract(L(0x0C), L(0x08));",
+  "to": "REG32(ed0c_ptr) = L(0x0C);"
+ },
+ {
+  "name": "join: the span threshold loses its 0.9",
+  "file": "app_join.c",
+  "from": "0x3F666666UL",
+  "to": "0x3F800000UL"
+ },
+ {
+  "name": "join: the failure flag is not raised",
+  "file": "app_join.c",
+  "from": "REG16(flag_ptr) = 0xFFFF;",
+  "to": "REG16(flag_ptr) = 0;"
+ },
+ {
+  "name": "join: the flush-to-zero test is inverted",
+  "file": "app_join.c",
+  "from": "if (!nat_dcmp_ge((u32)dv, (u32)eps))",
+  "to": "if (nat_dcmp_ge((u32)dv, (u32)eps))"
+ },
+ {
+  "name": "join: the flush epsilon is zeroed",
+  "file": "app_join.c",
+  "from": "0x3F50624DUL, 0xD2F1A9FCUL",
+  "to": "0x00000000UL, 0x00000000UL"
  }
 ]

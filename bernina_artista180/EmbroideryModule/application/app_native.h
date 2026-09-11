@@ -747,26 +747,7 @@ hlp_227FA2(u32 r6, const u32 *a)
         : "+r"(ad), "+r"(r), "+r"(p) : : "er2","er3","er4","er5","cc","memory");
 }
 
-/* H'2278B4 -- group_commit's long-run emit. ER6 = word (the run length);
- * stacked deepest-first: flag, ED0C, ED08 (longwords), then f00, f04, f02,
- * f06 (words) with f06 nearest the return address. Twenty bytes.
- * a: (w)f06, (w)f02, (w)f04, (w)f00, ED08_ptr, ED0C_ptr, flag_ptr. */
-static inline __attribute__((always_inline)) void
-hlp_2278B4(u32 r6, const u32 *a)
-{
-    register u32 ad __asm__("er0") = 0x002278B4UL;
-    register u32 r  __asm__("er6") = r6;
-    register const u32 *p __asm__("er1") = a;
-    __asm__ volatile(
-        "mov.l @(24:16,er1),er2\n\t" "mov.l er2,@-er7\n\t"   /* flag */
-        "mov.l @(20:16,er1),er2\n\t" "mov.l er2,@-er7\n\t"   /* ED0C */
-        "mov.l @(16:16,er1),er2\n\t" "mov.l er2,@-er7\n\t"   /* ED08 */
-        "mov.w @(14:16,er1),r2\n\t"  "mov.w r2,@-er7\n\t"    /* f00  */
-        "mov.w @(10:16,er1),r2\n\t"  "mov.w r2,@-er7\n\t"    /* f04  */
-        "mov.w @(6:16,er1),r2\n\t"   "mov.w r2,@-er7\n\t"    /* f02  */
-        "mov.w @(2:16,er1),r2\n\t"   "mov.w r2,@-er7\n\t"    /* f06  */
-        "jsr @%0\n\t" "add.l #20,er7"
-        : "+r"(ad), "+r"(r), "+r"(p) : : "er2","er3","er4","er5","cc","memory");
-}
+/* (H'2278B4's thunk is gone: that routine is now `join_offsets` in
+ * app_join.c and group_commit calls it directly.) */
 
 #endif /* APP_NATIVE_H */

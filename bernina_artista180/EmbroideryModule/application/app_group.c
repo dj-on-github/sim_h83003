@@ -9,10 +9,10 @@
  * a join ratio into H'05ED08 / H'05ED0C, and then hands the whole run to
  * curve_fit (H'22180A) twice, once in each mode.
  *
- * plan_index, step_angle, curve_fit and the float ops are C.  Two small
- * routines it still shares with the original -- H'227FA2 (the per-rail
- * emit) and H'2278B4 (the long-run emit) -- are reached through the
- * hlp_227FA2 / hlp_2278B4 thunks in app_native.h.
+ * plan_index, step_angle, curve_fit and the float ops are C, and the
+ * long-run emit H'2278B4 is join_offsets (app_join.c).  The one routine it
+ * still shares with the original is H'227FA2 (the per-rail emit), reached
+ * through the hlp_227FA2 thunk in app_native.h.
  *
  * The 0x24-byte frame is a byte buffer; the saved ER6 above it is the
  * caller's &w06 (w06_ptr).  Labels carry the original addresses and every
@@ -127,11 +127,9 @@ L21EB7E:
     plan_index(DD46(e1), AP(0x06), AP(0x02));
     plan_index(DD48(e1), AP(0x04), AP(0x00));
     r1 = (u16)(DD48(e1) - DD46(e1));
-    if ((s16)r1 >= 4) {
-        const u32 a[7] = { UW(0x06), UW(0x02), UW(0x04), UW(0x00),
-                           0x0005ED08UL, 0x0005ED0CUL, flag_at };
-        hlp_2278B4(r1, a);
-    }
+    if ((s16)r1 >= 4)
+        join_offsets(r1, UW(0x06), UW(0x02), UW(0x04), UW(0x00),
+                     0x0005ED08UL, 0x0005ED0CUL, flag_at);
     if ((s16)REG16(flag_at) >= 0 && (s16)r1 >= 4) goto L21ECB8;
     { const u32 a[4] = { UW(0x06), UW(0x02), 0x0005ED08UL, flag_at };
       hlp_227FA2(1, a); }

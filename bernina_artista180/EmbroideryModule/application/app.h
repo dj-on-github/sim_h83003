@@ -223,6 +223,8 @@ void narrow_fit(u32 w10_ptr, u16 w1E, u32 f0C, u32 f08, u32 w04_ptr,
                 u32 w12_ptr, u32 count_ptr); /* H'22C32C */
 void group_commit(u32 w06_ptr, u32 count_ptr, u32 w04_ptr, u32 end_ptr,
                   u32 flag_at);              /* H'21E7EA */
+void join_offsets(u16 runlen, u16 pass1, u16 block1, u32 pass2, u32 block2,
+                  u32 ed08_ptr, u32 ed0c_ptr, u32 flag_ptr); /* H'2278B4 */
 
 /* ---- the stitch placer (app_place.c) --------------------------------- */
 void stitch_place(u16 n);                   /* H'22AC02 */

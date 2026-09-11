@@ -3316,6 +3316,97 @@ for nm, kw in (
                               "H'0008": "4:H'%08X" % GC_FLAG}},
         "steps": 40000000})
 
+# ---- join_offsets (H'2278B4) ------------------------------------------
+# group_commit's long-run emit. It reaches it, but the two ratios it writes
+# to H'05ED08 / H'05ED0C are overwritten by group_commit's own tail before
+# they are compared, so only rail 1's join (through the swap) and never the
+# failure flag or the flush is exercised from there. These call it directly,
+# with the two ratio pointers and the flag in scratch so all three are
+# compared. cursor_advance is self-contained (it fails when a rail's block
+# index walks down to zero), which is what the failure cases lean on.
+JO_ED08, JO_ED0C, JO_FLAG = 0x05EF20, 0x05EF24, 0x05EF28
+
+
+def join_seed(runlen=8, pass1=1, block1=6, pass2=2, block2=6,
+              span=0x40000000, ed04=0x3F800000, curve1=0.0, curve2=0.0,
+              coords=None, **kw):
+    sd = seeds(**kw)
+
+    def b(a, v):
+        sd["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+
+    def w(a, v):
+        b(a, v >> 8); b(a + 1, v)
+
+    def l(a, v):
+        b(a, v >> 24); b(a + 1, v >> 16); b(a + 2, v >> 8); b(a + 3, v)
+
+    l(0x05ED04, ed04)
+    w(JO_FLAG, 0x5A5A)
+    l(JO_ED08, 0x5A5A5A5A)
+    l(JO_ED0C, 0x5A5A5A5A)
+    # the span table and the two point tables, indexed by 8*block + 4*pass.
+    # pass 1 gets curve1's bow, pass 2 curve2's, so each rail's offset comes
+    # out where the case wants it.
+    for blk in range(0, 20):
+        for ps in (1, 2):
+            idx = 8 * blk + 4 * ps
+            l(0x00059EB6 + idx, span)
+            cx = (curve1 if ps == 1 else curve2)
+            l(0x0004EAFA + idx, fbits(float(blk)))
+            l(0x00050A3A + idx, fbits(cx * blk * blk))
+    for blk, ps, x, y in (coords or []):
+        idx = 8 * blk + 4 * ps
+        l(0x0004EAFA + idx, x)
+        l(0x00050A3A + idx, y)
+    return sd
+
+
+for nm, kw in (
+        ("straight",      dict()),
+        ("bow-rail1",     dict(curve1=0.3)),
+        ("bow-rail2",     dict(curve2=0.3)),
+        ("bow-both",      dict(curve1=0.3, curve2=-0.2)),
+        ("bow-deep",      dict(curve1=0.6, curve2=0.5)),
+        ("run-short",     dict(runlen=4)),
+        ("run-long",      dict(runlen=14, block1=12, block2=12)),
+        ("start-pass2",   dict(pass1=2, pass2=1)),
+        ("blocks-apart",  dict(block1=8, block2=5, curve1=0.3)),
+        # the span sits below 0.9*ED04, so the loop never settles and walks
+        # each rail's block down to zero -- the failure flag
+        ("fail-lowspan",  dict(span=0x3E800000, block1=3, block2=3)),
+        ("fail-tinyblock", dict(block1=1, block2=1, span=0x3E000000)),
+        ("fail-longrun",  dict(runlen=20, span=0x3D000000, block1=4,
+                               block2=4)),
+        # span just at / just under the 0.9*ED04 edge
+        ("span-edge",     dict(span=0x3F666666, ed04=0x3F800000)),
+        ("span-under",    dict(span=0x3F633333, ed04=0x3F800000, block1=10,
+                               block2=10)),
+        ("ed04-scaled",   dict(ed04=0x40000000, span=0x40000000, curve1=0.3)),
+):
+    cases.append({
+        "name": "join_offsets/" + nm,
+        "seed": join_seed(**kw),
+        "original": {"addr": "H'2278B4",
+                     "regs": {"er6": "H'%08X" % kw.get("runlen", 8)},
+                     "stack": {"H'0004": "2:H'%04X" % kw.get("pass1", 1),
+                               "H'0006": "2:H'%04X" % kw.get("block1", 6),
+                               "H'0008": "2:H'%04X" % kw.get("pass2", 2),
+                               "H'000A": "2:H'%04X" % kw.get("block2", 6),
+                               "H'000C": "4:H'%08X" % JO_ED08,
+                               "H'0010": "4:H'%08X" % JO_ED0C,
+                               "H'0014": "4:H'%08X" % JO_FLAG}},
+        "rebuilt": {"symbol": "_join_offsets",
+                    "regs": {"er0": "H'%08X" % kw.get("runlen", 8),
+                             "er1": "H'%08X" % kw.get("pass1", 1),
+                             "er2": "H'%08X" % kw.get("block1", 6)},
+                    "stack": {"H'0004": "4:H'%08X" % kw.get("pass2", 2),
+                              "H'0008": "4:H'%08X" % kw.get("block2", 6),
+                              "H'000C": "4:H'%08X" % JO_ED08,
+                              "H'0010": "4:H'%08X" % JO_ED0C,
+                              "H'0014": "4:H'%08X" % JO_FLAG}},
+        "steps": 40000000})
+
 # ---- plan_step (H'2277C8) ---------------------------------------------
 # The next plan step, straight on or out of the two-pass list at H'05DD44.
 # H'05ED26 CLEAR is what sends it to the list -- the seeder defaults it
