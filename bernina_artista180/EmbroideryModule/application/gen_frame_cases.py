@@ -2837,6 +2837,335 @@ for nm, ixarg, mode, kw in (
                               "H'000C": "2:H'%04X" % mode}},
         "steps": 40000000})
 
+# ---- narrow_fit (H'22C32C) --------------------------------------------
+# The narrow arm's curl classifier. plan_sweep reaches it, but only ever
+# with the cursor-indexed ratio/coordinate tables cleared, so the sweep
+# cases exercise its tail and nothing of the classification. These call it
+# directly on real ratio and coordinate profiles: it walks the cursor
+# H'05BE04 from *w10 to w1E over the ratio table H'059EB6 (longwords at
+# 8*block + 4*pass, pass 1 or 2) and the point tables H'04EAFA / H'050A3A on
+# the same index, filling the scale table H'058F1A and the flag table
+# H'05874C, and leaves a reason word through *w12 (3/2/1/FFFF) and a step
+# index through *w04. The four caller words sit in the H'05EF00 scratch,
+# outside the frame window, so *w04 / *w12 are compared.
+NF_W10, NF_W04, NF_W12, NF_CNT = 0x05EF00, 0x05EF04, 0x05EF08, 0x05EF0C
+
+
+def curl_seed(start=1, count=16, w1e=8, f0c=0x3DCCCCCD, f08=0x3DCCCCCD,
+              ee3a=0x3F000000, ee46=0x3E490FDB, ratios=(), coords=(),
+              be04=0x0000, ee72=0x00000000, **kw):
+    sd = seeds(e7d2=0x40C90FDA, **kw)
+
+    def b(a, v):
+        sd["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+
+    def w(a, v):
+        b(a, v >> 8); b(a + 1, v)
+
+    def l(a, v):
+        b(a, v >> 24); b(a + 1, v >> 16); b(a + 2, v >> 8); b(a + 3, v)
+
+    w(NF_W10, start); w(NF_CNT, count); w(NF_W04, 0); w(NF_W12, 0x5A5A)
+    l(0x05EE3A, ee3a); l(0x05EE46, ee46)
+    w(0x05BE04, be04); l(0x05EE72, ee72)
+    # poison the scale and flag tables the second pass fills, so every write
+    # it makes is visible rather than landing on the value already there
+    for x in range(0, 22):
+        l(0x058F1A + 4 * x, 0x5A5A5A5A)
+        w(0x05874C + 2 * x, 0x5A5A)
+    # clear the three cursor-indexed tables over the reachable span, plus
+    # one block below the start (the routine looks one back), then fill
+    for blk in range(0, 20):
+        for ps in (1, 2):
+            l(0x059EB6 + 8 * blk + 4 * ps, 0)
+            l(0x04EAFA + 8 * blk + 4 * ps, 0)
+            l(0x050A3A + 8 * blk + 4 * ps, 0)
+    for blk, ps, v in ratios:
+        l(0x059EB6 + 8 * blk + 4 * ps, v)
+    for blk, ps, x, y in coords:
+        l(0x04EAFA + 8 * blk + 4 * ps, x)
+        l(0x050A3A + 8 * blk + 4 * ps, y)
+    return sd
+
+
+def _ramp(n, a1, a2, step1=0.0, step2=0.0):
+    """ratio table: pass 1 starts at a1, pass 2 at a2, each +step per block"""
+    out = []
+    for blk in range(0, n + 2):
+        out.append((blk, 1, fbits(a1 + step1 * blk)))
+        out.append((blk, 2, fbits(a2 + step2 * blk)))
+    return out
+
+
+def _corner(n, base, at, jump):
+    """flat ratios that jump on one pass at block `at`"""
+    out = []
+    for blk in range(0, n + 2):
+        v1 = base + (jump if blk >= at else 0.0)
+        out.append((blk, 1, fbits(v1)))
+        out.append((blk, 2, fbits(base)))
+    return out
+
+
+def _pts(n, dx1=1.0, dy1=0.0, dx2=1.0, dy2=0.3, curve=0.0):
+    import math
+    out = []
+    for blk in range(0, n + 2):
+        cx = curve * blk * blk
+        out.append((blk, 1, fbits(blk * dx1), fbits(blk * dy1 + cx)))
+        out.append((blk, 2, fbits(blk * dx2), fbits(blk * dy2 + cx)))
+    return out
+
+
+def _dip(n, base=1.0, at=4, depth=0.5, pass2=True, hi=1.0):
+    """flat ratios with a downward dip on one pass at block `at` -- the shape
+    the first-pass divergence scan is actually looking for (a value that
+    falls below 0.95x the running one and below the block after it)."""
+    dp, fp = (2, 1) if pass2 else (1, 2)
+    out = []
+    for blk in range(0, n + 2):
+        out.append((blk, dp, fbits(base * depth if blk == at else base)))
+        out.append((blk, fp, fbits(hi)))
+    return out
+
+
+def _dips(n, base=1.0, ats=(4,), depth=0.5):
+    """several dips on pass 2, so a sharper one can sit behind a shallower"""
+    out = []
+    for blk in range(0, n + 2):
+        v = base
+        for k, a in enumerate(ats):
+            if blk == a:
+                v = base * (depth ** (k + 1))
+        out.append((blk, 2, fbits(v)))
+        out.append((blk, 1, fbits(base)))
+    return out
+
+
+def _prof(n, base=1.0, dips=()):
+    """flat `base` on both passes, with explicit (block, pass, value) dips --
+    the general shape, so a case can dip both rails and put a sharper dip
+    behind a shallower one."""
+    over = {(blk, ps): v for blk, ps, v in dips}
+    out = []
+    for blk in range(0, n + 2):
+        for ps in (1, 2):
+            out.append((blk, ps, fbits(over.get((blk, ps), base))))
+    return out
+
+
+def _fold(n, turn=6):
+    """coordinates that march out then fold back toward the anchor on the e1
+    rail while the r0 rail keeps going -- what makes the anchor distance
+    shrink under the consecutive-point distance (reason 2)."""
+    out = []
+    for blk in range(0, n + 2):
+        e = blk if blk <= turn else 2 * turn - blk        # out then back
+        out.append((blk, 2, fbits(float(e)), fbits(0.0)))  # e1 rail folds
+        out.append((blk, 1, fbits(float(blk)), fbits(3.0)))  # r0 rail runs
+    return out
+
+
+def _swap_prof(n, B=5, e1pass=1):
+    """e1 rail gently declining (never dropping >5% a block, so it does not
+    self-diverge) with a small up-notch at B+1, while the r0 rail is flat
+    with a sharp dip at B. The r0 divergence at B then confirms against the
+    low e1 value -- the both-rail corner that reaches the role swap with
+    e1 == 1."""
+    r0pass = 2 if e1pass == 1 else 1
+    out = []
+    for blk in range(0, n + 2):
+        e1v = 1.0 - 0.02 * blk
+        if blk == B + 1:
+            e1v = 1.0 - 0.02 * (B - 1)          # notch back up above B
+        r0v = 0.4 if blk == B else 1.0
+        out.append((blk, e1pass, fbits(e1v)))
+        out.append((blk, r0pass, fbits(r0v)))
+    return out
+
+
+def _e1const(n, e1pass=2, ax=5.0, ay=5.0, dr=1.0):
+    """the e1 rail pinned to one point while the r0 rail runs -- so the
+    anchor distance stays zero and the consecutive-point distance does not,
+    which is what drives reason 2."""
+    r0pass = 1 if e1pass == 2 else 2
+    out = []
+    for blk in range(0, n + 2):
+        out.append((blk, e1pass, fbits(ax), fbits(ay)))
+        out.append((blk, r0pass, fbits(blk * dr), fbits(0.0)))
+    return out
+
+
+def _arc(n, r=10.0, th=0.35, off=1.0):
+    import math
+    out = []
+    for blk in range(0, n + 2):
+        a = blk * th
+        out.append((blk, 1, fbits(r * math.cos(a)), fbits(r * math.sin(a))))
+        out.append((blk, 2, fbits((r + off) * math.cos(a)),
+                    fbits((r + off) * math.sin(a))))
+    return out
+
+
+for nm, kw in (
+        ("line-smooth",   dict(ratios=_ramp(8, 1.0, 1.0), coords=_pts(8))),
+        ("line-long",     dict(w1e=14, count=30, ratios=_ramp(14, 1.0, 1.0),
+                               coords=_pts(14))),
+        ("line-short",    dict(w1e=3, count=8, ratios=_ramp(3, 1.0, 1.0),
+                               coords=_pts(3))),
+        ("ramp-up",       dict(ratios=_ramp(8, 1.0, 1.0, 0.05, 0.05),
+                               coords=_pts(8))),
+        ("ramp-split",    dict(ratios=_ramp(8, 1.0, 1.2, 0.02, -0.02),
+                               coords=_pts(8))),
+        ("corner-p1",     dict(ratios=_corner(8, 1.0, 4, 0.6),
+                               coords=_pts(8))),
+        ("corner-early",  dict(ratios=_corner(8, 1.0, 2, 0.8),
+                               coords=_pts(8))),
+        ("corner-late",   dict(w1e=12, count=26, ratios=_corner(12, 1.0, 9, 0.7),
+                               coords=_pts(12))),
+        ("arc-gentle",    dict(ratios=_ramp(8, 1.0, 1.0), coords=_arc(8, th=0.2))),
+        ("arc-sharp",     dict(ratios=_ramp(8, 1.0, 1.0), coords=_arc(8, th=0.6))),
+        ("arc-long",      dict(w1e=14, count=30, ratios=_ramp(14, 1.0, 1.0),
+                               coords=_arc(14, th=0.3))),
+        ("shrink",        dict(coords=_pts(8, dx1=1.0, dx2=1.0, dy2=0.0,
+                                           curve=0.0),
+                               ratios=_ramp(8, 1.0, 1.0))),
+        ("swap-order",    dict(f0c=0x3F400000, f08=0x3DCCCCCD,
+                               ratios=_ramp(8, 1.0, 1.2), coords=_pts(8))),
+        ("gate-both-big", dict(f0c=0x3F800000, f08=0x3F800000,
+                               ratios=_ramp(8, 1.0, 1.0), coords=_pts(8))),
+        ("start-mid",     dict(start=4, w1e=12, count=26,
+                               ratios=_ramp(12, 1.0, 1.0), coords=_pts(12))),
+        ("count-odd",     dict(count=15, ratios=_ramp(8, 1.0, 1.0),
+                               coords=_pts(8))),
+        ("cursor-preset", dict(be04=0x0003, ratios=_ramp(8, 1.0, 1.0),
+                               coords=_pts(8))),
+        ("angle-band-wide", dict(ee46=0x3F490FDB, ratios=_ramp(8, 1.0, 1.0),
+                                 coords=_arc(8, th=0.5))),
+        ("f-equal-edge",  dict(f0c=0x3F000000, f08=0x3F000000,
+                               ratios=_ramp(8, 1.0, 1.0), coords=_pts(8))),
+        ("ratios-live",   dict(w1e=10, count=22,
+                               ratios=_ramp(10, 0.8, 1.1, 0.03, 0.01),
+                               coords=_arc(10, th=0.25))),
+        # ---- profiles that actually diverge (dip on pass 2) so the second
+        # pass runs, points get accepted, and the tables get filled --------
+        ("dip-mid",       dict(w1e=10, count=22, ratios=_dip(10, at=5),
+                               coords=_pts(10))),
+        ("dip-early",     dict(w1e=10, count=22, ratios=_dip(10, at=2),
+                               coords=_pts(10))),
+        ("dip-late",      dict(w1e=12, count=26, ratios=_dip(12, at=9),
+                               coords=_pts(12))),
+        ("dip-deep",      dict(w1e=10, count=22, ratios=_dip(10, at=5,
+                               depth=0.2), coords=_pts(10))),
+        ("dip-shallow",   dict(w1e=10, count=22, ratios=_dip(10, at=5,
+                               depth=0.9), coords=_pts(10))),
+        ("dip-pass1",     dict(w1e=10, count=22, ratios=_dip(10, at=5,
+                               pass2=False), f0c=0x3F400000, f08=0x3DCCCCCD,
+                               coords=_pts(10))),
+        ("dip-arc",       dict(w1e=10, count=22, ratios=_dip(10, at=5),
+                               coords=_arc(10, th=0.3))),
+        ("dip-arc-sharp", dict(w1e=10, count=22, ratios=_dip(10, at=5),
+                               coords=_arc(10, th=0.55))),
+        ("dip-fold",      dict(w1e=10, count=22, ratios=_dip(10, at=6),
+                               coords=_pts(10, dx1=1.0, dx2=-0.4, dy2=0.2))),
+        ("dip-two",       dict(w1e=12, count=26, ratios=_dips(12, ats=(4, 8)),
+                               coords=_pts(12))),
+        ("dip-two-deep",  dict(w1e=12, count=26,
+                               ratios=_dips(12, ats=(4, 8), depth=0.35),
+                               coords=_pts(12))),
+        ("dip-behind",    dict(w1e=12, count=26,
+                               ratios=_dips(12, ats=(7, 3), depth=0.4),
+                               coords=_pts(12))),
+        ("dip-long",      dict(w1e=16, count=34, ratios=_dip(16, at=8),
+                               coords=_arc(16, th=0.2))),
+        ("dip-band",      dict(w1e=10, count=22, ratios=_dip(10, at=5),
+                               ee46=0x3F490FDB, coords=_arc(10, th=0.5))),
+        # ---- both rails dipping, so the confirm step and the back-scan see
+        # a divergence on the OTHER pass too (the role swap and reason 3) ---
+        ("both-dip",      dict(w1e=12, count=26, coords=_pts(12),
+                               ratios=_prof(12, dips=(
+                                   (5, 2, 0.5), (4, 1, 0.5))))),
+        ("both-dip-adj",  dict(w1e=12, count=26, coords=_pts(12),
+                               ratios=_prof(12, dips=(
+                                   (6, 2, 0.4), (5, 1, 0.4), (6, 1, 0.6))))),
+        ("both-dip-deep", dict(w1e=12, count=26, coords=_pts(12),
+                               ratios=_prof(12, dips=(
+                                   (6, 2, 0.2), (5, 1, 0.2))))),
+        ("behind-sharp",  dict(w1e=14, count=30, coords=_pts(14),
+                               ratios=_prof(14, dips=(
+                                   (9, 2, 0.6), (8, 2, 0.55),
+                                   (4, 1, 0.3), (9, 1, 0.5))))),
+        ("behind-two",    dict(w1e=14, count=30, coords=_arc(14, th=0.15),
+                               ratios=_prof(14, dips=(
+                                   (10, 2, 0.5), (6, 1, 0.35),
+                                   (10, 1, 0.6), (3, 2, 0.4))))),
+        # ---- folding geometry: the anchor distance shrinks under the
+        # consecutive-point distance (reason 2, and its minimum-run guard) --
+        ("fold-mid",      dict(w1e=12, count=26, coords=_fold(12, turn=6),
+                               ratios=_prof(12, dips=((6, 2, 0.5),)))),
+        ("fold-late",     dict(w1e=14, count=30, coords=_fold(14, turn=9),
+                               ratios=_prof(14, dips=((9, 2, 0.5),)))),
+        ("fold-early",    dict(w1e=10, count=22, coords=_fold(10, turn=3),
+                               ratios=_prof(10, dips=((3, 2, 0.5),)))),
+        ("fold-both",     dict(w1e=12, count=26, coords=_fold(12, turn=7),
+                               ratios=_prof(12, dips=(
+                                   (7, 2, 0.5), (6, 1, 0.5))))),
+        # ---- the role swap reached with e1 == 1 (f0C > f08 at the gate),
+        # both rails dipping so the confirm step swaps ---------------------
+        ("swap-e1-one",   dict(w1e=12, count=26, f0c=0x3F400000,
+                               f08=0x3DCCCCCD, coords=_pts(12),
+                               ratios=_prof(12, dips=(
+                                   (5, 1, 0.5), (4, 2, 0.5))))),
+        ("swap-e1-one-b", dict(w1e=12, count=26, f0c=0x3F400000,
+                               f08=0x3DCCCCCD, coords=_arc(12, th=0.15),
+                               ratios=_prof(12, dips=(
+                                   (6, 1, 0.4), (5, 2, 0.4), (6, 2, 0.6))))),
+        # ---- the e1 rail pinned, so the anchor distance is zero: reason 2
+        # when the run is long enough, its minimum-run guard when it is not -
+        ("pin-long",      dict(w1e=12, count=26, coords=_e1const(12),
+                               ratios=_prof(12, dips=((7, 2, 0.5),)))),
+        ("pin-longer",    dict(w1e=14, count=30, coords=_e1const(14),
+                               ratios=_prof(14, dips=((9, 2, 0.5),)))),
+        ("pin-short",     dict(w1e=8, count=18, coords=_e1const(8),
+                               ratios=_prof(8, dips=((3, 2, 0.5),)))),
+        ("pin-mid",       dict(w1e=10, count=22, coords=_e1const(10),
+                               ratios=_prof(10, dips=((5, 2, 0.5),)))),
+        # reason 2 actually written (=2): the pinned rail with the run
+        # starting far enough in that BE04 - r1 >= 5 at the test -----------
+        ("pin-start5",    dict(start=5, w1e=13, count=28, coords=_e1const(13),
+                               ratios=_prof(13, dips=((8, 2, 0.5),)))),
+        ("pin-start6",    dict(start=6, w1e=14, count=30, coords=_e1const(14),
+                               ratios=_prof(14, dips=((9, 2, 0.5),)))),
+        # the role swap reached with e1 == 1 by a both-rail corner where the
+        # r0 rail diverges and confirms against the low e1 rail ------------
+        ("swap-corner",   dict(w1e=12, count=26, f0c=0x3F400000,
+                               f08=0x3DCCCCCD, coords=_pts(12),
+                               ratios=_swap_prof(12, B=5))),
+        ("swap-corner-b", dict(w1e=14, count=30, f0c=0x3F400000,
+                               f08=0x3DCCCCCD, coords=_arc(14, th=0.12),
+                               ratios=_swap_prof(14, B=7))),
+):
+    cases.append({
+        "name": "narrow_fit/" + nm,
+        "seed": curl_seed(**kw),
+        "original": {"addr": "H'22C32C",
+                     "regs": {"er6": "H'%08X" % NF_W10},
+                     "stack": {"H'0004": "2:H'%04X" % kw.get("w1e", 8),
+                               "H'0006": "4:H'%08X" % kw.get("f0c", 0x3DCCCCCD),
+                               "H'000A": "4:H'%08X" % kw.get("f08", 0x3DCCCCCD),
+                               "H'000E": "4:H'%08X" % NF_W04,
+                               "H'0012": "4:H'%08X" % NF_W12,
+                               "H'0016": "4:H'%08X" % NF_CNT}},
+        "rebuilt": {"symbol": "_narrow_fit",
+                    "regs": {"er0": "H'%08X" % NF_W10,
+                             "er1": "H'%08X" % kw.get("w1e", 8),
+                             "er2": "H'%08X" % kw.get("f0c", 0x3DCCCCCD)},
+                    "stack": {"H'0004": "4:H'%08X" % kw.get("f08", 0x3DCCCCCD),
+                              "H'0008": "4:H'%08X" % NF_W04,
+                              "H'000C": "4:H'%08X" % NF_W12,
+                              "H'0010": "4:H'%08X" % NF_CNT}},
+        "steps": 40000000})
+
 # ---- plan_step (H'2277C8) ---------------------------------------------
 # The next plan step, straight on or out of the two-pass list at H'05DD44.
 # H'05ED26 CLEAR is what sends it to the list -- the seeder defaults it

@@ -468,36 +468,9 @@ nat_stk4lw(u32 addr, const u32 *args, u16 word, u32 r6arg)
                      : "er2", "er4", "er5", "cc", "memory");
 }
 
-/* A WORD then FIVE stacked longwords, and ER6 -- H'22C32C's shape. Here the
- * word is pushed LAST, so it is the argument NEAREST the return address and
- * the five longwords sit above it: `args[0]` is the first of those.
- * Twenty-two bytes in all.
- */
-static inline __attribute__((always_inline)) void
-nat_stkw5l(u32 addr, u16 word, const u32 *args, u32 r6arg)
-{
-    register u32 a  __asm__("er0") = addr;
-    register u32 r6 __asm__("er6") = r6arg;
-    register const u32 *p __asm__("er1") = args;
-    register u32 w  __asm__("er3") = (u32)word;
-
-    __asm__ volatile("mov.l @(16:16,er1),er2\n\t"
-                     "mov.l er2,@-er7\n\t"
-                     "mov.l @(12:16,er1),er2\n\t"
-                     "mov.l er2,@-er7\n\t"
-                     "mov.l @(8:16,er1),er2\n\t"
-                     "mov.l er2,@-er7\n\t"
-                     "mov.l @(4:16,er1),er2\n\t"
-                     "mov.l er2,@-er7\n\t"
-                     "mov.l @er1,er2\n\t"
-                     "mov.l er2,@-er7\n\t"
-                     "mov.w r3,@-er7\n\t"
-                     "jsr @%0\n\t"
-                     "add.l #22,er7"
-                     : "+r"(a), "+r"(r6), "+r"(p), "+r"(w)
-                     :
-                     : "er2", "er4", "er5", "cc", "memory");
-}
+/* (The WORD-then-five-longwords thunk that H'22C32C's shape once needed is
+ * gone: that routine is now `narrow_fit` in app_curl.c and plan_sweep calls
+ * it as an ordinary C function, so no thunk stands between them.) */
 
 /* A WORD then SIX stacked longwords, and ER6 -- H'2277C8's shape. The
  * word is pushed last, so it is nearest the return address; `args[0]` is
@@ -752,6 +725,26 @@ fit_220C3A(u32 r6, const u32 *a)  /* a: &00,&2A,&22,&1A,&02,&84,&AC ; ER6=(w)05E
         "mov.l @(4:16,er1),er2\n\t"  "mov.l er2,@-er7\n\t"   /* &2A */
         "mov.l @er1,er2\n\t"         "mov.l er2,@-er7\n\t"   /* &00 */
         "jsr @%0\n\t" "add.l #28,er7"
+        : "+r"(ad), "+r"(r), "+r"(p) : : "er2","er3","er4","er5","cc","memory");
+}
+
+/* H'22E4AE -- narrow_fit's tail hand-off. ER6 = *w10 (a word); stacked
+ * deepest-first: &f+38 (longword out-buffer), *count (word), E1 (word),
+ * UW0C (word) nearest the return address. Ten bytes of arguments.
+ * a: (w)UW0C, (w)E1, (w)*count, &f+38  -- the three words in the low half
+ * of their slots. */
+static inline __attribute__((always_inline)) void
+fit_22E4AE(u32 r6, const u32 *a)
+{
+    register u32 ad __asm__("er0") = 0x0022E4AEUL;
+    register u32 r  __asm__("er6") = r6;
+    register const u32 *p __asm__("er1") = a;
+    __asm__ volatile(
+        "mov.l @(12:16,er1),er2\n\t" "mov.l er2,@-er7\n\t"   /* &f+38  */
+        "mov.w @(10:16,er1),r2\n\t"  "mov.w r2,@-er7\n\t"    /* *count */
+        "mov.w @(6:16,er1),r2\n\t"   "mov.w r2,@-er7\n\t"    /* E1     */
+        "mov.w @(2:16,er1),r2\n\t"   "mov.w r2,@-er7\n\t"    /* UW0C   */
+        "jsr @%0\n\t" "add.l #10,er7"
         : "+r"(ad), "+r"(r), "+r"(p) : : "er2","er3","er4","er5","cc","memory");
 }
 

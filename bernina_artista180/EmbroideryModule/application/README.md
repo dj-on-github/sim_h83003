@@ -2864,6 +2864,80 @@ routine reproduces the original byte-for-byte on every one of the 3,481
 cases, including the sixteen that reach its interior.
 
 
+## The narrow arm's curl classifier (`app_curl.c`)
+
+| | | |
+| --- | --- | --- |
+| `H'22C32C` | `narrow_fit` | classify a narrow run's curvature and place its steps |
+
+The second routine the hub's fourth arm drove natively, and the biggest
+single routine that was left under the screen block once `H'22180A` became
+`curve_fit` -- ~900 instructions to its first `RTS`, a 0x3A-byte frame.
+`plan_sweep`'s narrow arm hands it two ratios, a run length and a handful of
+out-parameters; it walks the plan cursor `H'05BE04` over the ratio table
+`H'059EB6` and the point tables `H'04EAFA` / `H'050A3A`, fills the scale
+table `H'058F1A` and the flag table `H'05874C`, sets the curl-direction
+flags `H'059EBE` / `H'059EC0`, and returns a reason word (3/2/1/`FFFF`) and a
+step index through its two out-pointers. Its one remaining native callee is
+`H'22E4AE` (the run hand-off, ~222 instructions), reached through the
+`fit_22E4AE` thunk in `app_native.h`; `step_length`, `step_angle` and the
+float ops are C.
+
+### A literal goto-translation
+
+Like `curve_fit` it models the frame as a byte buffer, but the risk here was
+different: the routine is a dense thicket of `fp_cmp` branches, and the first
+draft got several of them backwards -- `fp_cmp(a, b)` with the operands
+swapped reads as the opposite inequality. So the body is written as a literal
+goto-translation of the disassembly, one C statement per instruction group,
+with every comparison kept in the operand order the `JSR` saw and the branch
+condition transcribed as written (`BGE` after `fp_cmp(x, y)` becomes
+`if (fp_cmp(x, y) >= 0) goto ...`). The labels are the original's addresses.
+The frame's two caller-argument words above it (the run length at `f+5A`, the
+saved `&w10` at `f+3A`) live outside the buffer as ordinary locals, since
+they are parameters, not frame.
+
+### Verified past a real coverage trap
+
+The substitution passes the whole tree byte-for-byte -- 1,422 cases, 0
+failing -- but the `plan_sweep` suite alone is **not** enough to trust it.
+Those cases reach `narrow_fit` with the cursor-indexed ratio and point
+tables cleared, so the first-pass divergence scan never fires and the entire
+classifier -- the second pass, the accept logic, the averaging and the
+back-scan -- is skipped; only the curl-direction flag at the tail is
+exercised. Eight of the nine controls below survive the plan suite untouched.
+
+The routine is therefore given twenty direct cases plus fourteen more built
+specifically to drive the paths the plan suite cannot reach: ratio profiles
+that **dip** on one rail (the shape the scan actually looks for -- a value
+below 0.95x the running one and below the block after it), both rails
+dipping at a shared block (the role swap), the `e1` rail pinned to one point
+so the anchor distance stays zero (reason 2), a gently-declining rail against
+a sharp dip on the other (the role swap reached with `e1 == 1`), and a run
+started far enough in that the reason-2 write clears its minimum-run guard.
+With those, **every one of the nine controls fails at least two cases** --
+including the swap, reason 2 and reason 3, the three hardest paths, each
+caught by exactly the case built for it. Unlike `curve_fit`, there is no
+surviving control here: the classification is genuinely reached.
+
+| mutant | cases failed |
+| --- | --- |
+| the curl-direction flag is inverted | 45 |
+| reason 1 (ran off end) suppressed | 35 |
+| the angle-band lower test is flipped | 27 |
+| the accepted-ratio average uses 1.0 not 2.0 | 22 |
+| the FFFF bail is turned into reason 1 | 14 |
+| the reason-2 minimum-run guard is disabled | 4 |
+| reason 3 (behind-divergence) suppressed | 2 |
+| reason 2 (anchor shrank) suppressed | 2 |
+| the ratio-role swap is neutered | 2 |
+
+The `H'22E4AE` hand-off is still native and runs the same bytes on both
+sides; its argument layout -- `ER6 = *w10`, then `&f+38`, `*count`, `E1` and
+the step count stacked deepest-first -- was read push-by-push from the call
+site at `H'22CFE8` and is recorded next to its thunk.
+
+
 ## The path smoother (`app_smooth.c`)
 
 `H'224398`, at 1,423 instructions the largest single routine in the module,
@@ -4391,9 +4465,10 @@ one step in either pass -- and far enough apart to be worth joining, hands
 each group to `H'21E7EA`, and drops into `plan_sweep` for a group that runs
 past two designs.
 
-`H'22180A`, `H'22C32C` and `H'21E7EA` are still the original's and are
-reached natively. `H'21F682`, which builds the design list, is `plan_list`
--- see the section below.
+`H'22180A` is `curve_fit` and `H'22C32C` is `narrow_fit` -- see their
+sections above. `H'21E7EA` is still the original's and reached natively.
+`H'21F682`, which builds the design list, is `plan_list` -- see the section
+below.
 
 ### The stack pointer moves under the frame reads
 
@@ -4420,7 +4495,8 @@ by up to 34 bytes, and in all four `H'22180A` calls.
 `H'22180A` takes four stacked longwords and a word; `H'22C32C` takes a word
 and five longwords. Both needed new thunks, and both thunks use ER2 to
 carry each argument from the array to the stack -- **and the first version
-did not declare ER2 clobbered.**
+did not declare ER2 clobbered.** (`H'22C32C`'s thunk has since been retired:
+that routine is now `narrow_fit` and `plan_sweep` calls it directly.)
 
 GCC had put `&REG16(H'05BE04)` in ER2 across the call, so the store that
 restores the block cursor after each run went to the argument array
@@ -5077,14 +5153,14 @@ still the original's on both sides of every comparison:
 
 | | | | | | |
 | --- | --- | --- | --- | --- | --- |
-| `H'22C32C` | ~900 | `H'21E7EA` | ~425 | `H'2237BC` | 228 |
-| `H'22FB94` | 256 | | | | |
+| `H'21E7EA` | ~425 | `H'2237BC` | 228 | `H'22FB94` | 256 |
 
-`H'22C32C` and `H'21E7EA` are what the hub's fourth arm still drives
-natively, counted to the first `RTS` like everything else here, so they
-are rough. `H'22C32C` is the biggest single routine left under the screen
-block now that `H'22180A` is `curve_fit`. Nothing under `plan_list` is
-native any more.
+`H'21E7EA` is what the hub's fourth arm still drives natively, counted to
+the first `RTS` like everything else here, so it is rough. Both of the big
+routines the fourth arm used to drive are now C -- `H'22180A` is `curve_fit`
+and `H'22C32C` is `narrow_fit` -- so the largest single routine still native
+under the screen block is the smoother's ~256-instruction `H'22FB94`.
+Nothing under `plan_list` is native any more.
 | `H'22F8E0` | 8 | `H'22F258` | 7 | `H'229790` | -- |
 
 ~~Fix the mutation harness~~ **-- done.** The object-deletion fix is in
@@ -5133,12 +5209,13 @@ dead in the original, which is why five of its controls are equivalent.
 
 With it, **the hub reaches nothing at the step level that is still
 native** -- all four arms and both straight-plot entries are C. What is
-left under the screen block is `H'22C32C` and `H'21E7EA` (the other two
-the hub's fourth arm drives), `H'2237BC` beside them, and `H'22FB94`.
+left under the screen block is `H'21E7EA` (the last of the big routines the
+hub's fourth arm drives, now that `H'22180A` and `H'22C32C` are `curve_fit`
+and `narrow_fit`), `H'2237BC` beside it, and `H'22FB94`.
 
 Across six rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 589, with twenty-four shown to be
-equivalent rather than missing. All 589 are in
+mutant set that grew from 131 to 598, with twenty-four shown to be
+equivalent rather than missing. All 598 are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
 native callees -- see that section.
@@ -5160,7 +5237,8 @@ native callees -- see that section.
 | `step_place` | 46 | 32 | 2 | 12 |
 | `step_plot` | 18 | 18 | 5 | -- |
 | `curve_fit` | 37 | 21 | -- | 16 |
-| | **589** | **493** | **24** | **79** |
+| `narrow_fit` | 9 | 9 | -- | -- |
+| | **598** | **502** | **24** | **79** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the

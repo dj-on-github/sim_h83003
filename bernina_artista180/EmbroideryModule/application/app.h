@@ -219,6 +219,8 @@ void move_to_target(u32 x, u32 y);          /* H'22A29A */
 void step_plot(u16 count);                   /* H'22952A */
 void curve_fit(u16 ix, u32 run_end_ptr, u32 spare_ptr, u32 w14_ptr,
                u32 flag_ptr, u16 mode);      /* H'22180A */
+void narrow_fit(u32 w10_ptr, u16 w1E, u32 f0C, u32 f08, u32 w04_ptr,
+                u32 w12_ptr, u32 count_ptr); /* H'22C32C */
 
 /* ---- the stitch placer (app_place.c) --------------------------------- */
 void stitch_place(u16 n);                   /* H'22AC02 */

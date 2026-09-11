@@ -3532,5 +3532,59 @@
   "file": "app_fit.c",
   "from": "out:\n    REG16(spare_ptr) = 0;",
   "to": "out:\n    (void)spare_ptr;"
+ },
+ {
+  "name": "curl: reason 3 (behind-divergence) suppressed",
+  "file": "app_curl.c",
+  "from": "REG16(w12_ptr) = 3;",
+  "to": "REG16(w12_ptr) = 0xFFFF;"
+ },
+ {
+  "name": "curl: reason 2 (anchor shrank) suppressed",
+  "file": "app_curl.c",
+  "from": "REG16(w12_ptr) = 2;",
+  "to": "REG16(w12_ptr) = 0xFFFF;"
+ },
+ {
+  "name": "curl: reason 1 (ran off end) suppressed",
+  "file": "app_curl.c",
+  "from": "REG16(w12_ptr) = 1;",
+  "to": "REG16(w12_ptr) = 0xFFFF;"
+ },
+ {
+  "name": "curl: the FFFF bail is turned into reason 1",
+  "file": "app_curl.c",
+  "from": "REG16(w12_ptr) = 0xFFFF;",
+  "to": "REG16(w12_ptr) = 1;"
+ },
+ {
+  "name": "curl: the curl-direction flag is inverted",
+  "file": "app_curl.c",
+  "from": "if (e1 == UW(0x26))",
+  "to": "if (e1 != UW(0x26))"
+ },
+ {
+  "name": "curl: the ratio-role swap is neutered",
+  "file": "app_curl.c",
+  "from": "if (e1 == 1) { e1 = 2; r0 = 1; }",
+  "to": "if (e1 == 1) { e1 = 1; r0 = 2; }"
+ },
+ {
+  "name": "curl: the accepted-ratio average uses 1.0 not 2.0",
+  "file": "app_curl.c",
+  "from": "fp_add_sub(G6(BE04, e1), EE72), 0x40000000UL)",
+  "to": "fp_add_sub(G6(BE04, e1), EE72), 0x3F800000UL)"
+ },
+ {
+  "name": "curl: the angle-band lower test is flipped",
+  "file": "app_curl.c",
+  "from": "if (fp_cmp(L(0x08), EE46) < 0)",
+  "to": "if (fp_cmp(L(0x08), EE46) > 0)"
+ },
+ {
+  "name": "curl: the reason-2 minimum-run guard is disabled",
+  "file": "app_curl.c",
+  "from": "if ((s16)(u16)(BE04 - r1) < 5)",
+  "to": "if ((s16)(u16)(BE04 - r1) < 0)"
  }
 ]

@@ -231,11 +231,7 @@ tally:
 
     /* ---- the narrow arm: H'22C32C decides, and can ask to go again --- */
 narrow:
-    {
-        const u32 args[5] = { f0C, f08, (u32)&w04, (u32)&w12, count_at };
-
-        nat_stkw5l(0x0022C32CUL, w1E, args, (u32)&w10);
-    }
+    narrow_fit((u32)&w10, w1E, f0C, f08, (u32)&w04, (u32)&w12, count_at);
     if ((s16)w12 < 0) {
         phase = 4;
         goto finish;
