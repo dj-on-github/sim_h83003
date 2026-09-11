@@ -27,7 +27,7 @@
  * H'059EB6 and H'05297A (what the two arms compute), and H'0548BA (the
  * turn between one step and the next).
  *
- * Still original, reached natively: H'2259D6, H'2237BC,
+ * Still original, reached natively: H'2237BC,
  * H'22952A. H'220BB0 is plan_arm in app_arm.c.
  */
 
@@ -172,6 +172,159 @@ tail:
         return;
     }
     REG16(0x0004E6A0UL) = 0x0001;
+}
+
+
+/* ---- H'2259D6: the stitch-place arm --------------------------------------
+ *
+ * The arm the hub takes when a place run is under way (H'04E69C set). It
+ * decides whether the step in hand keeps the run going, converts it into
+ * an outline or too-sharp run, or breaks it. Its only frame is a scratch
+ * float and the caller's answer word, saved on the way in and written
+ * H'FFFF on the break; the SP-tracker found nothing else, so there is no
+ * offset here to misread the way plan_sweep's were.
+ *
+ * The first three tests all have the same shape: a value made absolute and
+ * asked whether it is near zero OR near 2*pi -- outside a band E either
+ * side of the wrap. H'04E720 is the turn less the placed length; H'04E700
+ * is the turn; and a third quantity is the turn against a per-step angle
+ * (H'05EE0E if H'04E6A8 is set, else 5 * H'04E7DA). Only the last of the
+ * three, on the way through, counts a "far" step in H'04E704.
+ *
+ * Then, unless H'04E6A8 marks a command step, the span at H'059EB6 is
+ * checked against the last one (H'04E6E2): within H'05EDFE and within a
+ * factor of two keeps the run going, and the routine returns with the
+ * answer word still zero. Otherwise it drops through to `decide`.
+ *
+ * `decide` is shared with a run that has already gone too far
+ * (H'04E704 >= 1 sends it straight to the break). It shifts the history
+ * down, measures the closing angle, and:
+ *   - if the closing angle is within H'05EE12 of pi AND at least the
+ *     double H'3F50624D_D2F1A9FC (0.001) off pi, ACCEPTS as an outline
+ *     run: it plants the angle, raises H'04E6A2, and shifts again;
+ *   - otherwise it measures the offset (H'220B20) and raises the too-sharp
+ *     flag H'04E70A if the span and the offset are both under bound;
+ *   - and on the break it leaves reason one in H'04E6F6.
+ *
+ * step_angle, step_length and offset_from_step are all C; nothing this
+ * calls is native.
+ */
+#define PL_TURN_IX() ((u32)(s32)(s16)(u16)((u16)(REG16(0x0004E6F4UL) << 3) + \
+                                           (u16)(REG16(0x0004E6F2UL) << 2)))
+
+/* |v| lies outside a band `edge` either side of the 0/2*pi wrap. */
+static int near_wrap(u32 v, u32 edge)
+{
+    return fp_cmp(v, edge) < 0 ||
+           fp_cmp(fp_subtract(REG32(0x0004E7D2UL), edge), v) < 0;
+}
+
+void step_place(u32 out)
+{
+    u32 f0;
+
+    REG16(out) = 0;
+
+    REG32(0x0004E720UL) =
+        fp_subtract(REG32(0x000548BAUL + CL_IX()), REG32(0x0004E6F8UL)) &
+        0x7FFFFFFFUL;
+    if (!near_wrap(REG32(0x0004E720UL), REG32(0x0005EE06UL)))
+        goto decide;
+
+    REG32(0x0004E6F8UL) = REG32(0x000548BAUL + CL_IX());
+    if (!near_wrap(REG32(0x0004E700UL), REG32(0x0005EDF6UL)))
+        goto decide;
+
+    if (REG16(0x0004E6A8UL) != 0)
+        f0 = REG32(0x0005EE0EUL);
+    else
+        f0 = fp_multiply(REG32(0x0004E7DAUL), 0x40A00000UL);   /* x5 */
+    if (!near_wrap(REG32(0x0004E700UL), f0))
+        REG16(0x0004E704UL) = (u16)(REG16(0x0004E704UL) + 1);
+
+    if (REG16(0x0004E6A8UL) != 0)
+        goto keep;
+
+    if (!(fp_cmp(fp_subtract(REG32(0x00059EB6UL + CL_IX()),
+                             REG32(0x0004E6E2UL)) & 0x7FFFFFFFUL,
+                 REG32(0x0005EDFEUL)) <= 0))
+        goto decide;
+
+    if (fp_cmp(REG32(0x00059EB6UL + CL_IX()), REG32(0x0004E6E2UL)) > 0) {
+        if (fp_cmp(fp_divide(REG32(0x0004E6E2UL),
+                             REG32(0x00059EB6UL + CL_IX())),
+                   0x3F000000UL) >= 0)
+            goto keep;
+        goto decide;
+    }
+    if (fp_cmp(fp_divide(REG32(0x00059EB6UL + CL_IX()), REG32(0x0004E6E2UL)),
+               0x3F000000UL) >= 0)
+        goto keep;
+    goto decide;
+
+decide:
+    if ((s16)REG16(0x0004E704UL) >= 1)
+        goto brk;
+
+    REG16(0x0004E6D6UL) = (u16)(REG16(0x0004E6D8UL) - 1);
+    step_angle(REG32(0x0004EB06UL), REG32(0x00050A46UL),
+               REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E724UL);
+
+    REG32(0x0004E720UL) = fp_subtract(REG32(0x0004E6E6UL), REG32(0x0004E724UL));
+    if ((s32)REG32(0x0004E720UL) < 0)
+        REG32(0x0004E720UL) =
+            fp_add_sub(REG32(0x0004E720UL), REG32(0x0004E7D2UL));
+
+    if (fp_cmp(fp_subtract(REG32(0x0004E720UL) & 0x7FFFFFFFUL,
+                           REG32(0x0004E7CAUL)) & 0x7FFFFFFFUL,
+               REG32(0x0005EE12UL)) >= 0)
+        goto sharp;
+
+    {
+        u32 dv[2];
+        const u32 dk[2] = { 0x3F50624DUL, 0xD2F1A9FCUL };
+
+        d_from_float(dv, fp_subtract(REG32(0x0004E720UL) & 0x7FFFFFFFUL,
+                                     REG32(0x0004E7CAUL)) & 0x7FFFFFFFUL);
+        if (!nat_dcmp_ge((u32)dv, (u32)dk))
+            goto brk;
+    }
+
+    /* Accept as an outline run. */
+    REG32(0x0005BDF6UL + PL_TURN_IX()) = REG32(0x0004E720UL);
+    REG16(0x0004E6A2UL) = 0x0001;
+    REG16(0x0004E6D4UL) = (u16)(REG16(0x0004E6D4UL) + 1);
+    REG16(0x0004E6D0UL) = REG16(0x0004E6D2UL);
+    REG32(0x0004E6BAUL) = REG32(0x0004E6BEUL);
+    REG32(0x0004E6C6UL) = REG32(0x0004E6CAUL);
+    REG16(0x0004E73CUL) = REG16(0x0004E6D2UL);
+    REG16(0x0004E6D2UL) = (u16)(REG16(0x0004E6D8UL) - 1);
+    REG16(0x00056800UL + CL_FLAG_IX()) = 0x0001;
+    REG32(0x0004E6BEUL) = REG32(0x0004E6DAUL);
+    REG32(0x0004E6CAUL) = REG32(0x0004E6DEUL);
+    step_angle(REG32(0x0004EB06UL), REG32(0x00050A46UL),
+               REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E718UL);
+    step_length(REG32(0x0004E6BAUL), REG32(0x0004E6C6UL),
+                REG32(0x0004E6BEUL), REG32(0x0004E6CAUL), 0x0004E706UL);
+    goto keep;
+
+sharp:
+    offset_from_step(REG32(0x0004E6EAUL), REG32(0x0004E6EEUL),
+                     REG32(0x0004EB06UL), REG32(0x00050A46UL),
+                     REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E728UL);
+    if (fp_cmp(REG32(0x00059EB6UL + CL_IX()), REG32(0x0005EE16UL)) < 0 &&
+        fp_cmp(REG32(0x0004E728UL), REG32(0x0005EE1AUL)) < 0) {
+        REG16(0x0004E70AUL) = 0x0001;
+        goto keep;
+    }
+    /* Not sharp enough to flag: this arm BREAKS, unlike step_classify's. */
+
+brk:
+    REG16(0x0004E6F6UL) = 0x0001;
+    REG16(out) = 0xFFFF;
+
+keep:
+    return;
 }
 
 void frame_hub(u32 blk)
@@ -326,7 +479,7 @@ inner:
         if (REG16(0x0004E6A2UL) != 0 || REG16(0x0004E70AUL) != 0)
             outline_step(blk);
         else if (REG16(0x0004E69CUL) != 0)
-            nat_a(0x2259D6UL, blk);
+            step_place(blk);
         else if (REG16(0x0004E69EUL) != 0)
             satin_step(blk);
         else

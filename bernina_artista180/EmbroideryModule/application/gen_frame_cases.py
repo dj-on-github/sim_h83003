@@ -3104,6 +3104,225 @@ for nm, kw in (
                     "regs": {"er0": "H'%08X" % CL_OUT}},
         "steps": 20000000})
 
+# ---- step_place (H'2259D6) --------------------------------------------
+# The hub's stitch-place arm. It reads much the same state step_classify
+# does, plus the placed-length table H'0548BA and the last placed length
+# H'04E6F8, and the small angles H'04E7DA, H'05EE0E and H'04E6E6. Cases
+# seed every input explicitly and poison every output, the same discipline
+# step_classify's cases use.
+PL_OUT = 0x05EF34
+PL_PI = 0x40490FDC
+PL_PI_F = struct.unpack('>f', struct.pack('>I', PL_PI))[0]
+TWO_PI_F2 = struct.unpack('>f', struct.pack('>I', 0x40C90FDA))[0]
+
+PL_DEFAULTS = dict(CL_DEFAULTS)
+PL_DEFAULTS.update(
+    edf6=0x3DCCCCCD,
+    e6f8=0x3F800000, length=clf(1.0), e7da=0x3C8EFA03,
+    ee0e=0x40490FDB, e6e6=0x40000000, e6a8=0x0000,
+    e704=0x0000, e724=0x00000000,
+    e6da=0x41A00000, e6de=0x00000000, e6ea=0x41F00000, e6ee=0x40A00000,
+    eb06=0x00000000, a46=0x40000000)
+PL_MAP = CL_MAP + (
+    ("edf6", 0x05EDF6, 4), ("e7da", 0x04E7DA, 4),
+    ("e6f8", 0x04E6F8, 4), ("ee0e", 0x05EE0E, 4), ("e6e6", 0x04E6E6, 4),
+    ("e6a8", 0x04E6A8, 2), ("e704", 0x04E704, 2), ("e724", 0x04E724, 4),
+    ("eb06", 0x04EB06, 4), ("a46", 0x050A46, 4))
+
+
+def place_arm_seed(**kw):
+    v = dict(PL_DEFAULTS)
+    v.update(kw)
+    sd = seeds()
+
+    def b(a, x):
+        sd["H'%06X" % a] = "H'%02X" % (x & 0xFF)
+
+    def put(a, x, n):
+        for i in range(n):
+            b(a + i, x >> (8 * (n - 1 - i)))
+
+    for key, addr, n in PL_MAP:
+        put(addr, v[key], n)
+    ix = 8 * v["be04"] + 4 * v["be02"]
+    put(0x059EB6 + ix, v["span"], 4)
+    put(0x0548BA + ix, v["length"], 4)
+    if "length2" in v:
+        put(0x0548BA + 8 * v["e6f4"] + 4 * v["e6f2"], v["length2"], 4)
+    put(PL_OUT, 0x5A5A, 2)
+    # NOT E704: it is the gate, read-modify-written, and poisoning it to
+    # 0x5A5A forces every case straight to the break -- the mistake that
+    # first made all 24 cases take one path.
+    for a, n in ((0x04E720, 4), (0x04E6F8, 4),
+                 (0x04E6D6, 2), (0x04E724, 4), (0x04E6A2, 2),
+                 (0x04E6D4, 2), (0x04E6D0, 2), (0x04E73C, 2),
+                 (0x04E6BA, 4), (0x04E6C6, 4), (0x04E6BE, 4), (0x04E6CA, 4),
+                 (0x04E718, 4), (0x04E706, 4), (0x04E70A, 2),
+                 (0x04E6F6, 2), (0x04E728, 4)):
+        put(a, 0x5A5A5A5A, n)
+    put(0x05BDF6 + 8 * v["e6f4"] + 4 * v["e6f2"], 0x5A5A5A5A, 4)
+    put(0x056800 + 4 * v["e6f4"] + 2 * v["e6f2"], 0x0000, 2)
+    return sd
+
+
+for nm, kw in (
+        # length near the placed length -> first band passes, run continues
+        ("keep",                dict()),
+        ("keep-span-above",     dict(span=clf(1.4))),
+        ("keep-span-below",     dict(span=clf(0.7))),
+        # length far from the placed length -> first band fails -> decide
+        ("length-far",          dict(length=clf(3.0))),
+        ("length-on-edge",      dict(length=clf(1.0 + 0.1),
+                                     ee06=clf(0.1))),
+        # the second band, on the turn H'04E700
+        ("turn-mid-band",       dict(e700=clf(3.0))),
+        ("turn-near-zero",      dict(e700=clf(0.05))),
+        ("turn-near-2pi",       dict(e700=clf(TWO_PI_F2 - 0.05))),
+        # the third band feeds the E704 counter; a command step (E6A8)
+        # takes the value from H'05EE0E and skips the span test
+        ("far-counts",          dict(e700=clf(3.0), e6e2=clf(1.0),
+                                     span=clf(1.0), ee06=clf(0.01),
+                                     edf6=clf(0.01))),
+        ("command-step",        dict(e6a8=0x0001)),
+        ("command-far",         dict(e6a8=0x0001, e700=clf(3.0),
+                                     ee0e=clf(0.1))),
+        # the span factor-of-two test, both sides
+        ("span-factor-just",    dict(span=clf(1.9), e6e2=clf(1.0),
+                                     edfe=clf(1000.0))),
+        ("span-factor-over",    dict(span=clf(2.5), e6e2=clf(1.0),
+                                     edfe=clf(1000.0))),
+        ("span-below-half",     dict(span=clf(0.4), e6e2=clf(1.0),
+                                     edfe=clf(1000.0))),
+        ("span-diff-over",      dict(span=clf(5.0), e6e2=clf(1.0))),
+        # decide -> the run has already gone too far
+        ("too-far",             dict(length=clf(3.0), e704=0x0001)),
+        # decide -> accept as an outline run (closing angle near pi but not
+        # exactly on it)
+        ("decide-accept",       dict(length=clf(3.0), e6e6=clf(PL_PI_F),
+                                     e724=clf(0.2))),
+        ("decide-on-pi",        dict(length=clf(3.0), e6e6=clf(PL_PI_F),
+                                     e724=clf(PL_PI_F))),
+        ("decide-outside-ee12", dict(length=clf(3.0), e6e6=clf(6.0),
+                                     e724=clf(0.1))),
+        # decide -> the sharp arm flags
+        ("decide-sharp-flags",  dict(length=clf(3.0), e6e6=clf(6.0),
+                                     e724=clf(0.1), ee16=clf(1000.0),
+                                     ee1a=clf(1000.0))),
+        ("decide-sharp-span",   dict(length=clf(3.0), e6e6=clf(6.0),
+                                     e724=clf(0.1), ee16=0x00000000)),
+        # the closing-angle wrap, when E6E6 - E724 goes negative
+        ("decide-wrap",         dict(length=clf(3.0), e6e6=clf(0.1),
+                                     e724=clf(6.0))),
+        # the third band's E704 increment, and its effect at `decide`:
+        # E704 starts 0, the mid-band turn increments it to 1, and the span
+        # then fails so `decide` sees E704 >= 1 and breaks
+        ("far-incr-break",      dict(e700=clf(3.0), edf6=clf(5.0),
+                                     span=clf(5.0), e6e2=clf(1.0))),
+        ("far-noincr",          dict(e700=clf(0.05), edf6=clf(5.0),
+                                     span=clf(5.0), e6e2=clf(1.0))),
+        # block E with a span ABOVE the last, so the e6e2/span factor runs
+        ("factor-above-keep",   dict(e700=clf(0.05), edf6=clf(5.0),
+                                     span=clf(1.5), e6e2=clf(1.0),
+                                     edfe=clf(1000.0))),
+        ("factor-above-break",  dict(e700=clf(0.05), edf6=clf(5.0),
+                                     span=clf(3.0), e6e2=clf(1.0),
+                                     edfe=clf(1000.0))),
+        ("factor-above-edge",   dict(e700=clf(0.05), edf6=clf(5.0),
+                                     span=clf(2.0), e6e2=clf(1.0),
+                                     edfe=clf(1000.0))),
+        # ---- second round: with E700 near the wrap so block B passes and
+        # the KEEP path is actually reachable (the first round sent every
+        # case to `decide`, so no keep/decide split could be seen) --------
+        # W = a turn just inside the wrap; every case below sets EDF6 so the
+        # second band passes and EE06 so the first does.
+        ("keep-ratio-above",    dict(e700=clf(0.05), edf6=clf(0.1),
+                                     ee06=clf(0.3), span=clf(1.1),
+                                     e6e2=clf(1.0), edfe=clf(1000.0))),
+        ("decide-ratio-above",  dict(e700=clf(0.05), edf6=clf(0.1),
+                                     ee06=clf(0.3), span=clf(3.0),
+                                     e6e2=clf(1.0), edfe=clf(1000.0))),
+        ("half-ratio-above",    dict(e700=clf(0.05), edf6=clf(0.1),
+                                     ee06=clf(0.3), span=clf(2.0),
+                                     e6e2=clf(1.0), edfe=clf(1000.0))),
+        ("third-ratio-above",   dict(e700=clf(0.05), edf6=clf(0.1),
+                                     ee06=clf(0.3), span=clf(3.0),
+                                     e6e2=clf(1.0), edfe=clf(1000.0))),
+        ("keep-ratio-below",    dict(e700=clf(0.05), edf6=clf(0.1),
+                                     ee06=clf(0.3), span=clf(0.9),
+                                     e6e2=clf(1.0), edfe=clf(1000.0))),
+        ("decide-ratio-below",  dict(e700=clf(0.05), edf6=clf(0.1),
+                                     ee06=clf(0.3), span=clf(0.3),
+                                     e6e2=clf(1.0), edfe=clf(1000.0))),
+        ("half-ratio-below",    dict(e700=clf(0.05), edf6=clf(0.1),
+                                     ee06=clf(0.3), span=clf(0.5),
+                                     e6e2=clf(1.0), edfe=clf(1000.0))),
+        # the span-difference band, keep vs decide, and diff exactly on EDFE
+        ("keep-diff",           dict(e700=clf(0.05), edf6=clf(0.1),
+                                     ee06=clf(0.3), span=clf(1.2),
+                                     e6e2=clf(1.0), edfe=clf(0.5))),
+        ("decide-diff",         dict(e700=clf(0.05), edf6=clf(0.1),
+                                     ee06=clf(0.3), span=clf(2.0),
+                                     e6e2=clf(1.0), edfe=clf(0.5))),
+        ("diff-on-edge",        dict(e700=clf(0.05), edf6=clf(0.1),
+                                     ee06=clf(0.3), span=clf(1.5),
+                                     e6e2=clf(1.0), edfe=clf(0.5))),
+        ("span-equals-last",    dict(e700=clf(0.05), edf6=clf(0.1),
+                                     ee06=clf(0.3), span=clf(1.0),
+                                     e6e2=clf(1.0), edfe=clf(0.5))),
+        # the first band: keep vs decide split on the band-A difference,
+        # with everything downstream set to keep
+        ("band1-keep",          dict(e700=clf(0.05), edf6=clf(0.1),
+                                     ee06=clf(0.3), length=clf(1.05),
+                                     e6f8=clf(1.0), span=clf(1.1),
+                                     e6e2=clf(1.0), edfe=clf(1000.0))),
+        ("band1-seam",          dict(e700=clf(0.05), edf6=clf(0.1),
+                                     ee06=clf(0.3), length=clf(1.2),
+                                     e6f8=clf(1.0), span=clf(1.1),
+                                     e6e2=clf(1.0), edfe=clf(1000.0))),
+        ("band1-index",         dict(e700=clf(0.05), edf6=clf(0.1),
+                                     ee06=clf(0.3), be02=0x0001, be04=0x0002,
+                                     e6f2=0x0001, e6f4=0x0001,
+                                     length=clf(1.2), length2=clf(9.0),
+                                     e6f8=clf(1.0), span=clf(1.1),
+                                     e6e2=clf(1.0), edfe=clf(1000.0))),
+        ("band1-subtract",      dict(e700=clf(0.05), edf6=clf(0.1),
+                                     ee06=clf(0.15), length=clf(1.2),
+                                     e6f8=clf(1.0), span=clf(1.1),
+                                     e6e2=clf(1.0), edfe=clf(1000.0))),
+        # the third band's x5 vs x10 and the far increment made to matter
+        ("band3-x5-x10",        dict(e7da=clf(0.4), e700=clf(3.0),
+                                     edf6=clf(5.0), span=clf(5.0),
+                                     e6e2=clf(1.0), e6e6=clf(PL_PI_F + 0.0005),
+                                     e724=clf(0.0))),
+        ("far-flips-accept",    dict(e700=clf(3.0), edf6=clf(5.0),
+                                     e7da=clf(0.01), span=clf(5.0),
+                                     e6e2=clf(1.0), e6e6=clf(PL_PI_F + 0.0005),
+                                     e724=clf(0.0))),
+        # a command step that reaches block C and would fail the span test
+        ("command-keeps",       dict(e6a8=0x0001, e700=clf(0.05),
+                                     edf6=clf(0.1), ee06=clf(0.3),
+                                     span=clf(9.0), e6e2=clf(1.0))),
+        # decide, closing angle just off pi: below the floor (break) and
+        # just above it (accept)
+        ("accept-below-floor",  dict(length=clf(3.0),
+                                     e6e6=clf(PL_PI_F + 0.0005), e724=clf(0.0))),
+        ("accept-above-floor",  dict(length=clf(3.0),
+                                     e6e6=clf(PL_PI_F + 0.01), e724=clf(0.0))),
+        ("far-high-bit",        dict(length=clf(3.0), e704=0x8000,
+                                     e6e6=clf(PL_PI_F + 0.01), e724=clf(0.0))),
+        # the cursor and flag index moved
+        ("cursor-moved",        dict(be02=0x0002, be04=0x0003)),
+        ("flag-index-moved",    dict(e6f2=0x0002, e6f4=0x0003)),
+):
+    cases.append({
+        "name": "step_place/" + nm,
+        "seed": place_arm_seed(**kw),
+        "original": {"addr": "H'2259D6",
+                     "regs": {"er6": "H'%08X" % PL_OUT}},
+        "rebuilt": {"symbol": "_step_place",
+                    "regs": {"er0": "H'%08X" % PL_OUT}},
+        "steps": 20000000})
+
 # ---- plan_arm (H'220BB0) ----------------------------------------------
 # The choice, and nothing else: H'04E69E picks the sweep or H'21EE46.
 for nm, kw in (

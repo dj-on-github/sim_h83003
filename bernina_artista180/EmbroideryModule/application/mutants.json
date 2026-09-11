@@ -2642,14 +2642,14 @@
  {
   "name": "classify: the history count is not shifted",
   "file": "app_hub.c",
-  "from": "    REG16(0x0004E6D0UL) = REG16(0x0004E6D2UL);",
-  "to": "    (void)0;"
+  "from": "    /* A reversal: shift the history down by one. */\n    REG16(0x0004E6D0UL) = REG16(0x0004E6D2UL);",
+  "to": "    /* A reversal: shift the history down by one. */\n    (void)0;"
  },
  {
   "name": "classify: the oldest point is not shifted",
   "file": "app_hub.c",
-  "from": "    REG32(0x0004E6BAUL) = REG32(0x0004E6BEUL);\n    REG32(0x0004E6C6UL) = REG32(0x0004E6CAUL);",
-  "to": "    (void)0;"
+  "from": "    /* A reversal: shift the history down by one. */\n    REG16(0x0004E6D0UL) = REG16(0x0004E6D2UL);\n    REG32(0x0004E6BAUL) = REG32(0x0004E6BEUL);\n    REG32(0x0004E6C6UL) = REG32(0x0004E6CAUL);",
+  "to": "    /* A reversal: shift the history down by one. */\n    REG16(0x0004E6D0UL) = REG16(0x0004E6D2UL);\n    (void)0;"
  },
  {
   "name": "classify: the oldest angle is not shifted",
@@ -2660,20 +2660,20 @@
  {
   "name": "classify: the run start is not remembered",
   "file": "app_hub.c",
-  "from": "    REG16(0x0004E73CUL) = REG16(0x0004E6D2UL);",
-  "to": "    (void)0;"
+  "from": "    REG32(0x0004E714UL) = REG32(0x0004E718UL);\n    REG16(0x0004E73CUL) = REG16(0x0004E6D2UL);",
+  "to": "    REG32(0x0004E714UL) = REG32(0x0004E718UL);\n    (void)0;"
  },
  {
   "name": "classify: the middle count is the whole count",
   "file": "app_hub.c",
-  "from": "    REG16(0x0004E6D2UL) = (u16)(REG16(0x0004E6D8UL) - 1);",
-  "to": "    REG16(0x0004E6D2UL) = REG16(0x0004E6D8UL);"
+  "from": "    REG32(0x0004E714UL) = REG32(0x0004E718UL);\n    REG16(0x0004E73CUL) = REG16(0x0004E6D2UL);\n    REG16(0x0004E6D2UL) = (u16)(REG16(0x0004E6D8UL) - 1);",
+  "to": "    REG32(0x0004E714UL) = REG32(0x0004E718UL);\n    REG16(0x0004E73CUL) = REG16(0x0004E6D2UL);\n    REG16(0x0004E6D2UL) = REG16(0x0004E6D8UL);"
  },
  {
   "name": "classify: the middle point is not shifted",
   "file": "app_hub.c",
-  "from": "    REG32(0x0004E6BEUL) = REG32(0x0004E6DAUL);\n    REG32(0x0004E6CAUL) = REG32(0x0004E6DEUL);",
-  "to": "    (void)0;"
+  "from": "    REG16(0x0004E6D2UL) = (u16)(REG16(0x0004E6D8UL) - 1);\n    REG32(0x0004E6BEUL) = REG32(0x0004E6DAUL);\n    REG32(0x0004E6CAUL) = REG32(0x0004E6DEUL);",
+  "to": "    REG16(0x0004E6D2UL) = (u16)(REG16(0x0004E6D8UL) - 1);\n    (void)0;"
  },
  {
   "name": "classify: the middle angle is not shifted",
@@ -2780,8 +2780,8 @@
  {
   "name": "classify: the mark goes to the other table",
   "file": "app_hub.c",
-  "from": "    REG16(0x00056800UL + CL_FLAG_IX()) = 0x0001;",
-  "to": "    REG16(0x000577A4UL + CL_FLAG_IX()) = 0x0001;"
+  "from": "static void mark_start(void)\n{\n    REG16(0x00056800UL + CL_FLAG_IX()) = 0x0001;\n}",
+  "to": "static void mark_start(void)\n{\n    REG16(0x000577A4UL + CL_FLAG_IX()) = 0x0001;\n}"
  },
  {
   "name": "classify: the mark's index has its pair swapped",
@@ -2804,14 +2804,14 @@
  {
   "name": "classify: the sharp tests are ORed",
   "file": "app_hub.c",
-  "from": "    if (fp_cmp(REG32(0x00059EB6UL + CL_IX()), REG32(0x0005EE16UL)) < 0 &&\n        fp_cmp(REG32(0x0004E728UL), REG32(0x0005EE1AUL)) < 0)",
-  "to": "    if (fp_cmp(REG32(0x00059EB6UL + CL_IX()), REG32(0x0005EE16UL)) < 0 ||\n        fp_cmp(REG32(0x0004E728UL), REG32(0x0005EE1AUL)) < 0)"
+  "from": "                     REG32(0x0004E6BEUL), REG32(0x0004E6CAUL),\n                     REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E728UL);\n    if (fp_cmp(REG32(0x00059EB6UL + CL_IX()), REG32(0x0005EE16UL)) < 0 &&\n        fp_cmp(REG32(0x0004E728UL), REG32(0x0005EE1AUL)) < 0)",
+  "to": "                     REG32(0x0004E6BEUL), REG32(0x0004E6CAUL),\n                     REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E728UL);\n    if (fp_cmp(REG32(0x00059EB6UL + CL_IX()), REG32(0x0005EE16UL)) < 0 ||\n        fp_cmp(REG32(0x0004E728UL), REG32(0x0005EE1AUL)) < 0)"
  },
  {
   "name": "classify: the sharp span test is dropped",
   "file": "app_hub.c",
-  "from": "    if (fp_cmp(REG32(0x00059EB6UL + CL_IX()), REG32(0x0005EE16UL)) < 0 &&\n        fp_cmp(REG32(0x0004E728UL), REG32(0x0005EE1AUL)) < 0)",
-  "to": "    if (fp_cmp(REG32(0x0004E728UL), REG32(0x0005EE1AUL)) < 0)"
+  "from": "                     REG32(0x0004E6BEUL), REG32(0x0004E6CAUL),\n                     REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E728UL);\n    if (fp_cmp(REG32(0x00059EB6UL + CL_IX()), REG32(0x0005EE16UL)) < 0 &&\n        fp_cmp(REG32(0x0004E728UL), REG32(0x0005EE1AUL)) < 0)",
+  "to": "                     REG32(0x0004E6BEUL), REG32(0x0004E6CAUL),\n                     REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E728UL);\n    if (fp_cmp(REG32(0x0004E728UL), REG32(0x0005EE1AUL)) < 0)"
  },
  {
   "name": "classify: the sharp offset test is <=",
@@ -2938,5 +2938,269 @@
   "file": "app_hub.c",
   "from": "    REG16(0x0004E6A0UL) = 0x0001;\n}",
   "to": "}"
+ },
+ {
+  "name": "place: the answer word is not cleared",
+  "file": "app_hub.c",
+  "from": "void step_place(u32 out)\n{\n    u32 f0;\n\n    REG16(out) = 0;",
+  "to": "void step_place(u32 out)\n{\n    u32 f0;\n"
+ },
+ {
+  "name": "place: the placed length is not made absolute",
+  "file": "app_hub.c",
+  "from": "    REG32(0x0004E720UL) =\n        fp_subtract(REG32(0x000548BAUL + CL_IX()), REG32(0x0004E6F8UL)) &\n        0x7FFFFFFFUL;",
+  "to": "    REG32(0x0004E720UL) =\n        fp_subtract(REG32(0x000548BAUL + CL_IX()), REG32(0x0004E6F8UL));"
+ },
+ {
+  "name": "place: the placed length subtracts the other way",
+  "file": "app_hub.c",
+  "from": "        fp_subtract(REG32(0x000548BAUL + CL_IX()), REG32(0x0004E6F8UL)) &",
+  "to": "        fp_subtract(REG32(0x0004E6F8UL), REG32(0x000548BAUL + CL_IX())) &"
+ },
+ {
+  "name": "place: the first band's index is swapped",
+  "file": "app_hub.c",
+  "from": "    REG32(0x0004E720UL) =\n        fp_subtract(REG32(0x000548BAUL + CL_IX()), REG32(0x0004E6F8UL)) &",
+  "to": "    REG32(0x0004E720UL) =\n        fp_subtract(REG32(0x000548BAUL + PL_TURN_IX()), REG32(0x0004E6F8UL)) &"
+ },
+ {
+  "name": "place: the first band's edge is E700's",
+  "file": "app_hub.c",
+  "from": "    if (!near_wrap(REG32(0x0004E720UL), REG32(0x0005EE06UL)))\n        goto decide;\n\n    REG32(0x0004E6F8UL)",
+  "to": "    if (!near_wrap(REG32(0x0004E720UL), REG32(0x0005EDF6UL)))\n        goto decide;\n\n    REG32(0x0004E6F8UL)"
+ },
+ {
+  "name": "place: the placed length is not remembered",
+  "file": "app_hub.c",
+  "from": "    REG32(0x0004E6F8UL) = REG32(0x000548BAUL + CL_IX());\n    if (!near_wrap(REG32(0x0004E700UL), REG32(0x0005EDF6UL)))",
+  "to": "    if (!near_wrap(REG32(0x0004E700UL), REG32(0x0005EDF6UL)))"
+ },
+ {
+  "name": "place: the second band uses EE06",
+  "file": "app_hub.c",
+  "from": "    if (!near_wrap(REG32(0x0004E700UL), REG32(0x0005EDF6UL)))\n        goto decide;\n\n    if (REG16(0x0004E6A8UL) != 0)\n        f0 = REG32(0x0005EE0EUL);",
+  "to": "    if (!near_wrap(REG32(0x0004E700UL), REG32(0x0005EE06UL)))\n        goto decide;\n\n    if (REG16(0x0004E6A8UL) != 0)\n        f0 = REG32(0x0005EE0EUL);"
+ },
+ {
+  "name": "place: the command test is inverted",
+  "file": "app_hub.c",
+  "from": "    if (REG16(0x0004E6A8UL) != 0)\n        f0 = REG32(0x0005EE0EUL);\n    else\n        f0 = fp_multiply(REG32(0x0004E7DAUL), 0x40A00000UL);   /* x5 */",
+  "to": "    if (REG16(0x0004E6A8UL) == 0)\n        f0 = REG32(0x0005EE0EUL);\n    else\n        f0 = fp_multiply(REG32(0x0004E7DAUL), 0x40A00000UL);   /* x5 */"
+ },
+ {
+  "name": "place: the per-step angle is E7DA times ten",
+  "file": "app_hub.c",
+  "from": "        f0 = fp_multiply(REG32(0x0004E7DAUL), 0x40A00000UL);   /* x5 */",
+  "to": "        f0 = fp_multiply(REG32(0x0004E7DAUL), 0x41200000UL);   /* x5 */"
+ },
+ {
+  "name": "place: the far counter is not incremented",
+  "file": "app_hub.c",
+  "from": "    if (!near_wrap(REG32(0x0004E700UL), f0))\n        REG16(0x0004E704UL) = (u16)(REG16(0x0004E704UL) + 1);",
+  "to": "    if (!near_wrap(REG32(0x0004E700UL), f0))\n        (void)0;"
+ },
+ {
+  "name": "place: the far counter increments when near the wrap",
+  "file": "app_hub.c",
+  "from": "    if (!near_wrap(REG32(0x0004E700UL), f0))\n        REG16(0x0004E704UL) = (u16)(REG16(0x0004E704UL) + 1);",
+  "to": "    if (near_wrap(REG32(0x0004E700UL), f0))\n        REG16(0x0004E704UL) = (u16)(REG16(0x0004E704UL) + 1);"
+ },
+ {
+  "name": "place: a command step does not skip the span test",
+  "file": "app_hub.c",
+  "from": "        REG16(0x0004E704UL) = (u16)(REG16(0x0004E704UL) + 1);\n\n    if (REG16(0x0004E6A8UL) != 0)\n        goto keep;",
+  "to": "        REG16(0x0004E704UL) = (u16)(REG16(0x0004E704UL) + 1);\n\n    if (REG16(0x0004E6A8UL) != 0)\n        (void)0;"
+ },
+ {
+  "name": "place: the span difference is not made absolute",
+  "file": "app_hub.c",
+  "from": "    if (!(fp_cmp(fp_subtract(REG32(0x00059EB6UL + CL_IX()),\n                             REG32(0x0004E6E2UL)) & 0x7FFFFFFFUL,\n                 REG32(0x0005EDFEUL)) <= 0))\n        goto decide;",
+  "to": "    if (!(fp_cmp(fp_subtract(REG32(0x00059EB6UL + CL_IX()),\n                             REG32(0x0004E6E2UL)),\n                 REG32(0x0005EDFEUL)) <= 0))\n        goto decide;"
+ },
+ {
+  "name": "place: the span difference test is <",
+  "file": "app_hub.c",
+  "from": "                 REG32(0x0005EDFEUL)) <= 0))\n        goto decide;",
+  "to": "                 REG32(0x0005EDFEUL)) < 0))\n        goto decide;"
+ },
+ {
+  "name": "place: the span comparison is >=",
+  "file": "app_hub.c",
+  "from": "    if (fp_cmp(REG32(0x00059EB6UL + CL_IX()), REG32(0x0004E6E2UL)) > 0) {\n        if (fp_cmp(fp_divide(REG32(0x0004E6E2UL),",
+  "to": "    if (fp_cmp(REG32(0x00059EB6UL + CL_IX()), REG32(0x0004E6E2UL)) >= 0) {\n        if (fp_cmp(fp_divide(REG32(0x0004E6E2UL),"
+ },
+ {
+  "name": "place: the above-last ratio is inverted",
+  "file": "app_hub.c",
+  "from": "        if (fp_cmp(fp_divide(REG32(0x0004E6E2UL),\n                             REG32(0x00059EB6UL + CL_IX())),\n                   0x3F000000UL) >= 0)\n            goto keep;\n        goto decide;\n    }",
+  "to": "        if (fp_cmp(fp_divide(REG32(0x00059EB6UL + CL_IX()),\n                             REG32(0x0004E6E2UL)),\n                   0x3F000000UL) >= 0)\n            goto keep;\n        goto decide;\n    }"
+ },
+ {
+  "name": "place: the above-last ratio bound is 0.25",
+  "file": "app_hub.c",
+  "from": "        if (fp_cmp(fp_divide(REG32(0x0004E6E2UL),\n                             REG32(0x00059EB6UL + CL_IX())),\n                   0x3F000000UL) >= 0)\n            goto keep;\n        goto decide;\n    }",
+  "to": "        if (fp_cmp(fp_divide(REG32(0x0004E6E2UL),\n                             REG32(0x00059EB6UL + CL_IX())),\n                   0x3E800000UL) >= 0)\n            goto keep;\n        goto decide;\n    }"
+ },
+ {
+  "name": "place: the above-last ratio test is >",
+  "file": "app_hub.c",
+  "from": "        if (fp_cmp(fp_divide(REG32(0x0004E6E2UL),\n                             REG32(0x00059EB6UL + CL_IX())),\n                   0x3F000000UL) >= 0)\n            goto keep;\n        goto decide;\n    }",
+  "to": "        if (fp_cmp(fp_divide(REG32(0x0004E6E2UL),\n                             REG32(0x00059EB6UL + CL_IX())),\n                   0x3F000000UL) > 0)\n            goto keep;\n        goto decide;\n    }"
+ },
+ {
+  "name": "place: the below-last ratio is inverted",
+  "file": "app_hub.c",
+  "from": "    if (fp_cmp(fp_divide(REG32(0x00059EB6UL + CL_IX()), REG32(0x0004E6E2UL)),\n               0x3F000000UL) >= 0)\n        goto keep;\n    goto decide;",
+  "to": "    if (fp_cmp(fp_divide(REG32(0x0004E6E2UL), REG32(0x00059EB6UL + CL_IX())),\n               0x3F000000UL) >= 0)\n        goto keep;\n    goto decide;"
+ },
+ {
+  "name": "place: the below-last ratio bound is 0.25",
+  "file": "app_hub.c",
+  "from": "    if (fp_cmp(fp_divide(REG32(0x00059EB6UL + CL_IX()), REG32(0x0004E6E2UL)),\n               0x3F000000UL) >= 0)\n        goto keep;\n    goto decide;",
+  "to": "    if (fp_cmp(fp_divide(REG32(0x00059EB6UL + CL_IX()), REG32(0x0004E6E2UL)),\n               0x3E800000UL) >= 0)\n        goto keep;\n    goto decide;"
+ },
+ {
+  "name": "place: the too-far gate is >",
+  "file": "app_hub.c",
+  "from": "    if ((s16)REG16(0x0004E704UL) >= 1)\n        goto brk;",
+  "to": "    if ((s16)REG16(0x0004E704UL) > 1)\n        goto brk;"
+ },
+ {
+  "name": "place: the too-far gate is unsigned",
+  "file": "app_hub.c",
+  "from": "    if ((s16)REG16(0x0004E704UL) >= 1)\n        goto brk;",
+  "to": "    if (REG16(0x0004E704UL) >= 1)\n        goto brk;"
+ },
+ {
+  "name": "place: the step count is not carried",
+  "file": "app_hub.c",
+  "from": "    REG16(0x0004E6D6UL) = (u16)(REG16(0x0004E6D8UL) - 1);\n    step_angle(REG32(0x0004EB06UL), REG32(0x00050A46UL),",
+  "to": "    step_angle(REG32(0x0004EB06UL), REG32(0x00050A46UL),"
+ },
+ {
+  "name": "place: the step count keeps the whole count",
+  "file": "app_hub.c",
+  "from": "    REG16(0x0004E6D6UL) = (u16)(REG16(0x0004E6D8UL) - 1);",
+  "to": "    REG16(0x0004E6D6UL) = REG16(0x0004E6D8UL);"
+ },
+ {
+  "name": "place: the closing angle's step is measured backwards",
+  "file": "app_hub.c",
+  "from": "    step_angle(REG32(0x0004EB06UL), REG32(0x00050A46UL),\n               REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E724UL);",
+  "to": "    step_angle(REG32(0x0004E6DAUL), REG32(0x0004E6DEUL),\n               REG32(0x0004EB06UL), REG32(0x00050A46UL), 0x0004E724UL);"
+ },
+ {
+  "name": "place: the closing angle is measured from the wrong start",
+  "file": "app_hub.c",
+  "from": "    step_angle(REG32(0x0004EB06UL), REG32(0x00050A46UL),\n               REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E724UL);",
+  "to": "    step_angle(REG32(0x0004E6BEUL), REG32(0x0004E6CAUL),\n               REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E724UL);"
+ },
+ {
+  "name": "place: the closing angle's wrap is not corrected",
+  "file": "app_hub.c",
+  "from": "    if ((s32)REG32(0x0004E720UL) < 0)\n        REG32(0x0004E720UL) =\n            fp_add_sub(REG32(0x0004E720UL), REG32(0x0004E7D2UL));",
+  "to": "    if (0)\n        REG32(0x0004E720UL) =\n            fp_add_sub(REG32(0x0004E720UL), REG32(0x0004E7D2UL));"
+ },
+ {
+  "name": "place: the closing angle's wrap test is signed on the float",
+  "file": "app_hub.c",
+  "from": "    REG32(0x0004E720UL) = fp_subtract(REG32(0x0004E6E6UL), REG32(0x0004E724UL));\n    if ((s32)REG32(0x0004E720UL) < 0)",
+  "to": "    REG32(0x0004E720UL) = fp_subtract(REG32(0x0004E6E6UL), REG32(0x0004E724UL));\n    if (fp_cmp(REG32(0x0004E720UL), 0) < 0)"
+ },
+ {
+  "name": "place: the closing angle subtracts the other way",
+  "file": "app_hub.c",
+  "from": "    REG32(0x0004E720UL) = fp_subtract(REG32(0x0004E6E6UL), REG32(0x0004E724UL));",
+  "to": "    REG32(0x0004E720UL) = fp_subtract(REG32(0x0004E724UL), REG32(0x0004E6E6UL));"
+ },
+ {
+  "name": "place: the off-pi test is not made absolute",
+  "file": "app_hub.c",
+  "from": "    if (fp_cmp(fp_subtract(REG32(0x0004E720UL) & 0x7FFFFFFFUL,\n                           REG32(0x0004E7CAUL)) & 0x7FFFFFFFUL,\n               REG32(0x0005EE12UL)) >= 0)\n        goto sharp;",
+  "to": "    if (fp_cmp(fp_subtract(REG32(0x0004E720UL) & 0x7FFFFFFFUL,\n                           REG32(0x0004E7CAUL)),\n               REG32(0x0005EE12UL)) >= 0)\n        goto sharp;"
+ },
+ {
+  "name": "place: the off-pi test is <",
+  "file": "app_hub.c",
+  "from": "               REG32(0x0005EE12UL)) >= 0)\n        goto sharp;",
+  "to": "               REG32(0x0005EE12UL)) < 0)\n        goto sharp;"
+ },
+ {
+  "name": "place: the accept floor is not applied",
+  "file": "app_hub.c",
+  "from": "        if (!nat_dcmp_ge((u32)dv, (u32)dk))\n            goto brk;",
+  "to": "        if (0)\n            goto brk;"
+ },
+ {
+  "name": "place: the accept floor is a ceiling",
+  "file": "app_hub.c",
+  "from": "        if (!nat_dcmp_ge((u32)dv, (u32)dk))\n            goto brk;",
+  "to": "        if (nat_dcmp_ge((u32)dv, (u32)dk))\n            goto brk;"
+ },
+ {
+  "name": "place: the accept plants nothing",
+  "file": "app_hub.c",
+  "from": "    REG32(0x0005BDF6UL + PL_TURN_IX()) = REG32(0x0004E720UL);\n    REG16(0x0004E6A2UL) = 0x0001;",
+  "to": "    REG16(0x0004E6A2UL) = 0x0001;"
+ },
+ {
+  "name": "place: the accept's turn index is the flag index",
+  "file": "app_hub.c",
+  "from": "    REG32(0x0005BDF6UL + PL_TURN_IX()) = REG32(0x0004E720UL);",
+  "to": "    REG32(0x0005BDF6UL + CL_FLAG_IX()) = REG32(0x0004E720UL);"
+ },
+ {
+  "name": "place: the accept raises satin, not outline",
+  "file": "app_hub.c",
+  "from": "    REG16(0x0004E6A2UL) = 0x0001;\n    REG16(0x0004E6D4UL) = (u16)(REG16(0x0004E6D4UL) + 1);",
+  "to": "    REG16(0x0004E69EUL) = 0x0001;\n    REG16(0x0004E6D4UL) = (u16)(REG16(0x0004E6D4UL) + 1);"
+ },
+ {
+  "name": "place: the accept does not count the run",
+  "file": "app_hub.c",
+  "from": "    REG16(0x0004E6A2UL) = 0x0001;\n    REG16(0x0004E6D4UL) = (u16)(REG16(0x0004E6D4UL) + 1);\n    REG16(0x0004E6D0UL) = REG16(0x0004E6D2UL);",
+  "to": "    REG16(0x0004E6A2UL) = 0x0001;\n    REG16(0x0004E6D0UL) = REG16(0x0004E6D2UL);"
+ },
+ {
+  "name": "place: the accept does not shift the middle count",
+  "file": "app_hub.c",
+  "from": "    REG16(0x0004E6D2UL) = (u16)(REG16(0x0004E6D8UL) - 1);\n    REG16(0x00056800UL + CL_FLAG_IX()) = 0x0001;",
+  "to": "    REG16(0x00056800UL + CL_FLAG_IX()) = 0x0001;"
+ },
+ {
+  "name": "place: the accept marks the wrong table",
+  "file": "app_hub.c",
+  "from": "    REG16(0x00056800UL + CL_FLAG_IX()) = 0x0001;\n    REG32(0x0004E6BEUL) = REG32(0x0004E6DAUL);",
+  "to": "    REG16(0x000577A4UL + CL_FLAG_IX()) = 0x0001;\n    REG32(0x0004E6BEUL) = REG32(0x0004E6DAUL);"
+ },
+ {
+  "name": "place: the sharp offset is from the wrong anchor",
+  "file": "app_hub.c",
+  "from": "    offset_from_step(REG32(0x0004E6EAUL), REG32(0x0004E6EEUL),\n                     REG32(0x0004EB06UL), REG32(0x00050A46UL),\n                     REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E728UL);",
+  "to": "    offset_from_step(REG32(0x0004E6EAUL), REG32(0x0004E6EEUL),\n                     REG32(0x0004E6BEUL), REG32(0x0004E6CAUL),\n                     REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E728UL);"
+ },
+ {
+  "name": "place: the sharp tests are ORed",
+  "file": "app_hub.c",
+  "from": "    if (fp_cmp(REG32(0x00059EB6UL + CL_IX()), REG32(0x0005EE16UL)) < 0 &&\n        fp_cmp(REG32(0x0004E728UL), REG32(0x0005EE1AUL)) < 0) {\n        REG16(0x0004E70AUL) = 0x0001;",
+  "to": "    if (fp_cmp(REG32(0x00059EB6UL + CL_IX()), REG32(0x0005EE16UL)) < 0 ||\n        fp_cmp(REG32(0x0004E728UL), REG32(0x0005EE1AUL)) < 0) {\n        REG16(0x0004E70AUL) = 0x0001;"
+ },
+ {
+  "name": "place: the unflagged sharp keeps instead of breaking",
+  "file": "app_hub.c",
+  "from": "    /* Not sharp enough to flag: this arm BREAKS, unlike step_classify's. */\n\nbrk:",
+  "to": "    goto keep;\n    /* Not sharp enough to flag: this arm BREAKS, unlike step_classify's. */\n\nbrk:"
+ },
+ {
+  "name": "place: the break's reason is two",
+  "file": "app_hub.c",
+  "from": "brk:\n    REG16(0x0004E6F6UL) = 0x0001;",
+  "to": "brk:\n    REG16(0x0004E6F6UL) = 0x0002;"
+ },
+ {
+  "name": "place: the break answers one, not H'FFFF",
+  "file": "app_hub.c",
+  "from": "brk:\n    REG16(0x0004E6F6UL) = 0x0001;\n    REG16(out) = 0xFFFF;",
+  "to": "brk:\n    REG16(0x0004E6F6UL) = 0x0001;\n    REG16(out) = 0x0001;"
  }
 ]

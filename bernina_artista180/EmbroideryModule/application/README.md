@@ -1376,7 +1376,7 @@ memory, and compares **every byte each side changed**.
 | `flash_routines.json` | 55 |
 | `cardleaf_routines.json` | 81 |
 | `move_routines.json` | 103 |
-| `frame_routines.json` | 1,293 |
+| `frame_routines.json` | 1,343 |
 | `dispatch_routines.json` | 83 |
 | `ports_routines.json` | 97 |
 | `ready_routines.json` | 48 |
@@ -1389,7 +1389,7 @@ memory, and compares **every byte each side changed**.
 | `settings_routines.json` | 30 |
 | `scramble_routines.json` | 8 |
 
-**3,395 cases, all passing**, plus `harness_selftest.json`'s 10 and the boot
+**3,445 cases, all passing**, plus `harness_selftest.json`'s 10 and the boot
 ROM's 9 slot cases and its 19-of-19 protocol replay next door.
 
 `stitch_routines.json` seeds a whole small design — ordinary pairs and one of
@@ -2551,6 +2551,144 @@ turn edge used 2*pi less a quarter, which is exact on paper -- and the case
 took the same path as a turn well past the edge, so in the module's
 arithmetic it was not on it. The edge that was used instead is 2*pi with
 nothing taken off, where there is nothing to round.
+
+### The stitch-place arm
+
+| | | |
+| --- | --- | --- |
+| `H'2259D6` | `step_place` | continue, convert, or break a place run |
+
+The arm the hub takes when a place run is under way (`H'04E69C` set), and
+the last of the four step arms to be rebuilt -- with it, `outline_step`,
+`satin_step`, `step_classify` and this are all C. Like `step_classify` it
+has almost no frame: one scratch float and the caller's answer word, saved
+on entry and written `H'FFFF` on the break.
+
+Three bands guard the front, all the same shape -- a value made absolute
+and asked whether it is near the 0/2*pi wrap, outside a band E either side:
+
+| value | band | on failure |
+| --- | --- | --- |
+| the placed length off the last (`H'04E720`) | `H'05EE06` | `decide` |
+| the turn `H'04E700` | `H'05EDF6` | `decide` |
+| the turn against a per-step angle | `H'05EE0E` if `H'04E6A8`, else 5 * `H'04E7DA` | counts a far step in `H'04E704` |
+
+Past the bands, unless `H'04E6A8` marks a command step, the span at
+`H'059EB6` is checked against the last (`H'04E6E2`): within `H'05EDFE` AND
+within a factor of two keeps the run going with the answer word still zero.
+Otherwise it drops to `decide`, which also catches a run that has already
+gone too far (`H'04E704 >= 1` breaks at once). `decide` shifts the history,
+measures the closing angle, and either ACCEPTS as an outline run when that
+angle is within `H'05EE12` of pi and at least the double `0.001` off it,
+raises the too-sharp flag `H'04E70A`, or breaks with reason one in
+`H'04E6F6`.
+
+Everything it calls -- `step_angle`, `step_length`, `offset_from_step`,
+the double compare -- is C.
+
+### Four transcription slips, and a seeder that hid two paths
+
+`step_place` is close enough to `step_classify` in shape that I built it by
+analogy, and the analogy is where the mistakes were:
+
+- **the sharp arm's anchor.** `step_classify` measures its offset from
+  `H'04E6BE`/`H'04E6CA`; `step_place` measures from `H'04EB06`/`H'050A46`.
+  The comparison caught it on the first span that reached the arm.
+- **the sharp arm's exit.** `step_classify` falls through to its tail after
+  the sharp test; `step_place` BREAKS when it does not flag. Half the cases
+  failed on the missing break.
+- **the accept step_angle's far point.** It takes `H'04E6DA`/`H'04E6DE`,
+  not the shifted `H'04E6C6`/`H'04E6BA` I copied from the accept block's own
+  history shift.
+
+None of these is subtle; all three were found in minutes because the
+comparison points at the first byte that differs and `tool/write_diff.dart`
+names the instruction that wrote it.
+
+The fourth was in the CASES, not the code, and is the more instructive.
+`step_place` reads `H'05EDF6` and `H'04E7DA`, and its seeder -- grown from
+`step_classify`'s -- had NEITHER in its address map. Every case that passed
+`edf6=` or `e7da=` had it silently dropped, so `H'05EDF6` stayed zero and
+the second band always failed straight to `decide`: the far-counter
+increment and the span factor test were never reached, and a probe said so.
+Adding the two addresses to the map is all it took. **That is the fifth
+time in this block a case looked right and measured nothing** -- and the
+first where the cause was a missing seeder entry rather than a value that
+happened to collapse a path.
+
+### Forty-six negative controls, twelve undecided
+
+Against the 1,343-case suite:
+
+| mutant | cases failed |
+| --- | --- |
+| the placed length is not remembered | 50 |
+| the break answers one, not H'FFFF | 46 |
+| the break's reason is two | 46 |
+| the closing angle is measured from the wrong start | 45 |
+| the closing angle subtracts the other way | 45 |
+| the closing angle's step is measured backwards | 45 |
+| the closing angle's wrap is not corrected | 45 |
+| the off-pi test is < | 45 |
+| the step count is not carried | 45 |
+| the step count keeps the whole count | 45 |
+| the sharp offset is from the wrong anchor | 43 |
+| the unflagged sharp keeps instead of breaking | 42 |
+| the sharp tests are ORed | 41 |
+| the off-pi test is not made absolute | 37 |
+| the far counter increments when near the wrap | 25 |
+| the below-last ratio is inverted | 14 |
+| the placed length is not made absolute | 5 |
+| the answer word is not cleared | 4 |
+| the too-far gate is > | 4 |
+| the command test is inverted | 3 |
+| the far counter is not incremented | 3 |
+| the second band uses EE06 | 3 |
+| the accept does not count the run | 2 |
+| the accept does not shift the middle count | 2 |
+| the accept floor is a ceiling | 2 |
+| the accept marks the wrong table | 2 |
+| the accept plants nothing | 2 |
+| the accept raises satin, not outline | 2 |
+| the accept's turn index is the flag index | 2 |
+| a command step does not skip the span test | 1 |
+| the per-step angle is E7DA times ten | 1 |
+| the too-far gate is unsigned | 1 |
+| the above-last ratio bound is 0.25 | **0** |
+| the above-last ratio is inverted | **0** |
+| the above-last ratio test is > | **0** |
+| the accept floor is not applied | **0** |
+| the below-last ratio bound is 0.25 | **0** |
+| the closing angle's wrap test is signed on the float | **0** |
+| the first band's edge is E700's | **0** |
+| the first band's index is swapped | **0** |
+| the placed length subtracts the other way | **0** |
+| the span comparison is >= | **0** |
+| the span difference is not made absolute | **0** |
+| the span difference test is < | **0** |
+
+**Thirty-two of the forty-four fail cases.** Two are withdrawn as equivalent, both in the accept block:
+
+- *the accept's closing step_angle x2/y2 are the shifted point* -- the two
+  points it could measure from, `H'04E6DA`/`H'04E6DE` and
+  `H'04E6BE`/`H'04E6CA`, are set equal three lines earlier (the accept
+  block shifts `H'04E6DA` into `H'04E6BE`), so the mutant reads the same
+  bytes.
+- *the accept's length is measured forwards* -- `step_length` is the
+  distance between two points, symmetric in them, so swapping start and end
+  cannot change it.
+
+The twelve undecided are the block's weakest new coverage, and they cluster
+in one place: the span tests of block E, and the first band above them.
+Every seed I could build reaches `decide` and breaks -- the `keep` exit,
+where a step continues the run with the answer word left at zero, is what
+those twelve would need to be told apart from a break, and I did not find a
+seed that takes it through the `E6A8`-clear span path. A command step
+(`E6A8` set) reaches `keep` directly and is measured; the span-and-ratio
+`keep` is not, so the ratio and span-difference boundaries below it are
+carried on trust in the byte-exact comparison rather than pinned by a
+control.
+
 
 ## The path smoother (`app_smooth.c`)
 
@@ -4749,9 +4887,8 @@ of the step's direction (`app_angle.c`: `H'21E404`, `H'22F1FC`,
 outline step, the satin step and the curvature check (`app_outline.c`:
 `H'2225FE`, `H'225F4A`, `H'2269AA`) and the hub's fourth arm
 (`app_arm.c`: `H'220BB0`, `H'22B854`, `H'21EE46`, `H'21F682`,
-`H'2277C8`), and the hub's own arm chooser (`app_hub.c`: `H'223DD4`). See
-the caveats in
-those sections:
+`H'2277C8`), and the hub's own arm choosers (`app_hub.c`: `H'223DD4`,
+`H'2259D6`). See the caveats in those sections:
 `outline_step` and `satin_step` still have the thinnest negative controls
 in the tree.
 
@@ -4812,15 +4949,17 @@ whether `w00` ever reaches three; it does, but from `plan_list` it always
 takes its straight-on arm, so rebuilding it could not have changed what
 `plan_list`'s cases reach -- and it did not. See its section.
 
-**`H'2259D6` (300) is the one to do next.** It is the stitch-place entry
-the hub calls when `H'04E69C` is set, and with `step_classify` done it is
-the LAST of the hub's step arms still native: `outline_step`,
-`satin_step` and `step_classify` are all C. After it, `H'22952A` (96),
-which both the hub and `plan_arm` call.
+~~`H'2259D6`~~ **-- done**, as `step_place`. With it, ALL four of the
+hub's step arms are C -- `outline_step`, `satin_step`, `step_classify` and
+`step_place`. See that section for the twelve controls it could not pin.
+
+**`H'22952A` (96) is the one to do next.** Both the hub and `plan_arm`
+call it, and it is the last routine the hub reaches at the step level that
+is still native.
 
 Across six rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 490, with seventeen shown to be
-equivalent rather than missing. All 490 are in
+mutant set that grew from 131 to 534, with nineteen shown to be
+equivalent rather than missing. All 534 are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
 native callees -- see that section.
@@ -4839,7 +4978,8 @@ native callees -- see that section.
 | `plan_list` | 61 | 53 | 3 | 5 |
 | `plan_step` | 25 | 25 | -- | -- |
 | `step_classify` | 54 | 53 | 1 | -- |
-| | **490** | **422** | **17** | **51** |
+| `step_place` | 46 | 32 | 2 | 12 |
+| | **534** | **454** | **19** | **63** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
