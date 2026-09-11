@@ -3565,6 +3565,40 @@ for nm, kw in (
                              "er2": "H'%08X" % PM_FP}},
         "steps": 40000000})
 
+# ---- fp_sin / fp_cos (H'22F258 / H'22F8E0, core H'22FB94) --------------
+# The double-precision sine and cosine. frame_transform_load calls them, but
+# only at the one heading H'05EE92 holds, so these test the argument
+# reduction and the quadrants directly over many angles -- including a few
+# past 102943 (65535 * pi/2), where the core takes its Cody-Waite arm.
+import math as _math
+
+_ANGLES = [
+    ("zero", 0.0), ("tiny", 1e-6), ("p1", 0.1), ("p5", 0.5),
+    ("pi6", _math.pi / 6), ("pi4", _math.pi / 4), ("pi3", _math.pi / 3),
+    ("pi2", _math.pi / 2), ("two", 2.0), ("three", 3.0),
+    ("pi", _math.pi), ("fourpi3", 4 * _math.pi / 3),
+    ("threepi2", 3 * _math.pi / 2), ("twopi", 2 * _math.pi),
+    ("fivepi2", 5 * _math.pi / 2), ("neg-p5", -0.5), ("neg-pi4", -_math.pi / 4),
+    ("neg-pi2", -_math.pi / 2), ("neg-pi", -_math.pi), ("neg-two", -2.0),
+    ("ten", 10.0), ("hundred", 100.0), ("thousand", 1000.0),
+    ("tenk", 10000.0), ("near-limit", 100000.0),
+    ("big", 200000.0), ("big2", 1.0e6), ("big3", 1.0e7),
+    ("huge", 1.0e8), ("huge2", 1.0e10), ("neg-huge", -1.0e8),
+    ("p25", 0.25), ("p75", 0.75), ("onep5", 1.5), ("six", 6.0),
+    ("seven", 7.0), ("forty", 40.0), ("ninety", 90.0),
+]
+for _sym, _addr in (("fp_sin", "H'22F258"), ("fp_cos", "H'22F8E0")):
+    for nm, ang in _ANGLES:
+        w = fbits(ang)
+        cases.append({
+            "name": _sym + "/" + nm,
+            "seed": seeds(),
+            "original": {"addr": _addr, "regs": {"er6": "H'%08X" % w},
+                         "result": "er6"},
+            "rebuilt": {"symbol": "_" + _sym, "regs": {"er0": "H'%08X" % w},
+                        "result": "er0"},
+            "steps": 40000000})
+
 # ---- plan_step (H'2277C8) ---------------------------------------------
 # The next plan step, straight on or out of the two-pass list at H'05DD44.
 # H'05ED26 CLEAR is what sends it to the list -- the seeder defaults it

@@ -3736,5 +3736,41 @@
   "file": "app_pass.c",
   "from": "REG32(0x0004E6DAUL) = X(idx);",
   "to": "REG32(0x0004E6DAUL) = Y(idx);"
+ },
+ {
+  "name": "trig: the negative-angle quadrant fold is dropped",
+  "file": "app_trig.c",
+  "from": "quad = (u8)(quad + 2);",
+  "to": "quad = (u8)(quad + 0);"
+ },
+ {
+  "name": "trig: the odd-quadrant reflect is dropped",
+  "file": "app_trig.c",
+  "from": "    if (quad & 1)\n        frac = fp_subtract(0x3F800000UL, frac);",
+  "to": "    if (quad & 0)\n        frac = fp_subtract(0x3F800000UL, frac);"
+ },
+ {
+  "name": "trig: the reduction uses 0.25 not 2/pi",
+  "file": "app_trig.c",
+  "from": "d_mul(dt, D_2_PI);",
+  "to": "d_mul(dt, D_QUARTER);"
+ },
+ {
+  "name": "trig: the pi/2 coefficient is dropped",
+  "file": "app_trig.c",
+  "from": "        d_add_copy(dp, D_C4);\n        d_from_float(dx, frac);        d_mul(dp, dx);",
+  "to": "        d_from_float(dx, frac);        d_mul(dp, dx);"
+ },
+ {
+  "name": "trig: cosine does not set its quadrant flag",
+  "file": "app_trig.c",
+  "from": "return trig_core(x & 0x7FFFFFFFUL, 1);",
+  "to": "return trig_core(x & 0x7FFFFFFFUL, 0);"
+ },
+ {
+  "name": "trig: the high-quadrant negate is inverted",
+  "file": "app_trig.c",
+  "from": "if (quad > 1 && (u16)(frac >> 16) != 0)",
+  "to": "if (quad <= 1 && (u16)(frac >> 16) != 0)"
  }
 ]

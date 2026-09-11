@@ -3126,6 +3126,57 @@ overruns the clamp. Every one of the six controls fails cases.
 | the E70E > 1 edge test is > 0 | 1 |
 
 
+## The sine and cosine (`app_trig.c`)
+
+| | | |
+| --- | --- | --- |
+| `H'22F258` | `fp_sin` | sine |
+| `H'22F8E0` | `fp_cos` | cosine |
+| `H'22FB94` | `trig_core` | the shared reduce-and-evaluate core |
+
+The frame transform's sine and cosine, and the last routine of any size that
+was native under the screen block -- the core is ~256 instructions. `fp_sin`
+and `fp_cos` are thin wrappers: sine passes the angle through with its sign,
+cosine passes `|angle|`, and each hands the core a flag (0 or 1) that becomes
+the starting quadrant. The core reduces the angle to a fraction of a quarter
+turn -- `x * 2/pi`, split into an integer quadrant count and a fraction --
+folds the quadrant into the fraction's reflection and sign, and evaluates a
+five-term odd polynomial. Everything but the polynomial's final narrowing
+runs in **double precision** through the `app_double.c` helpers (`d_from_float`,
+`d_mul`, `d_add_copy`, `d_to_float`, the `H'2010AC` compare), exactly as the
+original does. Nothing it reaches is native.
+
+The reduction has two arms: for `|x|*2/pi <= 65535` the quadrant count fits a
+single float; above that a Cody-Waite split holds the precision. The
+machine's headings never reach the second arm, but it is reconstructed too.
+Being a pure function of the angle, the core is written as ordinary C over
+local doubles rather than a byte-frame transliteration -- what the original
+fixes is the ORDER of the double operations, and that is preserved call for
+call.
+
+### Verified over the angle line, both arms
+
+`frame_transform_load` calls sine and cosine, but only at the one heading
+`H'05EE92` holds, so the reduction and the quadrants are exercised by
+seventy-six direct cases instead -- thirty-eight angles each, from zero out
+past `1e10`, covering all four quadrants, both signs, and a dozen values
+above `102943` that take the Cody-Waite arm. All compare the returned float
+against the original. Every one of the six controls fails cases.
+
+| mutant | cases failed |
+| --- | --- |
+| the pi/2 coefficient is dropped | 98 |
+| the high-quadrant negate is inverted | 98 |
+| the reduction uses 0.25 not 2/pi | 70 |
+| cosine does not set its quadrant flag | 69 |
+| the odd-quadrant reflect is dropped | 68 |
+| the negative-angle quadrant fold is dropped | 6 |
+
+(One ABI note: the rebuilt C returns in ER0, the module in ER6 -- the direct
+cases name `er0` on the rebuilt side and `er6` on the original's, the way
+every other reconstructed function is compared.)
+
+
 ## The path smoother (`app_smooth.c`)
 
 `H'224398`, at 1,423 instructions the largest single routine in the module,
@@ -5339,21 +5390,18 @@ file records how it was derived, and it does not reconcile with the table
 below it, which lists well over two thousand instructions still native.
 The table is the honest measure; the total was not.
 
-What is left is the routines the smoother calls, still the original's on
-both sides of every comparison:
-
-| | | |
-| --- | --- | --- |
-| `H'22FB94` | 256 | (the smoother's remaining leaf) |
+What is left is the path smoother's own leaf `H'229790`, still the
+original's on both sides of every comparison.
 
 **The hub's fourth arm now drives NOTHING natively at all -- not one
 instruction** -- its three big routines are `curve_fit`, `narrow_fit` and
 `group_commit` and its two emit leaves are `join_offsets` and `rail_emit`;
-and with `H'2237BC` rebuilt as `pass_mode`, **`frame_hub` itself reaches
-nothing native either.** The one sizeable routine still native anywhere
-under the screen block is the smoother's ~256-instruction `H'22FB94`.
-Nothing under `plan_list`, `plan_blocks` or the hub is native any more.
-| `H'22F8E0` | 8 | `H'22F258` | 7 | `H'229790` | -- |
+`frame_hub` itself reaches nothing native (`pass_mode`); and with the sine
+and cosine `H'22F258` / `H'22F8E0` and their shared core `H'22FB94` rebuilt
+as `fp_sin` / `fp_cos` (`app_trig.c`), the frame transform reaches nothing
+native either. The last routine of any size still native under the screen
+block is the path smoother's `H'229790`. Nothing under `plan_list`,
+`plan_blocks`, the hub or the frame transform is native any more.
 
 ~~Fix the mutation harness~~ **-- done.** The object-deletion fix is in
 `tool/run_mutants` and every table in this file has been re-measured with
@@ -5401,15 +5449,14 @@ dead in the original, which is why five of its controls are equivalent.
 
 With it, **the hub reaches nothing at the step level that is still
 native** -- all four arms and both straight-plot entries are C. The hub's
-fourth arm drives nothing native (its routines are `curve_fit`,
-`narrow_fit`, `group_commit`, `join_offsets` and `rail_emit`), and with
-`H'2237BC` rebuilt as `pass_mode`, `frame_hub` itself reaches nothing native
-either. The one sizeable routine still native anywhere under the screen
-block is the smoother's `H'22FB94`.
+fourth arm drives nothing native, `frame_hub` reaches nothing native
+(`pass_mode`), and the frame transform's sine and cosine are C
+(`fp_sin` / `fp_cos` over `app_trig.c`). The last routine of any size still
+native under the screen block is the path smoother's `H'229790`.
 
-Across seven rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 623, with twenty-five shown to be
-equivalent rather than missing. All 623 are in
+Across eight rounds the gaps went from forty-five to **twenty** over a
+mutant set that grew from 131 to 629, with twenty-five shown to be
+equivalent rather than missing. All 629 are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
 native callees -- see that section.
@@ -5436,7 +5483,8 @@ native callees -- see that section.
 | `join_offsets` | 6 | 6 | -- | -- |
 | `rail_emit` | 4 | 4 | -- | -- |
 | `pass_mode` | 6 | 6 | -- | -- |
-| | **623** | **527** | **25** | **79** |
+| `fp_sin`/`fp_cos` | 6 | 6 | -- | -- |
+| | **629** | **533** | **25** | **79** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the

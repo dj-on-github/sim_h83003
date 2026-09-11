@@ -297,6 +297,8 @@ void step_classify(u32 out);                 /* H'223DD4 */
 void step_place(u32 out);                    /* H'2259D6 */
 void plan_index(u16 n, u32 pass_at, u32 block_at);  /* H'2281F6 */
 u32  fp_sqrt(u32 v);                        /* H'22F268 */
+u32  fp_sin(u32 x);                         /* H'22F258 */
+u32  fp_cos(u32 x);                         /* H'22F8E0 */
 void d_split(u32 hi, u32 lo, u32 expo_at, u32 mant_at);  /* H'22F82C */
 void cursor_advance(u16 n, u32 pass_at, u32 block_at, u32 flag_at);  /* H'2276EE */
 

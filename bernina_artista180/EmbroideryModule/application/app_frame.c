@@ -25,9 +25,9 @@
  *   H'05EEB4/B8  the x and y scales; H'05EEBC/C0 the rotation's cos and sin
  *
  * Still original, reached natively: H'227294, H'21CF70 (the design record
- * reader, under design_step_read), H'22F8E0 and H'22F258 (cos and sin),
- * H'21CD9A and H'21D58C. H'227394, H'22A9A2 and H'22AA50 are rebuilt next
- * door in app_step.c, and H'22D3F8 -- the hub -- in app_hub.c.
+ * reader, under design_step_read), H'21CD9A and H'21D58C. The cos and sin
+ * H'22F8E0 / H'22F258 are fp_cos / fp_sin (app_trig.c); H'227394, H'22A9A2
+ * and H'22AA50 are in app_step.c, and H'22D3F8 -- the hub -- in app_hub.c.
  */
 
 #include "app_native.h"
@@ -210,8 +210,8 @@ u8 frame_transform_load(void)
         REG32(0x0005EE92UL) = 0;
     REG32(0x0005EE92UL) = fp_multiply(REG32(0x0005EE92UL),
                                       REG32(0x0004E7DAUL));
-    REG32(0x0005EEBCUL) = nat_al(0x22F8E0UL, REG32(0x0005EE92UL));  /* cos */
-    REG32(0x0005EEC0UL) = nat_al(0x22F258UL, REG32(0x0005EE92UL));  /* sin */
+    REG32(0x0005EEBCUL) = fp_cos(REG32(0x0005EE92UL));
+    REG32(0x0005EEC0UL) = fp_sin(REG32(0x0005EE92UL));
 
     REG32(0x0005EDF2UL) = fp_divide(fp_add_sub(REG32(0x0005EEB4UL),
                                                REG32(0x0005EEB8UL)),
