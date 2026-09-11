@@ -2957,11 +2957,10 @@ words a record, indexed by `4*index`), decides where the group's join goes
 -- two consecutive long designs (state `H'05ED24 == 1`), a curvature turn,
 or the far end -- accumulates a join ratio into `H'05ED08` / `H'05ED0C`, and
 hands the whole run to `curve_fit` twice, once in each mode. `plan_index`,
-`step_angle`, `curve_fit` and the float ops are C, and the long-run emit
-`H'2278B4` is `join_offsets` (below); the one routine it still shares with
-the original is the per-rail emit `H'227FA2`, reached through the
-`hlp_227FA2` thunk. It is a literal goto-translation over a byte frame, like
-its neighbours.
+`step_angle`, `curve_fit` and the float ops are C, and its two emit leaves
+`H'2278B4` (`join_offsets`) and `H'227FA2` (`rail_emit`) are `app_join.c`
+(below) -- so nothing it reaches is native any more. It is a literal
+goto-translation over a byte frame, like its neighbours.
 
 ### It is what finally exercised curve_fit's `mode` arm
 
@@ -3005,26 +3004,33 @@ The one control withdrawn as **equivalent** is *the turn state is 2 not 3*:
 and the two are indistinguishable.
 
 
-## The long-run edge-offset measure (`app_join.c`)
+## The two emit leaves (`app_join.c`)
 
 | | | |
 | --- | --- | --- |
 | `H'2278B4` | `join_offsets` | measure each rail's bow and store the two join ratios |
+| `H'227FA2` | `rail_emit` | store one point's forward-minus-backward spacing |
 
-`group_commit`'s long-run emit, and the largest routine that was still
-native under the screen block -- ~465 instructions, a 0x28-byte frame. It is
-handed a run (its length in `ER6`) and the two rails' end `(pass, block)`
-pairs, and it measures how far each rail bows from the straight chord across
-the run: it walks the plan cursor out from each end with `cursor_advance`,
-takes a perpendicular offset with `offset_from_step` and a chord with
-`step_length`, and combines them (`sqrt(chord^2 - offset^2)`) into an
-along-track distance. The two results become the join ratios in `*ED08` (the
-`DD46` rail) and `*ED0C` (the `DD48` rail), each **flushed to zero** when it
-comes out under a tiny epsilon -- the one place the routine widens to double,
-through `d_from_float` and the `H'2010AC` compare, exactly as the original
-does. With it, **nothing under the screen block's fourth arm is native any
-more**: `cursor_advance`, `offset_from_step`, `step_length`, `fp_sqrt`,
-`d_from_float` and the float ops are all C.
+`group_commit`'s two emit leaves, and the last two routines its arm drove
+natively -- so with them **the hub's fourth arm reaches nothing native at
+all.** Both walk the plan cursor out from a rail point with `cursor_advance`,
+measure with `step_length`, and flush their result to zero when it comes out
+under a tiny epsilon -- the one place either widens to double, through
+`d_from_float` and the `H'2010AC` compare, exactly as the originals do.
+Everything they call -- `cursor_advance`, `offset_from_step`, `step_length`,
+`fp_sqrt`, `d_from_float` and the float ops -- is C.
+
+### `join_offsets` (`H'2278B4`)
+
+The larger of the two, and the largest routine that was still native under
+the screen block -- ~465 instructions, a 0x28-byte frame. It is handed a run
+(its length in `ER6`) and the two rails' end `(pass, block)` pairs, and it
+measures how far each rail bows from the straight chord across the run: it
+walks the plan cursor out from each end, takes a perpendicular offset with
+`offset_from_step` and a chord with `step_length`, and combines them
+(`sqrt(chord^2 - offset^2)`) into an along-track distance. The two results
+become the join ratios in `*ED08` (the `DD46` rail) and `*ED0C` (the `DD48`
+rail), each flushed to zero under the epsilon.
 
 ### Its outputs are overwritten by its caller, so it needs direct cases
 
@@ -3052,6 +3058,31 @@ One ABI note worth keeping: two of its stacked arguments are word-sized in
 the original, but the rebuilt C takes them as longwords, because the
 compiler pads a stacked `u16` to a full slot -- passing them as `u16` put the
 pointer arguments an offset out and the first run wrote to address zero.
+
+### `rail_emit` (`H'227FA2`)
+
+The small one -- ~155 instructions, a 0x16-byte frame -- and the last native
+leaf under the whole fourth arm. For one rail point it leaves in `*acc` how
+much further the run reaches on one side than the other: it takes the
+neighbours `n` steps back and `n` steps forward with `cursor_advance`
+(skipping the backward step at pass 1 or block 1, so the point stands as its
+own neighbour there), measures the two chords with `step_length`, and stores
+forward minus backward, flushed to zero under the same epsilon. It shares
+`join_offsets`' file and its `flush_tiny` helper.
+
+Its `*acc` is overwritten by `group_commit`'s tail the same way, so it too
+gets direct cases -- thirteen, with the accumulator and flag in scratch:
+bowed points of each sign, several step counts, the pass-1 / block-1 skip,
+an asymmetric point, and one whose two neighbour distances differ by only
+~0.0003 so the difference is flushed to a clean zero rather than left as a
+tiny non-zero float. All four controls fail cases.
+
+| mutant | cases failed |
+| --- | --- |
+| the offset difference is reversed | 25 |
+| the backward-skip guard uses OR | 22 |
+| the backward step is not negated | 10 |
+| the offset is not flushed to zero | 1 |
 
 
 ## The path smoother (`app_smooth.c`)
@@ -5272,15 +5303,15 @@ still the original's on both sides of every comparison:
 
 | | | | | | |
 | --- | --- | --- | --- | --- | --- |
-| `H'22FB94` | 256 | `H'2237BC` | 228 | `H'227FA2` | ~155 |
+| `H'22FB94` | 256 | `H'2237BC` | 228 | | |
 
-**The hub's fourth arm now drives NOTHING natively at all.** Its three big
-routines, `H'22180A`, `H'22C32C` and `H'21E7EA`, are `curve_fit`,
-`narrow_fit` and `group_commit`; its long-run emit `H'2278B4` is
-`join_offsets`; and the only leaf `group_commit` still reaches natively is
-the ~155-instruction per-rail emit `H'227FA2`. The largest single routine
-still native under the screen block is now the smoother's ~256-instruction
-`H'22FB94`. Nothing under `plan_list` or `plan_blocks` is native any more.
+**The hub's fourth arm now drives NOTHING natively at all -- not one
+instruction.** Its three big routines, `H'22180A`, `H'22C32C` and
+`H'21E7EA`, are `curve_fit`, `narrow_fit` and `group_commit`, and its two
+emit leaves `H'2278B4` and `H'227FA2` are `join_offsets` and `rail_emit`.
+The largest single routine still native under the screen block is now the
+smoother's ~256-instruction `H'22FB94`. Nothing under `plan_list` or
+`plan_blocks` is native any more.
 | `H'22F8E0` | 8 | `H'22F258` | 7 | `H'229790` | -- |
 
 ~~Fix the mutation harness~~ **-- done.** The object-deletion fix is in
@@ -5329,15 +5360,14 @@ dead in the original, which is why five of its controls are equivalent.
 
 With it, **the hub reaches nothing at the step level that is still
 native** -- all four arms and both straight-plot entries are C. And the
-hub's fourth arm now drives NOTHING natively: its three large routines are
-`curve_fit`, `narrow_fit` and `group_commit`, its long-run emit is
-`join_offsets`, and the only leaf still native under it is the small
-per-rail emit `H'227FA2`. What else is left under the screen block is
-`H'2237BC` and the smoother's `H'22FB94`.
+hub's fourth arm now drives NOTHING natively at all: its three large
+routines are `curve_fit`, `narrow_fit` and `group_commit`, and its two emit
+leaves are `join_offsets` and `rail_emit`. What else is left under the
+screen block is `H'2237BC` and the smoother's `H'22FB94`.
 
 Across seven rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 613, with twenty-five shown to be
-equivalent rather than missing. All 613 are in
+mutant set that grew from 131 to 617, with twenty-five shown to be
+equivalent rather than missing. All 617 are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
 native callees -- see that section.
@@ -5362,7 +5392,8 @@ native callees -- see that section.
 | `narrow_fit` | 9 | 9 | -- | -- |
 | `group_commit` | 7 | 7 | 1 | -- |
 | `join_offsets` | 6 | 6 | -- | -- |
-| | **613** | **517** | **25** | **79** |
+| `rail_emit` | 4 | 4 | -- | -- |
+| | **617** | **521** | **25** | **79** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the

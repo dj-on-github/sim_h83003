@@ -727,27 +727,7 @@ fit_22E4AE(u32 r6, const u32 *a)
         : "+r"(ad), "+r"(r), "+r"(p) : : "er2","er3","er4","er5","cc","memory");
 }
 
-/* H'227FA2 -- group_commit's per-rail emit. ER6 = word (1); stacked
- * deepest-first: flag (longword), accumulator ptr (longword), block (word),
- * pass (word) nearest the return address. Twelve bytes of arguments.
- * a: (w)pass, (w)block, acc_ptr, flag_ptr  -- the two words in the low half
- * of their slots. */
-static inline __attribute__((always_inline)) void
-hlp_227FA2(u32 r6, const u32 *a)
-{
-    register u32 ad __asm__("er0") = 0x00227FA2UL;
-    register u32 r  __asm__("er6") = r6;
-    register const u32 *p __asm__("er1") = a;
-    __asm__ volatile(
-        "mov.l @(12:16,er1),er2\n\t" "mov.l er2,@-er7\n\t"   /* flag  */
-        "mov.l @(8:16,er1),er2\n\t"  "mov.l er2,@-er7\n\t"   /* acc   */
-        "mov.w @(6:16,er1),r2\n\t"   "mov.w r2,@-er7\n\t"    /* block */
-        "mov.w @(2:16,er1),r2\n\t"   "mov.w r2,@-er7\n\t"    /* pass  */
-        "jsr @%0\n\t" "add.l #12,er7"
-        : "+r"(ad), "+r"(r), "+r"(p) : : "er2","er3","er4","er5","cc","memory");
-}
-
-/* (H'2278B4's thunk is gone: that routine is now `join_offsets` in
+/* (H'227FA2's thunk is gone: that routine is now `rail_emit` in
  * app_join.c and group_commit calls it directly.) */
 
 #endif /* APP_NATIVE_H */

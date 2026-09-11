@@ -1,4 +1,11 @@
-/* H'2278B4 -- the long-run edge-offset measure (join_offsets).
+/* group_commit's two emit leaves, H'2278B4 (join_offsets) and H'227FA2
+ * (rail_emit). Both take a rail's cursor position, walk the plan cursor out
+ * from it with cursor_advance, measure with step_length, and leave a value
+ * that is flushed to zero when it comes out below a tiny epsilon -- the one
+ * place either widens to double, through d_from_float and the H'2010AC
+ * compare, exactly as the originals do. Everything they call is C.
+ *
+ * ---- H'2278B4 -- the long-run edge-offset measure (join_offsets).
  *
  * group_commit's long-run emit. It is handed a run (its length in ER6) and
  * the two rails' end (pass, block) pairs, and it measures how far each rail
@@ -147,4 +154,44 @@ L227D66:
 
 FAIL:
     REG16(flag_ptr) = 0xFFFF;
+}
+
+/* H'227FA2 -- group_commit's per-rail emit (rail_emit).
+ *
+ * For one rail point, this leaves in *acc how much closer the run is on one
+ * side of the point than the other: it takes the neighbours n steps back and
+ * n steps forward (cursor_advance, skipping the backward step at pass 1 or
+ * block 1 so the point stands as its own neighbour there), measures the two
+ * chord lengths with step_length, and stores forward - backward, flushed to
+ * zero below the same epsilon. n arrives in ER6 (group_commit passes 1); the
+ * pass and block words and the two pointers sit above the 0x16-byte frame.
+ */
+void rail_emit(u16 n, u16 pass, u16 block, u32 acc_ptr, u32 flag_ptr)
+{
+    u8  fr[0x16];
+    unsigned i;
+
+    for (i = 0; i < sizeof fr; i++) fr[i] = 0;
+    REG16(flag_ptr) = 0;
+
+    /* the backward neighbour -- left where it is at pass 1 or block 1 */
+    UW(0x02) = pass;
+    UW(0x00) = block;
+    if (pass != 1 && block != 1)
+        cursor_advance((u16)(0u - (unsigned)n), AP(0x02), AP(0x00), flag_ptr);
+
+    /* the forward neighbour */
+    UW(0x06) = pass;
+    UW(0x04) = block;
+    cursor_advance(n, AP(0x06), AP(0x04), flag_ptr);
+
+    {
+        u32 c = ixc(block, pass);                 /* the point itself   */
+        u32 b = ixc(UW(0x00), UW(0x02));          /* the backward point */
+        u32 f = ixc(UW(0x04), UW(0x06));          /* the forward point  */
+        step_length(X(b), Y(b), X(c), Y(c), AP(0x08));
+        step_length(X(c), Y(c), X(f), Y(f), AP(0x0C));
+    }
+    REG32(acc_ptr) = fp_subtract(L(0x0C), L(0x08));
+    flush_tiny(acc_ptr);
 }

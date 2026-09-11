@@ -3676,5 +3676,29 @@
   "file": "app_join.c",
   "from": "0x3F50624DUL, 0xD2F1A9FCUL",
   "to": "0x00000000UL, 0x00000000UL"
+ },
+ {
+  "name": "rail: the offset difference is reversed",
+  "file": "app_join.c",
+  "from": "REG32(acc_ptr) = fp_subtract(L(0x0C), L(0x08));",
+  "to": "REG32(acc_ptr) = fp_subtract(L(0x08), L(0x0C));"
+ },
+ {
+  "name": "rail: the backward-skip guard uses OR",
+  "file": "app_join.c",
+  "from": "if (pass != 1 && block != 1)",
+  "to": "if (pass != 1 || block != 1)"
+ },
+ {
+  "name": "rail: the offset is not flushed to zero",
+  "file": "app_join.c",
+  "from": "    flush_tiny(acc_ptr);",
+  "to": "    (void)acc_ptr;"
+ },
+ {
+  "name": "rail: the backward step is not negated",
+  "file": "app_join.c",
+  "from": "cursor_advance((u16)(0u - (unsigned)n), AP(0x02), AP(0x00), flag_ptr);",
+  "to": "cursor_advance(n, AP(0x02), AP(0x00), flag_ptr);"
  }
 ]

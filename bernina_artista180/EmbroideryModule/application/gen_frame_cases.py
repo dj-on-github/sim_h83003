@@ -3407,6 +3407,84 @@ for nm, kw in (
                               "H'0014": "4:H'%08X" % JO_FLAG}},
         "steps": 40000000})
 
+# ---- rail_emit (H'227FA2) ---------------------------------------------
+# group_commit's per-rail emit. As with join_offsets its result in *acc is
+# overwritten by group_commit's tail before it is compared, so it gets its
+# own cases with the accumulator and flag in scratch. It leaves in *acc the
+# forward neighbour distance minus the backward one, flushed to zero below
+# the epsilon; at pass 1 or block 1 the backward step is skipped, so *acc is
+# just the forward distance. pass and block are register arguments in the
+# rebuilt, so there is no word-on-the-stack padding to worry about here.
+RE_ACC, RE_FLAG = 0x05EF20, 0x05EF24
+
+
+def rail_seed(n=1, pass_=2, block=6, curve=0.0, coords=None, **kw):
+    sd = seeds(**kw)
+
+    def b(a, v):
+        sd["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+
+    def w(a, v):
+        b(a, v >> 8); b(a + 1, v)
+
+    def l(a, v):
+        b(a, v >> 24); b(a + 1, v >> 16); b(a + 2, v >> 8); b(a + 3, v)
+
+    w(RE_FLAG, 0x5A5A)
+    l(RE_ACC, 0x5A5A5A5A)
+    for blk in range(0, 20):
+        for ps in (1, 2):
+            idx = 8 * blk + 4 * ps
+            l(0x0004EAFA + idx, fbits(float(blk)))
+            l(0x00050A3A + idx, fbits(curve * blk * blk))
+    for blk, ps, x, y in (coords or []):
+        idx = 8 * blk + 4 * ps
+        l(0x0004EAFA + idx, x)
+        l(0x00050A3A + idx, y)
+    return sd
+
+
+for nm, kw in (
+        ("straight",     dict()),
+        ("bow",          dict(curve=0.3)),
+        ("bow-deep",     dict(curve=0.7)),
+        ("bow-neg",      dict(curve=-0.4)),
+        ("n-two",        dict(n=2, curve=0.3)),
+        ("n-three",      dict(n=3, block=8, curve=0.3)),
+        ("pass-one",     dict(pass_=1, curve=0.3)),     # backward step skipped
+        ("block-one",    dict(block=1, curve=0.3)),     # backward step skipped
+        ("block-low",    dict(block=2, curve=0.3)),
+        ("block-high",   dict(block=12, curve=0.3)),
+        ("pass-two-blk3", dict(pass_=2, block=3, curve=0.4)),
+        # an asymmetric point: the forward neighbour far, the backward one on
+        # top of the centre, so forward-minus-backward is clearly non-zero.
+        # For n=1, pass=2, block=6 the points are centre (6,2), backward (6,1)
+        # and forward (7,1).
+        ("asym",         dict(block=6, coords=[(6, 1, fbits(6.0), fbits(0.0)),
+                                               (7, 1, fbits(26.0), fbits(0.0))])),
+        # the two neighbour distances differ by only ~0.0003 -- under the
+        # ~0.00098 epsilon, so the difference is flushed to a clean zero
+        # rather than left as a tiny non-zero float
+        ("flush",        dict(block=6, coords=[(6, 1, fbits(5.0), fbits(0.0)),
+                                               (7, 1, fbits(7.0003), fbits(0.0))])),
+):
+    cases.append({
+        "name": "rail_emit/" + nm,
+        "seed": rail_seed(**kw),
+        "original": {"addr": "H'227FA2",
+                     "regs": {"er6": "H'%08X" % kw.get("n", 1)},
+                     "stack": {"H'0004": "2:H'%04X" % kw.get("pass_", 2),
+                               "H'0006": "2:H'%04X" % kw.get("block", 6),
+                               "H'0008": "4:H'%08X" % RE_ACC,
+                               "H'000C": "4:H'%08X" % RE_FLAG}},
+        "rebuilt": {"symbol": "_rail_emit",
+                    "regs": {"er0": "H'%08X" % kw.get("n", 1),
+                             "er1": "H'%08X" % kw.get("pass_", 2),
+                             "er2": "H'%08X" % kw.get("block", 6)},
+                    "stack": {"H'0004": "4:H'%08X" % RE_ACC,
+                              "H'0008": "4:H'%08X" % RE_FLAG}},
+        "steps": 40000000})
+
 # ---- plan_step (H'2277C8) ---------------------------------------------
 # The next plan step, straight on or out of the two-pass list at H'05DD44.
 # H'05ED26 CLEAR is what sends it to the list -- the seeder defaults it
