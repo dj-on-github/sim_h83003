@@ -524,7 +524,7 @@ after:
         REG16(0x0004E6A2UL) = 0;
         REG16(0x0004E6A4UL) = 0;
         REG16(f + 0) = 0x0002;
-        nat_a(0x22952AUL, 0x00000002UL);
+        step_plot(2);
         return;
     }
 
@@ -545,7 +545,7 @@ after:
         REG16(f + 0) = (u16)(REG16(f + 0) + REG16(0x0004E6F6UL));
 
     if (REG16(0x0004EB00UL) == 0) {
-        nat_a(0x22952AUL, (u32)REG16(f + 0));
+        step_plot(REG16(f + 0));
         goto measure;
     }
     /* Nothing about the design is scaled, mirrored or outlined, so the
@@ -556,11 +556,11 @@ after:
         && REG16(0x0005EE96UL) == 0
         && REG16(0x0005EEA2UL) == 0
         && REG32(0x0005EE9AUL) == 0) {
-        nat_a(0x22952AUL, (u32)REG16(f + 0));
+        step_plot(REG16(f + 0));
         goto measure;
     }
     if (REG16(0x0004E6A2UL) != 0 && REG16(0x0004E754UL) == 0) {
-        nat_a(0x22952AUL, (u32)REG16(f + 0));
+        step_plot(REG16(f + 0));
         goto measure;
     }
     if (REG16(0x0004E69EUL) != 0
@@ -570,14 +570,14 @@ after:
         && REG32(0x0005EEB4UL) == 0x3F800000UL
         && REG32(0x0005EEB8UL) == 0x3F800000UL
         && REG32(0x0005EE9AUL) == 0) {
-        nat_a(0x22952AUL, (u32)REG16(f + 0));
+        step_plot(REG16(f + 0));
         goto measure;
     }
     if (REG16(0x0004E69CUL) != 0
         && REG32(0x0005EE80UL) == 0x3F800000UL
         && REG32(0x0005EEB4UL) == 0x3F800000UL
         && REG32(0x0005EEB8UL) == 0x3F800000UL) {
-        nat_a(0x22952AUL, (u32)REG16(f + 0));
+        step_plot(REG16(f + 0));
         goto measure;
     }
     if (REG16(0x0004E6A2UL) != 0 || REG16(0x0004E69EUL) != 0)
@@ -585,7 +585,7 @@ after:
     else if (REG16(0x0004E69CUL) != 0)
         stitch_place(REG16(f + 0));
     else
-        nat_a(0x22952AUL, (u32)REG16(f + 0));
+        step_plot(REG16(f + 0));
 
 measure:
     /* Past half the plan, or with commands still pending, the pass is

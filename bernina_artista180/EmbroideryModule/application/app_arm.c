@@ -309,7 +309,7 @@ void plan_arm(u32 count_at, u32 flag_at)
         plan_sweep(one, count_at, (u32)&zero, flag_at);
         if (REG16(0x0004E6A6UL) == 0) {
             REG16(0x0005ECF6UL) = 0x0001;
-            nat_a(0x0022952AUL, REG16(count_at));
+            step_plot(REG16(count_at));
         }
     } else {
         plan_blocks((u32)&one, count_at, flag_at);

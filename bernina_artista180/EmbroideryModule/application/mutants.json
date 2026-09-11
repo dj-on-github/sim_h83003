@@ -1802,14 +1802,14 @@
  {
   "name": "arm: H'22952A is not called",
   "file": "app_arm.c",
-  "from": "            nat_a(0x0022952AUL, REG16(count_at));",
+  "from": "            step_plot(REG16(count_at));",
   "to": "            (void)0;"
  },
  {
   "name": "arm: H'22952A gets the pointer, not the count",
   "file": "app_arm.c",
-  "from": "            nat_a(0x0022952AUL, REG16(count_at));",
-  "to": "            nat_a(0x0022952AUL, count_at);"
+  "from": "            step_plot(REG16(count_at));",
+  "to": "            step_plot((u16)count_at);"
  },
  {
   "name": "blocks: the pass flag starts clear",
@@ -3202,5 +3202,113 @@
   "file": "app_hub.c",
   "from": "brk:\n    REG16(0x0004E6F6UL) = 0x0001;\n    REG16(out) = 0xFFFF;",
   "to": "brk:\n    REG16(0x0004E6F6UL) = 0x0001;\n    REG16(out) = 0x0001;"
+ },
+ {
+  "name": "plot: the command-arm flag is not cleared",
+  "file": "app_move.c",
+  "from": "    REG16(0x0004E6A8UL) = 0;\n    prev_y = REG32(0x0005ECF0UL);",
+  "to": "    prev_y = REG32(0x0005ECF0UL);"
+ },
+ {
+  "name": "plot: the loop starts at zero",
+  "file": "app_move.c",
+  "from": "    for (n = 1; !((s16)n > (s16)count); n = (s16)(n + 1)) {",
+  "to": "    for (n = 0; !((s16)n > (s16)count); n = (s16)(n + 1)) {"
+ },
+ {
+  "name": "plot: the loop test is >=",
+  "file": "app_move.c",
+  "from": "    for (n = 1; !((s16)n > (s16)count); n = (s16)(n + 1)) {",
+  "to": "    for (n = 1; !((s16)n >= (s16)count); n = (s16)(n + 1)) {"
+ },
+ {
+  "name": "plot: the loop count is unsigned",
+  "file": "app_move.c",
+  "from": "    for (n = 1; !((s16)n > (s16)count); n = (s16)(n + 1)) {",
+  "to": "    for (n = 1; !((u16)n > (u16)count); n = (s16)(n + 1)) {"
+ },
+ {
+  "name": "plot: the point index is swapped",
+  "file": "app_move.c",
+  "from": "        ix = (u32)(s32)(s16)(u16)((u16)((u16)REG16(0x0005BE04UL) << 3) +\n                                  (u16)((u16)REG16(0x0005BE02UL) << 2));",
+  "to": "        ix = (u32)(s32)(s16)(u16)((u16)((u16)REG16(0x0005BE02UL) << 3) +\n                                  (u16)((u16)REG16(0x0005BE04UL) << 2));"
+ },
+ {
+  "name": "plot: the stop test is on the y table",
+  "file": "app_move.c",
+  "from": "        if (!((s32)REG32(0x0004EAFAUL + ix) < (s32)0x46EA6000L))\n            return;",
+  "to": "        if (!((s32)REG32(0x00050A3AUL + ix) < (s32)0x46EA6000L))\n            return;"
+ },
+ {
+  "name": "plot: the stop test is <=",
+  "file": "app_move.c",
+  "from": "        if (!((s32)REG32(0x0004EAFAUL + ix) < (s32)0x46EA6000L))\n            return;",
+  "to": "        if (!((s32)REG32(0x0004EAFAUL + ix) <= (s32)0x46EA6000L))\n            return;"
+ },
+ {
+  "name": "plot: the stop test is unsigned",
+  "file": "app_move.c",
+  "from": "        if (!((s32)REG32(0x0004EAFAUL + ix) < (s32)0x46EA6000L))\n            return;",
+  "to": "        if (!(REG32(0x0004EAFAUL + ix) < 0x46EA6000UL))\n            return;"
+ },
+ {
+  "name": "plot: the stop test is inverted",
+  "file": "app_move.c",
+  "from": "        if (!((s32)REG32(0x0004EAFAUL + ix) < (s32)0x46EA6000L))\n            return;",
+  "to": "        if ((s32)REG32(0x0004EAFAUL + ix) < (s32)0x46EA6000L)\n            return;"
+ },
+ {
+  "name": "plot: the stop keeps walking, not returns",
+  "file": "app_move.c",
+  "from": "        if (!((s32)REG32(0x0004EAFAUL + ix) < (s32)0x46EA6000L))\n            return;",
+  "to": "        if (!((s32)REG32(0x0004EAFAUL + ix) < (s32)0x46EA6000L))\n            continue;"
+ },
+ {
+  "name": "plot: the x scale is applied to the y table",
+  "file": "app_move.c",
+  "from": "        sx = fp_multiply(REG32(0x0004EAFAUL + ix), REG32(0x0005EEB4UL));",
+  "to": "        sx = fp_multiply(REG32(0x00050A3AUL + ix), REG32(0x0005EEB4UL));"
+ },
+ {
+  "name": "plot: the two axis scales are swapped",
+  "file": "app_move.c",
+  "from": "        sx = fp_multiply(REG32(0x0004EAFAUL + ix), REG32(0x0005EEB4UL));\n        sy = fp_multiply(REG32(0x00050A3AUL + ix), REG32(0x0005EEB8UL));",
+  "to": "        sx = fp_multiply(REG32(0x0004EAFAUL + ix), REG32(0x0005EEB8UL));\n        sy = fp_multiply(REG32(0x00050A3AUL + ix), REG32(0x0005EEB4UL));"
+ },
+ {
+  "name": "plot: the y scale is dropped",
+  "file": "app_move.c",
+  "from": "        sy = fp_multiply(REG32(0x00050A3AUL + ix), REG32(0x0005EEB8UL));",
+  "to": "        sy = REG32(0x00050A3AUL + ix);"
+ },
+ {
+  "name": "plot: the span is stored at the full index",
+  "file": "app_move.c",
+  "from": "        REG32(0x0004E73AUL +\n              (u32)(s32)(s16)(u16)((u16)REG16(0x0005BE02UL) << 2)) =\n            REG32(0x00059EB6UL + ix);",
+  "to": "        REG32(0x0004E73AUL + ix) =\n            REG32(0x00059EB6UL + ix);"
+ },
+ {
+  "name": "plot: the span store is indexed by the block",
+  "file": "app_move.c",
+  "from": "        REG32(0x0004E73AUL +\n              (u32)(s32)(s16)(u16)((u16)REG16(0x0005BE02UL) << 2)) =\n            REG32(0x00059EB6UL + ix);",
+  "to": "        REG32(0x0004E73AUL +\n              (u32)(s32)(s16)(u16)((u16)REG16(0x0005BE04UL) << 2)) =\n            REG32(0x00059EB6UL + ix);"
+ },
+ {
+  "name": "plot: the span source is the x table",
+  "file": "app_move.c",
+  "from": "              (u32)(s32)(s16)(u16)((u16)REG16(0x0005BE02UL) << 2)) =\n            REG32(0x00059EB6UL + ix);",
+  "to": "              (u32)(s32)(s16)(u16)((u16)REG16(0x0005BE02UL) << 2)) =\n            REG32(0x0004EAFAUL + ix);"
+ },
+ {
+  "name": "plot: the target is aimed at the previous point",
+  "file": "app_move.c",
+  "from": "        move_to_target(sx, sy);",
+  "to": "        move_to_target(prev_x, prev_y);"
+ },
+ {
+  "name": "plot: the target's x and y are swapped",
+  "file": "app_move.c",
+  "from": "        move_to_target(sx, sy);",
+  "to": "        move_to_target(sy, sx);"
  }
 ]

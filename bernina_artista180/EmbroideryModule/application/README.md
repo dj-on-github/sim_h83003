@@ -1376,7 +1376,7 @@ memory, and compares **every byte each side changed**.
 | `flash_routines.json` | 55 |
 | `cardleaf_routines.json` | 81 |
 | `move_routines.json` | 103 |
-| `frame_routines.json` | 1,343 |
+| `frame_routines.json` | 1,357 |
 | `dispatch_routines.json` | 83 |
 | `ports_routines.json` | 97 |
 | `ready_routines.json` | 48 |
@@ -1389,7 +1389,7 @@ memory, and compares **every byte each side changed**.
 | `settings_routines.json` | 30 |
 | `scramble_routines.json` | 8 |
 
-**3,445 cases, all passing**, plus `harness_selftest.json`'s 10 and the boot
+**3,459 cases, all passing**, plus `harness_selftest.json`'s 10 and the boot
 ROM's 9 slot cases and its 19-of-19 protocol replay next door.
 
 `stitch_routines.json` seeds a whole small design — ordinary pairs and one of
@@ -2688,6 +2688,75 @@ seed that takes it through the `E6A8`-clear span path. A command step
 `keep` is not, so the ratio and span-difference boundaries below it are
 carried on trust in the byte-exact comparison rather than pinned by a
 control.
+
+
+### Plotting a design straight
+
+| | | |
+| --- | --- | --- |
+| `H'22952A` | `step_plot` | walk the plan and aim at each point |
+
+The routine both the hub and `plan_arm` reach for a colour block drawn
+straight, with no smoothing at all: it walks the plan one step at a time
+and aims the machine at each point. It is the last routine the hub reaches
+at the step level that was still native, and it is small -- a single loop.
+
+For each step 1..count it decodes the (block, pass) pair through
+`plan_index`, reads the point from `H'04EAFA`/`H'050A3A`, STOPS the moment
+the x coordinate reaches the 7000.0 "no point" marker, scales the pair by
+the block's two axis factors, copies the step's span into `H'04E73A`,
+measures the distance from the previous point, and walks to it with
+`move_to_target`. `plan_index`, `step_length` and `move_to_target` are all
+C, so the whole call tree runs on both sides of the comparison.
+
+One thing is worth writing down: **the distance, and the previous point it
+runs from, are DEAD.** `H'220A14` (`step_length`) is called each pass and
+its answer goes to a frame slot nothing ever reads; `step_length` is a pure
+function, so the call has no other effect. The two previous-point words
+feed only that dead call. Reproduced faithfully -- the loop keeps the
+previous point and measures the distance exactly as the original does --
+but with the distance in a local the compiler may discard. FIVE of the
+controls below turn only on that dead machinery and are withdrawn as
+equivalent, which is itself the finding: this whole strand of the routine
+computes nothing the machine uses.
+
+The frame is small but has no uninitialised reads: the two previous-point
+words start from `H'05ECEC`/`H'05ECF0`, and the SP-tracker confirmed the
+offsets across the `step_length` and `move_to_target` pushes -- the
+stack-pointer-shift trap that bit `plan_sweep` is not repeated here.
+
+### Eighteen negative controls, five withdrawn
+
+Against the 1,357-case suite:
+
+| mutant | cases failed |
+| --- | --- |
+| the loop starts at zero | 54 |
+| the stop test is inverted | 53 |
+| the loop test is >= | 51 |
+| the point index is swapped | 50 |
+| the span is stored at the full index | 47 |
+| the span store is indexed by the block | 46 |
+| the target is aimed at the previous point | 46 |
+| the span source is the x table | 45 |
+| the target's x and y are swapped | 42 |
+| the x scale is applied to the y table | 42 |
+| the two axis scales are swapped | 5 |
+| the y scale is dropped | 4 |
+| the stop keeps walking, not returns | 2 |
+| the stop test is <= | 2 |
+| the stop test is on the y table | 2 |
+| the command-arm flag is not cleared | 1 |
+| the loop count is unsigned | 1 |
+| the stop test is unsigned | 1 |
+
+**All eighteen fail cases.** The five withdrawn as equivalent are the ones
+that touch only the dead distance: measuring it from the current point
+instead of the previous, swapping its two coordinates, swapping or dropping
+the previous-point carry. None of them changes a byte the machine reads,
+because `step_length`'s answer is never read -- so the walk this routine
+performs, and the picture it draws, are exactly the same with or without
+them.
 
 
 ## The path smoother (`app_smooth.c`)
@@ -4904,11 +4973,11 @@ still the original's on both sides of every comparison:
 | | | | | | |
 | --- | --- | --- | --- | --- | --- |
 | `H'22180A` | ~1,020 | `H'22C32C` | ~900 | `H'21E7EA` | ~425 |
-| `H'2259D6` | 300 | `H'22FB94` | 256 | `H'2237BC` | 228 |
-| `H'22952A` | 96 | | | | |
+| `H'2237BC` | 228 | `H'22FB94` | 256 | | |
 
-The first three are what the hub's fourth arm still drives natively, and
-they are counted to the first `RTS` like everything else here, so they are
+`H'22180A`, `H'22C32C` and `H'21E7EA` are what the hub's fourth arm still
+drives natively, and they are counted to the first `RTS` like everything
+else here, so they are
 rough. `H'22180A` is the biggest single routine left under the screen
 block. Nothing under `plan_list` is native any more.
 | `H'22F8E0` | 8 | `H'22F258` | 7 | `H'229790` | -- |
@@ -4953,13 +5022,19 @@ takes its straight-on arm, so rebuilding it could not have changed what
 hub's step arms are C -- `outline_step`, `satin_step`, `step_classify` and
 `step_place`. See that section for the twelve controls it could not pin.
 
-**`H'22952A` (96) is the one to do next.** Both the hub and `plan_arm`
-call it, and it is the last routine the hub reaches at the step level that
-is still native.
+~~`H'22952A`~~ **-- done**, as `step_plot`: the straight-plot walk both
+the hub and `plan_arm` reach. Its previous-point and distance strand is
+dead in the original, which is why five of its controls are equivalent.
+
+With it, **the hub reaches nothing at the step level that is still
+native** -- all four arms and both straight-plot entries are C. What is
+left under the screen block is the four routines the hub's fourth arm
+drives (`H'22180A`, `H'22C32C`, `H'21E7EA`, and `H'2237BC` beside them),
+and `H'22FB94`. `H'22180A` (~1,020) is the largest single routine left.
 
 Across six rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 534, with nineteen shown to be
-equivalent rather than missing. All 534 are in
+mutant set that grew from 131 to 552, with twenty-four shown to be
+equivalent rather than missing. All 552 are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
 native callees -- see that section.
@@ -4979,7 +5054,8 @@ native callees -- see that section.
 | `plan_step` | 25 | 25 | -- | -- |
 | `step_classify` | 54 | 53 | 1 | -- |
 | `step_place` | 46 | 32 | 2 | 12 |
-| | **534** | **454** | **19** | **63** |
+| `step_plot` | 18 | 18 | 5 | -- |
+| | **552** | **472** | **24** | **63** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the

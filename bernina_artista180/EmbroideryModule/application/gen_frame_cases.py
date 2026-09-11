@@ -3104,6 +3104,98 @@ for nm, kw in (
                     "regs": {"er0": "H'%08X" % CL_OUT}},
         "steps": 20000000})
 
+# ---- step_plot (H'22952A) ---------------------------------------------
+# Walks the plan and aims at each point. It reads the point tables at
+# H'04EAFA / H'050A3A, the span table H'059EB6, the two axis scales
+# H'05EEB4 / H'05EEB8, and the prev-point words H'05ECEC / H'05ECF0; it
+# stops at the first coordinate >= 7000.0. plan_index, step_length and
+# move_to_target are all C, so the whole call tree runs on both sides.
+PLOT_OUT = 0x05EF38
+NOWHERE = 0x46EA6000
+
+
+def plot_seed(count=3, pts=None, ecec=0x00000000, ecf0=0x00000000,
+              eeb4=0x3F800000, eeb8=0x3F800000, ecf6=0x0000, e75a=0x0001,
+              spans=None, e6a8=0x0000, **kw):
+    # step_plot calls move_to_target (H'22A29A), which honours the H'05ECF6
+    # hold-off and writes screen state; seed it quiet.
+    sd = seeds(e75a=e75a, **kw)
+
+    def b(a, v):
+        sd["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+
+    def w(a, v):
+        b(a, v >> 8); b(a + 1, v)
+
+    def l(a, v):
+        b(a, v >> 24); b(a + 1, v >> 16); b(a + 2, v >> 8); b(a + 3, v)
+
+    w(0x04E6A8, e6a8)
+    w(0x05ECF6, ecf6)
+    l(0x05ECEC, ecec)
+    l(0x05ECF0, ecf0)
+    l(0x05EEB4, eeb4)
+    l(0x05EEB8, eeb8)
+    w(0x05BE02, 0x0001)
+    w(0x05BE04, 0x0001)
+    # the point tables and span table, cleared then filled from `pts`
+    # (a list of (step, x, y)) via the same (block,pass) decode plan_index
+    # uses: pass = parity(step) with 0 -> 2, block = (step+1)//2, then
+    # ix = 8*block + 4*pass.
+    for k in range(0, 40):
+        l(0x04EAFA + 4 * k, 0x46EA6000)   # default: NOWHERE, stops the walk
+        l(0x050A3A + 4 * k, 0x00000000)
+        l(0x059EB6 + 4 * k, 0x40000000 + 4 * k)
+    def decode(step):
+        p = step % 2 or 2
+        blk = (step + 1) // 2
+        return 8 * blk + 4 * p
+    for step, x, y in (pts or []):
+        ix = decode(step)
+        l(0x04EAFA + ix, x)
+        l(0x050A3A + ix, y)
+    for step, v in (spans or []):
+        l(0x059EB6 + decode(step), v)
+    return sd
+
+
+F1_0, F2_0, F3_0, F0_5 = 0x3F800000, 0x40000000, 0x40400000, 0x3F000000
+
+for nm, count, kw in (
+        ("empty",             0,  dict()),
+        ("one-point",         1,  dict(pts=[(1, F1_0, F2_0)])),
+        ("three-points",      3,  dict(pts=[(1, F1_0, F0_5), (2, F2_0, F1_0),
+                                            (3, F3_0, F0_5)])),
+        ("stops-early",       5,  dict(pts=[(1, F1_0, F1_0), (2, F2_0, F2_0)])),
+        ("first-is-nowhere",  3,  dict(pts=[])),
+        ("scaled-x",          2,  dict(pts=[(1, F1_0, F1_0), (2, F2_0, F1_0)],
+                                       eeb4=F2_0)),
+        ("scaled-y",          2,  dict(pts=[(1, F1_0, F1_0), (2, F1_0, F2_0)],
+                                       eeb8=F0_5)),
+        ("prev-seeded",       2,  dict(pts=[(1, F2_0, F3_0), (2, F3_0, F2_0)],
+                                       ecec=F1_0, ecf0=F1_0)),
+        ("holdoff",           2,  dict(pts=[(1, F1_0, F1_0), (2, F2_0, F2_0)],
+                                       ecf6=0x0003)),
+        ("negative-coords",   2,  dict(pts=[(1, 0xBF800000, 0xC0000000),
+                                            (2, 0xC0400000, 0xBF000000)])),
+        ("spans-live",        3,  dict(pts=[(1, F1_0, F1_0), (2, F2_0, F2_0),
+                                            (3, F3_0, F3_0)],
+                                       spans=[(1, F1_0), (2, F2_0), (3, F3_0)])),
+        ("count-negative",    0xFFFF, dict(pts=[(1, F1_0, F1_0)])),
+        ("long-walk",         8,  dict(pts=[(k, F1_0 + 0x100000 * k,
+                                             F1_0 + 0x80000 * k)
+                                            for k in range(1, 9)])),
+        # E6A8 seeded non-zero, so clearing it on the way in is visible
+        ("e6a8-set",          2,  dict(pts=[(1, F1_0, F1_0), (2, F2_0, F2_0)],
+                                       e6a8=0x0001)),
+):
+    cases.append({
+        "name": "step_plot/" + nm,
+        "seed": plot_seed(count=count, **kw),
+        "original": {"addr": "H'22952A", "regs": {"er6": "H'%08X" % count}},
+        "rebuilt": {"symbol": "_step_plot", "regs": {"er0": "H'%08X" % count}},
+        "steps": 20000000})
+
 # ---- step_place (H'2259D6) --------------------------------------------
 # The hub's stitch-place arm. It reads much the same state step_classify
 # does, plus the placed-length table H'0548BA and the last placed length

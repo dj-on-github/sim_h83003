@@ -275,3 +275,54 @@ void move_scale_table_init(void)
     REG16(0x0005EE90UL) = 0x0000;
     REG32(0x0005EE92UL) = 0x00000000UL;
 }
+
+/* ---- H'22952A: plot a design's points --------------------------------
+ *
+ * The routine both the hub and plan_arm reach for a colour block that is
+ * to be drawn straight, without any smoothing: it walks the plan a step at
+ * a time and aims the machine at each point in turn.
+ *
+ * For each step 1..count it decodes the (block, pass) pair, reads the
+ * point from the two coordinate tables at H'04EAFA and H'050A3A, stops the
+ * moment a coordinate reaches the 7000.0 "no point" marker, scales the
+ * pair by the block's two axis factors (H'05EEB4 and H'05EEB8), copies the
+ * step's span into H'04E73A, measures the distance from the previous point
+ * (into a slot nothing reads -- H'220A14 is called for its side effects on
+ * the float library's rounding state, not its answer), and walks to it.
+ *
+ * The distance's output slot and two frame words are written before they
+ * are read, so there is nothing uninitialised here despite the small
+ * frame; the SP-tracker confirmed the offsets across the step_length and
+ * move_to_target pushes.
+ *
+ * plan_index, step_length and move_to_target are all C.
+ */
+void step_plot(u16 count)
+{
+    u32 prev_x, prev_y, len = 0;
+    s16 n;
+
+    REG16(0x0004E6A8UL) = 0;
+    prev_y = REG32(0x0005ECF0UL);
+    prev_x = REG32(0x0005ECECUL);
+
+    for (n = 1; !((s16)n > (s16)count); n = (s16)(n + 1)) {
+        u32 ix, sx, sy;
+
+        plan_index((u16)n, 0x0005BE02UL, 0x0005BE04UL);
+        ix = (u32)(s32)(s16)(u16)((u16)((u16)REG16(0x0005BE04UL) << 3) +
+                                  (u16)((u16)REG16(0x0005BE02UL) << 2));
+        if (!((s32)REG32(0x0004EAFAUL + ix) < (s32)0x46EA6000L))
+            return;
+
+        sx = fp_multiply(REG32(0x0004EAFAUL + ix), REG32(0x0005EEB4UL));
+        sy = fp_multiply(REG32(0x00050A3AUL + ix), REG32(0x0005EEB8UL));
+        REG32(0x0004E73AUL +
+              (u32)(s32)(s16)(u16)((u16)REG16(0x0005BE02UL) << 2)) =
+            REG32(0x00059EB6UL + ix);
+        step_length(prev_x, prev_y, sx, sy, (u32)&len);
+        move_to_target(sx, sy);
+        prev_x = sx;
+        prev_y = sy;
+    }
+}
