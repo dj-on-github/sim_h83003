@@ -3310,5 +3310,227 @@
   "file": "app_move.c",
   "from": "        move_to_target(sx, sy);",
   "to": "        move_to_target(sy, sx);"
+ },
+ {
+  "name": "fit: the mode gate is inverted",
+  "file": "app_fit.c",
+  "from": "    if (mode != 0)\n        REG32(0x0005EEC4UL) = 0;",
+  "to": "    if (mode == 0)\n        REG32(0x0005EEC4UL) = 0;"
+ },
+ {
+  "name": "fit: the init loop runs four",
+  "file": "app_fit.c",
+  "from": "    for (r2 = 1; !((s16)r2 > 5); r2 = (u16)(r2 + 1)) {\n        e2 = (u16)(r2 - 1);\n        L(0x84 + 8 * e2) = NOWHERE;",
+  "to": "    for (r2 = 1; !((s16)r2 > 4); r2 = (u16)(r2 + 1)) {\n        e2 = (u16)(r2 - 1);\n        L(0x84 + 8 * e2) = NOWHERE;"
+ },
+ {
+  "name": "fit: the run-length guard is >=",
+  "file": "app_fit.c",
+  "from": "    if (!((s16)REG16(run_end_ptr) > (s16)ix)) {\n        REG16(flag_ptr) = 0xFFFF;",
+  "to": "    if (!((s16)REG16(run_end_ptr) >= (s16)ix)) {\n        REG16(flag_ptr) = 0xFFFF;"
+ },
+ {
+  "name": "fit: the run-length guard answers one",
+  "file": "app_fit.c",
+  "from": "    if (!((s16)REG16(run_end_ptr) > (s16)ix)) {\n        REG16(flag_ptr) = 0xFFFF;",
+  "to": "    if (!((s16)REG16(run_end_ptr) > (s16)ix)) {\n        REG16(flag_ptr) = 0x0001;"
+ },
+ {
+  "name": "fit: the flag guard is >",
+  "file": "app_fit.c",
+  "from": "    if ((s16)REG16(flag_ptr) < 0)\n        goto out;",
+  "to": "    if ((s16)REG16(flag_ptr) <= 0)\n        goto out;"
+ },
+ {
+  "name": "fit: the fitter ring index is zero",
+  "file": "app_fit.c",
+  "from": "        const u32 a[8] = { run_end_ptr, AP(0x84), AP(0xAC), (u32)UW(0x00),\n                           AP(0x5C), AP(0x3C), AP(0x36), flag_ptr };\n        fit_226C12(AP(0x5A), a);",
+  "to": "        const u32 a[8] = { run_end_ptr, AP(0x84), AP(0xAC), 0,\n                           AP(0x5C), AP(0x3C), AP(0x36), flag_ptr };\n        fit_226C12(AP(0x5A), a);"
+ },
+ {
+  "name": "fit: the fitter's two tables are swapped",
+  "file": "app_fit.c",
+  "from": "        const u32 a[8] = { run_end_ptr, AP(0x84), AP(0xAC), (u32)UW(0x00),\n                           AP(0x5C), AP(0x3C), AP(0x36), flag_ptr };",
+  "to": "        const u32 a[8] = { run_end_ptr, AP(0xAC), AP(0x84), (u32)UW(0x00),\n                           AP(0x5C), AP(0x3C), AP(0x36), flag_ptr };"
+ },
+ {
+  "name": "fit: the seed slot source drops the ring",
+  "file": "app_fit.c",
+  "from": "        L(0x22 + 4 * e2) = L(0x7C + 8 * UW(0x00) + 4 * e2);\n        L(0x1A + 4 * e2) = L(0xA4 + 8 * UW(0x00) + 4 * e2);",
+  "to": "        L(0x22 + 4 * e2) = L(0x7C + 4 * e2);\n        L(0x1A + 4 * e2) = L(0xA4 + 8 * UW(0x00) + 4 * e2);"
+ },
+ {
+  "name": "fit: the pass loop runs three",
+  "file": "app_fit.c",
+  "from": "L221B58:\n    for (r2 = 1; !((s16)r2 > 2); r2 = (u16)(r2 + 1)) {\n        u16 r0;",
+  "to": "L221B58:\n    for (r2 = 1; !((s16)r2 > 3); r2 = (u16)(r2 + 1)) {\n        u16 r0;"
+ },
+ {
+  "name": "fit: the pass cursor words are swapped",
+  "file": "app_fit.c",
+  "from": "        UW(0x40) = REG16(0x0005BE02UL);\n        UW(0x3A) = REG16(0x0005BE04UL);",
+  "to": "        UW(0x40) = REG16(0x0005BE04UL);\n        UW(0x3A) = REG16(0x0005BE02UL);"
+ },
+ {
+  "name": "fit: plan_step's pass and block are swapped",
+  "file": "app_fit.c",
+  "from": "        plan_step(0, REG16(run_end_ptr), AP(0x5A), 0x0005BE02UL,\n                  0x0005BE04UL, 0x0005BE06UL, 0x0005BE08UL, flag_ptr);",
+  "to": "        plan_step(0, REG16(run_end_ptr), AP(0x5A), 0x0005BE04UL,\n                  0x0005BE02UL, 0x0005BE06UL, 0x0005BE08UL, flag_ptr);"
+ },
+ {
+  "name": "fit: the plan_step flag test is >",
+  "file": "app_fit.c",
+  "from": "        if (!((s16)REG16(flag_ptr) >= 0)) {\n            if (r2 == 2) {",
+  "to": "        if (!((s16)REG16(flag_ptr) > 0)) {\n            if (r2 == 2) {"
+ },
+ {
+  "name": "fit: the R2==2 arm is R2==1",
+  "file": "app_fit.c",
+  "from": "        if (!((s16)REG16(flag_ptr) >= 0)) {\n            if (r2 == 2) {",
+  "to": "        if (!((s16)REG16(flag_ptr) >= 0)) {\n            if (r2 == 1) {"
+ },
+ {
+  "name": "fit: the EDF2 test is >=",
+  "file": "app_fit.c",
+  "from": "                if ((s32)REG32(0x0005EDF2UL) > (s32)0x3F800000L &&\n                    fp_cmp(L(0x64), L(0x68)) < 0) {",
+  "to": "                if ((s32)REG32(0x0005EDF2UL) >= (s32)0x3F800000L &&\n                    fp_cmp(L(0x64), L(0x68)) < 0) {"
+ },
+ {
+  "name": "fit: the 22EA74 gate uses > not <",
+  "file": "app_fit.c",
+  "from": "                if ((s32)REG32(0x0005EDF2UL) > (s32)0x3F800000L &&\n                    fp_cmp(L(0x64), L(0x68)) < 0) {",
+  "to": "                if ((s32)REG32(0x0005EDF2UL) > (s32)0x3F800000L &&\n                    fp_cmp(L(0x64), L(0x68)) > 0) {"
+ },
+ {
+  "name": "fit: the advance NOWHERE test is >=",
+  "file": "app_fit.c",
+  "from": "        if (!((s32)REG32(0x0004EAFAUL + IDX(0x0005BE04UL, 0x0005BE02UL))\n              < (s32)NOWHERE))\n            goto L222568;",
+  "to": "        if (!((s32)REG32(0x0004EAFAUL + IDX(0x0005BE04UL, 0x0005BE02UL))\n              <= (s32)NOWHERE))\n            goto L222568;"
+ },
+ {
+  "name": "fit: the advance point index is swapped",
+  "file": "app_fit.c",
+  "from": "        {\n            u32 pix = IDX(0x0005BE04UL, 0x0005BE02UL);\n            L(0x0A + 4 * e2) = fp_multiply(REG32(0x0004EAFAUL + pix),",
+  "to": "        {\n            u32 pix = IDX(0x0005BE02UL, 0x0005BE04UL);\n            L(0x0A + 4 * e2) = fp_multiply(REG32(0x0004EAFAUL + pix),"
+ },
+ {
+  "name": "fit: the two axis scales are swapped in advance",
+  "file": "app_fit.c",
+  "from": "            L(0x0A + 4 * e2) = fp_multiply(REG32(0x0004EAFAUL + pix),\n                                           REG32(0x0005EEB4UL));\n            L(0x12 + 4 * e2) = fp_multiply(REG32(0x00050A3AUL + pix),\n                                           REG32(0x0005EEB8UL));",
+  "to": "            L(0x0A + 4 * e2) = fp_multiply(REG32(0x0004EAFAUL + pix),\n                                           REG32(0x0005EEB8UL));\n            L(0x12 + 4 * e2) = fp_multiply(REG32(0x00050A3AUL + pix),\n                                           REG32(0x0005EEB4UL));"
+ },
+ {
+  "name": "fit: the prev point is not saved",
+  "file": "app_fit.c",
+  "from": "        REG32(0x0005ECF8UL) = REG32(0x0005ECECUL);\n        REG32(0x0005ECFCUL) = REG32(0x0005ECF0UL);",
+  "to": "        (void)0;"
+ },
+ {
+  "name": "fit: the prev point is not advanced",
+  "file": "app_fit.c",
+  "from": "        REG32(0x0005ECECUL) = L(0x0A + 4 * e2);\n        REG32(0x0005ECF0UL) = L(0x12 + 4 * e2);",
+  "to": "        (void)0;"
+ },
+ {
+  "name": "fit: the max-pick is a min-pick",
+  "file": "app_fit.c",
+  "from": "        u32 mx = (fp_cmp(L(0x02), L(0x06)) > 0) ? L(0x02) : L(0x06);\n        L(0x42) = mx;\n        if (fp_cmp(mx, L(0x2A)) < 0)\n            goto L222122;",
+  "to": "        u32 mx = (fp_cmp(L(0x02), L(0x06)) < 0) ? L(0x02) : L(0x06);\n        L(0x42) = mx;\n        if (fp_cmp(mx, L(0x2A)) < 0)\n            goto L222122;"
+ },
+ {
+  "name": "fit: the max test against f+2A is <=",
+  "file": "app_fit.c",
+  "from": "        L(0x42) = mx;\n        if (fp_cmp(mx, L(0x2A)) < 0)\n            goto L222122;",
+  "to": "        L(0x42) = mx;\n        if (fp_cmp(mx, L(0x2A)) <= 0)\n            goto L222122;"
+ },
+ {
+  "name": "fit: the f+2A sign gate is >=",
+  "file": "app_fit.c",
+  "from": "    if ((s32)L(0x2A) <= 0)\n        goto L222122;",
+  "to": "    if ((s32)L(0x2A) < 0)\n        goto L222122;"
+ },
+ {
+  "name": "fit: the ring wrap tests four",
+  "file": "app_fit.c",
+  "from": "    e1 = UW(0x00);\n    cur = (u16)(e1 + 1);\n    UW(0x00) = cur;\n    if ((s16)cur > 5)\n        UW(0x00) = (u16)(cur - 5);\n\n    if (mode == 0) {\n        cur = UW(0x00);\n        if ((s32)L(0x7C + 8 * cur) < (s32)NOWHERE) {\n            const u32 a[4] = { AP(0x7C + 8 * cur), AP(0xA4 + 8 * cur),\n                               AP(0x80 + 8 * cur), AP(0xA8 + 8 * cur) };\n            fit_22A3E6(a);\n        }\n    }\n\n    for (r2 = 1; !((s16)r2 > 2); r2 = (u16)(r2 + 1)) {\n        e2 = (u16)(r2 - 1);\n        cur = UW(0x00);\n        L(0x7C + 8 * cur + 4 * e2) = L(0x22 + 4 * e2);",
+  "to": "    e1 = UW(0x00);\n    cur = (u16)(e1 + 1);\n    UW(0x00) = cur;\n    if ((s16)cur > 4)\n        UW(0x00) = (u16)(cur - 5);\n\n    if (mode == 0) {\n        cur = UW(0x00);\n        if ((s32)L(0x7C + 8 * cur) < (s32)NOWHERE) {\n            const u32 a[4] = { AP(0x7C + 8 * cur), AP(0xA4 + 8 * cur),\n                               AP(0x80 + 8 * cur), AP(0xA8 + 8 * cur) };\n            fit_22A3E6(a);\n        }\n    }\n\n    for (r2 = 1; !((s16)r2 > 2); r2 = (u16)(r2 + 1)) {\n        e2 = (u16)(r2 - 1);\n        cur = UW(0x00);\n        L(0x7C + 8 * cur + 4 * e2) = L(0x22 + 4 * e2);"
+ },
+ {
+  "name": "fit: the copy-back into the ring uses the wrong table",
+  "file": "app_fit.c",
+  "from": "        L(0x7C + 8 * cur + 4 * e2) = L(0x22 + 4 * e2);\n        L(0xA4 + 8 * cur + 4 * e2) = L(0x1A + 4 * e2);\n        L(0x02 + 4 * e2) = 0;\n    }\n    {\n        u32 mx = (fp_cmp(L(0x02), L(0x06)) > 0) ? L(0x02) : L(0x06);\n        L(0x42) = mx;\n    }\n\nL222122:",
+  "to": "        L(0x7C + 8 * cur + 4 * e2) = L(0x1A + 4 * e2);\n        L(0xA4 + 8 * cur + 4 * e2) = L(0x22 + 4 * e2);\n        L(0x02 + 4 * e2) = 0;\n    }\n    {\n        u32 mx = (fp_cmp(L(0x02), L(0x06)) > 0) ? L(0x02) : L(0x06);\n        L(0x42) = mx;\n    }\n\nL222122:"
+ },
+ {
+  "name": "fit: step_angle's x2/y2 are swapped",
+  "file": "app_fit.c",
+  "from": "    if (REG16(0x0005ED60UL) == 0)\n        step_angle(L(0x0E), L(0x16), L(0x0A), L(0x12), AP(0x56));",
+  "to": "    if (REG16(0x0005ED60UL) == 0)\n        step_angle(L(0x0E), L(0x16), L(0x12), L(0x0A), AP(0x56));"
+ },
+ {
+  "name": "fit: the first offset uses the second point",
+  "file": "app_fit.c",
+  "from": "    offset_from_line(L(0x7C + 8 * cur), L(0xA4 + 8 * cur),\n                     L(0x0A), L(0x12), L(0x56), AP(0x2E));",
+  "to": "    offset_from_line(L(0x80 + 8 * cur), L(0xA8 + 8 * cur),\n                     L(0x0A), L(0x12), L(0x56), AP(0x2E));"
+ },
+ {
+  "name": "fit: the two offsets write the same slot",
+  "file": "app_fit.c",
+  "from": "                     L(0x0E), L(0x16), L(0x56), AP(0x32));",
+  "to": "                     L(0x0E), L(0x16), L(0x56), AP(0x2E));"
+ },
+ {
+  "name": "fit: the offset max test is >",
+  "file": "app_fit.c",
+  "from": "        u32 mx = (fp_cmp(L(0x2E), L(0x32)) > 0) ? L(0x2E) : L(0x32);\n        L(0x52) = mx;\n        if (!(fp_cmp(mx, L(0x2A)) >= 0))\n            goto L2224E8;",
+  "to": "        u32 mx = (fp_cmp(L(0x2E), L(0x32)) > 0) ? L(0x2E) : L(0x32);\n        L(0x52) = mx;\n        if (!(fp_cmp(mx, L(0x2A)) > 0))\n            goto L2224E8;"
+ },
+ {
+  "name": "fit: the interpolation numerator uses the wrong span",
+  "file": "app_fit.c",
+  "from": "        u32 num = fp_subtract(L(0x2A), L(0x42));\n        u32 den = fp_subtract(L(0x52), L(0x42));\n        L(0x46) = fp_divide(num, den);",
+  "to": "        u32 num = fp_subtract(L(0x52), L(0x42));\n        u32 den = fp_subtract(L(0x52), L(0x42));\n        L(0x46) = fp_divide(num, den);"
+ },
+ {
+  "name": "fit: the interpolation is inverted",
+  "file": "app_fit.c",
+  "from": "        u32 num = fp_subtract(L(0x2A), L(0x42));\n        u32 den = fp_subtract(L(0x52), L(0x42));\n        L(0x46) = fp_divide(num, den);",
+  "to": "        u32 num = fp_subtract(L(0x2A), L(0x42));\n        u32 den = fp_subtract(L(0x52), L(0x42));\n        L(0x46) = fp_divide(den, num);"
+ },
+ {
+  "name": "fit: the refine loop-back bound is 0.5",
+  "file": "app_fit.c",
+  "from": "    if ((s32)L(0x2A) > (s32)0x3DB851ECL && (s32)L(0x46) > 0)\n        goto L221F8E;",
+  "to": "    if ((s32)L(0x2A) > (s32)0x3F000000L && (s32)L(0x46) > 0)\n        goto L221F8E;"
+ },
+ {
+  "name": "fit: the refine loop-back drops the f+46 check",
+  "file": "app_fit.c",
+  "from": "    if ((s32)L(0x2A) > (s32)0x3DB851ECL && (s32)L(0x46) > 0)\n        goto L221F8E;",
+  "to": "    if ((s32)L(0x2A) > (s32)0x3DB851ECL)\n        goto L221F8E;"
+ },
+ {
+  "name": "fit: the commit slot 02 comes from the wrong place",
+  "file": "app_fit.c",
+  "from": "        L(0x22 + 4 * e2) = L(0x0A + 4 * e2);\n        L(0x1A + 4 * e2) = L(0x12 + 4 * e2);\n        L(0x02 + 4 * e2) = L(0x2E + 4 * e2);",
+  "to": "        L(0x22 + 4 * e2) = L(0x0A + 4 * e2);\n        L(0x1A + 4 * e2) = L(0x12 + 4 * e2);\n        L(0x02 + 4 * e2) = L(0x32 + 4 * e2);"
+ },
+ {
+  "name": "fit: the restart gate is inverted",
+  "file": "app_fit.c",
+  "from": "    if (REG16(0x0005ED60UL) == 0)\n        goto L221B58;\n\nL222568:",
+  "to": "    if (REG16(0x0005ED60UL) != 0)\n        goto L221B58;\n\nL222568:"
+ },
+ {
+  "name": "fit: the emit gate is inverted",
+  "file": "app_fit.c",
+  "from": "L222568:\n    if (mode == 0) {\n        const u32 a[7] = { AP(0x00), AP(0x2A), AP(0x22), AP(0x1A), AP(0x02),",
+  "to": "L222568:\n    if (mode != 0) {\n        const u32 a[7] = { AP(0x00), AP(0x2A), AP(0x22), AP(0x1A), AP(0x02),"
+ },
+ {
+  "name": "fit: the spare word is not cleared",
+  "file": "app_fit.c",
+  "from": "out:\n    REG16(spare_ptr) = 0;",
+  "to": "out:\n    (void)spare_ptr;"
  }
 ]

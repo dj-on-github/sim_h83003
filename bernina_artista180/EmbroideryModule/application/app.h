@@ -217,6 +217,8 @@ void screen_rotate_pair(u32 pa, u32 pb);    /* H'2296C4 */
 void move_run_steps(u32 x_target, u32 y_target); /* H'22A4E0 */
 void move_to_target(u32 x, u32 y);          /* H'22A29A */
 void step_plot(u16 count);                   /* H'22952A */
+void curve_fit(u16 ix, u32 run_end_ptr, u32 spare_ptr, u32 w14_ptr,
+               u32 flag_ptr, u16 mode);      /* H'22180A */
 
 /* ---- the stitch placer (app_place.c) --------------------------------- */
 void stitch_place(u16 n);                   /* H'22AC02 */

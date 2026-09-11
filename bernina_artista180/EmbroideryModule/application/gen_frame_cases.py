@@ -2742,6 +2742,101 @@ for nm, kw in (
                              "er2": "H'%08X" % SW_FLAG}},
         "steps": 30000000})
 
+# ---- curve_fit (H'22180A) ---------------------------------------------
+# The straight-run segment fitter. Its inputs are the plan tables, the
+# block scales, the prev-point words, and a handful of flags; its six
+# native callees read more globals still. Cases hand it a short run and
+# vary the mode word (f+104) and the geometry. The four out/param pointers
+# sit in scratch outside the frame window so the words it leaves there are
+# compared.
+CF_RUN, CF_SPARE, CF_W14, CF_FLAG = 0x05EF10, 0x05EF14, 0x05EF18, 0x05EF1C
+
+
+def fit_seed(run=6, ixarg=1, pts=None, eeb4=0x3F800000, eeb8=0x3F800000,
+             ee8c=0x3F800000, ecec=0x00000000, ecf0=0x00000000,
+             e6a2=0x0000, edf2=0x00000000, spare=2, spans=None, **kw):
+    sd = seeds(**kw)
+
+    def b(a, v):
+        sd["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+
+    def w(a, v):
+        b(a, v >> 8); b(a + 1, v)
+
+    def l(a, v):
+        b(a, v >> 24); b(a + 1, v >> 16); b(a + 2, v >> 8); b(a + 3, v)
+
+    w(CF_RUN, run); w(CF_FLAG, 0); w(CF_SPARE, 0); w(CF_W14, 0)
+    l(0x05EEB4, eeb4); l(0x05EEB8, eeb8); l(0x05EE8C, ee8c)
+    l(0x05ECEC, ecec); l(0x05ECF0, ecf0)
+    w(0x04E6A2, e6a2); l(0x05EDF2, edf2)
+    w(0x05ED62, 0); w(0x05ED64, 0); w(0x05ED60, 0)
+    w(0x05BE02, 1); w(0x05BE04, 1); w(0x05BE06, 2); w(0x05BE08, spare)
+
+    def decode(step):
+        pp = step % 2 or 2
+        blk = (step + 1) // 2
+        return 8 * blk + 4 * pp
+    for k in range(0, 48):
+        l(0x04EAFA + 4 * k, 0x46EA6000)
+        l(0x050A3A + 4 * k, 0x00000000)
+        l(0x059EB6 + 4 * k, fbits(1.0 + k))
+    for step, x, y in (pts or []):
+        ix = decode(step)
+        l(0x04EAFA + ix, x)
+        l(0x050A3A + ix, y)
+    for step, v in (spans or []):
+        l(0x059EB6 + decode(step), v)
+    return sd
+
+
+def line(n, dx=1.0, dy=0.0):
+    return [(s, fbits(s * dx), fbits(s * dy)) for s in range(1, n + 1)]
+
+
+def arc(n):
+    import math
+    return [(s, fbits(10.0 * math.cos(s * 0.4)), fbits(10.0 * math.sin(s * 0.4)))
+            for s in range(1, n + 1)]
+
+
+for nm, ixarg, mode, kw in (
+        ("plain",          1, 0, dict(pts=line(6))),
+        ("mode-one",       1, 1, dict(pts=line(6))),
+        ("short-run",      1, 0, dict(run=2, pts=line(2))),
+        ("long-run",       1, 0, dict(run=12, pts=line(12))),
+        ("curved",         1, 0, dict(pts=arc(6))),
+        ("curved-mode",    1, 1, dict(pts=arc(6))),
+        ("start-mid",      3, 0, dict(pts=line(8))),
+        ("scaled",         1, 0, dict(pts=line(6), eeb4=0x40000000,
+                                      eeb8=0x3F000000)),
+        ("prev-seeded",    1, 0, dict(pts=line(6), ecec=0x40800000,
+                                      ecf0=0x40000000)),
+        ("e6a2-mean",      1, 0, dict(pts=line(6), e6a2=0x0001,
+                                      edf2=0x40000000)),
+        ("run-past-plan",  1, 0, dict(run=20, pts=line(4))),
+        ("spans-live",     1, 0, dict(pts=arc(6), spans=[(s, fbits(1.0 + s))
+                                                         for s in range(1, 7)])),
+):
+    cases.append({
+        "name": "curve_fit/" + nm,
+        "seed": fit_seed(run=kw.pop("run", 6), ixarg=ixarg, **kw),
+        "original": {"addr": "H'22180A",
+                     "regs": {"er6": "H'%08X" % ixarg},
+                     "stack": {"H'0004": "4:H'%08X" % CF_RUN,
+                               "H'0008": "4:H'%08X" % CF_SPARE,
+                               "H'000C": "4:H'%08X" % CF_W14,
+                               "H'0010": "4:H'%08X" % CF_FLAG,
+                               "H'0014": "2:H'%04X" % mode}},
+        "rebuilt": {"symbol": "_curve_fit",
+                    "regs": {"er0": "H'%08X" % ixarg,
+                             "er1": "H'%08X" % CF_RUN,
+                             "er2": "H'%08X" % CF_SPARE},
+                    "stack": {"H'0004": "4:H'%08X" % CF_W14,
+                              "H'0008": "4:H'%08X" % CF_FLAG,
+                              "H'000C": "2:H'%04X" % mode}},
+        "steps": 40000000})
+
 # ---- plan_step (H'2277C8) ---------------------------------------------
 # The next plan step, straight on or out of the two-pass list at H'05DD44.
 # H'05ED26 CLEAR is what sends it to the list -- the seeder defaults it

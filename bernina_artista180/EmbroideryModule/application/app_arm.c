@@ -216,7 +216,7 @@ tally:
     {
         const u32 args[4] = { (u32)&w1A, spare_at, (u32)&w14, flag_at };
 
-        nat_stk4lw(0x0022180AUL, args, 0, ix);
+        curve_fit(ix, args[0], args[1], args[2], args[3], 0);
     }
     if (!((s16)REG16(count_at) > (s16)jx))
         goto done;
@@ -248,7 +248,7 @@ narrow:
         {
             const u32 args[4] = { (u32)&w04, spare_at, (u32)&w14, flag_at };
 
-            nat_stk4lw(0x0022180AUL, args, 0, ix);
+            curve_fit(ix, args[0], args[1], args[2], args[3], 0);
         }
         REG16(0x00059EBEUL) = 0;
         REG16(0x00059EC0UL) = 0;
@@ -263,7 +263,7 @@ narrow:
     {
         const u32 args[4] = { (u32)&w04, spare_at, (u32)&w14, flag_at };
 
-        nat_stk4lw(0x0022180AUL, args, 0, ix);
+        curve_fit(ix, args[0], args[1], args[2], args[3], 0);
     }
     REG16(0x00059EBEUL) = 0;
     REG16(0x00059EC0UL) = 0;
@@ -275,7 +275,7 @@ finish:
     {
         const u32 args[4] = { count_at, spare_at, (u32)&w14, flag_at };
 
-        nat_stk4lw(0x0022180AUL, args, 0, ix);
+        curve_fit(ix, args[0], args[1], args[2], args[3], 0);
     }
 
 done:

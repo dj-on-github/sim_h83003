@@ -1376,7 +1376,7 @@ memory, and compares **every byte each side changed**.
 | `flash_routines.json` | 55 |
 | `cardleaf_routines.json` | 81 |
 | `move_routines.json` | 103 |
-| `frame_routines.json` | 1,357 |
+| `frame_routines.json` | 1,369 |
 | `dispatch_routines.json` | 83 |
 | `ports_routines.json` | 97 |
 | `ready_routines.json` | 48 |
@@ -1389,7 +1389,7 @@ memory, and compares **every byte each side changed**.
 | `settings_routines.json` | 30 |
 | `scramble_routines.json` | 8 |
 
-**3,459 cases, all passing**, plus `harness_selftest.json`'s 10 and the boot
+**3,471 cases, all passing**, plus `harness_selftest.json`'s 10 and the boot
 ROM's 9 slot cases and its 19-of-19 protocol replay next door.
 
 `stitch_routines.json` seeds a whole small design — ordinary pairs and one of
@@ -2757,6 +2757,111 @@ the previous-point carry. None of them changes a byte the machine reads,
 because `step_length`'s answer is never read -- so the walk this routine
 performs, and the picture it draws, are exactly the same with or without
 them.
+
+
+## The straight-run segment fitter (`app_fit.c`)
+
+| | | |
+| --- | --- | --- |
+| `H'22180A` | `curve_fit` | fit a smoothed segment across a run of the plan |
+
+The largest routine under the screen block -- 1,023 instructions, a
+212-byte frame -- and the main thing `plan_sweep` still drove natively.
+`plan_sweep` hands it a run of the plan and it walks that run, fitting a
+smoothed segment through an iterative refinement, leaning on six routines
+that are still the original's: `H'226C12` (the fitter proper, ~306
+instructions), `H'228248`, `H'22703E`, `H'22EA74`, `H'22A3E6` and
+`H'220C3A`, each reached through a bespoke `fit_*` thunk in `app_native.h`.
+The float ops, `step_angle`, `offset_from_line`, `plan_index` and
+`plan_step` it also calls are C.
+
+### Transliterated over a byte frame, not re-interpreted
+
+The reconstruction is deliberately literal. The original threads several
+five-entry tables through one region of its frame, interleaving them at
+eight-byte stride with different bases, in a way that resists a clean
+"this array means X" reading. Rather than guess the semantics, `curve_fit`
+models the whole 212-byte frame as a byte buffer and translates every
+`@(disp,ER7)` access by the offset the SP-tracker computed for it, so the
+indexing is reproduced exactly. That is sound because the frame is inside
+the window the comparison excludes: what is checked is the globals the
+routine writes and the words it leaves at its three out-parameters. The
+six callees' argument layouts -- each an eight- or nine-slot mix of
+longwords and words -- were extracted push-by-push from the call sites and
+are recorded next to their thunks; the full dossier is in
+`../H22180A_reconstruction_notes.md`.
+
+It is verified the way everything else here is: byte-for-byte against the
+original. Beyond its own thirteen direct cases, the substitution is
+exercised by the whole `plan_sweep` / `plan_arm` / `plan_blocks` suite --
+190 cases that drive it with real runs -- and neutering its refinement
+core fails sixteen of them, so the interior is genuinely reached. The whole
+tree is 3,481 passing, 0 failing.
+
+### Thirty-seven negative controls, sixteen undecided
+
+| mutant | cases failed |
+| --- | --- |
+| the emit gate is inverted | 39 |
+| the flag guard is > | 39 |
+| the R2==2 arm is R2==1 | 36 |
+| the fitter ring index is zero | 18 |
+| plan_step's pass and block are swapped | 16 |
+| the offset max test is > | 16 |
+| the pass loop runs three | 16 |
+| the plan_step flag test is > | 16 |
+| the restart gate is inverted | 16 |
+| step_angle's x2/y2 are swapped | 11 |
+| the advance point index is swapped | 11 |
+| the copy-back into the ring uses the wrong table | 11 |
+| the fitter's two tables are swapped | 11 |
+| the max test against f+2A is <= | 11 |
+| the pass cursor words are swapped | 11 |
+| the prev point is not advanced | 11 |
+| the prev point is not saved | 11 |
+| the run-length guard answers one | 10 |
+| the f+2A sign gate is >= | 5 |
+| the run-length guard is >= | 5 |
+| the seed slot source drops the ring | 3 |
+| the 22EA74 gate uses > not < | **0** |
+| the EDF2 test is >= | **0** |
+| the advance NOWHERE test is >= | **0** |
+| the commit slot 02 comes from the wrong place | **0** |
+| the first offset uses the second point | **0** |
+| the init loop runs four | **0** |
+| the interpolation is inverted | **0** |
+| the interpolation numerator uses the wrong span | **0** |
+| the max-pick is a min-pick | **0** |
+| the mode gate is inverted | **0** |
+| the refine loop-back bound is 0.5 | **0** |
+| the refine loop-back drops the f+46 check | **0** |
+| the ring wrap tests four | **0** |
+| the spare word is not cleared | **0** |
+| the two axis scales are swapped in advance | **0** |
+| the two offsets write the same slot | **0** |
+
+**Twenty-one of the thirty-seven fail cases** -- the weakest coverage in
+the block, and the reasons are structural rather than a matter of missing a
+boundary:
+
+- **the `mode` arm has no C caller.** All four `plan_sweep` call sites pass
+  the mode word as zero, and the routine's other two callers (`H'21EDxx`)
+  are still native, so the `mode != 0` path -- and the running mean it
+  keeps in `H'05EEC4` -- is unreachable from anything the tree can drive.
+  *The mode gate is inverted* is in that arm.
+- **the refinement writes only local frame slots.** The offset measures,
+  the interpolation, the ring blend and the max-picks all land in the
+  excluded frame; their only escape to comparable memory is through
+  `H'220C3A` (the emit) and `H'22A3E6`, both native. A control that changes
+  the refined value is invisible unless the geometry makes those two callees
+  emit something different, and the runs the plan suite produces do not turn
+  sharply enough to move them. Reaching those arms from a cold seed needs
+  `H'226C12` to return a live flag, which needs its own ~306-instruction
+  input surface set up -- the direct cases all take its early exit.
+
+These are honest gaps in the CONTROLS, not doubts about the code: the
+routine reproduces the original byte-for-byte on every one of the 3,481
+cases, including the sixteen that reach its interior.
 
 
 ## The path smoother (`app_smooth.c`)
@@ -4972,14 +5077,14 @@ still the original's on both sides of every comparison:
 
 | | | | | | |
 | --- | --- | --- | --- | --- | --- |
-| `H'22180A` | ~1,020 | `H'22C32C` | ~900 | `H'21E7EA` | ~425 |
-| `H'2237BC` | 228 | `H'22FB94` | 256 | | |
+| `H'22C32C` | ~900 | `H'21E7EA` | ~425 | `H'2237BC` | 228 |
+| `H'22FB94` | 256 | | | | |
 
-`H'22180A`, `H'22C32C` and `H'21E7EA` are what the hub's fourth arm still
-drives natively, and they are counted to the first `RTS` like everything
-else here, so they are
-rough. `H'22180A` is the biggest single routine left under the screen
-block. Nothing under `plan_list` is native any more.
+`H'22C32C` and `H'21E7EA` are what the hub's fourth arm still drives
+natively, counted to the first `RTS` like everything else here, so they
+are rough. `H'22C32C` is the biggest single routine left under the screen
+block now that `H'22180A` is `curve_fit`. Nothing under `plan_list` is
+native any more.
 | `H'22F8E0` | 8 | `H'22F258` | 7 | `H'229790` | -- |
 
 ~~Fix the mutation harness~~ **-- done.** The object-deletion fix is in
@@ -5028,13 +5133,12 @@ dead in the original, which is why five of its controls are equivalent.
 
 With it, **the hub reaches nothing at the step level that is still
 native** -- all four arms and both straight-plot entries are C. What is
-left under the screen block is the four routines the hub's fourth arm
-drives (`H'22180A`, `H'22C32C`, `H'21E7EA`, and `H'2237BC` beside them),
-and `H'22FB94`. `H'22180A` (~1,020) is the largest single routine left.
+left under the screen block is `H'22C32C` and `H'21E7EA` (the other two
+the hub's fourth arm drives), `H'2237BC` beside them, and `H'22FB94`.
 
 Across six rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 552, with twenty-four shown to be
-equivalent rather than missing. All 552 are in
+mutant set that grew from 131 to 589, with twenty-four shown to be
+equivalent rather than missing. All 589 are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
 native callees -- see that section.
@@ -5055,7 +5159,8 @@ native callees -- see that section.
 | `step_classify` | 54 | 53 | 1 | -- |
 | `step_place` | 46 | 32 | 2 | 12 |
 | `step_plot` | 18 | 18 | 5 | -- |
-| | **552** | **472** | **24** | **63** |
+| `curve_fit` | 37 | 21 | -- | 16 |
+| | **589** | **493** | **24** | **79** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
