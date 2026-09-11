@@ -4,6 +4,7 @@
  *   H'22B854  plan_sweep   walks the cursor forward, watching the angles
  *   H'21EE46  plan_blocks  walks the design list, grouping what is close
  *   H'21F682  plan_list    builds that list, one plan step at a time
+ *   H'2277C8  plan_step    produces the next plan step
  *
  * `plan_arm` is forty-three instructions and does nothing but choose. With
  * H'04E69E set it calls `plan_sweep` and then, if H'04E6A6 came back clear,
@@ -17,9 +18,9 @@
  * pass cursor, and the array runs into the rest of the frame. It is set
  * out where it happens.
  *
- * H'21F682, which builds the design list, is plan_list here too. What is
- * still the original's: H'22180A and H'22C32C under the sweep, H'21E7EA
- * under plan_blocks and H'2277C8 under plan_list.
+ * H'21F682, which builds the design list, is plan_list here too, and
+ * H'2277C8 under it is plan_step. What is still the original's: H'22180A
+ * and H'22C32C under the sweep and H'21E7EA under plan_blocks.
  */
 
 #include "app_native.h"
@@ -315,6 +316,64 @@ void plan_arm(u32 count_at, u32 flag_at)
     }
 }
 
+/* ---- H'2277C8: the next plan step --------------------------------------
+ *
+ * Seventy-seven instructions, and the only thing under plan_list that was
+ * still native. It produces the next step number into the word at
+ * `step_at` in one of two ways:
+ *
+ *   - STRAIGHT ON, adding one, when H'04E69E is set, when `mode` is one, or
+ *     when H'05ED26 is SET (H'22781C is a BEQ to the list arm: a clear
+ *     H'05ED26 is what sends it there, not a set one -- the first version
+ *     of this had it the other way round, and fourteen cases said so);
+ *   - FROM THE LIST, otherwise: the pair of words at `a_at` and `b_at` is a
+ *     cursor into the two-pass table at H'05DD44 -- `a` flips between one
+ *     and two, and `b` moves on each time `a` goes back to one -- and the
+ *     step is the table entry it lands on. Running `b` past H'05ECEA ends
+ *     the plan.
+ *
+ * Either way a step outside 1..count also ends it, and ending it is the
+ * answer word going to H'FFFF. A step that survives sets the plan cursor
+ * at `pass_at`/`block_at` from itself.
+ *
+ * plan_list passes THE SAME WORD as both `a_at` and `b_at` (H'21F798 and
+ * H'21F7A4 both land on its frame word H'24) -- but it also passes `mode`
+ * one, so from plan_list this ALWAYS goes straight on and neither pointer
+ * is ever read. The list arm is for the routine's two other callers,
+ * H'221C0E and H'226F66, both still native. Everything here goes through
+ * the pointers rather than through locals regardless, so a caller that
+ * does alias them gets what the original gives it.
+ */
+void plan_step(u16 mode, u16 count, u32 step_at, u32 pass_at, u32 block_at,
+               u32 a_at, u32 b_at, u32 flag_at)
+{
+    REG16(flag_at) = 0;
+
+    if (REG16(0x0004E69EUL) != 0 || mode == 1 || REG16(0x0005ED26UL) != 0) {
+        REG16(step_at) = (u16)(REG16(step_at) + 1);
+    } else {
+        if (REG16(a_at) == 1) {
+            REG16(a_at) = 0x0002;
+        } else {
+            REG16(a_at) = 0x0001;
+            REG16(b_at) = (u16)(REG16(b_at) + 1);
+            if ((s16)REG16(b_at) > (s16)REG16(0x0005ECEAUL)) {
+                REG16(flag_at) = 0xFFFF;
+                return;
+            }
+        }
+        REG16(step_at) =
+            REG16(0x0005DD44UL + ix16((u16)((u16)(REG16(b_at) << 2) +
+                                            (u16)(REG16(a_at) << 1))));
+    }
+
+    if ((s16)REG16(step_at) > (s16)count || !((s16)REG16(step_at) > 0)) {
+        REG16(flag_at) = 0xFFFF;
+        return;
+    }
+    plan_index(REG16(step_at), pass_at, block_at);
+}
+
 /* ---- H'21F682: the design list -----------------------------------------
  *
  * What plan_blocks walks, built from scratch every time. It clears the
@@ -345,7 +404,7 @@ void plan_arm(u32 count_at, u32 flag_at)
  *     original finds zero there. On the machine it finds whatever
  *     H'21EE46's frame left eighty bytes down.
  *
- * H'2277C8, which produces each step, is still the original's.
+ * H'2277C8, which produces each step, is plan_step above.
  */
 void plan_list(u16 start, u32 count_at, u32 flag_at)
 {
@@ -393,15 +452,12 @@ void plan_list(u16 start, u32 count_at, u32 flag_at)
     REG16(0x0005BE08UL) = 0;
 
 top:
-    {
-        /* The same out-word is passed twice, at H'21F798 and H'21F7A4:
-         * two different offsets from two different stack pointers, both
-         * landing on H'24. */
-        const u32 args[6] = { (u32)&w00, 0x0005BE02UL, 0x0005BE04UL,
-                              (u32)&w24, (u32)&w24, flag_at };
-
-        nat_stkw6l(0x002277C8UL, REG16(count_at), args, 1);
-    }
+    /* The same out-word is passed twice, at H'21F798 and H'21F7A4: two
+     * different offsets from two different stack pointers, both landing on
+     * H'24. It makes no difference: mode one sends plan_step straight on,
+     * and it never reads either pointer. */
+    plan_step(1, REG16(count_at), (u32)&w00, 0x0005BE02UL, 0x0005BE04UL,
+              (u32)&w24, (u32)&w24, flag_at);
 
     if ((s16)REG16(flag_at) < 0) {
         /* The plan is exhausted: close the last design if it is open. */

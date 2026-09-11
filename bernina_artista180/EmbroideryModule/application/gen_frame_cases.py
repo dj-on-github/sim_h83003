@@ -2742,6 +2742,89 @@ for nm, kw in (
                              "er2": "H'%08X" % SW_FLAG}},
         "steps": 30000000})
 
+# ---- plan_step (H'2277C8) ---------------------------------------------
+# The next plan step, straight on or out of the two-pass list at H'05DD44.
+# H'05ED26 CLEAR is what sends it to the list -- the seeder defaults it
+# clear for that reason. The first draft defaulted it set, and once the
+# routine's own inverted test was fixed every "list" case here went
+# straight on and measured nothing about the list.
+# plan_list passes the SAME word as both halves of the list cursor, so the
+# "alias" cases do the same; the others give the halves words of their own.
+PS_STEP, PS_A, PS_B = 0x05EF10, 0x05EF12, 0x05EF14
+PS_FLAG, PS_PASS, PS_BLOCK = 0x05EF16, 0x05EF18, 0x05EF1A
+
+
+def step_seed(step=3, a=1, b=1, ecea=4, e69e=0, ed26=0, dd=None, **kw):
+    sd = seeds(e69e=e69e, **kw)
+
+    def b_(ad, v):
+        sd["H'%06X" % ad] = "H'%02X" % (v & 0xFF)
+
+    def w(ad, v):
+        b_(ad, v >> 8); b_(ad + 1, v)
+
+    w(PS_STEP, step); w(PS_A, a); w(PS_B, b); w(PS_FLAG, 0x5A5A)
+    w(PS_PASS, 0x5A5A); w(PS_BLOCK, 0x5A5A)
+    w(0x05ECEA, ecea); w(0x05ED26, ed26)
+    for k, v in enumerate(dd if dd is not None else
+                          [10 + k for k in range(48)]):
+        w(0x05DD44 + 2 * k, v)
+    return sd
+
+
+for nm, mode, count, alias, kw in (
+        ("straight-e69e",     0, 60, False, dict(e69e=1)),
+        ("straight-mode-one", 1, 60, False, dict()),
+        ("straight-mode-two", 2, 60, False, dict()),
+        ("straight-ed26",     0, 60, False, dict(ed26=1)),
+        ("straight-ed26-e69e", 0, 60, False, dict(ed26=1, e69e=1)),
+        ("list-a-one",        0, 60, False, dict(a=1, b=1)),
+        ("list-a-two",        0, 60, False, dict(a=2, b=1)),
+        ("list-a-three",      0, 60, False, dict(a=3, b=1)),
+        ("list-b-to-end",     0, 60, False, dict(a=2, b=3, ecea=4)),
+        ("list-b-past-end",   0, 60, False, dict(a=2, b=4, ecea=4)),
+        ("list-b-negative",   0, 60, False, dict(a=2, b=0xFFFE, ecea=4)),
+        ("over-count",        0, 8,  False, dict(e69e=1, step=8)),
+        ("list-over-count",   0, 12, False, dict(a=2, b=1)),
+        ("list-at-count",     0, 14, False, dict(a=2, b=1)),
+        ("at-count",          0, 8,  False, dict(e69e=1, step=7)),
+        # a count at or past H'8000, where the signed test the original
+        # makes and an unsigned one disagree: signed, every step is past
+        # a negative count; unsigned, none is
+        ("count-high-bit",    0, 0x8000, False, dict(e69e=1, step=4)),
+        ("count-all-ones",    0, 0xFFFF, False, dict(e69e=1, step=4)),
+        ("to-zero",           0, 8,  False, dict(e69e=1, step=0xFFFF)),
+        ("negative",          0, 8,  False, dict(e69e=1, step=0xFFF0)),
+        ("list-entry-zero",   0, 60, False, dict(a=1, b=1, dd=[0] * 48)),
+        ("list-entry-big",    0, 12, False, dict(a=1, b=1)),
+        ("alias-one",         0, 60, True,  dict(a=1)),
+        ("alias-two",         0, 60, True,  dict(a=2)),
+        ("alias-three",       0, 60, True,  dict(a=3)),
+        ("alias-past-end",    0, 60, True,  dict(a=5, ecea=4)),
+):
+    a_at, b_at = (PS_A, PS_A) if alias else (PS_A, PS_B)
+    cases.append({
+        "name": "plan_step/" + nm,
+        "seed": step_seed(**kw),
+        "original": {"addr": "H'2277C8",
+                     "regs": {"er6": "H'%08X" % mode},
+                     "stack": {"H'0004": "2:H'%04X" % count,
+                               "H'0006": "4:H'%08X" % PS_STEP,
+                               "H'000A": "4:H'%08X" % PS_PASS,
+                               "H'000E": "4:H'%08X" % PS_BLOCK,
+                               "H'0012": "4:H'%08X" % a_at,
+                               "H'0016": "4:H'%08X" % b_at,
+                               "H'001A": "4:H'%08X" % PS_FLAG}},
+        "rebuilt": {"symbol": "_plan_step",
+                    "regs": {"er0": "H'%08X" % mode,
+                             "er1": "H'%08X" % count,
+                             "er2": "H'%08X" % PS_STEP},
+                    "stack": {"H'0004": "4:H'%08X" % PS_PASS,
+                              "H'0008": "4:H'%08X" % PS_BLOCK,
+                              "H'000C": "4:H'%08X" % a_at,
+                              "H'0010": "4:H'%08X" % b_at,
+                              "H'0014": "4:H'%08X" % PS_FLAG}}})
+
 # ---- plan_list (H'21F682) ---------------------------------------------
 # Builds the design list plan_blocks walks, one plan step at a time from
 # H'2277C8 (still native). The flag table at H'056800 is what closes a
@@ -2867,6 +2950,159 @@ for nm, start, kw in (
                              "er1": "H'%08X" % SW_COUNT,
                              "er2": "H'%08X" % SW_FLAG}},
         "steps": 30000000})
+
+# ---- step_classify (H'223DD4) -----------------------------------------
+# The hub's fourth arm: which arm a new run starts in. Every input it reads
+# is seeded explicitly here rather than left to seeds(), and every word it
+# writes is POISONED first -- the lesson of three earlier rounds in this
+# block, where a correct store of the value already there showed nothing.
+CL_OUT = 0x05EF30
+CL_PI = 0x40490FDC            # what seeds() puts at H'04E7CA
+CL_PI_F = struct.unpack('>f', struct.pack('>I', CL_PI))[0]
+
+CL_DEFAULTS = dict(
+    e700=CL_PI, e7ca=CL_PI, e7d2=0x40C90FDA,
+    edfa=0x3F000000, ee06=0x3E99999A, ee12=0x3DCCCCCD,
+    ee16=0x42C80000, ee1a=0x3F800000, ee2a=0x3DCCCCCD,
+    ee2e=0x3F000000, edfe=0x3DCCCCCD,
+    e6e2=0x3F800000, span=0x3F800000, length=0x40000000,
+    be02=0x0001, be04=0x0001, e6f2=0x0001, e6f4=0x0001,
+    e6d2=0x0002, e6d4=0x0004, e6d8=0x0008,
+    e6ba=0x00000000, e6c6=0x00000000, e6be=0x41200000, e6ca=0x40A00000,
+    e6da=0x41A00000, e6de=0x00000000, e6ea=0x41F00000, e6ee=0x40A00000,
+    e714=0x00000000, e718=0x3F800000, e71c=0x40000000,
+    e72c=0x0007,
+    e69c=0x0000, e69e=0x0000, e6a0=0x0000, e6a2=0x0000, e70a=0x0000)
+
+CL_MAP = (
+    ("e700", 0x04E700, 4), ("e7ca", 0x04E7CA, 4), ("e7d2", 0x04E7D2, 4),
+    ("edfa", 0x05EDFA, 4), ("ee06", 0x05EE06, 4), ("ee12", 0x05EE12, 4),
+    ("ee16", 0x05EE16, 4), ("ee1a", 0x05EE1A, 4), ("ee2a", 0x05EE2A, 4),
+    ("ee2e", 0x05EE2E, 4), ("edfe", 0x05EDFE, 4), ("e6e2", 0x04E6E2, 4),
+    ("be02", 0x05BE02, 2), ("be04", 0x05BE04, 2),
+    ("e6f2", 0x04E6F2, 2), ("e6f4", 0x04E6F4, 2),
+    ("e6d2", 0x04E6D2, 2), ("e6d4", 0x04E6D4, 2), ("e6d8", 0x04E6D8, 2),
+    ("e6ba", 0x04E6BA, 4), ("e6c6", 0x04E6C6, 4), ("e6be", 0x04E6BE, 4),
+    ("e6ca", 0x04E6CA, 4), ("e6da", 0x04E6DA, 4), ("e6de", 0x04E6DE, 4),
+    ("e6ea", 0x04E6EA, 4), ("e6ee", 0x04E6EE, 4),
+    ("e714", 0x04E714, 4), ("e718", 0x04E718, 4), ("e71c", 0x04E71C, 4),
+    ("e72c", 0x04E72C, 2),
+    ("e69c", 0x04E69C, 2), ("e69e", 0x04E69E, 2), ("e6a0", 0x04E6A0, 2),
+    ("e6a2", 0x04E6A2, 2), ("e70a", 0x04E70A, 2))
+
+
+def classify_seed(**kw):
+    v = dict(CL_DEFAULTS)
+    v.update(kw)
+    sd = seeds()
+
+    def b(a, x):
+        sd["H'%06X" % a] = "H'%02X" % (x & 0xFF)
+
+    def put(a, x, n):
+        for i in range(n):
+            b(a + i, x >> (8 * (n - 1 - i)))
+
+    for key, addr, n in CL_MAP:
+        put(addr, v[key], n)
+    ix = 8 * v["be04"] + 4 * v["be02"]
+    put(0x059EB6 + ix, v["span"], 4)
+    put(0x0548BA + ix, v["length"], 4)
+    # the outputs, poisoned so that storing them always shows
+    put(CL_OUT, 0x5A5A, 2)
+    for a, n in ((0x04E6D0, 2), (0x04E73C, 2), (0x04E706, 4),
+                 (0x04E732, 4), (0x04E728, 4), (0x04E6F6, 2),
+                 (0x04E6F8, 4), (0x04E6D6, 2)):
+        put(a, 0x5A5A5A5A, n)
+    put(0x056800 + 4 * v["e6f4"] + 2 * v["e6f2"], 0x0000, 2)
+    return sd
+
+
+def clf(x):
+    return fbits(x)
+
+
+for nm, kw in (
+        # a reversal, and the span close to the last: SATIN
+        ("satin",               dict()),
+        ("satin-refused",       dict(e6a0=0x0001)),
+        ("satin-span-above",    dict(span=clf(1.05))),
+        ("satin-span-below",    dict(span=clf(0.95))),
+        # a reversal whose span is not close enough, so OUTLINE
+        ("outline-ratio-low",   dict(span=clf(0.25))),
+        ("outline-ratio-high",  dict(span=clf(4.0))),
+        ("outline-diff-above",  dict(span=clf(1.5))),
+        ("outline-diff-below",  dict(span=clf(0.7))),
+        # a reversal, not satin, and not close enough to pi for outline:
+        # the TOO-SHARP arm, which measures an offset and may flag
+        ("sharp-flags",         dict(span=clf(4.0), e700=clf(CL_PI_F + 0.3),
+                                     ee1a=clf(1000.0))),
+        ("sharp-offset-big",    dict(span=clf(4.0), e700=clf(CL_PI_F + 0.3),
+                                     ee1a=0x00000000)),
+        ("sharp-span-big",      dict(span=clf(4.0), e700=clf(CL_PI_F + 0.3),
+                                     ee1a=clf(1000.0), ee16=clf(0.5))),
+        # the turn exactly on the reversal bound, and exactly on the
+        # outline bound (both exact: pi_f plus a power of two)
+        ("turn-on-reversal",    dict(e700=clf(CL_PI_F + 0.5))),
+        ("turn-on-outline",     dict(span=clf(4.0), ee12=clf(0.125),
+                                     e700=clf(CL_PI_F + 0.125))),
+        ("turn-below-pi",       dict(e700=clf(CL_PI_F - 0.25))),
+        # NOT a reversal: STITCH-PLACE when the span holds steady
+        ("place-low-turn",      dict(e700=clf(0.1))),
+        ("place-high-turn",     dict(e700=clf(6.2))),
+        ("place-refused",       dict(e700=clf(0.1), e6a0=0x0001)),
+        ("place-span-differs",  dict(e700=clf(0.1), span=clf(2.0),
+                                     ee1a=clf(1000.0))),
+        ("between-turns",       dict(e700=clf(1.0))),
+        ("turn-on-low-edge",    dict(e700=0x3E99999A)),
+        ("turn-on-high-edge",   dict(e700=clf(6.2831854820251465 - 0.25),
+                                     ee06=clf(0.25))),
+        # flags already up on the way in, and how the tail treats them
+        ("tail-outline-set",    dict(e700=clf(1.0), e6a2=0x0001)),
+        ("tail-sharp-set",      dict(e700=clf(1.0), e70a=0x0001)),
+        ("tail-place-set",      dict(e700=clf(1.0), e69c=0x0001)),
+        ("tail-place-refused",  dict(e700=clf(1.0), e69c=0x0001,
+                                     e6a0=0x0001)),
+        ("tail-satin-refused",  dict(e700=clf(1.0), e69e=0x0001,
+                                     e6a0=0x0001)),
+        # the cursor somewhere else, so the table index is not the default
+        ("cursor-moved",        dict(be02=0x0002, be04=0x0003)),
+        ("flag-index-moved",    dict(e6f2=0x0002, e6f4=0x0003)),
+        # ---- second round: the first left nine undecided, eight of them
+        # wanting a value exactly on a bound or a pair of inputs that
+        # separates the two sides of a mutation
+        # the two ratios inverted: a ratio that fails one way round and
+        # passes the other, with the difference bound loose enough that
+        # passing the ratio would have made it satin
+        ("ratio-below-loose",   dict(span=clf(0.25), ee2a=clf(1.0))),
+        ("ratio-above-loose",   dict(span=clf(4.0), ee2a=clf(5.0))),
+        # the ratio exactly on its bound, and the difference exactly on its
+        ("ratio-on-bound",      dict(span=clf(0.5), ee2a=clf(1.0))),
+        ("diff-on-bound",       dict(span=clf(1.5), ee2a=clf(0.5))),
+        # a flat too-sharp step, so the offset is exactly |y| = 3.0, on
+        # the bound it is tested against
+        ("sharp-offset-on-bound", dict(span=clf(4.0),
+                                       e700=clf(CL_PI_F + 0.3),
+                                       e6de=0x00000000, e6ee=clf(3.0),
+                                       ee1a=clf(3.0))),
+        # the upper turn edge with nothing subtracted from 2*pi, so there
+        # is nothing to round: the first attempt at this edge took the same
+        # path as a turn well past it, so it was not on the edge at all
+        ("turn-on-2pi",         dict(e700=0x40C90FDA, ee06=0x00000000)),
+        # the steady-span test on its bound, and with a span BELOW the
+        # last, which only the absolute value keeps positive
+        ("steady-on-bound",     dict(e700=clf(0.1), span=clf(1.5),
+                                     edfe=clf(0.5))),
+        ("steady-span-below",   dict(e700=clf(0.1), span=clf(0.5))),
+):
+    cases.append({
+        "name": "step_classify/" + nm,
+        "seed": classify_seed(**kw),
+        "original": {"addr": "H'223DD4",
+                     "regs": {"er6": "H'%08X" % CL_OUT}},
+        "rebuilt": {"symbol": "_step_classify",
+                    "regs": {"er0": "H'%08X" % CL_OUT}},
+        "steps": 20000000})
 
 # ---- plan_arm (H'220BB0) ----------------------------------------------
 # The choice, and nothing else: H'04E69E picks the sweep or H'21EE46.

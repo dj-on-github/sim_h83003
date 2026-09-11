@@ -27,7 +27,7 @@
  * H'059EB6 and H'05297A (what the two arms compute), and H'0548BA (the
  * turn between one step and the next).
  *
- * Still original, reached natively: H'2259D6, H'223DD4, H'2237BC,
+ * Still original, reached natively: H'2259D6, H'2237BC,
  * H'22952A. H'220BB0 is plan_arm in app_arm.c.
  */
 
@@ -41,6 +41,137 @@ static u32 blk_ix(void)
 {
     return (u32)(s32)(s16)(u16)((u16)((u16)REG16(0x0005BE04UL) << 3)
                                 + (u16)((u16)REG16(0x0005BE02UL) << 2));
+}
+
+/* ---- H'223DD4: which arm a new run starts in -----------------------------
+ *
+ * The fourth of the hub's four arms, taken when no run is under way: it
+ * decides which of the other three the NEXT step belongs to, by raising
+ * one of their flags. It has no frame at all -- only the caller's answer
+ * word, saved on entry and written H'FFFF on one path out.
+ *
+ *   H'04E69E  satin     the turn is close to pi (a reversal) and this
+ *                       step's span is within a ratio and a difference of
+ *                       the last one's
+ *   H'04E6A2  outline   a reversal that is not a satin step, and closer
+ *                       still to pi (H'05EE12)
+ *   H'04E70A  the too-sharp arm, from the offset H'220B20 measures
+ *   H'04E69C  stitch-place, when the turn is NOT near pi and the span is
+ *                       within H'05EDFE of the last one
+ *
+ * A reversal also shifts the point history down by one, before anything
+ * is measured. On the way out, a run that started in the outline or
+ * too-sharp arm takes its step count from H'04E72C; one that started in
+ * satin or stitch-place with H'04E6A0 already set is REFUSED -- its flags
+ * go back down, H'04E6F6 gets reason two and the answer word H'FFFF -- and
+ * one that started nowhere sets H'04E6A0.
+ *
+ * The two span tests in the reversal branch are written out twice in the
+ * original, once for a span above the last and once below, differing only
+ * in which way round the ratio is taken. They are one test here; the
+ * calls are the same in the same order either way.
+ */
+#define CL_IX()      ((u32)(s32)(s16)(u16)((u16)(REG16(0x0005BE04UL) << 3) + \
+                                           (u16)(REG16(0x0005BE02UL) << 2)))
+#define CL_FLAG_IX() ((u32)(s32)(s16)(u16)((u16)(REG16(0x0004E6F4UL) << 2) + \
+                                           (u16)(REG16(0x0004E6F2UL) << 1)))
+
+static void mark_start(void)
+{
+    REG16(0x00056800UL + CL_FLAG_IX()) = 0x0001;
+}
+
+void step_classify(u32 out)
+{
+    REG16(out) = 0;
+
+    if (fp_cmp(fp_subtract(REG32(0x0004E700UL), REG32(0x0004E7CAUL)) &
+               0x7FFFFFFFUL, REG32(0x0005EDFAUL)) >= 0)
+        goto not_reversal;
+
+    /* A reversal: shift the history down by one. */
+    REG16(0x0004E6D0UL) = REG16(0x0004E6D2UL);
+    REG32(0x0004E6BAUL) = REG32(0x0004E6BEUL);
+    REG32(0x0004E6C6UL) = REG32(0x0004E6CAUL);
+    REG32(0x0004E714UL) = REG32(0x0004E718UL);
+    REG16(0x0004E73CUL) = REG16(0x0004E6D2UL);
+    REG16(0x0004E6D2UL) = (u16)(REG16(0x0004E6D8UL) - 1);
+    REG32(0x0004E6BEUL) = REG32(0x0004E6DAUL);
+    REG32(0x0004E6CAUL) = REG32(0x0004E6DEUL);
+    REG32(0x0004E718UL) = REG32(0x0004E71CUL);
+    offset_from_step(REG32(0x0004E6BAUL), REG32(0x0004E6C6UL),
+                     REG32(0x0004E6EAUL), REG32(0x0004E6EEUL),
+                     REG32(0x0004E6BEUL), REG32(0x0004E6CAUL), 0x0004E732UL);
+    REG32(0x0004E706UL) = REG32(0x0004E6E2UL);
+
+    if (!(fp_cmp(REG32(0x00059EB6UL + CL_IX()), REG32(0x0004E6E2UL)) > 0)) {
+        if (!(fp_cmp(fp_divide(REG32(0x00059EB6UL + CL_IX()),
+                               REG32(0x0004E6E2UL)),
+                     REG32(0x0005EE2EUL)) > 0))
+            goto try_outline;
+    } else {
+        if (!(fp_cmp(fp_divide(REG32(0x0004E6E2UL),
+                               REG32(0x00059EB6UL + CL_IX())),
+                     REG32(0x0005EE2EUL)) > 0))
+            goto try_outline;
+    }
+    if (!(fp_cmp(fp_subtract(REG32(0x00059EB6UL + CL_IX()),
+                             REG32(0x0004E6E2UL)) & 0x7FFFFFFFUL,
+                 REG32(0x0005EE2AUL)) < 0))
+        goto try_outline;
+
+    REG16(0x0004E69EUL) = 0x0001;           /* satin */
+    mark_start();
+    REG16(0x0004E6D4UL) = (u16)(REG16(0x0004E6D4UL) + 1);
+    goto tail;
+
+try_outline:
+    if (fp_cmp(fp_subtract(REG32(0x0004E700UL), REG32(0x0004E7CAUL)) &
+               0x7FFFFFFFUL, REG32(0x0005EE12UL)) < 0) {
+        REG16(0x0004E6A2UL) = 0x0001;       /* outline */
+        REG16(0x0004E6D4UL) = (u16)(REG16(0x0004E6D4UL) + 1);
+        mark_start();
+        goto tail;
+    }
+
+sharp:
+    offset_from_step(REG32(0x0004E6EAUL), REG32(0x0004E6EEUL),
+                     REG32(0x0004E6BEUL), REG32(0x0004E6CAUL),
+                     REG32(0x0004E6DAUL), REG32(0x0004E6DEUL), 0x0004E728UL);
+    if (fp_cmp(REG32(0x00059EB6UL + CL_IX()), REG32(0x0005EE16UL)) < 0 &&
+        fp_cmp(REG32(0x0004E728UL), REG32(0x0005EE1AUL)) < 0)
+        REG16(0x0004E70AUL) = 0x0001;       /* too sharp */
+    goto tail;
+
+not_reversal:
+    if (!(fp_cmp(REG32(0x0004E700UL), REG32(0x0005EE06UL)) < 0) &&
+        fp_cmp(fp_subtract(REG32(0x0004E7D2UL), REG32(0x0005EE06UL)),
+               REG32(0x0004E700UL)) >= 0)
+        goto tail;
+    if (fp_cmp(fp_subtract(REG32(0x00059EB6UL + CL_IX()),
+                           REG32(0x0004E6E2UL)) & 0x7FFFFFFFUL,
+               REG32(0x0005EDFEUL)) < 0) {
+        REG16(0x0004E69CUL) = 0x0001;       /* stitch place */
+        REG32(0x0004E6F8UL) = REG32(0x000548BAUL + CL_IX());
+        goto tail;
+    }
+    goto sharp;
+
+tail:
+    if (REG16(0x0004E6A2UL) != 0 || REG16(0x0004E70AUL) != 0) {
+        REG16(0x0004E6D6UL) = REG16(0x0004E72CUL);
+        return;
+    }
+    if (REG16(0x0004E69CUL) != 0 || REG16(0x0004E69EUL) != 0) {
+        if (REG16(0x0004E6A0UL) == 0)
+            return;
+        REG16(0x0004E6F6UL) = 0x0002;
+        REG16(0x0004E69CUL) = 0;
+        REG16(0x0004E69EUL) = 0;
+        REG16(out) = 0xFFFF;
+        return;
+    }
+    REG16(0x0004E6A0UL) = 0x0001;
 }
 
 void frame_hub(u32 blk)
@@ -199,7 +330,7 @@ inner:
         else if (REG16(0x0004E69EUL) != 0)
             satin_step(blk);
         else
-            nat_a(0x223DD4UL, blk);
+            step_classify(blk);
     }
 
     REG16(0x0005ED02UL) = 0;

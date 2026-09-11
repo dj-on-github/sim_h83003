@@ -274,11 +274,14 @@ void offset_from_step(u32 x0, u32 y0, u32 x1, u32 y1, u32 x2, u32 y2,
  */
 void plan_sweep(u16 start, u32 count_at, u32 spare_at, u32 flag_at);
                                             /* H'22B854 */
+void plan_step(u16 mode, u16 count, u32 step_at, u32 pass_at, u32 block_at,
+               u32 a_at, u32 b_at, u32 flag_at);      /* H'2277C8 */
 void plan_list(u16 start, u32 count_at, u32 flag_at);
                                             /* H'21F682 */
 void plan_blocks(u32 start_at, u32 count_at, u32 flag_at);
                                             /* H'21EE46 */
 void plan_arm(u32 count_at, u32 flag_at);    /* H'220BB0 */
+void step_classify(u32 out);                 /* H'223DD4 */
 void plan_index(u16 n, u32 pass_at, u32 block_at);  /* H'2281F6 */
 u32  fp_sqrt(u32 v);                        /* H'22F268 */
 void d_split(u32 hi, u32 lo, u32 expo_at, u32 mant_at);  /* H'22F82C */

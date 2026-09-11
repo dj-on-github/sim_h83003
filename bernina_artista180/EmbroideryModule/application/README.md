@@ -1376,7 +1376,7 @@ memory, and compares **every byte each side changed**.
 | `flash_routines.json` | 55 |
 | `cardleaf_routines.json` | 81 |
 | `move_routines.json` | 103 |
-| `frame_routines.json` | 1,232 |
+| `frame_routines.json` | 1,293 |
 | `dispatch_routines.json` | 83 |
 | `ports_routines.json` | 97 |
 | `ready_routines.json` | 48 |
@@ -1389,7 +1389,7 @@ memory, and compares **every byte each side changed**.
 | `settings_routines.json` | 30 |
 | `scramble_routines.json` | 8 |
 
-**3,334 cases, all passing**, plus `harness_selftest.json`'s 10 and the boot
+**3,395 cases, all passing**, plus `harness_selftest.json`'s 10 and the boot
 ROM's 9 slot cases and its 19-of-19 protocol replay next door.
 
 `stitch_routines.json` seeds a whole small design — ordinary pairs and one of
@@ -2434,6 +2434,123 @@ underneath it. Probes settle which:
 Every one of these is written down rather than papered over: they are the
 argument for doing `H'224398` and `H'22AC02` next, not for calling this
 block finished.
+
+### Which arm a new run starts in
+
+| | | |
+| --- | --- | --- |
+| `H'223DD4` | `step_classify` | which arm a new run starts in |
+
+The last of the hub's four arms to be rebuilt, taken when no run is under
+way: it decides which of the other three the next step belongs to by
+raising one of their flags. It has no frame at all -- only the caller's
+answer word, saved on the way in -- so there are no frame offsets in it to
+misread.
+
+| flag | arm | when |
+| --- | --- | --- |
+| `H'04E69E` | satin | the turn is within `H'05EDFA` of pi, and this step's span is within a ratio (`H'05EE2E`) and a difference (`H'05EE2A`) of the last |
+| `H'04E6A2` | outline | a reversal that is not satin, and within `H'05EE12` of pi |
+| `H'04E70A` | too sharp | from the offset `offset_from_step` measures, against `H'05EE16` and `H'05EE1A` |
+| `H'04E69C` | stitch-place | the turn is NOT near pi, and the span is within `H'05EDFE` of the last |
+
+A reversal also shifts the point history down by one before anything is
+measured. On the way out a run started in outline or too-sharp takes its
+step count from `H'04E72C`; one started in satin or stitch-place with
+`H'04E6A0` already set is REFUSED -- its flags go back down, `H'04E6F6`
+gets reason two and the answer word `H'FFFF`; and one that started nowhere
+sets `H'04E6A0`.
+
+The original writes the two span tests of the reversal branch out twice,
+once for a span above the last and once below, differing only in which way
+round the ratio is taken. They are one test here; the calls are the same,
+in the same order, either way.
+
+Its cases seed EVERY input explicitly rather than leaving any to the base
+seeder, and poison every word it writes, so a correct store of the value
+already there still shows -- the lesson of four earlier rounds in this
+block.
+
+### Fifty-four negative controls, and one withdrawn
+
+Against the 1,293-case suite, over two rounds of cases:
+
+| mutant | cases failed |
+| --- | --- |
+| the answer word is not cleared | 32 |
+| the middle turns are not skipped | 27 |
+| the high-turn edge is not folded | 26 |
+| the reversal is measured from 2*pi | 23 |
+| the history count is not shifted | 20 |
+| the last length is not remembered | 20 |
+| the middle angle is not shifted | 20 |
+| the middle count is the whole count | 20 |
+| the middle point is not shifted | 20 |
+| the oldest angle is not shifted | 20 |
+| the oldest point is not shifted | 20 |
+| the reversal offset goes to the other word | 20 |
+| the reversal offset is from the wrong point | 20 |
+| the run start is not remembered | 20 |
+| the reversal turn is not made absolute | 17 |
+| the mark goes to the other table | 15 |
+| the refusal test is inverted | 14 |
+| the step count is not carried | 12 |
+| nothing-started does not arm the refusal | 10 |
+| the tail ignores the outline flag | 9 |
+| outline does not count the run | 8 |
+| outline does not mark the start | 8 |
+| the sharp offset is from the wrong point | 8 |
+| the tail ignores satin | 8 |
+| satin does not count the run | 7 |
+| satin does not mark the start | 7 |
+| satin raises the outline flag | 7 |
+| the reversal test is > | 6 |
+| the sharp tests are ORed | 6 |
+| the tail ignores stitch-place | 6 |
+| the outline test uses the reversal bound | 5 |
+| stitch-place does not keep the length | 4 |
+| stitch-place keeps the span, not the length | 4 |
+| the refusal answers one | 4 |
+| the refusal's reason is one | 4 |
+| stitch-place raises satin | 3 |
+| the tail ignores the sharp flag | 3 |
+| the lower ratio is inverted | 2 |
+| the refusal keeps satin up | 2 |
+| the refusal keeps stitch-place up | 2 |
+| the high-turn test is > | 1 |
+| the low-turn test is <= | 1 |
+| the mark's index has its pair swapped | 1 |
+| the outline test is <= | 1 |
+| the ratio test is >= | 1 |
+| the sharp offset test is <= | 1 |
+| the sharp span test is dropped | 1 |
+| the span difference is not made absolute | 1 |
+| the span difference test is <= | 1 |
+| the span index has its pair swapped | 1 |
+| the steady span is not made absolute | 1 |
+| the steady-span test is <= | 1 |
+| the upper ratio is inverted | 1 |
+| the span test is >= | **0** |
+
+**Fifty-three of the fifty-four fail cases, and the fifty-fourth is
+withdrawn as equivalent:**
+
+- *the span test is >=* -- the two sides disagree only when this step's
+  span equals the last one's, and `fp_cmp` answers "equal" only for
+  identical bit patterns. Then the "above" branch divides the last span by
+  this one and the "below" branch divides this one by the last -- the same
+  division of the same two operands -- so which branch runs cannot change
+  the quotient.
+
+The first round left nine at zero, and eight of them wanted an input on a
+bound or a pair of inputs that separated the two sides of a mutation --
+spans that fail a ratio one way round and pass it the other, a ratio and a
+difference exactly on their bounds, a flat step so the too-sharp offset is
+exactly 3.0. One is worth writing down: the first attempt at the upper
+turn edge used 2*pi less a quarter, which is exact on paper -- and the case
+took the same path as a turn well past the edge, so in the module's
+arithmetic it was not on it. The edge that was used instead is 2*pi with
+nothing taken off, where there is nothing to round.
 
 ## The path smoother (`app_smooth.c`)
 
@@ -4301,7 +4418,7 @@ that ten and forty-five times it, and 2*pi less either, are all exact:
 | the cap is a floor | 93 |
 | the clear starts at entry zero | 92 |
 | the end test is on zero | 92 |
-| the step count goes in as the start | 87 |
+| the step count goes in as the start | 87 &dagger; |
 | the maximum is a minimum | 83 |
 | the maximum is not kept | 83 |
 | the finish's gate is >= | 81 |
@@ -4357,6 +4474,9 @@ that ten and forty-five times it, and 2*pi less either, are all exact:
 | the look-ahead's cursor is swapped | **0** |
 | the maximum test is > | **0** |
 
+&dagger; Re-anchored when the call it mutates became `plan_step` instead of
+a native call, and re-measured on the new anchor.
+
 **Fifty-three of the sixty-one fail cases.** Three are withdrawn as equivalent, with the argument rather than the
 count:
 
@@ -4385,6 +4505,75 @@ Five the cases cannot decide:
   stays clear. Cases with one in-band step in two and in four were meant
   to make WHICH step the look-ahead reads matter, and they did not. Why is
   not established.
+
+### The next plan step
+
+| | | |
+| --- | --- | --- |
+| `H'2277C8` | `plan_step` | the next plan step |
+
+Seventy-seven instructions, and the last thing under `plan_list` that was
+native. It produces the next step number one of two ways: STRAIGHT ON,
+adding one, when `H'04E69E` is set, when its mode is one, or when
+`H'05ED26` is set; otherwise FROM THE LIST at `H'05DD44`, through a pair of
+words that act as a pass-and-design cursor into it. A step outside
+1..count, or a design past `H'05ECEA`, ends the plan -- the answer word
+goes to `H'FFFF` -- and a step that survives sets the plan cursor.
+
+Three things, two of them mine:
+
+- **I had the list test the wrong way round.** `H'22781C` is a `BEQ` to
+  the list arm, so it is a CLEAR `H'05ED26` that sends the step to the
+  list. Fourteen of the first twenty cases failed, and which fourteen said
+  which test.
+- **Then the cases were hollow.** The seeder had left `H'05ED26` set, so
+  once the test was fixed every case named "list" went straight on -- the
+  same fifty-one steps as the straight cases -- and measured nothing about
+  the list. The seeder defaults it clear now.
+- **From `plan_list` it always goes straight on.** `plan_list` passes mode
+  one, so the two list-cursor pointers it hands over -- which are the SAME
+  word, two frame offsets from two stack pointers landing on one slot --
+  are never read. The list arm is for the routine's other two callers,
+  `H'221C0E` under `H'22180A` and `H'226F66`, both still native.
+
+### Twenty-five negative controls
+
+Against the 1,293-case suite:
+
+| mutant | cases failed |
+| --- | --- |
+| straight on does not step | 102 |
+| mode is ignored | 92 |
+| the cursor is never set | 87 |
+| the cursor's halves are swapped | 83 |
+| straight on steps two | 77 |
+| a bad step still sets the cursor | 55 |
+| the count test is >= | 46 |
+| the list test is inverted (as first written) | 16 |
+| the answer word is not cleared | 14 |
+| the list is read one design on | 13 |
+| the design half does not move on | 10 |
+| the pass half goes back to two, not one | 10 |
+| the pass half's test is two | 10 |
+| the list entry's halves are swapped | 9 |
+| H'04E69E is ignored | 7 |
+| the pass half goes to one, not two | 5 |
+| the zero test is dropped | 4 |
+| the zero test is >= | 3 |
+| the count test is unsigned | 2 |
+| H'05ED26 is ignored | 1 |
+| mode two goes straight on | 1 |
+| the list end carries on | 1 |
+| the list end does not answer | 1 |
+| the list end test is >= | 1 |
+| the list end test is unsigned | 1 |
+
+**All twenty-five fail cases, nothing withdrawn, nothing undecided.** One
+of them is the routine's first draft -- *the list test is inverted (as
+first written)* -- kept in the set on purpose, so the mistake is a control
+now rather than only a paragraph. *The count test is unsigned* failed
+nothing until two cases put the step count at `H'8000` and `H'FFFF`, where
+a signed test and an unsigned one disagree.
 
 ## Next
 
@@ -4559,8 +4748,9 @@ of the step's direction (`app_angle.c`: `H'21E404`, `H'22F1FC`,
 `H'22F8F4`) and the stitch placer (`app_place.c`: `H'22AC02`) and the
 outline step, the satin step and the curvature check (`app_outline.c`:
 `H'2225FE`, `H'225F4A`, `H'2269AA`) and the hub's fourth arm
-(`app_arm.c`: `H'220BB0`, `H'22B854`, `H'21EE46`, `H'21F682`). See the
-caveats in
+(`app_arm.c`: `H'220BB0`, `H'22B854`, `H'21EE46`, `H'21F682`,
+`H'2277C8`), and the hub's own arm chooser (`app_hub.c`: `H'223DD4`). See
+the caveats in
 those sections:
 `outline_step` and `satin_step` still have the thinnest negative controls
 in the tree.
@@ -4577,13 +4767,13 @@ still the original's on both sides of every comparison:
 | | | | | | |
 | --- | --- | --- | --- | --- | --- |
 | `H'22180A` | ~1,020 | `H'22C32C` | ~900 | `H'21E7EA` | ~425 |
-| `H'223DD4` | 316 | `H'2259D6` | 300 | `H'22FB94` | 256 |
-| `H'2237BC` | 228 | `H'22952A` | 96 | `H'2277C8` | ~77 |
+| `H'2259D6` | 300 | `H'22FB94` | 256 | `H'2237BC` | 228 |
+| `H'22952A` | 96 | | | | |
 
-The first three and the last are what the hub's fourth arm drives, and
+The first three are what the hub's fourth arm still drives natively, and
 they are counted to the first `RTS` like everything else here, so they are
 rough. `H'22180A` is the biggest single routine left under the screen
-block; `H'2277C8` is the only native routine left under `plan_list`.
+block. Nothing under `plan_list` is native any more.
 | `H'22F8E0` | 8 | `H'22F258` | 7 | `H'229790` | -- |
 
 ~~Fix the mutation harness~~ **-- done.** The object-deletion fix is in
@@ -4615,15 +4805,22 @@ measured nothing.
 
 ~~`H'21F682`~~ **-- done**, as `plan_list`. See that section.
 
-**`H'2277C8` (~77) is the one to do next.** It is the only thing under
-`plan_list` still native, it is small, and it is what produces each plan
-step -- so it decides, among other things, whether `w00` ever reaches the
-three that opens the short-turn arm, and when the list ends. After it,
-`H'223DD4` (316) is the last of the three from the original list.
+~~`H'2277C8` and `H'223DD4`~~ **-- done**, as `plan_step` and
+`step_classify`. `H'223DD4` was the last of the three from the original
+list. `H'2277C8` was recommended above on the grounds that it decides
+whether `w00` ever reaches three; it does, but from `plan_list` it always
+takes its straight-on arm, so rebuilding it could not have changed what
+`plan_list`'s cases reach -- and it did not. See its section.
+
+**`H'2259D6` (300) is the one to do next.** It is the stitch-place entry
+the hub calls when `H'04E69C` is set, and with `step_classify` done it is
+the LAST of the hub's step arms still native: `outline_step`,
+`satin_step` and `step_classify` are all C. After it, `H'22952A` (96),
+which both the hub and `plan_arm` call.
 
 Across six rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 411, with sixteen shown to be
-equivalent rather than missing. All 411 are in
+mutant set that grew from 131 to 490, with seventeen shown to be
+equivalent rather than missing. All 490 are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
 native callees -- see that section.
@@ -4640,7 +4837,9 @@ native callees -- see that section.
 | `plan_arm` | 7 | 6 | -- | 1 |
 | `plan_blocks` | 48 | 33 | 1 | 14 |
 | `plan_list` | 61 | 53 | 3 | 5 |
-| | **411** | **344** | **16** | **51** |
+| `plan_step` | 25 | 25 | -- | -- |
+| `step_classify` | 54 | 53 | 1 | -- |
+| | **490** | **422** | **17** | **51** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
