@@ -4378,5 +4378,89 @@
   "file": "app_link.c",
   "from": "if (region_clear() == 1 && card_defaults() != 0)",
   "to": "if (region_clear() != 1 && card_defaults() != 0)"
+ },
+ {
+  "name": "slot: design_count reads the wrong byte",
+  "file": "app_link.c",
+  "from": "return REG8(0x000208ECUL);",
+  "to": "return REG8(0x000208EDUL);"
+ },
+ {
+  "name": "slot: slot_index stride is not 0x1B",
+  "file": "app_link.c",
+  "from": "return (u16)(idx + (u16)(REG16(0x00021CC0UL) * 0x1B));",
+  "to": "return (u16)(idx + (u16)(REG16(0x00021CC0UL) * 0x1A));"
+ },
+ {
+  "name": "slot: slot_index drops the window fold",
+  "file": "app_link.c",
+  "from": "return (u16)(idx + (u16)(REG16(0x00021CC0UL) * 0x1B));",
+  "to": "return idx;"
+ },
+ {
+  "name": "slot: slot_index does not subtract one",
+  "file": "app_link.c",
+  "from": "    u16 idx = arg - 1;\n    return (u16)(idx",
+  "to": "    u16 idx = arg;\n    return (u16)(idx"
+ },
+ {
+  "name": "slot: slot_load_header range test includes equal",
+  "file": "app_link.c",
+  "from": "    if (!((s16)design_count() > (s16)idx))\n        return 0;\n    (void)slot_load_valid(slot_index(arg));\n    (void)slot_pointers_check(mode);",
+  "to": "    if (!((s16)design_count() >= (s16)idx))\n        return 0;\n    (void)slot_load_valid(slot_index(arg));\n    (void)slot_pointers_check(mode);"
+ },
+ {
+  "name": "slot: slot_load_header ignores the pointer mode",
+  "file": "app_link.c",
+  "from": "    (void)slot_pointers_check(mode);\n    (void)slot_header_load(0);",
+  "to": "    (void)slot_pointers_check(0);\n    (void)slot_header_load(0);"
+ },
+ {
+  "name": "slot: slot_load_header reads the header at the index",
+  "file": "app_link.c",
+  "from": "    (void)slot_header_load(0);",
+  "to": "    (void)slot_header_load(idx);"
+ },
+ {
+  "name": "slot: slot_load_stream range test includes equal",
+  "file": "app_link.c",
+  "from": "    if (!((s16)design_count() > (s16)idx))\n        return 0;\n    (void)slot_load_valid(slot_index(arg));\n    (void)slot_pointers_check(0);",
+  "to": "    if (!((s16)design_count() >= (s16)idx))\n        return 0;\n    (void)slot_load_valid(slot_index(arg));\n    (void)slot_pointers_check(0);"
+ },
+ {
+  "name": "slot: slot_load_stream checks pointers in the arg mode",
+  "file": "app_link.c",
+  "from": "    (void)slot_pointers_check(0);\n    if (REG8(0x00020D14UL) == 0x01)",
+  "to": "    (void)slot_pointers_check(mode);\n    if (REG8(0x00020D14UL) == 0x01)"
+ },
+ {
+  "name": "slot: slot_load_stream flag 14 test is not equal",
+  "file": "app_link.c",
+  "from": "if (REG8(0x00020D14UL) == 0x01)",
+  "to": "if (REG8(0x00020D14UL) != 0x00)"
+ },
+ {
+  "name": "slot: slot_load_stream flag 13 reads flag 14",
+  "file": "app_link.c",
+  "from": "if (REG8(0x00020D13UL) == 0x01)",
+  "to": "if (REG8(0x00020D14UL) == 0x01)"
+ },
+ {
+  "name": "slot: slot_load_stream flag 14 loads block two",
+  "file": "app_link.c",
+  "from": "        return stream_load(1);",
+  "to": "        return stream_load(2);"
+ },
+ {
+  "name": "slot: slot_load_stream flag 13 loads block one",
+  "file": "app_link.c",
+  "from": "        return stream_load(2);",
+  "to": "        return stream_load(1);"
+ },
+ {
+  "name": "slot: slot_load_stream discards the stream result",
+  "file": "app_link.c",
+  "from": "        return stream_load(1);",
+  "to": "        stream_load(1); return 1;"
  }
 ]

@@ -295,6 +295,9 @@ u16  slot_load_valid(u16 idx);                 /* H'217E78 */
 u16  stream_load(u16 mode);                    /* H'218968 */
 u16  slot_header_load(u16 idx);                /* H'218D12 */
 u16  slot_pointers_check(u16 mode);            /* H'2180A8 */
+u16  design_count(void);                       /* H'21921A */
+u16  slot_load_header(u16 arg, u16 mode);      /* H'219844 */
+u16  slot_load_stream(u16 arg, u16 mode);      /* H'2198D0 */
 void hoop_nudge(void);                          /* H'203380 */
 u8   fits_x(u32 mode);                          /* H'208BDE */
 u8   fits_y(u32 mode);                          /* H'208F9A */

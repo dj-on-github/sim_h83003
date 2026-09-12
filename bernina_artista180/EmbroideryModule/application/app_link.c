@@ -173,3 +173,64 @@ u16 slot_pointers_check(u16 mode)
     if (REG8(0x00020D13UL) != 0 && pointer_ok(REG32(0x00021B9AUL)) == 0) return 0;
     return 1;
 }
+
+/* THE SLOT-COMMAND HANDLERS
+ * A family of H'20A934 arms that prepare one design slot for work. Each
+ * takes the slot's one-based number in the first argument and a mode word
+ * in the second; each turns the number into a zero-based index, checks it
+ * against the live design count, and folds in the card window's slot stride
+ * (H'021CC0 records of H'1B bytes) to reach the record. From there they
+ * differ only in what they load. They share the H'218D12/H'218968 stream
+ * helpers and the H'217E78/H'2180A8 record helpers, all C already.
+ */
+
+/* H'21921A -- the live design count, the byte at H'0208EC widened to a
+ * word. The slot handlers measure their index against it. */
+u16 design_count(void)
+{
+    return REG8(0x000208ECUL);
+}
+
+/* the shared index: slot number `arg` is one-based, and the record sits
+ * `count-of-records * H'1B` past the window's slot base. Returns 0xFFFF-wide
+ * nonsense for arg 0, exactly as the original's DEC leaves it. */
+static u16 slot_index(u16 arg)
+{
+    u16 idx = arg - 1;
+    return (u16)(idx + (u16)(REG16(0x00021CC0UL) * 0x1B));
+}
+
+/* H'219844 -- load the slot's record, validate its pointer block, and read
+ * its header into table entry 0. The three loads' answers are not tested:
+ * the handler always reports 1 once the index is in range. */
+u16 slot_load_header(u16 arg, u16 mode)
+{
+    const u16 idx = (u16)(arg - 1);
+
+    if (!((s16)design_count() > (s16)idx))
+        return 0;
+    (void)slot_load_valid(slot_index(arg));
+    (void)slot_pointers_check(mode);
+    (void)slot_header_load(0);
+    return 1;
+}
+
+/* H'2198D0 -- load the slot's record and, when the H'020D14/H'020D13 flags
+ * ask for it, read the matching stitch block off the stream. The pointer
+ * block is checked in mode 0; the second argument is not read. Answers the
+ * stream read's result, or 1 when no block is wanted. */
+u16 slot_load_stream(u16 arg, u16 mode)
+{
+    const u16 idx = (u16)(arg - 1);
+
+    (void)mode;
+    if (!((s16)design_count() > (s16)idx))
+        return 0;
+    (void)slot_load_valid(slot_index(arg));
+    (void)slot_pointers_check(0);
+    if (REG8(0x00020D14UL) == 0x01)
+        return stream_load(1);
+    if (REG8(0x00020D13UL) == 0x01)
+        return stream_load(2);
+    return 1;
+}

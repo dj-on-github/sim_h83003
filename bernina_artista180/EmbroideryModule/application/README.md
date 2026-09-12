@@ -5699,7 +5699,7 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 732, with twenty-seven shown to be
+mutant set that grew from 131 to 746, with twenty-seven shown to be
 equivalent rather than missing. The catchable ones are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
@@ -5739,7 +5739,8 @@ native callees -- see that section.
 | `settings_poll` | 8 | 8 | -- | -- |
 | finalise trio | 7 | 7 | -- | -- |
 | session-slot layer | 13 | 11 | 2 | -- |
-| | **732** | **634** | **27** | **79** |
+| slot-command handlers | 14 | 14 | -- | -- |
+| | **746** | **648** | **27** | **79** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -5768,6 +5769,18 @@ loop simply reads on. So no input reaches the doubling or the times-twelve
 arm, and a mutation of either fails nothing. The faithful transcription
 keeps the full switch, because the original does; the mutants do not,
 because nothing can catch them.
+
+Two of H'20A934's own slot-command arms sit on that layer and are C now:
+`slot_load_header` (`H'219844`) loads a slot's record, checks its pointer
+block and reads its header; `slot_load_stream` (`H'2198D0`) loads the
+record and, when the H'020D14/H'020D13 flags ask, reads the matching
+stitch block off the stream. Both turn the one-based slot number in the
+first argument into a record index the same way -- minus one, then plus
+the card window's H'1B-byte stride -- so that fold is the shared
+`design_count`/`slot_index` pair, and both stand only on the already-C
+record and stream helpers. Fourteen controls cover the range test, the
+stride, the pointer mode, the header index, and the stream flags and
+answer; all are caught.
 
 There is no small one left: `H'220BB0` was the last, and it is
 `plan_arm` now.

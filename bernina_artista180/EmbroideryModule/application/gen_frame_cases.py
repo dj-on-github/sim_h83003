@@ -5404,6 +5404,111 @@ _hdr_case("idx1-mode0", 1, w=3, h=2, mode_byte=0)
 _hdr_case("mode10", 0, w=2, h=2, mode_byte=0x10)
 _hdr_case("mode20", 0, w=2, h=1, mode_byte=0x20)
 
+
+# ---- the slot-command handlers (H'219844, H'2198D0) ------------------
+# These stand entirely on C sub-calls, so a correct transcription matches on
+# any seed that runs to the end; the cases exist to make the glue -- the
+# range test, the H'1B stride, which sub-calls run, the stream mode and the
+# answer -- visible to the mutants. slot_load_valid copies the slot's
+# 64-byte record over H'020D04.., so every field the later steps read
+# (H'020D06, H'020D13/14 the stream flags, H'020D1A/1E the block lengths)
+# comes OUT of the record -- they have to be seeded in the record at the
+# folded source, not at their absolute address, or the copy wipes them. The
+# window holds the all-zero stream slot_header_load/stream_load read; the
+# header tables are poisoned so the slot_header_load index shows.
+def _slotcmd_seed(count, cc0):
+    s = slot_seed()
+
+    def b(a, v):
+        s["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+
+    def l(a, v):
+        for i, sh in enumerate((24, 16, 8, 0)):
+            b(a + i, (v >> sh) & 0xFF)
+    b(0x000208EC, count)                        # design count
+    b(0x000208ED, 0x7F)                         # the next byte, distinct, so
+    #                                             a count read one byte off shows
+    b(0x00021CC0, (cc0 >> 8) & 0xFF)            # stride count, word big-endian
+    b(0x00021CC1, cc0 & 0xFF)
+    l(0x00028F40, 0)                            # stream fill position 0
+    for i in range(0x40):
+        b(0x00028800 + i, 0)                    # window: all-zero stream
+    for i in range(0x40):                       # mode-1 source block at +200
+        b(0x00028A00 + i, 0)
+    for i in range(0x20):
+        b(0x000244DA + i, 0xFF)                 # poison header tables
+    for i in range(0x40):
+        b(0x00020D04 + i, 0xFF)                 # poison record buffer
+    return s, b, l
+
+
+def _slotcmd_case(nm, sym, addr, arg, mode, count=4, cc0=0,
+                  d14=0, d13=0, d1a=4, d1e=8, d06a=0, ptrblk=False,
+                  steps=90000000):
+    s, b, l = _slotcmd_seed(count, cc0)
+    folded = ((arg - 1) + cc0 * 0x1B) & 0xFFFF
+    off = (folded << 6) & 0xFFFF
+    if off & 0x8000:
+        off -= 0x10000
+    src = (off + 0x00028800) & 0xFFFFFF
+    for i in range(0x40):
+        b(src + i, 0)                           # zero record at the folded src
+    if src != 0x00028800:
+        # a marker, so a wrong stride or a missing fold loads the window's
+        # zeros instead; only when the record is NOT the window itself, or it
+        # would poison the pointer block the header seeks on.
+        b(src + 0x00, 0x5A)
+    l(src + 0x06, d06a)                         # -> H'020D0A, mode-1's source
+    b(src + 0x0F, d13)                          # -> H'020D13 stream flag
+    b(src + 0x10, d14)                          # -> H'020D14 stream flag
+    l(src + 0x16, d1a)                          # -> H'020D1A mode-1 length
+    l(src + 0x1A, d1e)                          # -> H'020D1E mode-2 length
+    if ptrblk:
+        # distinctive pointer block at the mode-1 source (H'028A00), past the
+        # seek word so slot_header_load still seeks 0: only the later pointers
+        # differ, which shows when the wrong mode is used.
+        for i in range(0x04, 0x14):
+            b(0x00028A00 + i, 0xC3)
+    cases.append({
+        "name": sym[1:] + "/" + nm, "seed": s,
+        "original": {"addr": addr, "regs": {"er6": "H'%08X" % arg},
+                     "stack": {"H'0004": "2:H'%04X" % mode}, "result": "r6"},
+        "rebuilt": {"symbol": sym,
+                    "regs": {"er0": "H'%08X" % arg, "er1": "H'%08X" % mode},
+                    "result": "r0"},
+        "steps": steps})
+
+
+# slot_load_header (H'219844): load record, check pointers(mode), header(0)
+_slotcmd_case("in-range", "_slot_load_header", "H'219844", arg=3, mode=0, count=5)
+_slotcmd_case("boundary", "_slot_load_header", "H'219844", arg=5, mode=0, count=5)
+_slotcmd_case("just-over", "_slot_load_header", "H'219844", arg=6, mode=0, count=5)
+_slotcmd_case("arg1", "_slot_load_header", "H'219844", arg=1, mode=0, count=5)
+_slotcmd_case("stride", "_slot_load_header", "H'219844", arg=1, mode=0, count=5, cc0=2)
+_slotcmd_case("mode1-ptr", "_slot_load_header", "H'219844", arg=3, mode=1,
+              count=5, d06a=0x200, ptrblk=True)
+
+# slot_load_stream (H'2198D0): load record, pointers(0), then stream by flag
+_slotcmd_case("flag14", "_slot_load_stream", "H'2198D0", arg=3, mode=0,
+              count=5, d14=1)
+_slotcmd_case("flag13", "_slot_load_stream", "H'2198D0", arg=3, mode=0,
+              count=5, d13=1)
+_slotcmd_case("noflag", "_slot_load_stream", "H'2198D0", arg=3, mode=0, count=5)
+_slotcmd_case("boundary", "_slot_load_stream", "H'2198D0", arg=5, mode=0, count=5)
+_slotcmd_case("just-over", "_slot_load_stream", "H'2198D0", arg=6, mode=0, count=5)
+_slotcmd_case("stride", "_slot_load_stream", "H'2198D0", arg=1, mode=0,
+              count=5, cc0=2, d14=1)
+# flag 020D14 held at 2: the ==1 test must not read as "!=0"
+_slotcmd_case("flag14-two", "_slot_load_stream", "H'2198D0", arg=3, mode=0,
+              count=5, d14=2)
+# a mode-1 read the stream cannot satisfy: the answer must be the read's 0,
+# not a constant 1
+_slotcmd_case("flag14-fail", "_slot_load_stream", "H'2198D0", arg=3, mode=0,
+              count=5, d14=1, d1a=0x30000)
+# mode carried in the second argument: the pointer check must stay mode 0
+_slotcmd_case("mode1-ptr", "_slot_load_stream", "H'2198D0", arg=3, mode=1,
+              count=5, d06a=0x200, ptrblk=True)
+
 spec = {
     "_comment": [
         "The four routines screen_frame_update calls directly, and the",
