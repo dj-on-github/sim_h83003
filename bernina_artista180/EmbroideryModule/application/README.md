@@ -3456,6 +3456,37 @@ mutant that mirrors on the wrong flag therefore changes nothing the routine
 returns; it is left out rather than counted as a miss. `H'20398C` proper,
 which lays the mirrored corners down as coordinates, will pin it.
 
+### Laying the design out and starting the sew (`H'20398C`)
+
+`hoop_place` is the module's largest routine and one of `main_dispatch`'s
+arms. Two counters drive it: `H'FFFEEA` sequences the operation -- 0
+positions the design, 1 starts the motion, 2 steps it -- and `H'0203D7`
+selects the case. It gates on `extent_fits`, rebuilds the same rotated box
+(the transform is now the shared `rotate_box`, so it is written once and both
+routines call it), works out where the box sits in the region, writes the
+result to the motor-position registers `H'FFFD50`..`H'FFFD56` and the
+`H'020028` / `H'02002A` position tables, and hands off to `motion_reset`,
+`motion_start` and `link_session_reset`. Everything it reaches is C, so it
+needed no thunks.
+
+Its two computed jumps -- a ten-way on the positioning state and an eight-way
+in the stepping tail -- become switches; each of the eighteen cases finds a
+box edge with the helpers above, thresholds the shift at ten units, and
+accumulates it into the display registers and the position tables, some with
+diagonal carry loops that clamp against the region bounds. Twenty-seven cases
+drive every phase, every state and the entry and motion gates over a small
+design that fits a large, rectangular region so the shifts clear the
+threshold and the case bodies run; sixteen controls, all caught -- three of
+them only after the region was made non-square, the travel asymmetric, and
+one case seeded near a bound so its carry loop fires.
+
+**The reconstruction now fills the erased flash.** With `hoop_place` in, the
+image ends at `H'24FFE5`, twenty-six bytes below the `H'250000` where the
+erased region runs out and live data begins. The eight-corner transform was
+folded into `rotate_box` to make it fit at all; the next routine of any size
+will need the code relocated -- there is a free window at `H'260000` -- or
+another block shared down.
+
 ## The small geometry the whole block leans on (`app_geom.c`)
 
 | | | |
@@ -5585,8 +5616,8 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 660, with twenty-five shown to be
-equivalent rather than missing. All 660 are in
+mutant set that grew from 131 to 676, with twenty-five shown to be
+equivalent rather than missing. All 676 are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
 native callees -- see that section.
@@ -5618,7 +5649,8 @@ native callees -- see that section.
 | `outer_max`/`outer_min` | 6 | 6 | -- | -- |
 | `pair_min_mag` | 5 | 5 | -- | -- |
 | `extent_fits` | 8 | 8 | -- | -- |
-| | **660** | **564** | **25** | **79** |
+| `hoop_place` | 16 | 16 | -- | -- |
+| | **676** | **580** | **25** | **79** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -5638,13 +5670,14 @@ There is no small one left: `H'220BB0` was the last, and it is
 `H'21CF70` -- outside this list, under `design_step_read` -- is the last
 thing between the reconstruction and the design data itself.
 
-### 3. Five arms `main_dispatch` still reaches natively
+### 3. The arms `main_dispatch` still reaches natively
 
-Rough sizes, counting to the first `RTS`:
+Rough sizes, counting to the first `RTS`. `H'20398C`, the largest, is
+`hoop_place` (`app_extent.c`) now, with its four helpers -- so four arms are
+left:
 
 | | | |
 | --- | --- | --- |
-| `H'20398C` | ~1,715 | and `H'208388` (~482) under it |
 | `H'20545A` | ~1,426 | dispatches through a table, so its closure is unmeasured |
 | `H'20A934` | ~831 | |
 | `H'203380` | ~485 | |

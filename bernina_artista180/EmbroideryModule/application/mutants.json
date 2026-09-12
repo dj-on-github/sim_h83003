@@ -3958,5 +3958,101 @@
   "file": "app_extent.c",
   "from": "fp_from_uint(REG16(0x000203E8UL))",
   "to": "fp_from_uint(REG16(0x000203EAUL))"
+ },
+ {
+  "name": "hoop: extent_fits gate inverted",
+  "file": "app_extent.c",
+  "from": "if (extent_fits() == 0) {",
+  "to": "if (extent_fits() != 0) {"
+ },
+ {
+  "name": "hoop: the FFFED6 gate is inverted",
+  "file": "app_extent.c",
+  "from": "if (REG8(0x00FFFED6UL) == 0) {",
+  "to": "if (REG8(0x00FFFED6UL) != 0) {"
+ },
+ {
+  "name": "hoop: the motion-start phase is 2 not 1",
+  "file": "app_extent.c",
+  "from": "if (phase == 1) goto L_204D84;",
+  "to": "if (phase == 2) goto L_204D84;"
+ },
+ {
+  "name": "hoop: the box centre's x uses the y limit",
+  "file": "app_extent.c",
+  "from": "xc = fp_add_sub(fp_divide(L(0x54), 0x40000000UL), 0);",
+  "to": "xc = fp_add_sub(fp_divide(L(0x50), 0x40000000UL), 0);"
+ },
+ {
+  "name": "hoop: case 1's top clamp is reversed",
+  "file": "app_extent.c",
+  "from": "if ((s16)D52 > (s16)r0) D52 = r0;",
+  "to": "if ((s16)D52 < (s16)r0) D52 = r0;"
+ },
+ {
+  "name": "hoop: case 3's clamp is reversed",
+  "file": "app_extent.c",
+  "from": "if ((s16)D50 < (s16)e0) D50 = e0;",
+  "to": "if ((s16)D50 > (s16)e0) D50 = e0;"
+ },
+ {
+  "name": "hoop: case 5's clamp is reversed",
+  "file": "app_extent.c",
+  "from": "if ((s16)D52 < (s16)r2) D52 = r2;",
+  "to": "if ((s16)D52 > (s16)r2) D52 = r2;"
+ },
+ {
+  "name": "hoop: case 7's clamp is reversed",
+  "file": "app_extent.c",
+  "from": "if ((s16)D50 > (s16)e1) D50 = e1;",
+  "to": "if ((s16)D50 < (s16)e1) D50 = e1;"
+ },
+ {
+  "name": "hoop: case 9 resets y from the wrong register",
+  "file": "app_extent.c",
+  "from": "D52 = REG16(0x000203E2UL);",
+  "to": "D52 = REG16(0x000203E0UL);"
+ },
+ {
+  "name": "hoop: the motion gate is an OR",
+  "file": "app_extent.c",
+  "from": "if (REG8(0x00FFFED2UL) <= 1 && REG8(0x00FFFED3UL) <= 1) {",
+  "to": "if (REG8(0x00FFFED2UL) <= 1 || REG8(0x00FFFED3UL) <= 1) {"
+ },
+ {
+  "name": "hoop: the step advance uses ten not twenty",
+  "file": "app_extent.c",
+  "from": "const u16 t = (u16)(D4E * 20);",
+  "to": "const u16 t = (u16)(D4E * 10);"
+ },
+ {
+  "name": "hoop: the step double-advance halves",
+  "file": "app_extent.c",
+  "from": "d_mul(dt, D_TWENTY);",
+  "to": "d_mul(dt, D_TEN);"
+ },
+ {
+  "name": "hoop: the finish writes 3 not 2 to 020889",
+  "file": "app_extent.c",
+  "from": "REG8(0x00020889UL) = 0x02;",
+  "to": "REG8(0x00020889UL) = 0x03;"
+ },
+ {
+  "name": "hoop: the stepping FFFD4A test is inverted",
+  "file": "app_extent.c",
+  "from": "if (REG8(0x00FFFD4AUL) == 0) goto L_205338;",
+  "to": "if (REG8(0x00FFFD4AUL) != 0) goto L_205338;"
+ },
+ {
+  "name": "hoop: case 2's carry loop moves x the wrong way",
+  "file": "app_extent.c",
+  "from": "while ((s16)D52 > (s16)r0) { D52 = (u16)(D52 - 20); D50 = (u16)(D50 + 20); }",
+  "to": "while ((s16)D52 > (s16)r0) { D52 = (u16)(D52 - 20); D50 = (u16)(D50 - 20); }"
+ },
+ {
+  "name": "hoop: case 10 clears x-position to one",
+  "file": "app_extent.c",
+  "from": "case 10:\n        PX = 0;",
+  "to": "case 10:\n        PX = 1;"
  }
 ]

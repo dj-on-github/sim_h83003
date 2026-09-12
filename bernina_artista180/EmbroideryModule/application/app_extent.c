@@ -91,6 +91,34 @@ static u32 neg_if(u32 v)
     return ((u16)(v >> 16) != 0) ? (v ^ 0x80000000UL) : v;
 }
 
+/* The four corners of the design's box, turned by `rot` about (xc,yc) at
+ * `radius` and `ang`. c[] takes them as ax,ay,bx,by,cx,cy,dx,dy. The mirror
+ * flag flips which corners carry the negated half-diagonal on x -- the same
+ * transform extent_fits and hoop_place both need, so it is written once. */
+static void rotate_box(u32 ang, u32 rot, u32 radius, u32 xc, u32 yc,
+                       int mirror, u32 c[8])
+{
+    if (!mirror) {
+        c[0] = fp_add_sub(fp_multiply(fp_cos(fp_subtract(ang, rot)), radius), xc);
+        c[1] = fp_add_sub(fp_multiply(fp_sin(fp_subtract(ang, rot)), radius), yc);
+        c[2] = fp_add_sub(fp_multiply(fp_cos(fp_subtract(neg_if(ang), rot)), radius), xc);
+        c[3] = fp_add_sub(fp_multiply(fp_sin(fp_subtract(neg_if(ang), rot)), radius), yc);
+        c[4] = fp_add_sub(fp_multiply(fp_cos(fp_subtract(ang, rot)), neg_if(radius)), xc);
+        c[5] = fp_add_sub(fp_multiply(fp_sin(fp_subtract(ang, rot)), neg_if(radius)), yc);
+        c[6] = fp_add_sub(fp_multiply(fp_cos(fp_subtract(neg_if(ang), rot)), neg_if(radius)), xc);
+        c[7] = fp_add_sub(fp_multiply(fp_sin(fp_subtract(neg_if(ang), rot)), neg_if(radius)), yc);
+    } else {
+        c[0] = fp_add_sub(fp_multiply(neg_if(radius), fp_cos(fp_subtract(ang, rot))), xc);
+        c[1] = fp_add_sub(fp_multiply(fp_sin(fp_subtract(ang, rot)), radius), yc);
+        c[2] = fp_add_sub(fp_multiply(neg_if(radius), fp_cos(fp_subtract(neg_if(ang), rot))), xc);
+        c[3] = fp_add_sub(fp_multiply(fp_sin(fp_subtract(neg_if(ang), rot)), radius), yc);
+        c[4] = fp_add_sub(fp_multiply(fp_cos(fp_subtract(ang, rot)), radius), xc);
+        c[5] = fp_add_sub(fp_multiply(neg_if(radius), fp_sin(fp_subtract(ang, rot))), yc);
+        c[6] = fp_add_sub(fp_multiply(fp_cos(fp_subtract(neg_if(ang), rot)), radius), xc);
+        c[7] = fp_add_sub(fp_multiply(neg_if(radius), fp_sin(fp_subtract(neg_if(ang), rot))), yc);
+    }
+}
+
 /* degrees of the rotation field, then radians through the double helpers */
 static u32 field_radians(void)
 {
@@ -139,45 +167,342 @@ u8 extent_fits(void)
     /* the four corners: A/B/C/D, each an (x,y) about (xc,yc). The mirror
      * flag (record byte 5) flips which corners take the negated half-
      * diagonal on x. */
-    u32 ax, ay, bx, by, cx, cy, dx, dy;
+    u32 c[8];
 
-    if (REC(5) == 0) {
-        ax = fp_add_sub(fp_multiply(fp_cos(fp_subtract(ang, rot)), radius), xc);
-        ay = fp_add_sub(fp_multiply(fp_sin(fp_subtract(ang, rot)), radius), yc);
-        bx = fp_add_sub(fp_multiply(fp_cos(fp_subtract(neg_if(ang), rot)), radius), xc);
-        by = fp_add_sub(fp_multiply(fp_sin(fp_subtract(neg_if(ang), rot)), radius), yc);
-        cx = fp_add_sub(fp_multiply(fp_cos(fp_subtract(ang, rot)), neg_if(radius)), xc);
-        cy = fp_add_sub(fp_multiply(fp_sin(fp_subtract(ang, rot)), neg_if(radius)), yc);
-        dx = fp_add_sub(fp_multiply(fp_cos(fp_subtract(neg_if(ang), rot)), neg_if(radius)), xc);
-        dy = fp_add_sub(fp_multiply(fp_sin(fp_subtract(neg_if(ang), rot)), neg_if(radius)), yc);
-    } else {
-        ax = fp_add_sub(fp_multiply(neg_if(radius), fp_cos(fp_subtract(ang, rot))), xc);
-        ay = fp_add_sub(fp_multiply(fp_sin(fp_subtract(ang, rot)), radius), yc);
-        bx = fp_add_sub(fp_multiply(neg_if(radius), fp_cos(fp_subtract(neg_if(ang), rot))), xc);
-        by = fp_add_sub(fp_multiply(fp_sin(fp_subtract(neg_if(ang), rot)), radius), yc);
-        cx = fp_add_sub(fp_multiply(fp_cos(fp_subtract(ang, rot)), radius), xc);
-        cy = fp_add_sub(fp_multiply(neg_if(radius), fp_sin(fp_subtract(ang, rot))), yc);
-        dx = fp_add_sub(fp_multiply(fp_cos(fp_subtract(neg_if(ang), rot)), radius), xc);
-        dy = fp_add_sub(fp_multiply(neg_if(radius), fp_sin(fp_subtract(neg_if(ang), rot))), yc);
-    }
+    rotate_box(ang, rot, radius, xc, yc, REC(5) != 0, c);
 
     /* every corner inside [0, xlimit] x [0, ylimit], or the design does not
-     * fit and the answer is zero */
-    if (fp_cmp(ax, xlimit) > 0) return 0;
-    if (fp_cmp(ay, ylimit) > 0) return 0;
-    if ((s32)ax < 0) return 0;
-    if ((s32)ay < 0) return 0;
-    if (fp_cmp(bx, xlimit) > 0) return 0;
-    if (fp_cmp(by, ylimit) > 0) return 0;
-    if ((s32)bx < 0) return 0;
-    if ((s32)by < 0) return 0;
-    if (fp_cmp(cx, xlimit) > 0) return 0;
-    if (fp_cmp(cy, ylimit) > 0) return 0;
-    if ((s32)cx < 0) return 0;
-    if ((s32)cy < 0) return 0;
-    if (fp_cmp(dx, xlimit) > 0) return 0;
-    if (fp_cmp(dy, ylimit) > 0) return 0;
-    if ((s32)dx < 0) return 0;
-    if ((s32)dy < 0) return 0;
+     * fit and the answer is zero. c[] is ax,ay,bx,by,cx,cy,dx,dy. */
+    {
+        int i;
+        for (i = 0; i < 8; i += 2) {
+            if (fp_cmp(c[i], xlimit) > 0) return 0;
+            if (fp_cmp(c[i + 1], ylimit) > 0) return 0;
+            if ((s32)c[i] < 0) return 0;
+            if ((s32)c[i + 1] < 0) return 0;
+        }
+    }
     return 1;
+}
+
+/* H'20398C -- lay the design out on the hoop and start the sew.
+ *
+ * The module's largest routine, and one of main_dispatch's arms. Driven by
+ * two counters: H'FFFEEA sequences the whole operation (0 positions the
+ * design, 1 starts the motion, 2+ steps it), and H'0203D7 selects which of
+ * ten positioning cases -- or, in the stepping phase, which of eight nudges
+ * -- to apply. It gates on extent_fits, rebuilds the design's box the way
+ * that routine does, works out where the box sits in the region, writes the
+ * result to the motor-position registers H'FFFD50..H'FFFD56 and the
+ * H'020028 / H'02002A position tables, and hands off to motion_reset /
+ * motion_start / link_session_reset.
+ *
+ * The 0x74-byte frame is a byte buffer, because pair_min_mag is handed
+ * pointers into it. Offsets are the SP annotator's, not the raw
+ * displacements. The two computed jumps become switches; every branch keeps
+ * the original's comparison sense.
+ */
+
+#define L(o)   (*(u32 *)(fr + (o)))
+#define AP(o)  ((u32)(fr + (o)))
+#define PX     RECW(0x00020028UL)          /* x position, H'020028[item] */
+#define PY     RECW(0x0002002AUL)          /* y position, H'02002A[item] */
+#define D4E    REG16(0x00FFFD4EUL)
+#define D50    REG16(0x00FFFD50UL)
+#define D52    REG16(0x00FFFD52UL)
+#define D54    REG16(0x00FFFD54UL)
+#define D56    REG16(0x00FFFD56UL)
+
+static u16 f2i(u32 x) { return (u16)fp_to_int(x); }
+
+void hoop_place(void)
+{
+    u8  fr[0x74];
+    u16 r0 = 0, r2 = 0, e0 = 0, e1 = 0;
+    u16 e2, e3, r1, r3;
+
+    /* ---- the entry gate (2039AE) ------------------------------------- */
+    if (REG8(0x00FFFEF8UL) == 0) {
+        if (extent_fits() == 0) {
+            REG8(0x00FFFEEAUL) = 0;
+            REG8(0x000203D7UL) = 0;
+            REG16(0x00FFFED4UL) |= 0x0100;   /* BSET #0,R6H */
+            return;
+        }
+    }
+    if (REG8(0x00FFFED6UL) == 0) {
+        REG8(0x00FFFEEAUL) = 0;
+        REG8(0x000203D7UL) = 0;
+        return;
+    }
+    {
+        u8 phase = REG8(0x00FFFEEAUL);
+        if (phase == 1) goto L_204D84;
+        if (phase != 0) goto L_204DB2;
+    }
+
+    /* ---- the geometry (203A0A): rebuild the rotated box -------------- */
+    {
+        const u32 xscale = fp_divide(fp_multiply(fp_from_uint(REC(0)),
+                                                 0x40000000UL), 0x42C80000UL);
+        const u32 yscale = fp_divide(fp_multiply(fp_from_uint(REC(1)),
+                                                 0x40000000UL), 0x42C80000UL);
+        const u32 tbl = (u32)(s32)(s16)(u16)((u16)REG8(0x000201DCUL + ib16()) << 1);
+        u32 ang = 0, rot, radius, xc, yc;
+
+        L(0x48) = fp_multiply(fp_from_uint(REG16(0x00028ECEUL + tbl)), xscale);
+        L(0x4C) = fp_multiply(fp_from_uint(REG16(0x00028F06UL + tbl)), yscale);
+        L(0x14) = rot = field_radians();
+        L(0x54) = fp_from_uint(REG16(0x000203E8UL));
+        L(0x50) = fp_from_uint(REG16(0x000203EAUL));
+        xc = fp_add_sub(fp_divide(L(0x54), 0x40000000UL), 0);
+        yc = fp_add_sub(fp_divide(L(0x50), 0x40000000UL), 0);
+        L(0x24) = xc;
+        L(0x20) = yc;
+        if (L(0x48) != 0)
+            ang = fp_atan_signed(fp_divide(L(0x4C), L(0x48)));
+        L(0x1C) = ang;
+        radius = fp_divide(fp_sqrt(fp_add_sub(fp_multiply(L(0x4C), L(0x4C)),
+                                              fp_multiply(L(0x48), L(0x48)))),
+                           0x40000000UL);
+        L(0x18) = radius;
+
+        {
+            u32 c[8];
+            rotate_box(ang, rot, radius, xc, yc, REC(5) != 0, c);
+            L(0x44) = c[0]; L(0x34) = c[1];    /* corner A (x,y) */
+            L(0x40) = c[2]; L(0x30) = c[3];    /* corner B */
+            L(0x3C) = c[4]; L(0x2C) = c[5];    /* corner C */
+            L(0x38) = c[6]; L(0x28) = c[7];    /* corner D */
+        }
+    }
+
+    /* the region bounds the positioning clamps against (203FF0) */
+    e1 = (u16)(REG16(0x000203E8UL) + REG16(0x000203E0UL));
+    r0 = (u16)(REG16(0x000203E2UL) + REG16(0x000203EAUL));
+    e0 = (u16)(REG16(0x000203E0UL) - REG16(0x000203E8UL));
+    r2 = (u16)(REG16(0x000203E2UL) - REG16(0x000203EAUL));
+    L(0x00) = 0x40A00000UL;                 /* 5.0 */
+
+    /* ---- the ten positioning cases (204096) -------------------------- */
+    switch (REG8(0x000203D7UL)) {
+    case 1:
+        L(0x08) = fp_subtract(L(0x50), outer_max(L(0x34), L(0x30), L(0x2C), L(0x28)));
+        L(0x08) = fp_subtract(L(0x08),
+                              fp_multiply(fp_from_int((u32)(s32)(s16)PY), L(0x00)));
+        if ((s32)(L(0x08) & 0x7FFFFFFFUL) < (s32)0x41200000L) break;
+        e3 = f2i(L(0x08));
+        e2 = f2i(fp_divide(L(0x08), L(0x00)));
+        D52 = (u16)(D52 + (u16)(e3 << 1));
+        if ((s16)D52 > (s16)r0) D52 = r0;
+        PY = (u16)(PY + e2);
+        break;
+    case 2:
+        L(0x08) = fp_subtract(L(0x50), outer_max(L(0x34), L(0x30), L(0x2C), L(0x28)));
+        L(0x08) = fp_subtract(L(0x08),
+                              fp_multiply(fp_from_int((u32)(s32)(s16)PY), L(0x00)));
+        if ((s32)(L(0x08) & 0x7FFFFFFFUL) < (s32)0x41200000L) break;
+        L(0x0C) = outer_min(L(0x44), L(0x40), L(0x3C), L(0x38));
+        L(0x0C) = fp_subtract(fp_multiply(fp_from_int((u32)(s32)(s16)PX), L(0x00)), L(0x0C));
+        if ((s32)(L(0x0C) & 0x7FFFFFFFUL) < (s32)0x41200000L) break;
+        pair_min_mag(AP(0x0C), AP(0x08));
+        r1 = f2i(L(0x08));
+        e2 = f2i(fp_divide(L(0x08), L(0x00)));
+        D52 = (u16)(D52 + (u16)(r1 << 1));
+        PY = (u16)(PY + e2);
+        r3 = f2i(L(0x0C));
+        e2 = f2i(fp_divide(neg_if(L(0x0C)), L(0x00)));
+        D50 = (u16)(D50 + (u16)(r3 << 1));
+        PX = (u16)(PX + e2);
+        while ((s16)D52 > (s16)r0) { D52 = (u16)(D52 - 20); D50 = (u16)(D50 + 20); }
+        while ((s16)D50 < (s16)e0) { D52 = (u16)(D52 - 20); D50 = (u16)(D50 + 20); }
+        break;
+    case 3:
+        L(0x0C) = outer_min(L(0x44), L(0x40), L(0x3C), L(0x38));
+        L(0x0C) = fp_subtract(fp_multiply(fp_from_int((u32)(s32)(s16)PX), L(0x00)), L(0x0C));
+        if ((s32)(L(0x0C) & 0x7FFFFFFFUL) < (s32)0x41200000L) break;
+        e3 = f2i(L(0x0C));
+        e2 = f2i(fp_divide(neg_if(L(0x0C)), L(0x00)));
+        D50 = (u16)(D50 + (u16)(e3 << 1));
+        if ((s16)D50 < (s16)e0) D50 = e0;
+        PX = (u16)(PX + e2);
+        break;
+    case 4:
+        L(0x04) = outer_min(L(0x34), L(0x30), L(0x2C), L(0x28));
+        L(0x04) = fp_subtract(neg_if(fp_multiply(fp_from_int((u32)(s32)(s16)PY), L(0x00))), L(0x04));
+        if ((s32)(L(0x04) & 0x7FFFFFFFUL) < (s32)0x41200000L) break;
+        L(0x0C) = outer_min(L(0x44), L(0x40), L(0x3C), L(0x38));
+        L(0x0C) = fp_subtract(fp_multiply(fp_from_int((u32)(s32)(s16)PX), L(0x00)), L(0x0C));
+        if ((s32)(L(0x0C) & 0x7FFFFFFFUL) < (s32)0x41200000L) break;
+        pair_min_mag(AP(0x0C), AP(0x04));
+        r1 = f2i(L(0x04));
+        e2 = f2i(fp_divide(L(0x04), L(0x00)));
+        D52 = (u16)(D52 + (u16)(r1 << 1));
+        PY = (u16)(PY + e2);
+        r3 = f2i(L(0x0C));
+        e2 = f2i(fp_divide(neg_if(L(0x0C)), L(0x00)));
+        D50 = (u16)(D50 + (u16)(r3 << 1));
+        PX = (u16)(PX + e2);
+        while ((s16)D52 < (s16)r2) { D52 = (u16)(D52 + 20); D50 = (u16)(D50 + 20); }
+        while ((s16)D50 < (s16)e0) { D52 = (u16)(D52 + 20); D50 = (u16)(D50 + 20); }
+        break;
+    case 5:
+        L(0x04) = outer_min(L(0x34), L(0x30), L(0x2C), L(0x28));
+        L(0x04) = fp_subtract(neg_if(fp_multiply(fp_from_int((u32)(s32)(s16)PY), L(0x00))), L(0x04));
+        if ((s32)(L(0x04) & 0x7FFFFFFFUL) < (s32)0x41200000L) break;
+        e3 = f2i(L(0x04));
+        e2 = f2i(fp_divide(L(0x04), L(0x00)));
+        D52 = (u16)(D52 + (u16)(e3 << 1));
+        if ((s16)D52 < (s16)r2) D52 = r2;
+        PY = (u16)(PY + e2);
+        break;
+    case 6:
+        L(0x04) = outer_min(L(0x34), L(0x30), L(0x2C), L(0x28));
+        L(0x04) = fp_subtract(neg_if(fp_multiply(fp_from_int((u32)(s32)(s16)PY), L(0x00))), L(0x04));
+        if ((s32)(L(0x04) & 0x7FFFFFFFUL) < (s32)0x41200000L) break;
+        L(0x10) = fp_subtract(L(0x54), outer_max(L(0x44), L(0x40), L(0x3C), L(0x38)));
+        L(0x10) = fp_add_sub(L(0x10), fp_multiply(fp_from_int((u32)(s32)(s16)PX), L(0x00)));
+        if ((s32)(L(0x10) & 0x7FFFFFFFUL) < (s32)0x41200000L) break;
+        pair_min_mag(AP(0x10), AP(0x04));
+        r1 = f2i(L(0x04));
+        e2 = f2i(fp_divide(L(0x04), L(0x00)));
+        D52 = (u16)(D52 + (u16)(r1 << 1));
+        PY = (u16)(PY + e2);
+        r3 = f2i(L(0x10));
+        e2 = f2i(fp_divide(neg_if(L(0x10)), L(0x00)));
+        D50 = (u16)(D50 + (u16)(r3 << 1));
+        PX = (u16)(PX + e2);
+        while ((s16)D52 < (s16)r2) { D52 = (u16)(D52 + 20); D50 = (u16)(D50 - 20); }
+        while ((s16)D50 > (s16)e1) { D52 = (u16)(D52 + 20); D50 = (u16)(D50 - 20); }
+        break;
+    case 7:
+        L(0x10) = fp_subtract(L(0x54), outer_max(L(0x44), L(0x40), L(0x3C), L(0x38)));
+        L(0x10) = fp_add_sub(L(0x10), fp_multiply(fp_from_int((u32)(s32)(s16)PX), L(0x00)));
+        if ((s32)(L(0x10) & 0x7FFFFFFFUL) < (s32)0x41200000L) break;
+        e3 = f2i(L(0x10));
+        e2 = f2i(fp_divide(neg_if(L(0x10)), L(0x00)));
+        D50 = (u16)(D50 + (u16)(e3 << 1));
+        if ((s16)D50 > (s16)e1) D50 = e1;
+        PX = (u16)(PX + e2);
+        break;
+    case 8:
+        L(0x08) = fp_subtract(L(0x50), outer_max(L(0x34), L(0x30), L(0x2C), L(0x28)));
+        L(0x08) = fp_subtract(L(0x08),
+                              fp_multiply(fp_from_int((u32)(s32)(s16)PY), L(0x00)));
+        if ((s32)(L(0x08) & 0x7FFFFFFFUL) < (s32)0x41200000L) break;
+        L(0x10) = fp_subtract(L(0x54), outer_max(L(0x44), L(0x40), L(0x3C), L(0x38)));
+        L(0x10) = fp_add_sub(L(0x10), fp_multiply(fp_from_int((u32)(s32)(s16)PX), L(0x00)));
+        if ((s32)(L(0x10) & 0x7FFFFFFFUL) < (s32)0x41200000L) break;
+        pair_min_mag(AP(0x10), AP(0x08));
+        r1 = f2i(L(0x08));
+        e2 = f2i(fp_divide(L(0x08), L(0x00)));
+        D52 = (u16)(D52 + (u16)(r1 << 1));
+        PY = (u16)(PY + e2);
+        r3 = f2i(L(0x10));
+        e2 = f2i(fp_divide(neg_if(L(0x10)), L(0x00)));
+        D50 = (u16)(D50 + (u16)(r3 << 1));
+        PX = (u16)(PX + e2);
+        while ((s16)D52 > (s16)r0) { D52 = (u16)(D52 - 20); D50 = (u16)(D50 - 20); }
+        while ((s16)D50 > (s16)e1) { D52 = (u16)(D52 - 20); D50 = (u16)(D50 - 20); }
+        break;
+    case 9:
+        PX = 0;
+        PY = 0;
+        D50 = REG16(0x000203E0UL);
+        D52 = REG16(0x000203E2UL);
+        break;
+    case 10:
+        PX = 0;
+        D50 = REG16(0x000203E0UL);
+        break;
+    default:
+        break;
+    }
+
+    REG8(0x00FFFEEAUL) = (u8)(REG8(0x00FFFEEAUL) + 1);
+L_204D84:
+    if (REG8(0x00FFFED2UL) <= 1 && REG8(0x00FFFED3UL) <= 1) {
+        motion_reset();
+        motion_start();
+        REG8(0x00FFFEEAUL) = (u8)(REG8(0x00FFFEEAUL) + 1);
+    }
+    return;
+
+L_204DB2:
+    if (REG8(0x00FFFEEAUL) != 2) return;
+    if (REG8(0x00FFFED2UL) > 1) return;
+    if (REG8(0x00FFFED3UL) > 1) return;
+    if (REG8(0x00FFFD4AUL) == 0 && (REG8(0x00028E8EUL) & 0x02) == 0) return;
+    if (REG8(0x00020886UL) != 0) return;
+    if (REG8(0x0002089EUL) != 0) return;
+    if (REG8(0x00FFFD4AUL) == 0) goto L_205338;
+
+    /* the stepping phase's advance: H'FFFD4E, doubled through the double
+     * helpers (times twenty over ten) */
+    {
+        u32 dt[2];
+        static const u32 D_TWENTY[2] = { 0x40340000UL, 0 };
+        static const u32 D_TEN[2]    = { 0x40240000UL, 0 };
+        d_from_float(dt, fp_from_int((u32)(s32)(s16)D4E));
+        d_mul(dt, D_TWENTY);
+        d_div(dt, D_TEN);
+        L(0x00) = d_to_float(dt);
+    }
+
+    {
+        const u16 t = (u16)(D4E * 20);
+        switch (REG8(0x000203D7UL)) {
+        case 1:
+            D56 = (u16)(D56 - t); D52 = D56;
+            PY = (u16)(PY - f2i(L(0x00)));
+            break;
+        case 2:
+            D56 = (u16)(D56 - t); D52 = D56;
+            PY = (u16)(PY - f2i(L(0x00)));
+            D54 = (u16)(D54 + t); D50 = D54;
+            PX = (u16)(PX - f2i(L(0x00)));
+            break;
+        case 3:
+            D54 = (u16)(D54 + t); D50 = D54;
+            PX = (u16)(PX - f2i(L(0x00)));
+            break;
+        case 4:
+            D56 = (u16)(D56 + t); D52 = D56;
+            PY = (u16)(PY + f2i(L(0x00)));
+            D54 = (u16)(D54 + t); D50 = D54;
+            PX = (u16)(PX - f2i(L(0x00)));
+            break;
+        case 5:
+            D56 = (u16)(D56 + t); D52 = D56;
+            PY = (u16)(PY + f2i(L(0x00)));
+            break;
+        case 6:
+            D56 = (u16)(D56 + t); D52 = D56;
+            PY = (u16)(PY + f2i(L(0x00)));
+            D54 = (u16)(D54 - t); D50 = D54;
+            PX = (u16)(PX + f2i(L(0x00)));
+            break;
+        case 7:
+            D54 = (u16)(D54 - t); D50 = D54;
+            PX = (u16)(PX + f2i(L(0x00)));
+            break;
+        case 8:
+            D56 = (u16)(D56 - t); D52 = D56;
+            PY = (u16)(PY - f2i(L(0x00)));
+            D54 = (u16)(D54 - t); D50 = D54;
+            PX = (u16)(PX + f2i(L(0x00)));
+            break;
+        default:
+            break;
+        }
+    }
+
+L_205338:
+    REG8(0x00020889UL) = 0x02;
+    link_session_reset();
+    REG8(0x000203D7UL) = 0;
+    REG8(0x00FFFEEAUL) = 0;
+    REG8(0x00FFFD4AUL) = 0;
+    REG8(0x00028E8EUL) &= (u8)~0x02;        /* BCLR #1 */
+    return;
 }

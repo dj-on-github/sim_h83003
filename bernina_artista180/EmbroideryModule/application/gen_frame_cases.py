@@ -4897,6 +4897,75 @@ for nm, kw in (
         "rebuilt": {"symbol": "_extent_fits", "result": "r0l"},
         "steps": 40000000})
 
+# ---- hoop_place (H'20398C) --------------------------------------------
+# The module's largest routine. H'FFFEEA sequences it (0 positions the
+# design, 1 starts motion, 2 steps it) and H'0203D7 selects the case. Seed a
+# small design that fits a large region so the positioning deltas clear the
+# ten-unit threshold and the case bodies actually run, drive each phase and
+# state, and compare the motor-position registers and position tables it
+# writes. FFFED2/FFFED3 are held above one on the positioning cases so the
+# motion hand-off is skipped and the state machine is what gets measured.
+def hoop_seed(d7=1, feea=0, fed6=1, fef8=0, fed2=2, fed3=2,
+              x=50, y=50, w1=40, w2=40, rot=36, mir=0,
+              e8=250, ea=150, e0v=1200, e2v=1000,
+              d50=500, d52=500, d54=500, d56=500, d4e=6,
+              px=0, py=0, fd4a=0, m886=0, m89e=0, m8e8e=0x02):
+    s = dict(seeds())
+
+    def b(a, v):
+        s["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+
+    def w(a, v):
+        b(a, (v >> 8) & 0xFF); b(a + 1, v & 0xFF)
+
+    # the design record and the fit geometry (as extent_fits reads it)
+    b(0x02001C, x); b(0x02001D, y); b(0x020021, mir); b(0x020022, rot)
+    b(0x0201DC, 0)
+    w(0x028ECE, w1); w(0x028F06, w2)
+    w(0x020028, px & 0xFFFF); w(0x02002A, py & 0xFFFF)
+    w(0x0203E8, e8); w(0x0203EA, ea)
+    w(0x0203E0, e0v); w(0x0203E2, e2v)
+    # the sequencing and gate bytes
+    b(0xFFFEF8, fef8); b(0xFFFED6, fed6); b(0xFFFEEA, feea); b(0x0203D7, d7)
+    b(0xFFFED2, fed2); b(0xFFFED3, fed3)
+    w(0xFFFED4, 0x0000)
+    # the motor-position registers, and the stepping-phase inputs
+    w(0xFFFD50, d50); w(0xFFFD52, d52); w(0xFFFD54, d54); w(0xFFFD56, d56)
+    w(0xFFFD4E, d4e)
+    b(0xFFFD4A, fd4a); b(0x020886, m886); b(0x02089E, m89e); b(0x028E8E, m8e8e)
+    b(0x020889, 0x00)
+    return s
+
+
+_cases = []
+# positioning phase: FFFEEA = 0, one per state 1..10
+for st in range(1, 11):
+    _cases.append(("pos-%d" % st, dict(d7=st, feea=0)))
+# a couple of positioning cases that reach the motion hand-off
+_cases.append(("pos-1-motion", dict(d7=1, feea=0, fed2=0, fed3=0)))
+# state 2 with the motor position near the top bound, so its carry loop fires
+_cases.append(("pos-2-clamp", dict(d7=2, feea=0, d52=1130, d50=930)))
+# motion-start phase: FFFEEA = 1
+_cases.append(("motion-start", dict(feea=1, fed2=0, fed3=0)))
+_cases.append(("motion-blocked", dict(feea=1, fed2=2, fed3=0)))
+# stepping phase: FFFEEA = 2, FFFD4A set, one per tail state 1..8
+for st in range(1, 9):
+    _cases.append(("step-%d" % st, dict(d7=st, feea=2, fed2=0, fed3=0, fd4a=1)))
+# stepping edge: FFFD4A clear takes the reset path
+_cases.append(("step-reset", dict(feea=2, fed2=0, fed3=0, fd4a=0, m8e8e=0x02)))
+# entry gates
+_cases.append(("gate-nofit", dict(feea=0, w1=260, w2=240)))   # extent_fits == 0
+_cases.append(("gate-fed6-clear", dict(feea=0, fed6=0)))
+_cases.append(("gate-fef8-set", dict(feea=0, fef8=1)))
+_cases.append(("phase-blocked", dict(feea=2, fed2=2)))
+for nm, kw in _cases:
+    cases.append({
+        "name": "hoop_place/" + nm,
+        "seed": hoop_seed(**kw),
+        "original": {"addr": "H'20398C"},
+        "rebuilt": {"symbol": "_hoop_place"},
+        "steps": 400000000})
+
 spec = {
     "_comment": [
         "The four routines screen_frame_update calls directly, and the",
