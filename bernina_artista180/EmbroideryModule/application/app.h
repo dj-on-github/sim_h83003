@@ -302,6 +302,10 @@ u16  slot_run_ok(void);                        /* H'219712 */
 u16  slot_cmd_open(u16 arg, u16 mode);         /* H'219746 */
 u16  stream_seek_ptr(void);                    /* H'2181C2 */
 u16  slot_load_seek(u16 arg, u16 mode);        /* H'219888 */
+u8   stream_pop(void);                         /* H'2181DE */
+u8   stream_pop_arm(void);                      /* H'2198CA */
+u16  region_defaults_arm(void);                /* H'219994 */
+u16  slot_cmd_remove(u16 arg);                 /* H'21993E */
 void hoop_nudge(void);                          /* H'203380 */
 u8   fits_x(u32 mode);                          /* H'208BDE */
 u8   fits_y(u32 mode);                          /* H'208F9A */

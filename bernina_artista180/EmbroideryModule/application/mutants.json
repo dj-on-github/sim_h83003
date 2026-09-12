@@ -4570,5 +4570,59 @@
   "file": "app_link.c",
   "from": "    (void)stream_seek_ptr();",
   "to": "    (void)0;"
+ },
+ {
+  "name": "slot: stream_pop returns nothing",
+  "file": "app_link.c",
+  "from": "    return stream_get();",
+  "to": "    return 0;"
+ },
+ {
+  "name": "slot: stream_pop_arm returns nothing",
+  "file": "app_link.c",
+  "from": "    return stream_pop();",
+  "to": "    return 0;"
+ },
+ {
+  "name": "slot: region_defaults_arm forces success",
+  "file": "app_link.c",
+  "from": "    return region_defaults();",
+  "to": "    return 1;"
+ },
+ {
+  "name": "slot: slot_cmd_remove ignores the selected flag",
+  "file": "app_link.c",
+  "from": "    if (REG16(0x00021CCAUL) == 0)\n        return 0;\n    if (REG16(0x00021DD6UL) == 0)",
+  "to": "    if (REG16(0x00021CCAUL) != 0)\n        return 0;\n    if (REG16(0x00021DD6UL) == 0)"
+ },
+ {
+  "name": "slot: slot_cmd_remove ignores the region flag",
+  "file": "app_link.c",
+  "from": "    if (REG16(0x00021DD6UL) == 0)\n        return 0;\n    if (!((s16)design_count()",
+  "to": "    if (REG16(0x00021DD6UL) != 0)\n        return 0;\n    if (!((s16)design_count()"
+ },
+ {
+  "name": "slot: slot_cmd_remove range test includes equal",
+  "file": "app_link.c",
+  "from": "    if (!((s16)design_count() > (s16)idx))\n        return 0;\n    if (slot_load_valid(idx) == 0)",
+  "to": "    if (!((s16)design_count() >= (s16)idx))\n        return 0;\n    if (slot_load_valid(idx) == 0)"
+ },
+ {
+  "name": "slot: slot_cmd_remove ignores a bad record",
+  "file": "app_link.c",
+  "from": "if (slot_load_valid(idx) == 0)",
+  "to": "if (slot_load_valid(idx) != 0)"
+ },
+ {
+  "name": "slot: slot_cmd_remove does not free the hoop chain",
+  "file": "app_link.c",
+  "from": "    (void)hoop_chain_free(REG32(0x00020D06UL));",
+  "to": "    (void)0;"
+ },
+ {
+  "name": "slot: slot_cmd_remove does not shift the slots down",
+  "file": "app_link.c",
+  "from": "    (void)slots_shift_down(idx);",
+  "to": "    (void)0;"
  }
 ]

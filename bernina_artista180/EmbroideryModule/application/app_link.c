@@ -323,3 +323,48 @@ u16 slot_load_seek(u16 arg, u16 mode)
     (void)stream_seek_ptr();
     return 1;
 }
+
+/* THE ALIAS ARMS
+ * Three of H'20A934's arms are one line each -- a single leaf, already C,
+ * reached and its answer returned. They come across as one-line wrappers.
+ */
+
+/* H'2181DE -- the next stream byte. */
+u8 stream_pop(void)
+{
+    return stream_get();
+}
+
+/* H'2198CA -- the same, one call further out. */
+u8 stream_pop_arm(void)
+{
+    return stream_pop();
+}
+
+/* H'219994 -- reload the card defaults. */
+u16 region_defaults_arm(void)
+{
+    return region_defaults();
+}
+
+/* H'21993E -- remove a slot. With something selected (H'021CCA) over a live
+ * region (H'021DD6), and the one-based slot number in range, it loads the
+ * record, frees the design's hoop chain, and shifts the slots below it down.
+ * The index is the bare number minus one -- no window stride, unlike the
+ * load arms. */
+u16 slot_cmd_remove(u16 arg)
+{
+    const u16 idx = (u16)(arg - 1);
+
+    if (REG16(0x00021CCAUL) == 0)
+        return 0;
+    if (REG16(0x00021DD6UL) == 0)
+        return 0;
+    if (!((s16)design_count() > (s16)idx))
+        return 0;
+    if (slot_load_valid(idx) == 0)
+        return 0;
+    (void)hoop_chain_free(REG32(0x00020D06UL));
+    (void)slots_shift_down(idx);
+    return 1;
+}

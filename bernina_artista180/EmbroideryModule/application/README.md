@@ -5699,7 +5699,7 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 764, with twenty-seven shown to be
+mutant set that grew from 131 to 773, with twenty-seven shown to be
 equivalent rather than missing. The catchable ones are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
@@ -5742,7 +5742,8 @@ native callees -- see that section.
 | slot-command handlers | 14 | 14 | -- | -- |
 | `slot_cmd_open` | 14 | 14 | -- | -- |
 | `slot_load_seek` | 4 | 4 | -- | -- |
-| | **764** | **666** | **27** | **79** |
+| `slot_cmd_remove` + alias arms | 9 | 9 | -- | -- |
+| | **773** | **675** | **27** | **79** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -5807,6 +5808,20 @@ nothing native at all. It seeks the stream to the design pointer
 position at `H'021CAC` so the seek shows even though the arm throws its
 answer away. Four controls -- the pointer read, the range test, the
 pointer mode, and the seek itself -- all caught.
+
+The rest of the family closes out the arms. Three are one line each: two
+read the next stream byte (`stream_pop` at `H'2181DE`, and `stream_pop_arm`
+at `H'2198CA`, which reaches it one call further out), and one reloads the
+card defaults (`region_defaults_arm` at `H'219994`) -- each over a leaf
+that is C already, so each comes across as a wrapper. `slot_cmd_remove`
+(`H'21993E`) deletes a slot: with something selected over a live region
+and the one-based number in range and valid, it frees the design's hoop
+chain (`hoop_chain_free`) and shifts the slots below it down
+(`slots_shift_down`), which drops the count at `H'0208EC`. Its index is the
+bare number minus one, with no window stride -- unlike the load arms.
+Every leaf it drives is C, so it too is native-free. Nine controls across
+the four -- both gates, the range test, the record check, and each of the
+two side effects -- all caught.
 
 There is no small one left: `H'220BB0` was the last, and it is
 `plan_arm` now.

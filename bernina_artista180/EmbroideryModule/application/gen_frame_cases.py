@@ -5571,6 +5571,65 @@ _seek_case("stride", arg=1, mode=0, cc0=2)
 _seek_case("mode1-ptr", arg=3, mode=1, d06a=0x200, src1p92=0x30)
 
 
+# ---- the one-line alias arms and slot_cmd_remove ---------------------
+# stream_pop / stream_pop_arm are stream_get by another name; seed the
+# stream position at a known byte and read it back.
+def _pop_case(nm, sym, addr, at, byte):
+    s, b, l = _slotcmd_seed(5, 0)
+    l(0x00021CAC, at)                          # the stream position
+    b(at, byte)                                # the byte it points at
+    cases.append({
+        "name": sym[1:] + "/" + nm, "seed": s,
+        "original": {"addr": addr, "result": "r6l"},
+        "rebuilt": {"symbol": sym, "result": "r0l"},
+        "steps": 40000000})
+
+
+_pop_case("byte", "_stream_pop", "H'2181DE", 0x00028810, 0x42)
+_pop_case("byte", "_stream_pop_arm", "H'2198CA", 0x00028810, 0x9C)
+
+# region_defaults_arm is region_defaults by another name; with no region
+# (H'021DD6 = 0, from slot_seed) it answers 0.
+cases.append({
+    "name": "region_defaults_arm/no-region", "seed": slot_seed(),
+    "original": {"addr": "H'219994", "result": "r6"},
+    "rebuilt": {"symbol": "_region_defaults_arm", "result": "r0"},
+    "steps": 40000000})
+
+
+# slot_cmd_remove (H'21993E): both gates open (selected over a live region),
+# the slot in range and valid, then free the hoop chain and shift the slots
+# below it down -- which drops the count at H'0208EC. The index is the bare
+# number minus one, no window stride.
+def _remove_case(nm, arg, count=5, cca=1, dd6=1, badrec=None, head=0):
+    s, b, l = _slotcmd_seed(count, 0)
+    b(0x00021CCA, (cca >> 8) & 0xFF); b(0x00021CCB, cca & 0xFF)
+    b(0x00021DD6, (dd6 >> 8) & 0xFF); b(0x00021DD7, dd6 & 0xFF)
+    idx = (arg - 1) & 0xFFFF
+    off = (idx << 6) & 0xFFFF
+    if off & 0x8000:
+        off -= 0x10000
+    src = (off + 0x00028800) & 0xFFFFFF
+    for i in range(0x40):
+        b(src + i, 0)
+    l(src + 0x02, head if badrec is None else badrec)   # -> H'020D06
+    cases.append({
+        "name": "slot_cmd_remove/" + nm, "seed": s,
+        "original": {"addr": "H'21993E", "regs": {"er6": "H'%08X" % arg},
+                     "result": "r6"},
+        "rebuilt": {"symbol": "_slot_cmd_remove",
+                    "regs": {"er0": "H'%08X" % arg}, "result": "r0"},
+        "steps": 90000000})
+
+
+_remove_case("gate-cca", arg=3, cca=0)
+_remove_case("gate-dd6", arg=3, dd6=0)
+_remove_case("just-over", arg=6)
+_remove_case("bad-record", arg=3, badrec=0x00E00000)
+_remove_case("body", arg=3)
+_remove_case("body-arg2", arg=2)
+
+
 # ---- slot_cmd_open (H'219746) ----------------------------------------
 # The fullest arm. On top of the slot-command seed it needs the slot-run
 # gate (H'021CCA selected, H'021DD6 region state) and the record's H'020D12
