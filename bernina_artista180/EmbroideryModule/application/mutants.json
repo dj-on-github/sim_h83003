@@ -4462,5 +4462,89 @@
   "file": "app_link.c",
   "from": "        return stream_load(1);",
   "to": "        stream_load(1); return 1;"
+ },
+ {
+  "name": "slot: slot_cmd_open range test includes equal",
+  "file": "app_link.c",
+  "from": "    if (!((s16)design_count() > (s16)idx))\n        return 0;\n    if (slot_load_valid(slot_index(arg)) == 0)",
+  "to": "    if (!((s16)design_count() >= (s16)idx))\n        return 0;\n    if (slot_load_valid(slot_index(arg)) == 0)"
+ },
+ {
+  "name": "slot: slot_cmd_open ignores a bad record",
+  "file": "app_link.c",
+  "from": "if (slot_load_valid(slot_index(arg)) == 0)",
+  "to": "if (slot_load_valid(slot_index(arg)) != 0)"
+ },
+ {
+  "name": "slot: slot_cmd_open ignores a bad pointer block",
+  "file": "app_link.c",
+  "from": "if (slot_pointers_check(mode) == 0)\n        return 0;",
+  "to": "if (slot_pointers_check(mode) != 0)\n        return 0;"
+ },
+ {
+  "name": "slot: slot_cmd_open checks pointers in mode 0",
+  "file": "app_link.c",
+  "from": "if (slot_pointers_check(mode) == 0)",
+  "to": "if (slot_pointers_check(0) == 0)"
+ },
+ {
+  "name": "slot: slot_cmd_open drops the H'218944 guard",
+  "file": "app_link.c",
+  "from": "if (nat_rw(0x00218944UL) == 0)",
+  "to": "if (nat_rw(0x00218944UL) != 0)"
+ },
+ {
+  "name": "slot: slot_cmd_open runs the body when the gate is shut",
+  "file": "app_link.c",
+  "from": "if (slot_run_ok() == 1) {",
+  "to": "if (slot_run_ok() == 0) {"
+ },
+ {
+  "name": "slot: slot_cmd_open reads the wrong leaf-pair bit",
+  "file": "app_link.c",
+  "from": "if ((REG8(0x00020D12UL) & 0x08) != 0) {",
+  "to": "if ((REG8(0x00020D12UL) & 0x04) != 0) {"
+ },
+ {
+  "name": "slot: slot_cmd_open marker test is inverted",
+  "file": "app_link.c",
+  "from": "if (REG16(0x00021CC8UL) == 0) {",
+  "to": "if (REG16(0x00021CC8UL) != 0) {"
+ },
+ {
+  "name": "slot: slot_cmd_open marker first byte is wrong",
+  "file": "app_link.c",
+  "from": "REG8(0x00028F48UL) = 0x80;",
+  "to": "REG8(0x00028F48UL) = 0x82;"
+ },
+ {
+  "name": "slot: slot_cmd_open marker second byte is wrong",
+  "file": "app_link.c",
+  "from": "REG8(0x00028F49UL) = 0x81;",
+  "to": "REG8(0x00028F49UL) = 0x82;"
+ },
+ {
+  "name": "slot: slot_cmd_open drops the H'218284 guard",
+  "file": "app_link.c",
+  "from": "if (nat_rw(0x00218284UL) == 0)",
+  "to": "if (nat_rw(0x00218284UL) != 0)"
+ },
+ {
+  "name": "slot: slot_run_ok tests the wrong selected flag",
+  "file": "app_link.c",
+  "from": "    if (REG16(0x00021CCAUL) == 0)\n        return 0;",
+  "to": "    if (REG16(0x00021CCAUL) != 0)\n        return 0;"
+ },
+ {
+  "name": "slot: slot_run_ok allows region 1",
+  "file": "app_link.c",
+  "from": "    if (region == 1)\n        return 0;",
+  "to": "    if (region == 3)\n        return 0;"
+ },
+ {
+  "name": "slot: slot_run_ok allows region 2",
+  "file": "app_link.c",
+  "from": "    if (region == 2)\n        return 0;",
+  "to": "    if (region == 3)\n        return 0;"
  }
 ]

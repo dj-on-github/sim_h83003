@@ -5509,6 +5509,79 @@ _slotcmd_case("flag14-fail", "_slot_load_stream", "H'2198D0", arg=3, mode=0,
 _slotcmd_case("mode1-ptr", "_slot_load_stream", "H'2198D0", arg=3, mode=1,
               count=5, d06a=0x200, ptrblk=True)
 
+
+# ---- slot_cmd_open (H'219746) ----------------------------------------
+# The fullest arm. On top of the slot-command seed it needs the slot-run
+# gate (H'021CCA selected, H'021DD6 region state) and the record's H'020D12
+# bit 3, which picks which pair of card leaves the body walks. The body's
+# leaves are native and do real card work; a case that leaves the gate shut
+# (H'021CCA = 0) skips them and exercises only the validate-and-tail glue.
+def _slotopen_case(nm, arg, mode, count=5, cc0=0, cca=0, dd6=0, d12=0,
+                   d06a=0, ptrblk=False, ptr92=None, badptr=None,
+                   badrec=None, steps=200000000):
+    s, b, l = _slotcmd_seed(count, cc0)
+    folded = ((arg - 1) + cc0 * 0x1B) & 0xFFFF
+    off = (folded << 6) & 0xFFFF
+    if off & 0x8000:
+        off -= 0x10000
+    src = (off + 0x00028800) & 0xFFFFFF
+    for i in range(0x40):
+        b(src + i, 0)
+    if src != 0x00028800:
+        b(src + 0x00, 0x5A)
+    l(src + 0x06, d06a)                         # -> H'020D0A, mode-1's source
+    b(src + 0x0E, d12)                          # -> H'020D12, the leaf-pair bit
+    if badrec is not None:
+        l(src + 0x02, badrec)                   # -> H'020D06, slot_load_valid's
+    #                                             pointer; bad -> it answers 0
+    # the slot-run gate, read after the record loads (not in the record)
+    b(0x00021CCA, (cca >> 8) & 0xFF); b(0x00021CCB, cca & 0xFF)
+    b(0x00021DD6, (dd6 >> 8) & 0xFF); b(0x00021DD7, dd6 & 0xFF)
+    if ptrblk:
+        for i in range(0x04, 0x14):
+            b(0x00028A00 + i, 0xC3)
+    if badptr is not None:
+        l(0x00028800 + 0x00, badptr)            # window[0] -> 021B8A, bad
+    if ptr92 is not None:
+        # mode-0 pointer source is the window; point 021B92 (its +8 long) at
+        # a stream offset carrying an even-length H'80 H'81 design, so
+        # H'2181E4 finds the terminator and H'218944 answers 1.
+        l(0x00028800 + 0x08, ptr92)
+        # a four-byte design AA BB 80 81: it ends in the terminator at an even
+        # length, but its first bytes are not 80 81, so the "not ready" marker
+        # overwriting H'028F48 with 80 81 would show.
+        b(0x00028800 + ptr92 + 0, 0xAA)
+        b(0x00028800 + ptr92 + 1, 0xBB)
+        b(0x00028800 + ptr92 + 2, 0x80)
+        b(0x00028800 + ptr92 + 3, 0x81)
+    cases.append({
+        "name": "slot_cmd_open/" + nm, "seed": s,
+        "original": {"addr": "H'219746", "regs": {"er6": "H'%08X" % arg},
+                     "stack": {"H'0004": "2:H'%04X" % mode}, "result": "r6"},
+        "rebuilt": {"symbol": "_slot_cmd_open",
+                    "regs": {"er0": "H'%08X" % arg, "er1": "H'%08X" % mode},
+                    "result": "r0"},
+        "steps": steps})
+
+
+# early returns: the range test and each guarded sub-call answering 0
+_slotopen_case("just-over", arg=6, mode=0)
+_slotopen_case("bad-record", arg=3, mode=0, badrec=0x00E00000)
+_slotopen_case("bad-pointer", arg=3, mode=0, badptr=0x00E00000)
+# no H'80 H'81 in the stream, so H'218944 answers 0 and the arm returns 0
+_slotopen_case("no-design", arg=3, mode=0)
+# the body walked, each H'020D12 bit-3 branch, gate open (selected, region 0)
+_slotopen_case("body-lo", arg=3, mode=0, cca=1, dd6=0, d12=0x00, ptr92=0x20)
+_slotopen_case("body-hi", arg=3, mode=0, cca=1, dd6=0, d12=0x08, ptr92=0x20)
+# a runnable design but the gate shut: by region mid-change, and by nothing
+# selected -- the arm still answers 1, the body just does not run
+_slotopen_case("gate-region", arg=3, mode=0, cca=1, dd6=1, ptr92=0x20)
+_slotopen_case("gate-region2", arg=3, mode=0, cca=1, dd6=2, ptr92=0x20)
+_slotopen_case("gate-sel", arg=3, mode=0, cca=0, dd6=0, ptr92=0x20)
+# mode carried in the second argument: a bad pointer in the mode-1 source
+# means the check must read that source, not the window
+_slotopen_case("ptr-mode", arg=3, mode=1, d06a=0x200, ptrblk=True)
+
 spec = {
     "_comment": [
         "The four routines screen_frame_update calls directly, and the",

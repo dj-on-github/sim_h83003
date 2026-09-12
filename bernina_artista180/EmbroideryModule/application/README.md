@@ -5699,7 +5699,7 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 746, with twenty-seven shown to be
+mutant set that grew from 131 to 760, with twenty-seven shown to be
 equivalent rather than missing. The catchable ones are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
@@ -5740,7 +5740,8 @@ native callees -- see that section.
 | finalise trio | 7 | 7 | -- | -- |
 | session-slot layer | 13 | 11 | 2 | -- |
 | slot-command handlers | 14 | 14 | -- | -- |
-| | **746** | **648** | **27** | **79** |
+| `slot_cmd_open` | 14 | 14 | -- | -- |
+| | **760** | **662** | **27** | **79** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -5781,6 +5782,21 @@ the card window's H'1B-byte stride -- so that fold is the shared
 record and stream helpers. Fourteen controls cover the range test, the
 stride, the pointer mode, the header index, and the stream flags and
 answer; all are caught.
+
+`slot_cmd_open` (`H'219746`) is the fullest arm and the first to lean on
+leaves that are still native. It validates the record like its siblings,
+then -- if the slot may be run (`slot_run_ok`, `H'219712`, off the
+selected flag and the region state) -- walks seven card leaves reached at
+their addresses, clearing the H'021CC8 status at each that fails and
+stamping the H'80 H'81 "not ready" marker into H'028F48 when any did. The
+gate hides that whole body behind a loadable design: `H'218944` answers 1
+only once `H'2181E4` finds an even-length H'80 H'81 terminator in the
+stream, so a case reaches the body only by seeding a design the card
+loader accepts -- a pointer block whose third entry points at an
+`AA BB 80 81` in the window. With that, both H'020D12 leaf-pair branches,
+both gate-shut reasons, every guarded sub-call, and the marker are all
+reached: eleven controls on the arm and three on `slot_run_ok`, all
+caught, none left undecided.
 
 There is no small one left: `H'220BB0` was the last, and it is
 `plan_arm` now.
