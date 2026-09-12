@@ -4312,5 +4312,71 @@
   "file": "app_link.c",
   "from": "for (i = 0; i < 0x1C; i++) {",
   "to": "for (i = 0; i < 0x0E; i++) {"
+ },
+ {
+  "name": "slot: slot_load_valid shifts by five not six",
+  "file": "app_link.c",
+  "from": "(u32)(s32)(s16)(u16)(idx << 6)",
+  "to": "(u32)(s32)(s16)(u16)(idx << 5)"
+ },
+ {
+  "name": "slot: slot_load_valid checks the wrong record word",
+  "file": "app_link.c",
+  "from": "return pointer_ok(REG32(0x00020D06UL));",
+  "to": "return pointer_ok(REG32(0x00020D04UL));"
+ },
+ {
+  "name": "slot: slot_pointers_check mode 0 copies the wrong pointer",
+  "file": "app_link.c",
+  "from": "if (mode == 0)\n        dma_move(REG32(0x00020D06UL)",
+  "to": "if (mode == 0)\n        dma_move(REG32(0x00020D0AUL)"
+ },
+ {
+  "name": "slot: slot_pointers_check skips the second pointer",
+  "file": "app_link.c",
+  "from": "if (pointer_ok(REG32(0x00021B8EUL)) == 0) return 0;",
+  "to": "if (pointer_ok(REG32(0x00021B8AUL)) == 0) return 0;"
+ },
+ {
+  "name": "slot: slot_pointers_check's first gate is inverted",
+  "file": "app_link.c",
+  "from": "if (REG8(0x00020D14UL) != 0 && pointer_ok(REG32(0x00021B96UL)) == 0) return 0;",
+  "to": "if (REG8(0x00020D14UL) == 0 && pointer_ok(REG32(0x00021B96UL)) == 0) return 0;"
+ },
+ {
+  "name": "slot: stream_load's first mode is 0",
+  "file": "app_link.c",
+  "from": "if (mode == 1) {",
+  "to": "if (mode == 0) {"
+ },
+ {
+  "name": "slot: stream_load's overrun test is reversed",
+  "file": "app_link.c",
+  "from": "(u32)(0x00023B90UL - REG32(0x00028F40UL)) < REG32(0x00020D1AUL)",
+  "to": "(u32)(0x00023B90UL - REG32(0x00028F40UL)) > REG32(0x00020D1AUL)"
+ },
+ {
+  "name": "slot: stream_load records the wrong reach",
+  "file": "app_link.c",
+  "from": "REG32(0x00028F44UL) = REG32(0x00020D1AUL);",
+  "to": "REG32(0x00028F44UL) = REG32(0x00020D1EUL);"
+ },
+ {
+  "name": "slot: slot_header_load indexes the tables by two",
+  "file": "app_link.c",
+  "from": "const u32 e2 = (u32)(s32)(s16)(u16)(idx * 3);",
+  "to": "const u32 e2 = (u32)(s32)(s16)(u16)(idx * 2);"
+ },
+ {
+  "name": "slot: slot_header_load copies height as the width field",
+  "file": "app_link.c",
+  "from": "REG8(0x00024482UL) = REG8(0x00020D46UL);",
+  "to": "REG8(0x00024482UL) = REG8(0x00020D47UL);"
+ },
+ {
+  "name": "slot: region_defaults gate is inverted",
+  "file": "app_link.c",
+  "from": "if (region_clear() == 1 && card_defaults() != 0)",
+  "to": "if (region_clear() != 1 && card_defaults() != 0)"
  }
 ]

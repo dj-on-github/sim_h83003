@@ -5699,8 +5699,8 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 719, with twenty-five shown to be
-equivalent rather than missing. All 719 are in
+mutant set that grew from 131 to 732, with twenty-seven shown to be
+equivalent rather than missing. The catchable ones are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
 native callees -- see that section.
@@ -5738,7 +5738,8 @@ native callees -- see that section.
 | `travel_room` | 6 | 6 | -- | -- |
 | `settings_poll` | 8 | 8 | -- | -- |
 | finalise trio | 7 | 7 | -- | -- |
-| | **719** | **623** | **25** | **79** |
+| session-slot layer | 13 | 11 | 2 | -- |
+| | **732** | **634** | **27** | **79** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -5751,6 +5752,22 @@ this round added; `stitch_place` (63, four undecided) and the angle block
 (71, two withdrawn) have their own tables in their own sections and were
 not re-run. `outline_step`'s seventeen are the bulk of what is left and
 are listed by name above.
+
+The session-slot layer (`app_link.c`) is the five leaves `H'20A934`'s
+slot helpers stand on -- `region_defaults` (`H'2191F4`),
+`slot_load_valid` (`H'217E78`), `stream_load` (`H'218968`),
+`slot_header_load` (`H'218D12`) and `slot_pointers_check` (`H'2180A8`).
+Two of the thirteen mutants are withdrawn as equivalent, both on
+`slot_header_load`'s body-length scaling: the `H'10` and `H'20` arms of
+its three-way mode switch are dead here. `slot_header_load` reads the
+mode byte at `H'020D48` only after `stream_sync_mode(0)`, and that loop
+can leave `H'020D48` at `H'00` (it found a plain record) or at a mode
+`stream_read_record` does not recognise (it gave up) -- never `H'10` or
+`H'20`, because a record in either of those modes reads cleanly and the
+loop simply reads on. So no input reaches the doubling or the times-twelve
+arm, and a mutation of either fails nothing. The faithful transcription
+keeps the full switch, because the original does; the mutants do not,
+because nothing can catch them.
 
 There is no small one left: `H'220BB0` was the last, and it is
 `plan_arm` now.

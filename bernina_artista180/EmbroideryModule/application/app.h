@@ -288,6 +288,13 @@ u8   settings_poll(void);                       /* H'2096B0 */
 void record_reset(void);                       /* H'2020C4 */
 void card_bufs_clear(void);                    /* H'202152 */
 void card_header_init(void);                   /* H'2021E4 */
+
+/* The session-slot layer H'20A934's slot helpers stand on. */
+u16  region_defaults(void);                    /* H'2191F4 */
+u16  slot_load_valid(u16 idx);                 /* H'217E78 */
+u16  stream_load(u16 mode);                    /* H'218968 */
+u16  slot_header_load(u16 idx);                /* H'218D12 */
+u16  slot_pointers_check(u16 mode);            /* H'2180A8 */
 void hoop_nudge(void);                          /* H'203380 */
 u8   fits_x(u32 mode);                          /* H'208BDE */
 u8   fits_y(u32 mode);                          /* H'208F9A */

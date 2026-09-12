@@ -5204,6 +5204,206 @@ for sym, addr, kw in (
         "rebuilt": {"symbol": "_" + sym},
         "steps": 40000000})
 
+# ---- the session-slot layer (H'2191F4/217E78/218968/218D12/2180A8) ----
+# These stand on the stream/card leaves that are C already, so a correct
+# transcription always matches; the seeds are shaped so the mutants are
+# observable while the stream loops stay short.
+def slot_seed(**over):
+    s = dict(seeds())
+
+    def b(a, v):
+        s["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+
+    def l(a, v):
+        for i, sh in enumerate((24, 16, 8, 0)):
+            b(a + i, (v >> sh) & 0xFF)
+    # a seedable RAM window so slot records land where we control them
+    l(0x000208EE, 0x00000000)
+    l(0x00021CB4, 0x00028800)
+    b(0x00020D14, 0)                 # optional-pointer gates off by default
+    b(0x00020D13, 0)
+    l(0x00021DD6 - 2, 0)             # region_clear: 021DD6 = 0 (no flash)
+    for a, v in over.items():
+        (l if a[0] == 'l' else b)(int(a[1:], 16), v)
+    return s
+
+
+# slot_load_valid: control the record's +2 pointer at src = idx*64 + window
+def _slot_load_case(nm, idx, ptr):
+    s = slot_seed()
+
+    def b(a, v):
+        s["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+    src = (idx << 6) + 0x00028800
+    for i in range(0x40):
+        b(src + i, 0x5A)             # fill the record
+    for i, sh in enumerate((24, 16, 8, 0)):  # record+2 = the pointer
+        b(src + 2 + i, (ptr >> sh) & 0xFF)
+    for i in range(0x40):
+        b(0x00020D04 + i, 0x00)     # poison the destination
+    cases.append({
+        "name": "slot_load_valid/" + nm, "seed": s,
+        "original": {"addr": "H'217E78", "regs": {"er6": "H'%08X" % idx},
+                     "result": "r6"},
+        "rebuilt": {"symbol": "_slot_load_valid",
+                    "regs": {"er0": "H'%08X" % idx}, "result": "r0"},
+        "steps": 40000000})
+
+
+_slot_load_case("valid-idx0", 0, 0x00123456)
+_slot_load_case("invalid-idx0", 0, 0xE0000000)
+_slot_load_case("valid-idx2", 2, 0x00ABCDEF)
+_slot_load_case("boundary", 0, 0x00DFFFFF)
+_slot_load_case("just-over", 0, 0x00E00000)
+
+# region_defaults: 021DD6 = 0 -> region_clear returns 0 -> answer 0
+cases.append({
+    "name": "region_defaults/no-region", "seed": slot_seed(),
+    "original": {"addr": "H'2191F4", "result": "r6"},
+    "rebuilt": {"symbol": "_region_defaults", "result": "r0"},
+    "steps": 40000000})
+
+
+# slot_pointers_check: the 0x14-byte pointer block copied from src = the
+# mode's H'020D0x pointer + window; control the five pointers it checks.
+def _ptr_check_case(nm, mode, ptrs, d14=0, d13=0):
+    s = slot_seed()
+
+    def b(a, v):
+        s["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+
+    def l(a, v):
+        for i, sh in enumerate((24, 16, 8, 0)):
+            b(a + i, (v >> sh) & 0xFF)
+    l(0x00020D06, 0); l(0x00020D0A, 0); l(0x00020D0E, 0)  # src = 0 + window
+    b(0x00020D14, d14); b(0x00020D13, d13)
+    for i in range(0x14):
+        b(0x00028800 + i, 0x00)
+    for k, p in enumerate(ptrs):               # five longwords at the window
+        l(0x00028800 + 4 * k, p)
+    for i in range(0x18):
+        b(0x00021B8A + i, 0xA5)                # poison the destination block
+    cases.append({
+        "name": "slot_pointers_check/" + nm, "seed": s,
+        "original": {"addr": "H'2180A8", "regs": {"er6": "H'%08X" % mode},
+                     "result": "r6"},
+        "rebuilt": {"symbol": "_slot_pointers_check",
+                    "regs": {"er0": "H'%08X" % mode}, "result": "r0"},
+        "steps": 40000000})
+
+
+_V = 0x00100000
+_ptr_check_case("all-ok", 0, [_V, _V, _V, _V, _V])
+_ptr_check_case("first-bad", 0, [0xE0000000, _V, _V, _V, _V])
+_ptr_check_case("third-bad", 0, [_V, _V, 0xFF000000, _V, _V])
+_ptr_check_case("mode1-ok", 1, [_V, _V, _V, _V, _V])
+_ptr_check_case("mode2-ok", 2, [_V, _V, _V, _V, _V])
+_ptr_check_case("gated-4-bad", 0, [_V, _V, _V, 0xE0000000, _V], d14=1)
+_ptr_check_case("gated-4-off", 0, [_V, _V, _V, 0xE0000000, _V], d14=0)
+_ptr_check_case("gated-5-bad", 0, [_V, _V, _V, _V, 0xE0000000], d14=1, d13=1)
+_ptr_check_case("second-bad", 0, [_V, 0xE0000000, _V, _V, _V])
+
+
+# mode 0 must read its own source pointer (H'020D06), distinct from mode 1's:
+# mode 0's block is all-valid, mode 1's (at a different source) has a bad one.
+def _ptr_distinct_case():
+    s = slot_seed()
+
+    def b(a, v):
+        s["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+
+    def l(a, v):
+        for i, sh in enumerate((24, 16, 8, 0)):
+            b(a + i, (v >> sh) & 0xFF)
+    l(0x00020D06, 0x000000)          # mode 0 -> window + 0   = H'028800
+    l(0x00020D0A, 0x000200)          # mode 1 -> window + 200 = H'028A00
+    for k in range(5):
+        l(0x00028800 + 4 * k, _V)            # mode 0's block: all valid
+    l(0x00028A00 + 0, 0xE0000000)            # mode 1's block: first bad
+    for k in range(1, 5):
+        l(0x00028A00 + 4 * k, _V)
+    for i in range(0x18):
+        b(0x00021B8A + i, 0xA5)
+    cases.append({
+        "name": "slot_pointers_check/mode0-distinct", "seed": s,
+        "original": {"addr": "H'2180A8", "regs": {"er6": "H'00000000"},
+                     "result": "r6"},
+        "rebuilt": {"symbol": "_slot_pointers_check",
+                    "regs": {"er0": "H'00000000"}, "result": "r0"},
+        "steps": 40000000})
+
+
+_ptr_distinct_case()
+
+
+# stream_load: read one/two short blocks into H'028F48. Keep lengths small
+# and seeks zero so the stream loops are short.
+def _stream_load_case(nm, mode, d1a=4, d1e=4, f40=0):
+    s = slot_seed()
+
+    def b(a, v):
+        s["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+
+    def l(a, v):
+        for i, sh in enumerate((24, 16, 8, 0)):
+            b(a + i, (v >> sh) & 0xFF)
+    l(0x00028F40, f40)
+    l(0x00020D1A, d1a); l(0x00020D1E, d1e)
+    l(0x00021B96, 0); l(0x00021B9A, 0)       # seeks zero
+    l(0x00020D06, 0)                         # stream base -> window
+    cases.append({
+        "name": "stream_load/" + nm, "seed": s,
+        "original": {"addr": "H'218968", "regs": {"er6": "H'%08X" % mode},
+                     "result": "r6"},
+        "rebuilt": {"symbol": "_stream_load",
+                    "regs": {"er0": "H'%08X" % mode}, "result": "r0"},
+        "steps": 40000000})
+
+
+_stream_load_case("mode0", 0)
+_stream_load_case("mode1", 1, d1a=4)
+_stream_load_case("mode2", 2, d1e=6)
+_stream_load_case("mode1-overrun", 1, d1a=0x1000, f40=0x23B00)
+# distinct reach lengths so the 028F44 write must read 020D1A, not 020D1E
+_stream_load_case("mode1-reach", 1, d1a=4, d1e=8)
+_stream_load_case("mode2-reach", 2, d1a=4, d1e=8)
+
+
+# slot_header_load: seed a short stream record (header byte 6 = mode 0, so
+# stream_sync_mode(0) returns after one record) and a small body.
+def _hdr_case(nm, idx, w=2, h=2, mode_byte=0):
+    s = slot_seed()
+
+    def b(a, v):
+        s["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+
+    def l(a, v):
+        for i, sh in enumerate((24, 16, 8, 0)):
+            b(a + i, (v >> sh) & 0xFF)
+    l(0x00020D06, 0)                      # stream base -> window H'028800
+    l(0x00021B8A, 0)                      # seek 0
+    # the stream record at H'028800: 7 header bytes, then body
+    rec = [0x41, 0x42, 0x43, 0x44, w, h, mode_byte]
+    for i in range(w * h + 16):
+        rec.append(0x60 + (i & 0x0F))
+    for i, v in enumerate(rec):
+        b(0x00028800 + i, v)
+    for i in range(0x40):
+        b(0x0002452E + i, 0x00)           # poison the body destination
+    cases.append({
+        "name": "slot_header_load/" + nm, "seed": s,
+        "original": {"addr": "H'218D12", "regs": {"er6": "H'%08X" % idx},
+                     "result": "r6"},
+        "rebuilt": {"symbol": "_slot_header_load",
+                    "regs": {"er0": "H'%08X" % idx}, "result": "r0"},
+        "steps": 60000000})
+
+
+_hdr_case("idx0-mode0", 0, w=2, h=2, mode_byte=0)
+_hdr_case("idx1-mode0", 1, w=3, h=2, mode_byte=0)
+_hdr_case("mode10", 0, w=2, h=2, mode_byte=0x10)
+_hdr_case("mode20", 0, w=2, h=1, mode_byte=0x20)
+
 spec = {
     "_comment": [
         "The four routines screen_frame_update calls directly, and the",

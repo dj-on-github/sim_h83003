@@ -69,3 +69,107 @@ void card_header_init(void)
         REG8(0x000244BEUL + i) = 0x00;
     }
 }
+
+/* THE SESSION-SLOT LAYER
+ * Five routines that read a design slot's record off the card stream and
+ * check it over. They stand on the stream and card leaves that are C
+ * already (dma_move, pointer_ok, stream_seek, stream_sync_mode,
+ * stream_read_block, region_clear, card_defaults), so each is an ordinary
+ * transcription. H'20A934's slot helpers stand on these in turn.
+ */
+
+/* H'2191F4 -- clear the region and reload the card defaults, 1 on success. */
+u16 region_defaults(void)
+{
+    if (region_clear() == 1 && card_defaults() != 0)
+        return 1;
+    return 0;
+}
+
+/* H'217E78 -- copy slot `idx`'s 64-byte record into the work buffer at
+ * H'020D04 and answer whether its pointer checks out. The record sits at
+ * `idx * 64` past the slot base H'0208EE plus the card window H'021CB4. */
+u16 slot_load_valid(u16 idx)
+{
+    const u32 src = (u32)(s32)(s16)(u16)(idx << 6)
+                    + REG32(0x000208EEUL) + REG32(0x00021CB4UL);
+
+    dma_move(src, 0x00020D04UL, 0x40);
+    return pointer_ok(REG32(0x00020D06UL));
+}
+
+/* H'218968 -- read one or two stitch blocks off the stream into the buffer
+ * at H'028F48, guarding against overrun past H'023B90. `mode` says which
+ * block(s); H'028F44 records how far the read reached. */
+u16 stream_load(u16 mode)
+{
+    if (mode == 1) {
+        if ((u32)(0x00023B90UL - REG32(0x00028F40UL)) < REG32(0x00020D1AUL))
+            return 0;
+        if (stream_read_block(0x00028F48UL + REG32(0x00028F40UL),
+                              REG32(0x00020D1AUL), REG32(0x00021B96UL)) == 0)
+            return 0;
+        REG32(0x00028F44UL) = REG32(0x00020D1AUL);
+    }
+    if (mode == 2) {
+        if ((u32)(0x00023B90UL - REG32(0x00028F40UL)) < REG32(0x00020D1EUL))
+            return 0;
+        if (stream_read_block(0x00028F48UL + REG32(0x00028F40UL),
+                              REG32(0x00020D1EUL), REG32(0x00021B9AUL)) == 0)
+            return 0;
+        REG32(0x00028F44UL) = REG32(0x00020D1EUL);
+    }
+    return 1;
+}
+
+/* H'218D12 -- read the slot header off the stream, copy its fields into the
+ * card tables, and expand its packed body into H'02452E. The body length
+ * comes from the width-by-height product, scaled by the H'020D48 mode. */
+u16 slot_header_load(u16 idx)
+{
+    const u32 e2 = (u32)(s32)(s16)(u16)(idx * 3);
+    u32 wh, count, i;
+    u8  m;
+
+    /* stream_sync_mode rewrites the H'020D4x header bytes, so width, height
+     * and mode are read only after it, the way the original does. */
+    stream_seek(REG32(0x00021B8AUL));
+    stream_sync_mode(0);
+    REG8(0x00020D42UL) = 0xFF;
+    REG8(0x00024482UL) = REG8(0x00020D46UL);
+    REG8(0x00024483UL) = REG8(0x00020D47UL);
+    REG8(0x00024481UL) = REG8(0x00020D48UL);
+    REG8(0x000244DAUL + e2) = REG8(0x00020D43UL);
+    REG8(0x000244DBUL + e2) = REG8(0x00020D44UL);
+    REG8(0x000244DCUL + e2) = REG8(0x00020D45UL);
+
+    wh = (u32)REG8(0x00020D46UL) * REG8(0x00020D47UL);
+    m  = REG8(0x00020D48UL);
+    if (m == 0x00)      count = wh;
+    else if (m == 0x10) count = wh << 1;
+    else if (m == 0x20) count = wh * 0x0C;
+    else                count = 0;  /* the original leaves it unset; unreached */
+
+    for (i = 0; i != count; i++)
+        REG8(0x0002452EUL + i) = REG8(0x00020D49UL + i);
+    return 1;
+}
+
+/* H'2180A8 -- copy the slot's pointer block for `mode` into H'021B8A and
+ * check every pointer in it (and two conditional ones) is valid. */
+u16 slot_pointers_check(u16 mode)
+{
+    if (mode == 0)
+        dma_move(REG32(0x00020D06UL) + REG32(0x00021CB4UL), 0x00021B8AUL, 0x14);
+    else if (mode == 1)
+        dma_move(REG32(0x00020D0AUL) + REG32(0x00021CB4UL), 0x00021B8AUL, 0x14);
+    else if (mode == 2)
+        dma_move(REG32(0x00020D0EUL) + REG32(0x00021CB4UL), 0x00021B8AUL, 0x14);
+
+    if (pointer_ok(REG32(0x00021B8AUL)) == 0) return 0;
+    if (pointer_ok(REG32(0x00021B8EUL)) == 0) return 0;
+    if (pointer_ok(REG32(0x00021B92UL)) == 0) return 0;
+    if (REG8(0x00020D14UL) != 0 && pointer_ok(REG32(0x00021B96UL)) == 0) return 0;
+    if (REG8(0x00020D13UL) != 0 && pointer_ok(REG32(0x00021B9AUL)) == 0) return 0;
+    return 1;
+}
