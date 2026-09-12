@@ -17,6 +17,20 @@
  */
 #include "app_native.h"
 
+/* the record item, and the byte/word fields of its sixteen-byte record,
+ * shared by every routine here that reads the design record */
+#define ITEM      REG8(0x00020422UL)
+static u32 ib16(void) { return (u32)(s32)(s16)(u16)((u16)ITEM << 4); }
+#define REC(f)    REG8(0x0002001CUL + ib16() + (f))
+#define RECW(a)   REG16((a) + ib16())
+
+/* negate a float unless its top word is zero (the original's MOV.W E6,E6 /
+ * BEQ / XOR #H'8000,E6) */
+static u32 neg_if(u32 v)
+{
+    return ((u16)(v >> 16) != 0) ? (v ^ 0x80000000UL) : v;
+}
+
 /* H'207B3E -- the far edge of four values, plus ten. */
 u32 outer_max(u32 v0, u32 v1, u32 v2, u32 v3)
 {
@@ -59,6 +73,96 @@ void pair_min_mag(u32 a_ptr, u32 b_ptr)
 
     REG32(a_ptr) = fp_multiply(m, sa);
     REG32(b_ptr) = fp_multiply(m, sb);
+}
+
+/* H'208BDE / H'208F9A -- does the box still clear the x / y region edge?
+ *
+ * The positioner asks before a nudge whether the design's rotated box, at
+ * the position it holds now and a rotation the `mode` argument tweaks, still
+ * sits inside the region on one axis. It answers 1 while it fits and 0 when
+ * a corner would cross. `fits_x` reads the x position (H'020028) and x edge
+ * (H'0203E8); `fits_y` is the same over the y globals (H'02002A / H'0203EA)
+ * with the y motor register -- one written from the other's shape.
+ *
+ * Two short-circuits come first: a box already pushed to the near or far
+ * edge in a matching state is taken as fitting. Then the box's half-diagonal
+ * and corner angle, the rotation (turned by the record's field, less six
+ * units when `mode` is 1, then to radians), and two cos projections that
+ * must BOTH clear `edge - |pos|*10 - 22`.
+ *
+ * `mode` arrives in ER6 (the rebuild takes it as an argument). Modes other
+ * than 0 and 1 never occur -- the callers pass one of the two -- and the
+ * original would read an unset frame slot for the rotation there; the
+ * rebuild leaves it zero, which no case reaches.
+ */
+static const u32 D_PI_180[2] = { 0x3F91DF45UL, 0xA50DE270UL };
+
+static u8 axis_fits_body(u32 mode, u32 pos_addr, u32 edge_addr)
+{
+    const u16 pos = RECW(pos_addr);
+    u32 width, height, diag, ang = 0, rot = 0, dt[2];
+    int b;
+
+    {
+        const u32 xs = fp_divide(fp_multiply(fp_from_uint(REC(0)),
+                                             0x40000000UL), 0x42C80000UL);
+        const u32 ys = fp_divide(fp_multiply(fp_from_uint(REC(1)),
+                                             0x40000000UL), 0x42C80000UL);
+        const u32 tbl = (u32)(s32)(s16)(u16)((u16)REG8(0x000201DCUL + ib16()) << 1);
+        width  = fp_multiply(fp_from_uint(REG16(0x00028ECEUL + tbl)), xs);
+        height = fp_multiply(fp_from_uint(REG16(0x00028F06UL + tbl)), ys);
+    }
+    diag = fp_sqrt(fp_add_sub(fp_multiply(height, height),
+                              fp_multiply(width, width)));
+    if (width != 0)
+        ang = fp_atan_signed(fp_divide(height, width));
+
+    if ((u8)mode == 1)
+        rot = fp_add_sub(fp_from_uint(REC(6)), 0xC0C00000UL);   /* - 6 */
+    else if ((u8)mode == 0)
+        rot = fp_from_uint(REC(6));
+    rot = fp_add_sub(fp_multiply(rot, 0x40A00000UL), 0xC3340000UL);  /* *5 - 180 */
+    d_from_float(dt, rot);
+    d_mul(dt, D_PI_180);
+    rot = d_to_float(dt);
+    if (REC(5) == 1)
+        rot = neg_if(rot);
+
+    for (b = 0; b < 2; b++) {
+        u32 proj = fp_multiply(fp_cos((b == 0) ? fp_add_sub(ang, rot)
+                                               : fp_subtract(rot, ang)), diag);
+        u16 r2, e2;
+
+        if ((s32)proj < 0) proj = neg_if(proj);
+        r2 = (u16)(abs_word(pos) * 10);
+        e2 = (u16)(REG16(edge_addr) - (u16)fp_to_int(proj));
+        if ((s16)(u16)(e2 - 22) < (s16)r2) return 0;
+    }
+    return 1;
+}
+
+/* The x check's own edge short-circuits: at the far edge in a late state, or
+ * the near edge in an early one, the box is taken as fitting. */
+u8 fits_x(u32 mode)
+{
+    const u16 pos = RECW(0x00020028UL);
+    const u8 state = REG8(0x000203D7UL);
+
+    if ((s16)pos > 0 && state >= 6 && state <= 8) return 1;
+    if ((s16)pos < 0 && state >= 2 && state <= 4) return 1;
+    return axis_fits_body(mode, 0x00020028UL, 0x000203E8UL);
+}
+
+/* The y check's short-circuit states are its own -- a different band above
+ * and the set {1,2,8} below. */
+u8 fits_y(u32 mode)
+{
+    const u16 pos = RECW(0x0002002AUL);
+    const u8 state = REG8(0x000203D7UL);
+
+    if ((s16)pos > 0 && state >= 4 && state <= 6) return 1;
+    if ((s16)pos < 0 && (state == 1 || state == 2 || state == 8)) return 1;
+    return axis_fits_body(mode, 0x0002002AUL, 0x000203EAUL);
 }
 
 /* H'2082DE -- is there still travel room this way?
@@ -109,18 +213,6 @@ u8 travel_room(u32 mode, u32 which)
  * `negate unless the top word is zero`, which leaves a true zero alone.
  */
 
-/* the record item, and the byte/word fields of its sixteen-byte record */
-#define ITEM      REG8(0x00020422UL)
-static u32 ib16(void) { return (u32)(s32)(s16)(u16)((u16)ITEM << 4); }
-#define REC(f)    REG8(0x0002001CUL + ib16() + (f))
-#define RECW(a)   REG16((a) + ib16())
-
-/* negate a float unless its top word is zero (the original's MOV.W E6,E6 /
- * BEQ / XOR #H'8000,E6) */
-static u32 neg_if(u32 v)
-{
-    return ((u16)(v >> 16) != 0) ? (v ^ 0x80000000UL) : v;
-}
 
 /* The four corners of the design's box, turned by `rot` about (xc,yc) at
  * `radius` and `ang`. c[] takes them as ax,ay,bx,by,cx,cy,dx,dy. The mirror

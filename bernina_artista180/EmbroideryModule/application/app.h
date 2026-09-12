@@ -280,6 +280,8 @@ void curve_emit(void);                      /* H'229790 */
 u32  outer_max(u32 v0, u32 v1, u32 v2, u32 v3);  /* H'207B3E */
 u32  outer_min(u32 v0, u32 v1, u32 v2, u32 v3);  /* H'207BAC */
 void pair_min_mag(u32 a_ptr, u32 b_ptr);         /* H'205388 */
+u8   fits_x(u32 mode);                          /* H'208BDE */
+u8   fits_y(u32 mode);                          /* H'208F9A */
 u8   travel_room(u32 mode, u32 which);          /* H'2082DE */
 u8   extent_fits(void);                          /* H'208388 */
 

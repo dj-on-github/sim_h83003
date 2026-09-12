@@ -4897,6 +4897,75 @@ for nm, kw in (
         "rebuilt": {"symbol": "_extent_fits", "result": "r0l"},
         "steps": 40000000})
 
+# ---- fits_x / fits_y (H'208BDE / H'208F9A) ----------------------------
+# Does the design box, at its current position and a mode-tweaked rotation,
+# still clear the x (or y) region edge? Seed the record, the two design
+# dimensions, the position and edge and the state, hand mode in ER6/ER0, and
+# compare the byte. Some cases sit inside the edge and some overflow it; two
+# per axis exercise the position/state short-circuits.
+def fits_seed(x=50, y=50, w1=40, w2=40, rot=36, mir=0,
+              xpos=0, ypos=0, e8=3000, ea=3000, state=0):
+    s = dict(seeds())
+
+    def b(a, v):
+        s["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+
+    def w(a, v):
+        b(a, (v >> 8) & 0xFF); b(a + 1, v & 0xFF)
+    b(0x02001C, x); b(0x02001D, y); b(0x020021, mir); b(0x020022, rot)
+    b(0x0201DC, 0); w(0x028ECE, w1); w(0x028F06, w2)
+    w(0x020028, xpos & 0xFFFF); w(0x02002A, ypos & 0xFFFF)
+    w(0x0203E8, e8); w(0x0203EA, ea); b(0x0203D7, state)
+    return s
+
+
+for sym, addr, tag, seedkw, mode in (
+        ("fits_x", "H'208BDE", "fits",       dict(xpos=0, e8=3000), 0),
+        ("fits_x", "H'208BDE", "overflow",   dict(xpos=290, e8=2600), 0),
+        ("fits_x", "H'208BDE", "mode1",      dict(xpos=40, e8=2800), 1),
+        ("fits_x", "H'208BDE", "mirror",     dict(mir=1, xpos=40, e8=2800), 0),
+        ("fits_x", "H'208BDE", "rotated",    dict(rot=45, xpos=60, e8=2500), 0),
+        ("fits_x", "H'208BDE", "big-design", dict(w1=260, w2=240, e8=2000), 0),
+        ("fits_x", "H'208BDE", "guard-hi",   dict(xpos=100, state=7, e8=500), 0),
+        ("fits_x", "H'208BDE", "guard-lo",   dict(xpos=-100, state=3, e8=500), 0),
+        ("fits_y", "H'208F9A", "fits",       dict(ypos=0, ea=3000), 0),
+        ("fits_y", "H'208F9A", "overflow",   dict(ypos=290, ea=2600), 0),
+        ("fits_y", "H'208F9A", "mode1",      dict(ypos=40, ea=2800), 1),
+        ("fits_y", "H'208F9A", "mirror",     dict(mir=1, ypos=40, ea=2800), 0),
+        ("fits_y", "H'208F9A", "rotated",    dict(rot=54, ypos=60, ea=2500), 0),
+        ("fits_y", "H'208F9A", "guard-hi",   dict(ypos=100, state=5, ea=500), 0),
+        ("fits_y", "H'208F9A", "guard-lo",   dict(ypos=-100, state=2, ea=500), 0),
+        # boundary cases: a rotated design with the position placed so the
+        # fit/overflow decision turns on the projection, catching body
+        # mutants. Edges swept in small steps across the boundary.
+        ("fits_x", "H'208BDE", "tight-928", dict(w1=100, w2=60, rot=45, xpos=80, e8=928), 0),
+        ("fits_x", "H'208BDE", "tight-934", dict(w1=100, w2=60, rot=45, xpos=80, e8=934), 0),
+        ("fits_x", "H'208BDE", "tight-940", dict(w1=100, w2=60, rot=45, xpos=80, e8=940), 0),
+        ("fits_x", "H'208BDE", "tight-946", dict(w1=100, w2=60, rot=45, xpos=80, e8=946), 0),
+        ("fits_x", "H'208BDE", "tight-m1",  dict(w1=100, w2=60, rot=45, xpos=80, e8=980), 1),
+        ("fits_x", "H'208BDE", "tight-m1b", dict(w1=100, w2=60, rot=45, xpos=80, e8=1010), 1),
+        ("fits_x", "H'208BDE", "tight-r20", dict(w1=100, w2=60, rot=20, xpos=80, e8=980), 0),
+        ("fits_x", "H'208BDE", "tight-r20b",dict(w1=100, w2=60, rot=20, xpos=80, e8=1000), 0),
+        ("fits_x", "H'208BDE", "tight-neg", dict(w1=100, w2=60, rot=100, xpos=80, e8=940), 0),
+        # rotation field 66 puts branch 1 (ang+rot near 180 deg) on the
+        # binding edge, so the first-projection and mode-1 offset show.
+        ("fits_x", "H'208BDE", "b1-936", dict(w1=100, w2=60, rot=66, xpos=80, e8=936), 0),
+        ("fits_x", "H'208BDE", "b1-940", dict(w1=100, w2=60, rot=66, xpos=80, e8=940), 0),
+        ("fits_x", "H'208BDE", "b1-m1-926", dict(w1=100, w2=60, rot=66, xpos=80, e8=926), 1),
+        ("fits_x", "H'208BDE", "b1-m1-930", dict(w1=100, w2=60, rot=66, xpos=80, e8=930), 1),
+        ("fits_y", "H'208F9A", "tight-928", dict(w1=100, w2=60, rot=45, ypos=80, ea=928), 0),
+        ("fits_y", "H'208F9A", "tight-940", dict(w1=100, w2=60, rot=45, ypos=80, ea=940), 0),
+        ("fits_y", "H'208F9A", "tight-m1",  dict(w1=100, w2=60, rot=45, ypos=80, ea=980), 1),
+        ("fits_y", "H'208F9A", "guard-lo8",  dict(ypos=-100, state=8, ea=500), 0)):
+    cases.append({
+        "name": sym + "/" + tag,
+        "seed": fits_seed(**seedkw),
+        "original": {"addr": addr, "regs": {"er6": "H'%08X" % mode},
+                     "result": "r6l"},
+        "rebuilt": {"symbol": "_" + sym, "regs": {"er0": "H'%08X" % mode},
+                    "result": "r0l"},
+        "steps": 40000000})
+
 # ---- travel_room (H'2082DE) -------------------------------------------
 # Is the motor still short of a region bound? Seed the four region words and
 # the two motor-position registers, hand the routine mode (ER6 / stacked) and

@@ -4090,5 +4090,65 @@
   "file": "app_extent.c",
   "from": "return (u8)((s16)REG16(0x00FFFD56UL) > (s16)lo_y);",
   "to": "return (u8)((s16)REG16(0x00FFFD56UL) < (s16)lo_y);"
+ },
+ {
+  "name": "extent: axis_fits squares height with width",
+  "file": "app_extent.c",
+  "from": "diag = fp_sqrt(fp_add_sub(fp_multiply(height, height),",
+  "to": "diag = fp_sqrt(fp_add_sub(fp_multiply(height, width),"
+ },
+ {
+  "name": "extent: axis_fits drops mode 1's six-unit offset",
+  "file": "app_extent.c",
+  "from": "fp_add_sub(fp_from_uint(REC(6)), 0xC0C00000UL);",
+  "to": "fp_add_sub(fp_from_uint(REC(6)), 0x00000000UL);"
+ },
+ {
+  "name": "extent: axis_fits's first projection subtracts",
+  "file": "app_extent.c",
+  "from": "fp_multiply(fp_cos((b == 0) ? fp_add_sub(ang, rot)",
+  "to": "fp_multiply(fp_cos((b == 0) ? fp_subtract(ang, rot)"
+ },
+ {
+  "name": "extent: axis_fits drops the 22-unit margin",
+  "file": "app_extent.c",
+  "from": "if ((s16)(u16)(e2 - 22) < (s16)r2) return 0;",
+  "to": "if ((s16)(u16)(e2 - 0) < (s16)r2) return 0;"
+ },
+ {
+  "name": "extent: axis_fits scales the position by five",
+  "file": "app_extent.c",
+  "from": "r2 = (u16)(abs_word(pos) * 10);",
+  "to": "r2 = (u16)(abs_word(pos) * 5);"
+ },
+ {
+  "name": "extent: axis_fits's projection abs is reversed",
+  "file": "app_extent.c",
+  "from": "if ((s32)proj < 0) proj = neg_if(proj);",
+  "to": "if ((s32)proj > 0) proj = neg_if(proj);"
+ },
+ {
+  "name": "extent: fits_x's far-edge guard band is wrong",
+  "file": "app_extent.c",
+  "from": "if ((s16)pos > 0 && state >= 6 && state <= 8) return 1;",
+  "to": "if ((s16)pos > 0 && state >= 6 && state <= 6) return 1;"
+ },
+ {
+  "name": "extent: fits_x's near-edge guard band is wrong",
+  "file": "app_extent.c",
+  "from": "if ((s16)pos < 0 && state >= 2 && state <= 4) return 1;",
+  "to": "if ((s16)pos < 0 && state >= 2 && state <= 2) return 1;"
+ },
+ {
+  "name": "extent: fits_y's far-edge guard band is wrong",
+  "file": "app_extent.c",
+  "from": "if ((s16)pos > 0 && state >= 4 && state <= 6) return 1;",
+  "to": "if ((s16)pos > 0 && state >= 4 && state <= 4) return 1;"
+ },
+ {
+  "name": "extent: fits_y drops the state-8 near guard",
+  "file": "app_extent.c",
+  "from": "if ((s16)pos < 0 && (state == 1 || state == 2 || state == 8)) return 1;",
+  "to": "if ((s16)pos < 0 && (state == 1 || state == 2 || state == 7)) return 1;"
  }
 ]
