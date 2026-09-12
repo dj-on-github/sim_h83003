@@ -5166,6 +5166,44 @@ for nm, kw in (
         "rebuilt": {"symbol": "_settings_poll", "result": "r0l"},
         "steps": 40000000})
 
+# ---- the link finalise trio (H'2020C4 / H'202152 / H'2021E4) ----------
+# Each writes fixed values to the card-work RAM. Poison the regions they
+# touch so the writes are a visible change, seed what they read, and compare
+# the memory left behind.
+def link_seed(fefc=0, slot=3, extra=None):
+    s = dict(seeds())
+
+    def b(a, v):
+        s["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+    b(0x020422, 0)                    # item 0
+    b(0xFFFEEC, fefc)
+    # poison every target region with 0x5A
+    for base, n in ((0x0201DC, 0x20), (0x024080, 0x40), (0x0240B8, 0x40),
+                    (0x024455, 0x30), (0x024460, 0x40), (0x024480, 0x60),
+                    (0x0244A2, 0x40), (0x0244BE, 0x40)):
+        for i in range(n):
+            b(base + i, 0x5A)
+    b(0x0201DC, slot)                 # the slot card_bufs_clear indexes by
+    for a, v in (extra or {}).items():
+        b(a, v)
+    return s
+
+
+for sym, addr, kw in (
+        ("record_reset",    "H'2020C4", dict(fefc=0x00)),
+        ("record_reset",    "H'2020C4", dict(fefc=0x08)),
+        ("card_bufs_clear", "H'202152", dict(slot=3)),
+        ("card_bufs_clear", "H'202152", dict(slot=0)),
+        ("card_header_init", "H'2021E4", dict())):
+    tag = ("cmd8" if kw.get("fefc") == 8 else "plain") if sym == "record_reset" \
+        else ("slot%d" % kw.get("slot", 0) if sym == "card_bufs_clear" else "init")
+    cases.append({
+        "name": sym + "/" + tag,
+        "seed": link_seed(**kw),
+        "original": {"addr": addr},
+        "rebuilt": {"symbol": "_" + sym},
+        "steps": 40000000})
+
 spec = {
     "_comment": [
         "The four routines screen_frame_update calls directly, and the",

@@ -4270,5 +4270,47 @@
   "file": "app_poll.c",
   "from": "REG8(POLL_FIELDS[i].shadow) = v;",
   "to": "REG8(POLL_FIELDS[i].shadow) = 0;"
+ },
+ {
+  "name": "link: record_reset's default byte is 0xFE",
+  "file": "app_link.c",
+  "from": "REG8(0x000201DEUL) = 0xFF;",
+  "to": "REG8(0x000201DEUL) = 0xFE;"
+ },
+ {
+  "name": "link: record_reset keys type-2 on the wrong command",
+  "file": "app_link.c",
+  "from": "if (REG8(0x00FFFEECUL) == 0x08)",
+  "to": "if (REG8(0x00FFFEECUL) == 0x07)"
+ },
+ {
+  "name": "link: record_reset clears one slot too few",
+  "file": "app_link.c",
+  "from": "for (i = 0; i < 0x0C; i++)\n        REG8(0x000201E2UL + i)",
+  "to": "for (i = 0; i < 0x0B; i++)\n        REG8(0x000201E2UL + i)"
+ },
+ {
+  "name": "link: card_bufs_clear writes the wrong tag",
+  "file": "app_link.c",
+  "from": "REG8(0x000240B8UL + slot) = 0x84;",
+  "to": "REG8(0x000240B8UL + slot) = 0x04;"
+ },
+ {
+  "name": "link: card_bufs_clear stops the second table short",
+  "file": "app_link.c",
+  "from": "for (i = 0; i < 0x20; i++)\n        REG8(0x00024460UL + i)",
+  "to": "for (i = 0; i < 0x10; i++)\n        REG8(0x00024460UL + i)"
+ },
+ {
+  "name": "link: card_header_init's fourth header byte is 0x3D",
+  "file": "app_link.c",
+  "from": "REG8(0x00024483UL) = 0x3E;",
+  "to": "REG8(0x00024483UL) = 0x3D;"
+ },
+ {
+  "name": "link: card_header_init clears its tables short",
+  "file": "app_link.c",
+  "from": "for (i = 0; i < 0x1C; i++) {",
+  "to": "for (i = 0; i < 0x0E; i++) {"
  }
 ]

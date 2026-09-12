@@ -281,6 +281,13 @@ u32  outer_max(u32 v0, u32 v1, u32 v2, u32 v3);  /* H'207B3E */
 u32  outer_min(u32 v0, u32 v1, u32 v2, u32 v3);  /* H'207BAC */
 void pair_min_mag(u32 a_ptr, u32 b_ptr);         /* H'205388 */
 u8   settings_poll(void);                       /* H'2096B0 */
+
+/* ---- the link-session command processor (app_link.c) -------------------
+ * H'20A934's finalise trio: clear the card-work RAM to a clean slate.
+ */
+void record_reset(void);                       /* H'2020C4 */
+void card_bufs_clear(void);                    /* H'202152 */
+void card_header_init(void);                   /* H'2021E4 */
 void hoop_nudge(void);                          /* H'203380 */
 u8   fits_x(u32 mode);                          /* H'208BDE */
 u8   fits_y(u32 mode);                          /* H'208F9A */

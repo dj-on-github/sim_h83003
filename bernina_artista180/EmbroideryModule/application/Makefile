@@ -18,7 +18,7 @@ LDLIBS  = -lgcc
 # share. Files are added here as they are reconstructed.
 SRCS = app_boot.c app_bringup.c app_settings.c app_scramble.c app_float.c \
        app_dispatch.c app_ports.c app_handlers.c app_stitch.c app_sci.c \
-       app_motor.c app_screen.c app_double.c app_transform.c app_preview.c app_measure.c app_session.c app_card.c app_panel.c app_leaves.c app_geometry.c app_stream.c app_flash.c app_cardleaf.c app_move.c app_frame.c app_step.c app_hub.c app_smooth.c app_geom.c app_angle.c app_place.c app_outline.c app_arm.c app_fit.c app_curl.c app_group.c app_join.c app_pass.c app_trig.c app_curve.c app_extent.c app_poll.c
+       app_motor.c app_screen.c app_double.c app_transform.c app_preview.c app_measure.c app_session.c app_card.c app_panel.c app_leaves.c app_geometry.c app_stream.c app_flash.c app_cardleaf.c app_move.c app_frame.c app_step.c app_hub.c app_smooth.c app_geom.c app_angle.c app_place.c app_outline.c app_arm.c app_fit.c app_curl.c app_group.c app_join.c app_pass.c app_trig.c app_curve.c app_extent.c app_poll.c app_link.c
 
 OBJS = vectors.o prologue.o $(SRCS:.c=.o)
 

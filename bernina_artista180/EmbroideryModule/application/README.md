@@ -3551,6 +3551,25 @@ fields -- two of them shaped so the table guard and the first field's record
 offset decide the answer. Eight controls, all caught. With it, `main_dispatch`
 reaches two native arms.
 
+## The link-session command processor (`app_link.c`)
+
+`H'20A934` is one of `main_dispatch`'s arms: the host-link command processor.
+It takes a command byte and drives the card and design machinery in two
+stages -- a validation pass that checks the command against the session
+state, then an execution pass that carries it out through the card, design
+and session leaves. It is being taken apart from the bottom up, its native
+helpers first.
+
+### The finalise trio (`H'2020C4`, `H'202152`, `H'2021E4`)
+
+Run one after another when a transfer finishes, to put the card-work RAM back
+to a clean slate: `record_reset` restores item 0's record metadata (and marks
+it type 2 when the pending command is `H'08`), `card_bufs_clear` clears the
+card slot's design buffers, and `card_header_init` lays down the transfer
+header and its three tables. Each takes no arguments and writes fixed values,
+so the comparison is the block of memory left behind. Five cases over both of
+`record_reset`'s arms and two slot numbers; seven controls, all caught.
+
 ## The small geometry the whole block leans on (`app_geom.c`)
 
 | | | |
@@ -5680,8 +5699,8 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 712, with twenty-five shown to be
-equivalent rather than missing. All 712 are in
+mutant set that grew from 131 to 719, with twenty-five shown to be
+equivalent rather than missing. All 719 are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
 native callees -- see that section.
@@ -5718,7 +5737,8 @@ native callees -- see that section.
 | `hoop_nudge` | 12 | 12 | -- | -- |
 | `travel_room` | 6 | 6 | -- | -- |
 | `settings_poll` | 8 | 8 | -- | -- |
-| | **712** | **616** | **25** | **79** |
+| finalise trio | 7 | 7 | -- | -- |
+| | **719** | **623** | **25** | **79** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
