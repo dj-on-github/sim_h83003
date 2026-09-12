@@ -4744,6 +4744,49 @@ for nm, kw in (
         "rebuilt": {"symbol": "_curve_emit"},
         "steps": 200000000})
 
+# ---- outer_max / outer_min (H'207B3E / H'207BAC) ----------------------
+# The design-extent edge helpers: the far or near of four floats, pushed out
+# by ten. The module hands the first value in ER6 and the other three
+# stacked (the routine's two-slot prologue reads them at @(H'0C/10/14));
+# the rebuild takes four ordinary arguments, so ER0/ER1/ER2 and one stacked
+# slot. Compared by the returned float over vectors that put the edge at
+# each position, tie it, and mix the signs.
+_EXTENT_VECS = [
+    ("v0-max", (30.0, 10.0, 20.0, 5.0)),
+    ("v1-max", (10.0, 40.0, 20.0, 5.0)),
+    ("v2-max", (10.0, 20.0, 55.0, 5.0)),
+    ("v3-max", (10.0, 20.0, 5.0, 70.0)),
+    ("all-equal", (25.0, 25.0, 25.0, 25.0)),
+    ("tie-top", (40.0, 40.0, 10.0, 5.0)),
+    ("negatives", (-30.0, -10.0, -50.0, -5.0)),
+    ("mixed", (-40.0, 60.0, -20.0, 15.0)),
+    ("zeros", (0.0, 0.0, 0.0, 0.0)),
+    ("near-zero", (0.001, -0.002, 0.0, -0.0005)),
+    ("v0-min", (-70.0, 10.0, 20.0, 5.0)),
+    ("small-span", (12.25, 12.5, 12.0, 12.75)),
+    ("large", (3000.0, -3000.0, 1500.0, -1500.0)),
+    ("fractional", (1.5, -2.5, 3.25, -0.75)),
+]
+for _sym, _addr in (("outer_max", "H'207B3E"), ("outer_min", "H'207BAC")):
+    for nm, (a, b, c, d) in _EXTENT_VECS:
+        va, vb, vc, vd = (fbits(a), fbits(b), fbits(c), fbits(d))
+        cases.append({
+            "name": _sym + "/" + nm,
+            "seed": seeds(),
+            "original": {"addr": _addr,
+                         "regs": {"er6": "H'%08X" % va},
+                         "stack": {"H'0004": "4:H'%08X" % vb,
+                                   "H'0008": "4:H'%08X" % vc,
+                                   "H'000C": "4:H'%08X" % vd},
+                         "result": "er6"},
+            "rebuilt": {"symbol": "_" + _sym,
+                        "regs": {"er0": "H'%08X" % va,
+                                 "er1": "H'%08X" % vb,
+                                 "er2": "H'%08X" % vc},
+                        "stack": {"H'0004": "4:H'%08X" % vd},
+                        "result": "er0"},
+            "steps": 40000000})
+
 spec = {
     "_comment": [
         "The four routines screen_frame_update calls directly, and the",

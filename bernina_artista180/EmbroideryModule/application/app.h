@@ -273,6 +273,13 @@ void path_smooth(u32 start, u32 blk);       /* H'224398 */
  */
 void curve_emit(void);                      /* H'229790 */
 
+/* ---- the design's transformed extent (app_extent.c) --------------------
+ * H'20398C lays the rotated design box out on the hoop and starts the sew;
+ * these are the edge-finding helpers it leans on.
+ */
+u32  outer_max(u32 v0, u32 v1, u32 v2, u32 v3);  /* H'207B3E */
+u32  outer_min(u32 v0, u32 v1, u32 v2, u32 v3);  /* H'207BAC */
+
 /* ---- the block reset and the distance (app_geom.c) ---------------------
  * The two the smoother and the hub share: H'223B32 is what clears
  * H'04E6A4 at the top of every block, and H'220A14 is where every length

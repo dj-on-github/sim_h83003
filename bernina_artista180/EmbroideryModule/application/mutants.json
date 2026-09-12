@@ -3844,5 +3844,41 @@
   "file": "app_curve.c",
   "from": "for (e0 = 1; (s16)e0 <= 4; e0++) {",
   "to": "for (e0 = 1; (s16)e0 <= 3; e0++) {"
+ },
+ {
+  "name": "extent: outer_max drops the +10 margin",
+  "file": "app_extent.c",
+  "from": "return fp_add_sub(m, 0x41200000UL);",
+  "to": "return fp_add_sub(m, 0x00000000UL);"
+ },
+ {
+  "name": "extent: outer_max's first edge test is reversed",
+  "file": "app_extent.c",
+  "from": "if (fp_cmp(m, v1) <= 0) m = v1;",
+  "to": "if (fp_cmp(m, v1) >= 0) m = v1;"
+ },
+ {
+  "name": "extent: outer_max ignores the fourth value",
+  "file": "app_extent.c",
+  "from": "if (fp_cmp(m, v3) <= 0) m = v3;",
+  "to": "if (fp_cmp(m, v3) <= 0) m = v2;"
+ },
+ {
+  "name": "extent: outer_min drops the -10 margin",
+  "file": "app_extent.c",
+  "from": "return fp_add_sub(m, 0xC1200000UL);",
+  "to": "return fp_add_sub(m, 0x00000000UL);"
+ },
+ {
+  "name": "extent: outer_min's first edge test is reversed",
+  "file": "app_extent.c",
+  "from": "if (fp_cmp(m, v1) >= 0) m = v1;",
+  "to": "if (fp_cmp(m, v1) <= 0) m = v1;"
+ },
+ {
+  "name": "extent: outer_min ignores the fourth value",
+  "file": "app_extent.c",
+  "from": "if (fp_cmp(m, v3) >= 0) m = v3;",
+  "to": "if (fp_cmp(m, v3) >= 0) m = v2;"
  }
 ]

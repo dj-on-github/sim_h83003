@@ -3398,6 +3398,30 @@ gave `P0` a non-zero x, because `fp_multiply(0, k)` is zero whichever scale
 `k` the mutation picks -- the earlier `P0 = (0,0)` could not tell the two
 scale factors apart.
 
+## The design's transformed extent (`app_extent.c`)
+
+`H'20398C`, the largest routine in the module, is reached from
+`main_dispatch`: it scales the design record, rotates the four corners of the
+design box, works out where the box sits in the hoop, and starts the motion
+that sews it. It is being taken apart from the bottom up -- its four helper
+subroutines first, then the routine itself.
+
+### The extent edges (`H'207B3E`, `H'207BAC`)
+
+`outer_max` and `outer_min` are the far and near edge of four floats -- the
+four rotated corner coordinates on one axis -- pushed out by ten units of
+margin. `outer_max` keeps the larger at each of three comparisons and adds
+`10.0`; `outer_min` keeps the smaller and subtracts it.
+
+The module hands them the four values its own way: the first in `ER6`, the
+other three stacked, the one nearest the return address read as `@(H'0C,ER7)`
+once the two-slot prologue is down. The rebuild takes four ordinary
+arguments, so the comparison marshals each side its own way -- `ER6` plus
+three stacked slots for the original, `ER0`/`ER1`/`ER2` plus one for the
+rebuild -- and compares the returned float. Fourteen vectors put the edge at
+each of the four positions, tie it, cross zero and mix the signs; all six
+controls fail cases.
+
 ## The small geometry the whole block leans on (`app_geom.c`)
 
 | | | |
@@ -5527,8 +5551,8 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 641, with twenty-five shown to be
-equivalent rather than missing. All 641 are in
+mutant set that grew from 131 to 647, with twenty-five shown to be
+equivalent rather than missing. All 647 are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
 native callees -- see that section.
@@ -5557,7 +5581,8 @@ native callees -- see that section.
 | `pass_mode` | 6 | 6 | -- | -- |
 | `fp_sin`/`fp_cos` | 6 | 6 | -- | -- |
 | `curve_emit` | 12 | 12 | -- | -- |
-| | **641** | **545** | **25** | **79** |
+| `outer_max`/`outer_min` | 6 | 6 | -- | -- |
+| | **647** | **551** | **25** | **79** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
