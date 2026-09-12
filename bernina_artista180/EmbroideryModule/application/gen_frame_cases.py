@@ -4787,6 +4787,40 @@ for _sym, _addr in (("outer_max", "H'207B3E"), ("outer_min", "H'207BAC")):
                         "result": "er0"},
             "steps": 40000000})
 
+# ---- pair_min_mag (H'205388) ------------------------------------------
+# Locks a pair of floats to the smaller magnitude, each keeping its sign.
+# Seed the two at scratch RAM (H'05EF10 / H'05EF14, both in the block seeds()
+# clears), hand the routine their addresses -- the first in ER6 and the
+# second stacked for the original, ER0/ER1 for the rebuild -- and compare the
+# two words it writes back.
+_PA, _PB = 0x0005EF10, 0x0005EF14
+for nm, (a, b) in (
+        ("a-smaller", (10.0, 40.0)),
+        ("b-smaller", (55.0, 12.0)),
+        ("equal", (25.0, 25.0)),
+        ("equal-opposite", (25.0, -25.0)),
+        ("both-negative", (-30.0, -12.0)),
+        ("a-neg-b-pos", (-8.0, 20.0)),
+        ("a-pos-b-neg", (30.0, -5.0)),
+        ("zero-a", (0.0, 15.0)),
+        ("zero-b", (15.0, 0.0)),
+        ("neg-zero-a", (-0.0, 15.0)),
+        ("tiny", (0.001, -0.0005)),
+        ("large", (3000.0, -1500.0))):
+    sd = dict(seeds())
+    for addr, v in ((_PA, fbits(a)), (_PB, fbits(b))):
+        for i, sh in enumerate((24, 16, 8, 0)):
+            sd["H'%06X" % (addr + i)] = "H'%02X" % ((v >> sh) & 0xFF)
+    cases.append({
+        "name": "pair_min_mag/" + nm,
+        "seed": sd,
+        "original": {"addr": "H'205388",
+                     "regs": {"er6": "H'%08X" % _PA},
+                     "stack": {"H'0004": "4:H'%08X" % _PB}},
+        "rebuilt": {"symbol": "_pair_min_mag",
+                    "regs": {"er0": "H'%08X" % _PA, "er1": "H'%08X" % _PB}},
+        "steps": 40000000})
+
 spec = {
     "_comment": [
         "The four routines screen_frame_update calls directly, and the",

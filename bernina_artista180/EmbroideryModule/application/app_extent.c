@@ -38,3 +38,25 @@ u32 outer_min(u32 v0, u32 v1, u32 v2, u32 v3)
     if (fp_cmp(m, v3) >= 0) m = v3;
     return fp_add_sub(m, 0xC1200000UL);        /* - 10.0 */
 }
+
+/* H'205388 -- lock a pair to the smaller magnitude.
+ *
+ * Both *a and *b come back at the SMALLER of their two magnitudes, each
+ * keeping its own sign. H'20398C uses it to make the design's box square to
+ * whichever side is shorter. The sign is taken as the original does, from a
+ * signed compare of the float's bit pattern, so a negative zero counts as
+ * negative; the magnitude is the pattern with its top bit cleared.
+ *
+ * The module hands *a's address in ER6 and *b's stacked; the rebuild takes
+ * the two as ordinary pointer arguments. */
+void pair_min_mag(u32 a_ptr, u32 b_ptr)
+{
+    const u32 sa = ((s32)REG32(a_ptr) >= 0) ? 0x3F800000UL : 0xBF800000UL;
+    const u32 sb = ((s32)REG32(b_ptr) >= 0) ? 0x3F800000UL : 0xBF800000UL;
+    const u32 ma = REG32(a_ptr) & 0x7FFFFFFFUL;
+    const u32 mb = REG32(b_ptr) & 0x7FFFFFFFUL;
+    const u32 m  = (fp_cmp(ma, mb) < 0) ? ma : mb;
+
+    REG32(a_ptr) = fp_multiply(m, sa);
+    REG32(b_ptr) = fp_multiply(m, sb);
+}

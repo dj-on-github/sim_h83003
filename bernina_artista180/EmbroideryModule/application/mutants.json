@@ -3880,5 +3880,35 @@
   "file": "app_extent.c",
   "from": "if (fp_cmp(m, v3) >= 0) m = v3;",
   "to": "if (fp_cmp(m, v3) >= 0) m = v2;"
+ },
+ {
+  "name": "extent: pair_min_mag reverses a's sign test",
+  "file": "app_extent.c",
+  "from": "((s32)REG32(a_ptr) >= 0)",
+  "to": "((s32)REG32(a_ptr) < 0)"
+ },
+ {
+  "name": "extent: pair_min_mag reverses b's sign test",
+  "file": "app_extent.c",
+  "from": "((s32)REG32(b_ptr) >= 0)",
+  "to": "((s32)REG32(b_ptr) < 0)"
+ },
+ {
+  "name": "extent: pair_min_mag keeps the larger magnitude",
+  "file": "app_extent.c",
+  "from": "(fp_cmp(ma, mb) < 0) ? ma : mb",
+  "to": "(fp_cmp(ma, mb) > 0) ? ma : mb"
+ },
+ {
+  "name": "extent: pair_min_mag gives b the a sign",
+  "file": "app_extent.c",
+  "from": "REG32(b_ptr) = fp_multiply(m, sb);",
+  "to": "REG32(b_ptr) = fp_multiply(m, sa);"
+ },
+ {
+  "name": "extent: pair_min_mag keeps a's sign bit in the magnitude",
+  "file": "app_extent.c",
+  "from": "REG32(a_ptr) & 0x7FFFFFFFUL",
+  "to": "REG32(a_ptr) & 0xFFFFFFFFUL"
  }
 ]

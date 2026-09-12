@@ -3422,6 +3422,17 @@ rebuild -- and compares the returned float. Fourteen vectors put the edge at
 each of the four positions, tie it, cross zero and mix the signs; all six
 controls fail cases.
 
+### Locking a pair to the smaller side (`H'205388`)
+
+`pair_min_mag` sets both of a pair of floats to the smaller of their two
+magnitudes, each keeping its own sign -- what squares the design's box to
+whichever side is shorter. The sign is taken the original's way, from a
+signed compare of the bit pattern, so a negative zero reads as negative; the
+magnitude is the pattern with its top bit cleared. The module passes the
+addresses as `ER6` and one stacked slot, the rebuild as two pointer
+arguments; twelve vectors seed the pair in scratch RAM and compare the two
+words written back. Five controls, all caught.
+
 ## The small geometry the whole block leans on (`app_geom.c`)
 
 | | | |
@@ -5551,8 +5562,8 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 647, with twenty-five shown to be
-equivalent rather than missing. All 647 are in
+mutant set that grew from 131 to 652, with twenty-five shown to be
+equivalent rather than missing. All 652 are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
 native callees -- see that section.
@@ -5582,7 +5593,8 @@ native callees -- see that section.
 | `fp_sin`/`fp_cos` | 6 | 6 | -- | -- |
 | `curve_emit` | 12 | 12 | -- | -- |
 | `outer_max`/`outer_min` | 6 | 6 | -- | -- |
-| | **647** | **551** | **25** | **79** |
+| `pair_min_mag` | 5 | 5 | -- | -- |
+| | **652** | **556** | **25** | **79** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
