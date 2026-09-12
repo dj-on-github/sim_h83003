@@ -4624,5 +4624,185 @@
   "file": "app_link.c",
   "from": "    (void)slots_shift_down(idx);",
   "to": "    (void)0;"
+ },
+ {
+  "name": "link: link_command cmd mask",
+  "file": "app_link.c",
+  "from": "REG8(0x00FFFED1UL) & 0xF8",
+  "to": "REG8(0x00FFFED1UL) & 0xF0"
+ },
+ {
+  "name": "link: link_command busy bit",
+  "file": "app_link.c",
+  "from": "if ((f & 0x0001) && (f & 0x00F8)) {",
+  "to": "if ((f & 0x0002) && (f & 0x00F8)) {"
+ },
+ {
+  "name": "link: link_command present mask",
+  "file": "app_link.c",
+  "from": "(f & 0x0001) && (f & 0x00F8)) {",
+  "to": "(f & 0x0001) && (f & 0x00F0)) {"
+ },
+ {
+  "name": "link: link_command phase init",
+  "file": "app_link.c",
+  "from": "REG8(0x00FFFEE8UL) = 0x02;",
+  "to": "REG8(0x00FFFEE8UL) = 0x03;"
+ },
+ {
+  "name": "link: link_command dcflag threshold",
+  "file": "app_link.c",
+  "from": "if ((s16)design_count() >= 0x0F) REG8(0x00FFFEDBUL)",
+  "to": "if ((s16)design_count() > 0x0F) REG8(0x00FFFEDBUL)"
+ },
+ {
+  "name": "link: link_command validation dispatch 10",
+  "file": "app_link.c",
+  "from": "case 0x10:                       validate_write(); break;",
+  "to": "case 0x10:                       validate_load(); break;"
+ },
+ {
+  "name": "link: link_command validation dispatch slot",
+  "file": "app_link.c",
+  "from": "case 0x60: case 0xC0:            validate_slot();  break;",
+  "to": "case 0x60: case 0xC0:            validate_load();  break;"
+ },
+ {
+  "name": "link: link_command validation dispatch erase",
+  "file": "app_link.c",
+  "from": "case 0x40: case 0x80:            validate_erase(); break;",
+  "to": "case 0x40: case 0x80:            validate_load(); break;"
+ },
+ {
+  "name": "link: link_command execution dispatch 08",
+  "file": "app_link.c",
+  "from": "case 0x08: exec_load();      break;",
+  "to": "case 0x08: exec_write();      break;"
+ },
+ {
+  "name": "link: link_command execution dispatch 20",
+  "file": "app_link.c",
+  "from": "case 0x20: exec_slot_open(); break;",
+  "to": "case 0x20: exec_load(); break;"
+ },
+ {
+  "name": "link: link_command execution dispatch 80",
+  "file": "app_link.c",
+  "from": "case 0x80: exec_scan();      break;",
+  "to": "case 0x80: exec_load();      break;"
+ },
+ {
+  "name": "link: link_command validate_write a3 limit",
+  "file": "app_link.c",
+  "from": "if (REG8(0x000206A3UL) >= 0x0F)   { link_reject(0x8000); return; }",
+  "to": "if (REG8(0x000206A3UL) > 0x0F)   { link_reject(0x8000); return; }"
+ },
+ {
+  "name": "link: link_command validate_write count limit",
+  "file": "app_link.c",
+  "from": "if ((s16)design_count() >= 0x0F)         { link_reject(0x8000); return; }",
+  "to": "if ((s16)design_count() > 0x0F)         { link_reject(0x8000); return; }"
+ },
+ {
+  "name": "link: link_command validate_write a6 code",
+  "file": "app_link.c",
+  "from": "if (!(REG8(0x000206A6UL) & 0x04)) { link_reject(0x4000); return; }\n        if (REG8(0x000206A3UL) >= 0x0F)",
+  "to": "if (!(REG8(0x000206A6UL) & 0x04)) { link_reject(0x2000); return; }\n        if (REG8(0x000206A3UL) >= 0x0F)"
+ },
+ {
+  "name": "link: link_command validate_slot sum",
+  "file": "app_link.c",
+  "from": "if ((u16)(REG8(0x000206A2UL) + REG8(0x000206A3UL)) == 0) {",
+  "to": "if ((u16)(REG8(0x000206A2UL) + REG8(0x000206A3UL)) != 0) {"
+ },
+ {
+  "name": "link: link_command validate_erase a3",
+  "file": "app_link.c",
+  "from": "if (REG8(0x000206A3UL) == 0)      { link_reject(0x1000); return; }",
+  "to": "if (REG8(0x000206A3UL) != 0)      { link_reject(0x1000); return; }"
+ },
+ {
+  "name": "link: link_command validate_write fedb mode",
+  "file": "app_link.c",
+  "from": "if ((REG8(0x00FFFEDBUL) & 0xE0) != 0x40) { link_reject(0x4000); return; }\n        if (!(REG8(0x00FFFEDBUL) & 0x04))        { link_reject(0x8000)",
+  "to": "if ((REG8(0x00FFFEDBUL) & 0xE0) != 0x20) { link_reject(0x4000); return; }\n        if (!(REG8(0x00FFFEDBUL) & 0x04))        { link_reject(0x8000)"
+ },
+ {
+  "name": "link: link_command link_reject error flag",
+  "file": "app_link.c",
+  "from": "REG16(0x00FFFED0UL) |= (u16)(errbit | 0x0004);",
+  "to": "REG16(0x00FFFED0UL) |= (u16)(errbit | 0x0002);"
+ },
+ {
+  "name": "link: link_command link_reject drop",
+  "file": "app_link.c",
+  "from": "REG16(0x00FFFED0UL) |= (u16)(errbit | 0x0004);\n    REG8(0x00FFFEECUL) = 0;",
+  "to": "REG16(0x00FFFED0UL) |= (u16)(errbit | 0x0004);\n    REG8(0x00FFFEECUL) = 1;"
+ },
+ {
+  "name": "link: link_command link_accept",
+  "file": "app_link.c",
+  "from": "link_accept(void)\n{\n    REG16(0x00FFFED0UL) &= (u16)~0x0001;",
+  "to": "link_accept(void)\n{\n    REG16(0x00FFFED0UL) |= (u16)0x0001;"
+ },
+ {
+  "name": "link: link_command pivot abort bit",
+  "file": "app_link.c",
+  "from": "if ((f & 0x0001) && (f & 0x0100)) {",
+  "to": "if ((f & 0x0001) && (f & 0x0200)) {"
+ },
+ {
+  "name": "link: link_command pivot abort phase",
+  "file": "app_link.c",
+  "from": "REG8(0x00FFFEE8UL) = 0xFF;",
+  "to": "REG8(0x00FFFEE8UL) = 0xFE;"
+ },
+ {
+  "name": "link: link_command exec_load FFFEDA",
+  "file": "app_link.c",
+  "from": "REG8(0x00FFFEDAUL) = 0x01;",
+  "to": "REG8(0x00FFFEDAUL) = 0x00;"
+ },
+ {
+  "name": "link: link_command exec_load phase gate",
+  "file": "app_link.c",
+  "from": "if (REG8(0x00FFFEE8UL) == 0x02) {\n        finalise_trio();\n        REG16(0x00FFFED0UL) |= 0x0002;",
+  "to": "if (REG8(0x00FFFEE8UL) == 0x03) {\n        finalise_trio();\n        REG16(0x00FFFED0UL) |= 0x0002;"
+ },
+ {
+  "name": "link: link_command exec_write gate bit",
+  "file": "app_link.c",
+  "from": "if ((f & 0x0001) && (f & 0x0200)) {",
+  "to": "if ((f & 0x0001) && (f & 0x0400)) {"
+ },
+ {
+  "name": "link: link_command exec_slot_open gate bit",
+  "file": "app_link.c",
+  "from": "if ((f & 0x0001) && (f & 0x0400)) {",
+  "to": "if ((f & 0x0001) && (f & 0x0800)) {"
+ },
+ {
+  "name": "link: link_command exec_erase gate bit",
+  "file": "app_link.c",
+  "from": "if ((f & 0x0001) && (f & 0x0800)) {",
+  "to": "if ((f & 0x0001) && (f & 0x0200)) {"
+ },
+ {
+  "name": "link: link_command exec_slot_open page divisor",
+  "file": "app_link.c",
+  "from": "(u8)(REG8(0x000201DCUL + item_base()) - 1) / 0x1B)",
+  "to": "(u8)(REG8(0x000201DCUL + item_base()) - 1) / 0x1A)"
+ },
+ {
+  "name": "link: link_command exec_scan card branch",
+  "file": "app_link.c",
+  "from": "if (REG8(0x000206A7UL) & 0x04) card_slot_scan();",
+  "to": "if (REG8(0x000206A7UL) & 0x08) card_slot_scan();"
+ },
+ {
+  "name": "link: link_command exec_write store branch",
+  "file": "app_link.c",
+  "from": "if (REG8(0x000206A7UL) & 0x04) ok = card_design_store();",
+  "to": "if (REG8(0x000206A7UL) & 0x08) ok = card_design_store();"
  }
 ]

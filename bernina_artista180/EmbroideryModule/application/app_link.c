@@ -368,3 +368,380 @@ u16 slot_cmd_remove(u16 arg)
     (void)slots_shift_down(idx);
     return 1;
 }
+
+/* THE DISPATCHER ITSELF -- H'20A934
+ *
+ * One of main_dispatch's arms, run once per tick. It is a state machine over
+ * a host-link command: on the tick a command arrives (H'FFFED0 bit 0 set) it
+ * reads the code out of H'FFFED1's top five bits into H'FFFEEC, sets the
+ * phase H'FFFEE8 to 2, and VALIDATES the command against the session state --
+ * each validation arm either records an error code in H'FFFED0 and drops the
+ * command (H'FFFEEC := 0) or clears the busy bit to let it run. Every later
+ * tick finds bit 0 clear and falls straight through to the pivot, where the
+ * command in H'FFFEEC is EXECUTED one phase-step at a time until it finishes.
+ * Two dispatch tables -- validation and execution -- map the ten command
+ * codes onto the handlers below; the codes repeat, so several share a handler.
+ *
+ * The H'FFFED0 flags, as a word: bit 0 the busy/new bit, bit 1 the
+ * step-complete bit, bit 2 the error-present flag, bits 4..7 (high byte 4..7,
+ * i.e. word bits 12..15) an error code, and high-byte bits 0..3 (word bits
+ * 8..11) the per-step gates the execution phase walks.
+ */
+
+/* record error code `errbit` (a H'FFFED0 word mask) and drop the command */
+static void link_reject(u16 errbit)
+{
+    REG16(0x00FFFED0UL) |= (u16)(errbit | 0x0004);
+    REG8(0x00FFFEECUL) = 0;
+}
+
+/* validation passed: clear the busy bit so the command may execute */
+static void link_accept(void)
+{
+    REG16(0x00FFFED0UL) &= (u16)~0x0001;
+}
+
+/* --- the four validation arms --- */
+
+/* H'20AA4C -- load/select (codes 08, 50, A0): nothing to check. */
+static void validate_load(void)
+{
+    link_accept();
+}
+
+/* H'20AA5E -- write (code 10). */
+static void validate_write(void)
+{
+    if (REG8(0x000206A7UL) & 0x04) {
+        if (!(REG8(0x000206A6UL) & 0x04)) { link_reject(0x4000); return; }
+        if (REG8(0x000206A3UL) >= 0x0F)   { link_reject(0x8000); return; }
+        if ((s16)(u16)(REG8(0x000206A1UL) + 0xFFFD)
+                < (s16)(u16)REG8(0x000206ABUL)) { link_reject(0x8000); return; }
+        link_accept();
+    } else {
+        if (!(REG8(0x00FFFED9UL) & 0x01))        { link_reject(0x1000); return; }
+        if ((REG8(0x00FFFEDBUL) & 0xE0) != 0x40) { link_reject(0x4000); return; }
+        if (!(REG8(0x00FFFEDBUL) & 0x04))        { link_reject(0x8000); return; }
+        if ((s16)design_count() >= 0x0F)         { link_reject(0x8000); return; }
+        link_accept();
+    }
+}
+
+/* H'20ABA8 -- slot ops (codes 20, 30, 60, C0). */
+static void validate_slot(void)
+{
+    if (REG8(0x000206A7UL) & 0x04) {
+        if (!(REG8(0x000206A6UL) & 0x04)) { link_reject(0x4000); return; }
+        if ((u16)(REG8(0x000206A2UL) + REG8(0x000206A3UL)) == 0) {
+            link_reject(0x1000); return;
+        }
+        link_accept();
+    } else {
+        if (!(REG8(0x00FFFED9UL) & 0x01)) { link_reject(0x1000); return; }
+        if (!(REG8(0x00FFFEDBUL) & 0x02)) { link_reject(0x2000); return; }
+        link_accept();
+    }
+}
+
+/* H'20AC78 -- erase (codes 40, 80). */
+static void validate_erase(void)
+{
+    if (REG8(0x000206A7UL) & 0x04) {
+        if (!(REG8(0x000206A6UL) & 0x04)) { link_reject(0x4000); return; }
+        if (REG8(0x000206A3UL) == 0)      { link_reject(0x1000); return; }
+        link_accept();
+    } else {
+        if (!(REG8(0x00FFFED9UL) & 0x01))        { link_reject(0x1000); return; }
+        if ((REG8(0x00FFFEDBUL) & 0xE0) != 0x40) { link_reject(0x4000); return; }
+        if (!(REG8(0x00FFFEDBUL) & 0x04))        { link_reject(0x4000); return; }
+        link_accept();
+    }
+}
+
+/* --- the execution arms, and the pieces they share --- */
+
+static void finalise_trio(void)
+{
+    record_reset();
+    card_bufs_clear();
+    card_header_init();
+}
+
+/* one step done: raise the step-complete bit and advance the phase */
+static void link_step_done(void)
+{
+    REG16(0x00FFFED0UL) |= 0x0002;
+    REG8(0x00FFFEE8UL)++;
+}
+
+/* the current item's slot number and its H'0201DD flag byte */
+static void slot_open_trio(void)
+{
+    slot_cmd_open(REG8(0x000201DCUL + item_base()),
+                  REG8(0x000201DDUL + item_base()));
+    slot_load_stream(REG8(0x000201DCUL + item_base()),
+                     REG8(0x000201DDUL + item_base()));
+    slot_load_header(REG8(0x000201DCUL + item_base()),
+                     REG8(0x000201DDUL + item_base()));
+}
+
+/* H'20ADEC -- code 08: one step, the finalise trio, then arm the panel. */
+static void exec_load(void)
+{
+    if (REG8(0x00FFFEE8UL) == 0x02) {
+        finalise_trio();
+        REG16(0x00FFFED0UL) |= 0x0002;
+        REG8(0x00FFFEE8UL)++;
+        REG8(0x00FFFEDAUL) = 0x01;
+        REG8(0x00FFFDB5UL) = 0x00;
+    }
+}
+
+/* H'20AE36 -- code 10: finalise, then (next tick, if the gate is up) store
+ * the design and flag failure. */
+static void exec_write(void)
+{
+    const u8 ph = REG8(0x00FFFEE8UL);
+
+    if (ph == 0x02) {
+        finalise_trio();
+        link_step_done();
+    } else if (ph == 0x03) {
+        const u16 f = REG16(0x00FFFED0UL);
+        if ((f & 0x0001) && (f & 0x0200)) {
+            u16 ok;
+            REG16(0x00FFFED0UL) &= (u16)~(0x0001 | 0x0200);
+            REG8(0x00FFFDB6UL) = 0x01;
+            REG8(0x00FFFDB5UL) = 0x01;
+            if (REG8(0x000206A7UL) & 0x04) ok = card_design_store();
+            else                           ok = design_prepare_sew();
+            if (ok == 0)
+                REG16(0x00FFFED0UL) |= 0x8004;
+            link_step_done();
+        }
+    }
+}
+
+/* H'20AEE6 -- code 20: the fullest arm. Phase 2 closes the session; phase 3,
+ * once its gate is up, rebases the item onto the right card page and either
+ * loads a stored design or opens the slot's design from the card. */
+static void exec_slot_open(void)
+{
+    const u8 ph = REG8(0x00FFFEE8UL);
+
+    if (ph == 0x02) {
+        finalise_trio();
+        REG8(0x00FFFDB6UL) = 0x01;
+        REG8(0x00FFFDB5UL) = 0x01;
+        (void)session_close(0);
+        if (!(REG8(0x000206A7UL) & 0x04)) {
+            if (REG8(0x00020873UL) == 0 && REG8(0x00024080UL) > 0x1B)
+                REG8(0x00024080UL) = 0x1B;
+        }
+        link_step_done();
+    } else if (ph == 0x03) {
+        const u16 f = REG16(0x00FFFED0UL);
+        if ((f & 0x0001) && (f & 0x0400)) {
+            const u8 q = (u8)((u8)(REG8(0x000201DCUL + item_base()) - 1) / 0x1B);
+            REG16(0x00FFFED0UL) &= (u16)~(0x0001 | 0x0400);
+            if (REG8(0x00020872UL) != q) {
+                session_reopen();
+                (void)store_word_21CC0(q);
+                (void)session_close(0);
+                REG8(0x00020872UL) = q;
+            }
+            if (REG8(0x00020873UL) != 0) {
+                while (REG8(0x000201DCUL + item_base()) > 0x1B)
+                    REG8(0x000201DCUL + item_base()) =
+                        (u8)(REG8(0x000201DCUL + item_base()) - 0x1B);
+            }
+            if (REG8(0x000206A7UL) & 0x04) {
+                if (design_load(REG8(0x000201DCUL + item_base())) != 0) {
+                    nat_a(0x0020D006UL, REG8(0x000201DCUL + item_base()));
+                    design_prepare(0x01);
+                } else {
+                    slot_open_trio();
+                }
+            } else {
+                slot_open_trio();
+            }
+            link_step_done();
+        }
+    }
+}
+
+/* H'20B17C -- code 40: phase 2 closes the session; phase 3 erases the card
+ * slot the link named, or removes the item's slot. */
+static void exec_erase(void)
+{
+    const u8 ph = REG8(0x00FFFEE8UL);
+
+    if (ph == 0x02) {
+        finalise_trio();
+        REG8(0x00FFFDB6UL) = 0x01;
+        REG8(0x00FFFDB5UL) = 0x01;
+        (void)session_close(0);
+        link_step_done();
+    } else if (ph == 0x03) {
+        const u16 f = REG16(0x00FFFED0UL);
+        if ((f & 0x0001) && (f & 0x0800)) {
+            REG16(0x00FFFED0UL) &= (u16)~(0x0001 | 0x0800);
+            if (REG8(0x000206A7UL) & 0x04) {
+                const u8 k = (u8)(REG8(0x000201DCUL + item_base())
+                                  - REG8(0x000206A2UL));
+                if (REG8(0x000206A7UL) & 0x01)
+                    card_slot_erase(REG8(0x000206CFUL + k));
+                else
+                    card_slot_erase(REG8(0x000206B7UL + k));
+            } else {
+                (void)slot_cmd_remove(REG8(0x000201DCUL + item_base()));
+            }
+            link_step_done();
+        }
+    }
+}
+
+/* H'20B27C -- code 80: one step, scan the card or reload the defaults. */
+static void exec_scan(void)
+{
+    if (REG8(0x00FFFEE8UL) == 0x02) {
+        REG8(0x00FFFDB6UL) = 0x01;
+        if (REG8(0x000206A7UL) & 0x04) card_slot_scan();
+        else                           (void)region_defaults_arm();
+        REG8(0x00FFFDB5UL) = 0x01;
+        link_step_done();
+    }
+}
+
+/* H'20B2CE -- code 30: reopen the session at page 0. */
+static void exec_home(void)
+{
+    REG8(0x00020873UL) = 0x01;
+    if (REG8(0x00FFFEE8UL) == 0x02) {
+        REG8(0x00FFFDB6UL) = 0x01;
+        session_reopen();
+        (void)store_word_21CC0(0);
+        (void)session_close(0);
+        REG8(0x00020872UL) = 0x00;
+        link_step_done();
+    }
+}
+
+/* H'20B324 -- code 60: reopen at page 1 when the design overflows a page. */
+static void exec_page(void)
+{
+    REG8(0x00020873UL) = 0x01;
+    if (REG8(0x00FFFEE8UL) == 0x02) {
+        REG8(0x00FFFDB6UL) = 0x01;
+        session_reopen();
+        if ((s16)design_count() > 0x1B) {
+            (void)store_word_21CC0(0x0001);
+            REG8(0x00020872UL) = 0x01;
+        } else {
+            (void)store_word_21CC0(0x0000);
+            REG8(0x00020872UL) = 0x00;
+        }
+        (void)session_close(0);
+        link_step_done();
+    }
+}
+
+/* H'20B396 -- code C0: reopen at the page the item's H'0201E1 byte names. */
+static void exec_seek(void)
+{
+    REG8(0x00020873UL) = 0x01;
+    if (REG8(0x00FFFEE8UL) == 0x02) {
+        REG8(0x00FFFDB6UL) = 0x01;
+        session_reopen();
+        (void)store_word_21CC0(REG8(0x000201E1UL + item_base()));
+        REG8(0x00020872UL) = REG8(0x000201E1UL + item_base());
+        (void)session_close(0);
+        link_step_done();
+    }
+}
+
+/* H'20B414 -- code 50: mark the item local and refresh the panel. */
+static void exec_local(void)
+{
+    REG8(0x00020873UL) = 0x01;
+    if (REG8(0x00FFFEE8UL) == 0x02) {
+        REG8(0x00FFFDB6UL) = 0x01;
+        REG8(0x000206A7UL) &= (u8)~0x04;
+        REG8(0x000201DFUL + item_base()) = 0x01;
+        REG8(0x00020000UL) = 0x01;
+        (void)panel_state_update();
+        (void)session_close(0);
+        link_step_done();
+    }
+}
+
+/* H'20B480 -- code A0: mark the item card-bound and refresh the panel. */
+static void exec_card(void)
+{
+    REG8(0x00020873UL) = 0x01;
+    if (REG8(0x00FFFEE8UL) == 0x02) {
+        REG8(0x00FFFDB6UL) = 0x01;
+        REG8(0x000206A7UL) |= 0x04;
+        REG8(0x000201DFUL + item_base()) = 0x00;
+        REG8(0x00020000UL) = 0x00;
+        (void)panel_state_update();
+        (void)session_close(0);
+        link_step_done();
+    }
+}
+
+/* H'20A934 -- the arm itself. */
+void link_command(void)
+{
+    u16 f;
+
+    REG8(0x00020774UL) = REG8(0x00020872UL);
+    REG8(0x00020775UL) = REG8(0x00020873UL);
+
+    f = REG16(0x00FFFED0UL);
+    if ((f & 0x0001) && (f & 0x00F8)) {         /* a fresh command this tick */
+        REG8(0x00FFFEECUL) = (u8)(REG8(0x00FFFED1UL) & 0xF8);
+        REG8(0x00FFFEE8UL) = 0x02;
+        f = REG16(0x00FFFED0UL);
+        f = (u16)(f & 0xFF07);
+        f = (u16)(f & 0x0FFB);
+        REG16(0x00FFFED0UL) = f;
+        REG32(0x00FFFD64UL) = 0;
+        if (REG8(0x00020872UL) > 0x01)
+            REG8(0x00020872UL) = 0x00;
+        if (REG8(0x00FFFEDBUL) & 0x04) {
+            if ((s16)design_count() >= 0x0F) REG8(0x00FFFEDBUL) &= (u8)~0x08;
+            else                             REG8(0x00FFFEDBUL) |= 0x08;
+        }
+        switch (REG8(0x00FFFEECUL)) {
+        case 0x08: case 0x50: case 0xA0: validate_load();  break;
+        case 0x10:                       validate_write(); break;
+        case 0x20: case 0x30:
+        case 0x60: case 0xC0:            validate_slot();  break;
+        case 0x40: case 0x80:            validate_erase(); break;
+        default:                         goto pivot;
+        }
+    }
+
+pivot:                                          /* H'20AD5A */
+    f = REG16(0x00FFFED0UL);
+    if ((f & 0x0001) && (f & 0x0100)) {         /* busy over an error: abort */
+        REG8(0x00FFFEE8UL) = 0xFF;
+        REG8(0x00FFFEECUL) = 0x00;
+        REG16(0x00FFFED0UL) &= (u16)~0x0001;
+        return;
+    }
+    switch (REG8(0x00FFFEECUL)) {               /* H'20ADBA execution table */
+    case 0x08: exec_load();      break;
+    case 0x10: exec_write();     break;
+    case 0x20: exec_slot_open(); break;
+    case 0x30: exec_home();      break;
+    case 0x40: exec_erase();     break;
+    case 0x50: exec_local();     break;
+    case 0x60: exec_page();      break;
+    case 0x80: exec_scan();      break;
+    case 0xA0: exec_card();      break;
+    case 0xC0: exec_seek();      break;
+    default:                     break;         /* 0 or unknown: nothing */
+    }
+}

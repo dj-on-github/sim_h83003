@@ -5630,6 +5630,104 @@ _remove_case("body", arg=3)
 _remove_case("body-arg2", arg=2)
 
 
+# ---- the dispatcher itself (H'20A934, link_command) ------------------
+# A void state machine over the FFFExx command RAM. Seed a safe session --
+# nothing selected, no card in the slot, the region idle -- so the
+# execution arms' sub-calls run their short paths, and drive the setup,
+# validation, pivot and both dispatches by the command byte in H'FFFED1 and
+# the phase in H'FFFEE8. link_command writes no result, so the memory it
+# leaves is the whole comparison.
+def linkcmd_seed(fed1=0x09, fed0hi=0x00, ph=0x00, eec=0x00, a7=0x04, a6=0x04,
+                 fedb=0x44, fed9=0x01, d872=0x00, d873=0x00, extra=None):
+    s = dict(seeds())
+
+    def b(a, v):
+        s["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+    b(0x00020422, 0)                        # item 0
+    for i in range(0x20):
+        b(0x000201DC + i, 0)                # the item tables, cleared
+    b(0x000201DC, 1)                        # slot 1 (one-based)
+    b(0x00FFFED0, fed0hi)                   # command word: high byte (errors)
+    b(0x00FFFED1, fed1)                     #   low byte: busy bit + command
+    b(0x00FFFEE8, ph)                       # phase
+    b(0x00FFFEEC, eec)                      # current command
+    b(0x000206A7, a7); b(0x000206A6, a6)    # validation parameters
+    b(0x000206A1, 10); b(0x000206A2, 1)
+    b(0x000206A3, 1); b(0x000206AB, 0)
+    b(0x00FFFED9, fed9); b(0x00FFFEDB, fedb)
+    b(0x00020872, d872); b(0x00020873, d873)
+    b(0x00021CCC, 0)                        # session_close's short path
+    b(0x00FFFFD7, 0xC0)                     # no card: session_reopen skips
+    b(0x00021DD6, 0); b(0x00021DD7, 0)      # region idle
+    b(0x00024080, 0)
+    for a, v in (extra or {}).items():
+        b(a, v)
+    return s
+
+
+def _linkcmd_case(nm, steps=200000000, **kw):
+    cases.append({
+        "name": "link_command/" + nm, "seed": linkcmd_seed(**kw),
+        "original": {"addr": "H'20A934"},
+        "rebuilt": {"symbol": "_link_command"},
+        "steps": steps})
+
+
+# a fresh command each: busy bit + code in H'FFFED1, validation set to accept
+for code in (0x08, 0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x80, 0xA0, 0xC0):
+    _linkcmd_case("fresh-%02X" % code, fed1=code | 0x01)
+
+# validation rejects -- each error branch drops the command (no execution)
+_linkcmd_case("rej10-a6",   fed1=0x11, a7=0x04, a6=0x00)
+_linkcmd_case("rej10-a3",   fed1=0x11, a7=0x04, extra={0x000206A3: 0x0F})
+_linkcmd_case("rej10-span", fed1=0x11, a7=0x04, extra={0x000206A1: 0, 0x000206AB: 5})
+_linkcmd_case("rej10-fed9", fed1=0x11, a7=0x00, fed9=0x00)
+_linkcmd_case("rej10-fedb", fed1=0x11, a7=0x00, fedb=0x00)
+_linkcmd_case("rej10-bit2", fed1=0x11, a7=0x00, fedb=0x40)
+_linkcmd_case("rej10-cnt",  fed1=0x11, a7=0x00, fedb=0x44, extra={0x000208EC: 0x0F})
+_linkcmd_case("acc10-noa7", fed1=0x11, a7=0x00, fedb=0x44, extra={0x000208EC: 0x05})
+
+_linkcmd_case("rej20-a6",   fed1=0x21, a7=0x04, a6=0x00)
+_linkcmd_case("rej20-sum",  fed1=0x21, a7=0x04, extra={0x000206A2: 0, 0x000206A3: 0})
+_linkcmd_case("rej20-fed9", fed1=0x21, a7=0x00, fed9=0x00)
+_linkcmd_case("rej20-fedb", fed1=0x21, a7=0x00, fedb=0x00)
+_linkcmd_case("acc20-noa7", fed1=0x21, a7=0x00, fedb=0x02)
+
+_linkcmd_case("rej40-a6",   fed1=0x41, a7=0x04, a6=0x00)
+_linkcmd_case("rej40-a3",   fed1=0x41, a7=0x04, extra={0x000206A3: 0})
+_linkcmd_case("rej40-fed9", fed1=0x41, a7=0x00, fed9=0x00)
+_linkcmd_case("rej40-fedb", fed1=0x41, a7=0x00, fedb=0x00)
+_linkcmd_case("rej40-bit2", fed1=0x41, a7=0x00, fedb=0x40)
+_linkcmd_case("acc40-noa7", fed1=0x41, a7=0x00, fedb=0x44)
+
+# a code that is not in the table -> nothing dispatched
+_linkcmd_case("unknown", fed1=0x19)
+# no fresh command this tick (busy bit set but no code) -> straight to pivot
+_linkcmd_case("idle", fed1=0x01, eec=0x00)
+# busy over an error at the pivot -> abort
+_linkcmd_case("abort", fed1=0x01, fed0hi=0x01, ph=0x02, eec=0x08)
+
+# continuation ticks into phase 3: the gate bit up, the heavy execution path
+_linkcmd_case("ph3-10a", fed1=0x01, fed0hi=0x02, ph=0x03, eec=0x10)
+_linkcmd_case("ph3-10b", fed1=0x01, fed0hi=0x02, ph=0x03, eec=0x10, a7=0x00)
+_linkcmd_case("ph3-20a", fed1=0x01, fed0hi=0x04, ph=0x03, eec=0x20)
+_linkcmd_case("ph3-20b", fed1=0x01, fed0hi=0x04, ph=0x03, eec=0x20, a7=0x00)
+_linkcmd_case("ph3-40a", fed1=0x01, fed0hi=0x08, ph=0x03, eec=0x40)
+_linkcmd_case("ph3-40b", fed1=0x01, fed0hi=0x08, ph=0x03, eec=0x40, a7=0x00)
+# a slot at the page boundary: (slot-1)/H'1B is 0 but /H'1A would be 1, so
+# the page divisor shows
+_linkcmd_case("ph3-20q", fed1=0x01, fed0hi=0x04, ph=0x03, eec=0x20, a7=0x00,
+              extra={0x000201DC: 0x1B})
+# code 80 down the defaults-reload branch (H'0206A7 bit 2 clear) with a
+# region to clear (H'021DD6 = 1): region_defaults writes the card header,
+# which card_slot_scan (the other branch) does not
+_linkcmd_case("scan-def", fed1=0x81, a7=0x08, extra={0x00021DD6: 0x01})
+# design-count flag arm (H'FFFEDB bit 2 set): count over the limit clears
+# bit 3, under sets it -- seed bit 3 the opposite way so the change shows
+_linkcmd_case("dcflag-hi", fed1=0x09, fedb=0x4C, extra={0x000208EC: 0x0F})
+_linkcmd_case("dcflag-lo", fed1=0x09, fedb=0x04, extra={0x000208EC: 0x02})
+
+
 # ---- slot_cmd_open (H'219746) ----------------------------------------
 # The fullest arm. On top of the slot-command seed it needs the slot-run
 # gate (H'021CCA selected, H'021DD6 region state) and the record's H'020D12

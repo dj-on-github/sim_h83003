@@ -5699,7 +5699,7 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 773, with twenty-seven shown to be
+mutant set that grew from 131 to 803, with twenty-seven shown to be
 equivalent rather than missing. The catchable ones are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
@@ -5743,7 +5743,8 @@ native callees -- see that section.
 | `slot_cmd_open` | 14 | 14 | -- | -- |
 | `slot_load_seek` | 4 | 4 | -- | -- |
 | `slot_cmd_remove` + alias arms | 9 | 9 | -- | -- |
-| | **773** | **675** | **27** | **79** |
+| `link_command` | 30 | 30 | -- | -- |
+| | **803** | **705** | **27** | **79** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -5809,6 +5810,36 @@ position at `H'021CAC` so the seek shows even though the arm throws its
 answer away. Four controls -- the pointer read, the range test, the
 pointer mode, and the seek itself -- all caught.
 
+### The dispatcher itself (`link_command`, `H'20A934`)
+
+With every arm across, `H'20A934` came over too -- the ~831-instruction
+command processor the whole subtree hangs off. It is a state machine run
+once per tick over the host-link command RAM at `H'FFFExx`. On the tick a
+command arrives it reads the code out of `H'FFFED1`'s top five bits,
+VALIDATES it against the session state through one of four arms (each
+records an error code in `H'FFFED0` and drops the command, or clears the
+busy bit to let it run), and sets the phase to 2. Every later tick falls
+straight through to a pivot that either aborts on an error or EXECUTES the
+command one phase-step at a time through one of ten arms, until it
+finishes. Two computed jump tables map the ten codes -- 08, 10, 20, 30,
+40, 50, 60, 80, A0, C0 -- onto the arms; the codes share arms, so the
+tables are indexed in reverse of the code list, which the first cases got
+wrong until the jump math was read off byte for byte.
+
+Only one leaf it drives is still native, `H'20D006`, reached at its
+address; every other -- the finalise trio, the slot arms above,
+`session_close`, `session_reopen`, `design_load`, `design_prepare`,
+`card_design_store`, `card_slot_scan`, `card_slot_erase`,
+`store_word_21CC0`, `panel_state_update` -- is C. The cases seed a safe
+session (nothing selected, no card in the slot, the region idle) so the
+execution arms' sub-calls run their short paths, then drive all ten codes
+through validation and phase 2, every validation reject branch and error
+code, the abort, an unknown code, and phase-3 continuation ticks into the
+heavy store/load/erase paths -- 43 in all. The page divisor wanted a slot
+exactly at the page boundary to show, and the card-scan branch a region to
+clear so the two sides' writes diverged; with those, all thirty controls
+are caught, none undecided.
+
 The rest of the family closes out the arms. Three are one line each: two
 read the next stream byte (`stream_pop` at `H'2181DE`, and `stream_pop_arm`
 at `H'2198CA`, which reaches it one call further out), and one reloads the
@@ -5832,13 +5863,13 @@ thing between the reconstruction and the design data itself.
 ### 3. The arms `main_dispatch` still reaches natively
 
 Rough sizes, counting to the first `RTS`. `H'20398C`, the largest, is
-`hoop_place` (`app_extent.c`) now, and `H'203380` is `hoop_nudge` with the
-same helpers, and H'2096B0 is settings_poll -- so two arms are left:
+`hoop_place` (`app_extent.c`) now, `H'203380` is `hoop_nudge` with the same
+helpers, `H'2096B0` is `settings_poll`, and `H'20A934` is `link_command`
+(`app_link.c`) -- so one arm is left:
 
 | | | |
 | --- | --- | --- |
 | `H'20545A` | ~1,426 | dispatches through a table, so its closure is unmeasured |
-| `H'20A934` | ~831 | |
 
 ### 4. The small remainders
 
