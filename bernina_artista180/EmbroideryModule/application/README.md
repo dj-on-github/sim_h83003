@@ -3329,6 +3329,75 @@ routine is complete and the two thirds of it the cases reach are checked as
 hard as anything else in this tree. The other third is a transcription of
 the disassembly that nothing has yet contradicted.
 
+## The smoothed-corner emitter (`app_curve.c`)
+
+`H'229790`, the leaf the smoother calls when it decides to CUT the plan at a
+corner. It was the last routine of any size still native under the whole
+screen block. path_smooth loads a cubic's four control points into the eight
+globals at `H'04E78C`..`H'04E7A8` -- `P0`..`P3`, each an `(x,y)` float pair,
+the x's at `H'04E78C`/`90`/`94`/`98` and the y's at `H'04E79C`/`A0`/`A4`/`A8`
+-- and hands over. Everything it calls is C already: `step_length`,
+`step_angle`, `move_to_target`, the float and double leaves and `fp_sin` /
+`fp_cos`; only the double COMPARE `H'2010AC` stays native, reached through
+`nat_dcmp_ge` exactly as everywhere else. So the reconstruction needed no new
+thunk at all.
+
+What it does, in order:
+
+- **scales** the four x's by `H'05EEB4` and the four y's by `H'05EEB8`;
+- unless `H'05EE9A` is zero, **bows the polygon out** (the 22998C loop): for
+  the four points in turn it pushes each x away from the opposite endpoint's
+  x by a distance-scaled amount, and each y likewise, the direction taken
+  from the sign of the difference -- computed the original's way, by widening
+  the float difference to a double and comparing it against a zero double
+  through `H'2010AC`;
+- **measures the control polygon** -- two chord lengths, the turn at `P1`
+  graded against quarter, half and three-quarter turns of `H'04E7CA`, and
+  from them a per-step advance and a step count;
+- **walks the curve** in that many steps, and at each step hands four points
+  to `move_to_target`: the centreline, one rail, the centreline again, the
+  other rail -- a satin rail;
+- **closes** on the polygon's own corners: `P1` always, `P2` and `P1` again
+  while the short-segment flag is still set, `P3` unless `H'04E7B8` says
+  otherwise.
+
+The `0x8C`-byte frame is a byte buffer, and offsets are the ones the SP
+annotator resolved rather than the raw displacements -- the reads and writes
+that happen while a scratch double sits on the stack land where the
+original's did. One store is faithfully dead: the `*0.8` into `L(0x04)` at
+`229B52` is overwritten unconditionally at `229B66`, reproduced because the
+original computes it.
+
+### Verified where the loop coordinates reach memory
+
+path_smooth reaches this at ONE geometry, so it is driven directly by sixteen
+cases over straight, gently curved, cornered and sharply turned polygons,
+with and without the perturbation, with and without the final `P3`. The
+per-step coordinates the loop computes only reach comparable memory when the
+motor actually WALKS -- `move_to_target` throws away a point outside its
+`+-3400` range -- so every point is kept in range, and each case leaves 200
+to 1,800 bytes of motor state that the two sides must match to the byte.
+
+| mutant | cases failed |
+| --- | --- |
+| the far rail uses the P2-P0 cosine not the P2-P3 | 16 |
+| the step count takes the smaller chord | 16 |
+| the short-segment tail emits are gated the wrong way | 16 |
+| the final P3 corner test is inverted | 16 |
+| the P1-P2 chord never clears the short-segment flag | 15 |
+| the centreline x offset adds Y2 not X2 | 14 |
+| the step count drops the 0.8 bias | 11 |
+| the half-turn band test is not negated | 7 |
+| the perturbation direction is reversed | 4 |
+| the perturbation loop stops one point short | 4 |
+| the x perturbation uses the P0-P1 chord not the P0-P2 | 3 |
+| the x's are scaled by the y factor | 1 |
+
+All twelve fail cases. The last cost a second look: it survived until a case
+gave `P0` a non-zero x, because `fp_multiply(0, k)` is zero whichever scale
+`k` the mutation picks -- the earlier `P0 = (0,0)` could not tell the two
+scale factors apart.
+
 ## The small geometry the whole block leans on (`app_geom.c`)
 
 | | | |
@@ -5390,8 +5459,9 @@ file records how it was derived, and it does not reconcile with the table
 below it, which lists well over two thousand instructions still native.
 The table is the honest measure; the total was not.
 
-What is left is the path smoother's own leaf `H'229790`, still the
-original's on both sides of every comparison.
+**Nothing under the whole screen block is native any more**, down to the
+double compare `H'2010AC` -- which stays original on purpose, because its
+answer is only in the CCR.
 
 **The hub's fourth arm now drives NOTHING natively at all -- not one
 instruction** -- its three big routines are `curve_fit`, `narrow_fit` and
@@ -5399,9 +5469,10 @@ instruction** -- its three big routines are `curve_fit`, `narrow_fit` and
 `frame_hub` itself reaches nothing native (`pass_mode`); and with the sine
 and cosine `H'22F258` / `H'22F8E0` and their shared core `H'22FB94` rebuilt
 as `fp_sin` / `fp_cos` (`app_trig.c`), the frame transform reaches nothing
-native either. The last routine of any size still native under the screen
-block is the path smoother's `H'229790`. Nothing under `plan_list`,
-`plan_blocks`, the hub or the frame transform is native any more.
+native either. The path smoother's own leaf `H'229790` is `curve_emit`
+(`app_curve.c`) now, the last routine of any size that was native under the
+screen block. Nothing under `plan_list`, `plan_blocks`, the hub, the frame
+transform or the smoother is native any more.
 
 ~~Fix the mutation harness~~ **-- done.** The object-deletion fix is in
 `tool/run_mutants` and every table in this file has been re-measured with
@@ -5451,12 +5522,13 @@ With it, **the hub reaches nothing at the step level that is still
 native** -- all four arms and both straight-plot entries are C. The hub's
 fourth arm drives nothing native, `frame_hub` reaches nothing native
 (`pass_mode`), and the frame transform's sine and cosine are C
-(`fp_sin` / `fp_cos` over `app_trig.c`). The last routine of any size still
-native under the screen block is the path smoother's `H'229790`.
+(`fp_sin` / `fp_cos` over `app_trig.c`). And with the path smoother's leaf
+`H'229790` rebuilt as `curve_emit` (`app_curve.c`), nothing of any size is
+native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 629, with twenty-five shown to be
-equivalent rather than missing. All 629 are in
+mutant set that grew from 131 to 641, with twenty-five shown to be
+equivalent rather than missing. All 641 are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
 native callees -- see that section.
@@ -5484,7 +5556,8 @@ native callees -- see that section.
 | `rail_emit` | 4 | 4 | -- | -- |
 | `pass_mode` | 6 | 6 | -- | -- |
 | `fp_sin`/`fp_cos` | 6 | 6 | -- | -- |
-| | **629** | **533** | **25** | **79** |
+| `curve_emit` | 12 | 12 | -- | -- |
+| | **641** | **545** | **25** | **79** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the

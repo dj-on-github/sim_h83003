@@ -267,6 +267,12 @@ void frame_hub(u32 blk);                    /* H'22D3F8 */
  */
 void path_smooth(u32 start, u32 blk);       /* H'224398 */
 
+/* ---- the smoothed-corner stitch emitter (app_curve.c) ------------------
+ * H'229790, which path_smooth calls to lay a cut corner down as a satin
+ * rail over the four control points at H'04E78C..H'04E7A8.
+ */
+void curve_emit(void);                      /* H'229790 */
+
 /* ---- the block reset and the distance (app_geom.c) ---------------------
  * The two the smoother and the hub share: H'223B32 is what clears
  * H'04E6A4 at the top of every block, and H'220A14 is where every length

@@ -24,7 +24,8 @@
  * is why the same `(block << 3) + (pass << 2)` index appears against four
  * different pairs of frame offsets.
  *
- * Still original, reached natively: H'229790 and H'2010AC. H'223B32,
+ * Still original, reached natively: only H'2010AC, the double compare.
+ * H'229790, the corner emitter, is curve_emit in app_curve.c; H'223B32,
  * H'220A14, H'2281F6, H'22F268 and H'2276EE are rebuilt next door in
  * app_geom.c, and H'21E404 in app_angle.c.
  */
@@ -538,7 +539,7 @@ finish_corner:                                          /* H'225346 */
     /* Cut the plan here. */
     REG16(blk) = 0xFFFF;
     REG16(0x0004E6F6UL) = 0x0001;
-    nat0(0x229790UL);
+    curve_emit();
     REG16(0x0004E6A4UL) = 0;
     REG16(0x0004E6F6UL) = 0x0001;
     REG32(0x0005EDCAUL) = REG32(0x0005EDCAUL) - 1;

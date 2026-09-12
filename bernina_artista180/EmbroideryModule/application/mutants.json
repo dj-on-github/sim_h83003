@@ -3772,5 +3772,77 @@
   "file": "app_trig.c",
   "from": "if (quad > 1 && (u16)(frac >> 16) != 0)",
   "to": "if (quad <= 1 && (u16)(frac >> 16) != 0)"
+ },
+ {
+  "name": "curve: the x's are scaled by the y factor",
+  "file": "app_curve.c",
+  "from": "X0 = fp_multiply(X0, REG32(0x0005EEB4UL));",
+  "to": "X0 = fp_multiply(X0, REG32(0x0005EEB8UL));"
+ },
+ {
+  "name": "curve: the perturbation direction is reversed",
+  "file": "app_curve.c",
+  "from": "? 0x3F800000UL : 0xBF800000UL",
+  "to": "? 0xBF800000UL : 0x3F800000UL"
+ },
+ {
+  "name": "curve: the x perturbation uses the P0-P1 chord not P0-P2",
+  "file": "app_curve.c",
+  "from": "L(0x28)));",
+  "to": "L(0x24)));"
+ },
+ {
+  "name": "curve: the P1-P2 chord never clears the short-segment flag",
+  "file": "app_curve.c",
+  "from": "        e1 = 0;",
+  "to": "        e1 = 1;"
+ },
+ {
+  "name": "curve: the half-turn band test is not negated",
+  "file": "app_curve.c",
+  "from": "if (!quarter_ge(0x3FE00000UL, L(0x10))) {",
+  "to": "if (quarter_ge(0x3FE00000UL, L(0x10))) {"
+ },
+ {
+  "name": "curve: the step count drops the 0.8 bias",
+  "file": "app_curve.c",
+  "from": "fp_add_sub(L(0x20), 0x3F4CCCCDUL)",
+  "to": "fp_add_sub(L(0x20), 0x00000000UL)"
+ },
+ {
+  "name": "curve: the step count takes the smaller chord",
+  "file": "app_curve.c",
+  "from": "(fp_cmp(L(0x30), L(0x2C)) > 0) ? L(0x30) : L(0x2C)",
+  "to": "(fp_cmp(L(0x30), L(0x2C)) > 0) ? L(0x2C) : L(0x30)"
+ },
+ {
+  "name": "curve: the far rail uses the P2-P0 cosine not the P2-P3",
+  "file": "app_curve.c",
+  "from": "L(0x58) = fp_add_sub(fp_multiply(L(0x0C), L(0x7C)), X2);",
+  "to": "L(0x58) = fp_add_sub(fp_multiply(L(0x0C), L(0x80)), X2);"
+ },
+ {
+  "name": "curve: the centreline x offset adds Y2 not X2",
+  "file": "app_curve.c",
+  "from": "L(0x60) = fp_add_sub(fp_multiply(L(0x0C), L(0x80)), X2);",
+  "to": "L(0x60) = fp_add_sub(fp_multiply(L(0x0C), L(0x80)), Y2);"
+ },
+ {
+  "name": "curve: the short-segment tail emits are gated the wrong way",
+  "file": "app_curve.c",
+  "from": "if (e1 != 0) {",
+  "to": "if (e1 == 0) {"
+ },
+ {
+  "name": "curve: the final P3 corner test is inverted",
+  "file": "app_curve.c",
+  "from": "if (REG16(0x0004E7B8UL) == 0)",
+  "to": "if (REG16(0x0004E7B8UL) != 0)"
+ },
+ {
+  "name": "curve: the perturbation loop stops one point short",
+  "file": "app_curve.c",
+  "from": "for (e0 = 1; (s16)e0 <= 4; e0++) {",
+  "to": "for (e0 = 1; (s16)e0 <= 3; e0++) {"
  }
 ]

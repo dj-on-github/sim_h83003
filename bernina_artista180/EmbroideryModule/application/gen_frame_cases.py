@@ -4674,6 +4674,76 @@ for c in cases:
         c["rebuilt"]["regs"] = {"er0": "H'%08X" % OUT1,
                                 "er1": "H'%08X" % OUT2}
 
+# ---- curve_emit (H'229790) --------------------------------------------
+# path_smooth calls this to lay a cut corner down as a satin rail over the
+# four control points P0..P3 at H'04E78C..H'04E7A8. It is driven directly
+# here over a range of polygons -- straight, gently curved and sharply
+# turned, perturbed and not -- because path_smooth reaches it at only one
+# geometry, and the loop's per-step coordinates only reach memory when the
+# motor actually walks, so every point is kept inside move_to_target's
+# +-3400 range.
+def curve_emit_seed(p0, p1, p2, p3, ee9a=F0, ee98=0x0000, eeb4=F1, eeb8=F1,
+                    e7b4=0x40A00000, e7ca=0x40490FDC, e7b8=0x0000):
+    s = seeds(e78c=fbits(p0[0]), e79c=fbits(p0[1]),
+              e790=fbits(p1[0]), e7a0=fbits(p1[1]),
+              e798=fbits(p3[0]), e7a8=fbits(p3[1]),
+              ee9a=ee9a, ee98=ee98, eeb4=eeb4, eeb8=eeb8, e7ca=e7ca, e7b8=e7b8)
+
+    def put(a, v):
+        for i, sh in enumerate((24, 16, 8, 0)):
+            s["H'%06X" % (a + i)] = "H'%02X" % ((v >> sh) & 0xFF)
+
+    # seeds() forces P2 and the base H'04E7B4 to fixed values; curve_emit
+    # reads all three, so set them for real.
+    put(0x04E794, fbits(p2[0]))            # X2
+    put(0x04E7A4, fbits(p2[1]))            # Y2
+    put(0x04E7B4, e7b4)                    # the per-step advance and divisor
+    return s
+
+
+for nm, kw in (
+        ("straight",
+         dict(p0=(0, 0), p1=(10, 0), p2=(20, 0), p3=(30, 0))),
+        ("straight-perturbed",
+         dict(p0=(0, 0), p1=(10, 0), p2=(20, 0), p3=(30, 0), ee9a=fbits(0.1))),
+        ("gentle-curve",
+         dict(p0=(0, 0), p1=(10, 4), p2=(22, 6), p3=(34, 4))),
+        ("corner",
+         dict(p0=(0, 0), p1=(15, 0), p2=(15, 15), p3=(0, 15))),
+        ("sharp-turn",
+         dict(p0=(0, 0), p1=(20, 0), p2=(2, 3), p3=(0, 20))),
+        ("right-angle",
+         dict(p0=(-20, 0), p1=(0, 0), p2=(0, 20), p3=(20, 20))),
+        ("raw-distance",
+         dict(p0=(0, 0), p1=(10, 5), p2=(24, 6), p3=(34, 2),
+              ee9a=fbits(0.2), ee98=0x0001)),
+        ("no-final-p3",
+         dict(p0=(0, 0), p1=(12, 3), p2=(24, 3), p3=(34, 0), e7b8=0x0001)),
+        ("short-p1p2",
+         dict(p0=(-10, 0), p1=(10, 8), p2=(11, 9), p3=(30, 20))),
+        ("negatives",
+         dict(p0=(-30, -20), p1=(-15, -5), p2=(-3, -8), p3=(-25, -18))),
+        ("scaled",
+         dict(p0=(6, -4), p1=(14, 3), p2=(24, 4), p3=(32, 1),
+              eeb4=fbits(1.5), eeb8=fbits(0.75), ee9a=fbits(0.1))),
+        ("few-steps",
+         dict(p0=(0, 0), p1=(6, 1), p2=(12, 1), p3=(18, 0), e7b4=fbits(8.0))),
+        ("more-steps",
+         dict(p0=(0, 0), p1=(10, 4), p2=(22, 6), p3=(34, 4), e7b4=fbits(3.0))),
+        ("perturbed-corner",
+         dict(p0=(0, 0), p1=(15, 0), p2=(15, 15), p3=(0, 15),
+              ee9a=fbits(0.15))),
+        ("half-turn",
+         dict(p0=(0, 0), p1=(20, 2), p2=(1, 1), p3=(20, -2))),
+        ("wide-turn",
+         dict(p0=(-25, 0), p1=(-8, 12), p2=(8, 12), p3=(25, 0)))):
+    cases.append({
+        "name": "curve_emit/" + nm,
+        "seed": curve_emit_seed(**kw),
+        "original": {"addr": "H'229790"},
+        "rebuilt": {"symbol": "_curve_emit"},
+        "steps": 200000000})
+
 spec = {
     "_comment": [
         "The four routines screen_frame_update calls directly, and the",
