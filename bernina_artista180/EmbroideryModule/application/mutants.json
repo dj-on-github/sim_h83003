@@ -3910,5 +3910,53 @@
   "file": "app_extent.c",
   "from": "REG32(a_ptr) & 0x7FFFFFFFUL",
   "to": "REG32(a_ptr) & 0xFFFFFFFFUL"
+ },
+ {
+  "name": "extent: extent_fits scales x by the y field",
+  "file": "app_extent.c",
+  "from": "fp_from_uint(REC(0)),",
+  "to": "fp_from_uint(REC(1)),"
+ },
+ {
+  "name": "extent: extent_fits drops the -180 rotation offset",
+  "file": "app_extent.c",
+  "from": "0xC3340000UL);                             /* *5 - 180 */",
+  "to": "0x00000000UL);                             /* *5 - 180 */"
+ },
+ {
+  "name": "extent: extent_fits's half-diagonal squares height with width",
+  "file": "app_extent.c",
+  "from": "fp_multiply(height, height)",
+  "to": "fp_multiply(height, width)"
+ },
+ {
+  "name": "extent: extent_fits inverts the corner-angle aspect",
+  "file": "app_extent.c",
+  "from": "fp_atan_signed(fp_divide(height, width))",
+  "to": "fp_atan_signed(fp_divide(width, height))"
+ },
+ {
+  "name": "extent: extent_fits centres x with the y offset",
+  "file": "app_extent.c",
+  "from": "fp_divide(xlimit, 0x40000000UL), v028)",
+  "to": "fp_divide(xlimit, 0x40000000UL), v02A)"
+ },
+ {
+  "name": "extent: extent_fits's x upper bound is inclusive-wrong",
+  "file": "app_extent.c",
+  "from": "if (fp_cmp(ax, xlimit) > 0) return 0;",
+  "to": "if (fp_cmp(ax, xlimit) >= 0) return 0;"
+ },
+ {
+  "name": "extent: extent_fits drops corner A's lower-x bound",
+  "file": "app_extent.c",
+  "from": "if ((s32)ax < 0) return 0;",
+  "to": "if ((s32)ax < 0) return 1;"
+ },
+ {
+  "name": "extent: extent_fits reads the x limit as the y limit",
+  "file": "app_extent.c",
+  "from": "fp_from_uint(REG16(0x000203E8UL))",
+  "to": "fp_from_uint(REG16(0x000203EAUL))"
  }
 ]

@@ -280,6 +280,7 @@ void curve_emit(void);                      /* H'229790 */
 u32  outer_max(u32 v0, u32 v1, u32 v2, u32 v3);  /* H'207B3E */
 u32  outer_min(u32 v0, u32 v1, u32 v2, u32 v3);  /* H'207BAC */
 void pair_min_mag(u32 a_ptr, u32 b_ptr);         /* H'205388 */
+u8   extent_fits(void);                          /* H'208388 */
 
 /* ---- the block reset and the distance (app_geom.c) ---------------------
  * The two the smoother and the hub share: H'223B32 is what clears

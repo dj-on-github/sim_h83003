@@ -3433,6 +3433,29 @@ addresses as `ER6` and one stacked slot, the rebuild as two pointer
 arguments; twelve vectors seed the pair in scratch RAM and compare the two
 words written back. Five controls, all caught.
 
+### Does the box fit? (`H'208388`)
+
+`extent_fits` is the gate `H'20398C` passes before it starts a sew. It
+rebuilds the design's box the way the routine proper does -- scale the
+record's fields, turn the rotation field into radians through the double
+helpers, put the four corners at plus-or-minus the corner angle and the half
+diagonal about the centre -- and asks whether all four land inside the
+region `[0, H'0203E8] x [0, H'0203EA]`. It answers 1 when they do and 0 the
+moment one does not.
+
+Eighteen cases seed the record, the two design dimensions the `H'0201DC`
+index reaches, and the region, over straight, rotated, mirrored, scaled and
+off-centre designs that both fit and overflow -- two of them placed on the
+deciding edge so that which field scales x, and corner A's lower-x bound,
+change the answer. Eight controls fail cases.
+
+**The mirror flag is invisible to this routine.** Mirroring reflects the box
+about its own centre, which is a rectangle mapped to the same four corners
+relabelled, so the fit test over all four gives the identical answer. A
+mutant that mirrors on the wrong flag therefore changes nothing the routine
+returns; it is left out rather than counted as a miss. `H'20398C` proper,
+which lays the mirrored corners down as coordinates, will pin it.
+
 ## The small geometry the whole block leans on (`app_geom.c`)
 
 | | | |
@@ -5562,8 +5585,8 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 652, with twenty-five shown to be
-equivalent rather than missing. All 652 are in
+mutant set that grew from 131 to 660, with twenty-five shown to be
+equivalent rather than missing. All 660 are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
 native callees -- see that section.
@@ -5594,7 +5617,8 @@ native callees -- see that section.
 | `curve_emit` | 12 | 12 | -- | -- |
 | `outer_max`/`outer_min` | 6 | 6 | -- | -- |
 | `pair_min_mag` | 5 | 5 | -- | -- |
-| | **652** | **556** | **25** | **79** |
+| `extent_fits` | 8 | 8 | -- | -- |
+| | **660** | **564** | **25** | **79** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the

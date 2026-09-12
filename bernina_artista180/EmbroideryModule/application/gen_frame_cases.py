@@ -4821,6 +4821,82 @@ for nm, (a, b) in (
                     "regs": {"er0": "H'%08X" % _PA, "er1": "H'%08X" % _PB}},
         "steps": 40000000})
 
+# ---- extent_fits (H'208388) -------------------------------------------
+# Does the design's rotated box fit the region? Seed the item record (scale,
+# rotation and mirror at H'02001C+0/1/5/6, the two offsets at +C/+E), the two
+# design dimensions the H'0201DC index reaches in the H'028ECE / H'028F06
+# tables, and the region limits at H'0203E8 / H'0203EA, then compare the
+# byte it answers with. It reads globals and writes none, so the answer is
+# the whole of the comparison.
+def extent_seed(x=50, y=50, rot=36, mir=0, w1=100, w2=80,
+                v28=0, v2a=0, e8=300, ea=300, tbl=0):
+    s = dict(seeds())
+
+    def b(a, v):
+        s["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+
+    def w(a, v):
+        b(a, (v >> 8) & 0xFF); b(a + 1, v & 0xFF)
+
+    b(0x02001C, x); b(0x02001D, y); b(0x020021, mir); b(0x020022, rot)
+    b(0x0201DC, tbl)
+    w(0x028ECE + 2 * tbl, w1); w(0x028F06 + 2 * tbl, w2)
+    w(0x020028, v28 & 0xFFFF); w(0x02002A, v2a & 0xFFFF)
+    w(0x0203E8, e8); w(0x0203EA, ea)
+    return s
+
+
+for nm, kw in (
+        ("centred-fits",     dict()),
+        ("tight-region",     dict(e8=100, ea=100)),
+        ("narrow-y",         dict(ea=90)),
+        ("rotated-45",       dict(rot=45)),
+        ("rotated-min",      dict(rot=0)),
+        ("rotated-max",      dict(rot=72)),
+        ("mirror-on",        dict(mir=1)),
+        ("mirror-rotated",   dict(mir=1, rot=54)),
+        ("scaled-up",        dict(x=150, y=120)),
+        ("scaled-down",      dict(x=10, y=10)),
+        ("zero-width",       dict(w1=0)),
+        ("zero-height",      dict(w2=0)),
+        ("offset-centre",    dict(v28=20, v2a=-15)),
+        ("offset-out",       dict(v28=40, e8=200)),
+        ("big-design",       dict(w1=260, w2=240)),
+        ("skinny",           dict(w1=200, w2=8)),
+        # x-field and y-field differ, and the box fits under the true x
+        # scale but not under the y one -- so which field scales x decides.
+        ("x-scale-decides",  dict(x=50, y=100, w1=160, w2=30, e8=200, ea=200)),
+        # rotated a half turn and shifted left, so corner A's x alone falls
+        # below zero while every other bound holds.
+        ("corner-a-off-left", dict(rot=72, v28=-25)),
+        ("second-item",      dict()),
+        ("index-nonzero",    dict(tbl=3, w1=140, w2=110))):
+    kw2 = dict(kw)
+    it = 2 if nm == "second-item" else 0
+    s = extent_seed(**kw2) if it == 0 else None
+    if it != 0:
+        # rebuild the seed at a different record slot
+        base = seeds(item=it)
+        s = dict(base)
+
+        def _b(a, v, _s=s):
+            _s["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+
+        def _w(a, v):
+            _b(a, (v >> 8) & 0xFF); _b(a + 1, v & 0xFF)
+        _b(0x02001C + it * 16, 60); _b(0x02001D + it * 16, 60)
+        _b(0x020021 + it * 16, 0); _b(0x020022 + it * 16, 40)
+        _b(0x0201DC + it * 0x12, 0)
+        _w(0x028ECE, 90); _w(0x028F06, 70)
+        _w(0x020028 + it * 16, 0); _w(0x02002A + it * 16, 0)
+        _w(0x0203E8, 300); _w(0x0203EA, 300)
+    cases.append({
+        "name": "extent_fits/" + nm,
+        "seed": s,
+        "original": {"addr": "H'208388", "result": "r6l"},
+        "rebuilt": {"symbol": "_extent_fits", "result": "r0l"},
+        "steps": 40000000})
+
 spec = {
     "_comment": [
         "The four routines screen_frame_update calls directly, and the",
