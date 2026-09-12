@@ -4054,5 +4054,41 @@
   "file": "app_extent.c",
   "from": "case 10:\n        PX = 0;",
   "to": "case 10:\n        PX = 1;"
+ },
+ {
+  "name": "extent: travel_room's upper x bound subtracts",
+  "file": "app_extent.c",
+  "from": "up_x = (u16)(REG16(0x000203E8UL) + REG16(0x000203E0UL));",
+  "to": "up_x = (u16)(REG16(0x000203E8UL) - REG16(0x000203E0UL));"
+ },
+ {
+  "name": "extent: travel_room takes the x axis for mode 2",
+  "file": "app_extent.c",
+  "from": "if ((u8)mode == 1) {",
+  "to": "if ((u8)mode == 2) {"
+ },
+ {
+  "name": "extent: travel_room's upper x test is reversed",
+  "file": "app_extent.c",
+  "from": "return (u8)((s16)REG16(0x00FFFD54UL) < (s16)up_x);",
+  "to": "return (u8)((s16)REG16(0x00FFFD54UL) > (s16)up_x);"
+ },
+ {
+  "name": "extent: travel_room's lower x test is reversed",
+  "file": "app_extent.c",
+  "from": "return (u8)((s16)REG16(0x00FFFD54UL) > (s16)lo_x);",
+  "to": "return (u8)((s16)REG16(0x00FFFD54UL) < (s16)lo_x);"
+ },
+ {
+  "name": "extent: travel_room's upper y reads the x register",
+  "file": "app_extent.c",
+  "from": "return (u8)((s16)REG16(0x00FFFD56UL) < (s16)up_y);",
+  "to": "return (u8)((s16)REG16(0x00FFFD54UL) < (s16)up_y);"
+ },
+ {
+  "name": "extent: travel_room's lower y test is reversed",
+  "file": "app_extent.c",
+  "from": "return (u8)((s16)REG16(0x00FFFD56UL) > (s16)lo_y);",
+  "to": "return (u8)((s16)REG16(0x00FFFD56UL) < (s16)lo_y);"
  }
 ]

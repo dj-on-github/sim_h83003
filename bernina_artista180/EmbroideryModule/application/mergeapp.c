@@ -18,9 +18,13 @@
  * whatever the rebuild happens to have grown over. Splicing one flat image
  * across the gap would bury H'1F0000 bytes of the original under padding.
  *
- * Above H'250000 is pattern data, which is not code; H'230000-H'2303BC holds
- * the substitution tables, which is why the code starts at H'231000 and not
- * at H'230000.
+ * H'250000-H'25FFFF held pattern data on this dump and H'260000 is erased;
+ * later versions of the module carry a larger flash, so the code is allowed
+ * up to H'270000 (stopping short of the H'270000 table and the H'280000 card
+ * region). H'230000-H'2303BC holds the substitution tables, which is why the
+ * code starts at H'231000 and not at H'230000. When the code runs past
+ * H'250000 it buries the pattern data on this dump; the comparison suite is
+ * what proves nothing tested reads it.
  *
  * This is a host program: build it with the system compiler, not the H8
  * cross-compiler.
@@ -34,7 +38,7 @@
 #define APP_BASE      0x200000UL   /* where the entry table lives      */
 #define LOW_LIMIT     0x2004B8UL   /* the low image ends here          */
 #define CODE_BASE     0x231000UL   /* where the reconstructed C lives  */
-#define CODE_LIMIT    0x250000UL   /* erased flash runs out here       */
+#define CODE_LIMIT    0x270000UL   /* extended for a later, larger flash */
 #define DATA_TOP      0x300000UL   /* a valid dump is at least this big */
 
 static void usage(FILE *out, const char *argv0)

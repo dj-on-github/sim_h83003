@@ -61,6 +61,37 @@ void pair_min_mag(u32 a_ptr, u32 b_ptr)
     REG32(b_ptr) = fp_multiply(m, sb);
 }
 
+/* H'2082DE -- is there still travel room this way?
+ *
+ * The design positioner asks this before every nudge: is the motor still
+ * short of the region bound it is heading for? `mode` picks the axis (1 the
+ * x register H'FFFD54, 2 the y register H'FFFD56), `which` the direction (1
+ * the upper bound, else the lower). The bounds are the region's, the same
+ * four hoop_place's clamps use. It answers 1 while there is room and 0 at
+ * the limit, and 0 for any other mode.
+ *
+ * The module hands `mode` in ER6 and `which` stacked; the rebuild takes them
+ * as two arguments. */
+u8 travel_room(u32 mode, u32 which)
+{
+    const u16 up_x = (u16)(REG16(0x000203E8UL) + REG16(0x000203E0UL));
+    const u16 up_y = (u16)(REG16(0x000203E2UL) + REG16(0x000203EAUL));
+    const u16 lo_x = (u16)(REG16(0x000203E0UL) - REG16(0x000203E8UL));
+    const u16 lo_y = (u16)(REG16(0x000203E2UL) - REG16(0x000203EAUL));
+
+    if ((u8)mode == 1) {
+        if ((u8)which == 1)
+            return (u8)((s16)REG16(0x00FFFD54UL) < (s16)up_x);
+        return (u8)((s16)REG16(0x00FFFD54UL) > (s16)lo_x);
+    }
+    if ((u8)mode == 2) {
+        if ((u8)which == 1)
+            return (u8)((s16)REG16(0x00FFFD56UL) < (s16)up_y);
+        return (u8)((s16)REG16(0x00FFFD56UL) > (s16)lo_y);
+    }
+    return 0;
+}
+
 /* H'208388 -- does the design's rotated box fit the region?
  *
  * The gate H'20398C passes before it starts a sew. It rebuilds the design's

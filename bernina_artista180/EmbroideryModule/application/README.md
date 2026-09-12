@@ -3433,6 +3433,16 @@ addresses as `ER6` and one stacked slot, the rebuild as two pointer
 arguments; twelve vectors seed the pair in scratch RAM and compare the two
 words written back. Five controls, all caught.
 
+### Is there travel room this way? (`H'2082DE`)
+
+`travel_room` is the check the design positioner makes before a nudge: is the
+motor still short of the region bound it heads for? `mode` picks the axis
+(the `H'FFFD54` / `H'FFFD56` registers), `which` the direction, and it
+answers 1 while there is room. The bounds are the four the positioner clamps
+against. Thirteen cases put the motor above, below and exactly on each bound
+on both axes and pass invalid modes; six controls, all caught. It is the
+first of `H'203380`'s helpers, `main_dispatch`'s next arm.
+
 ### Does the box fit? (`H'208388`)
 
 `extent_fits` is the gate `H'20398C` passes before it starts a sew. It
@@ -5616,8 +5626,8 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 676, with twenty-five shown to be
-equivalent rather than missing. All 676 are in
+mutant set that grew from 131 to 682, with twenty-five shown to be
+equivalent rather than missing. All 682 are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
 native callees -- see that section.
@@ -5650,7 +5660,8 @@ native callees -- see that section.
 | `pair_min_mag` | 5 | 5 | -- | -- |
 | `extent_fits` | 8 | 8 | -- | -- |
 | `hoop_place` | 16 | 16 | -- | -- |
-| | **676** | **580** | **25** | **79** |
+| `travel_room` | 6 | 6 | -- | -- |
+| | **682** | **586** | **25** | **79** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the

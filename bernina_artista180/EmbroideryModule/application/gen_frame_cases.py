@@ -4897,6 +4897,48 @@ for nm, kw in (
         "rebuilt": {"symbol": "_extent_fits", "result": "r0l"},
         "steps": 40000000})
 
+# ---- travel_room (H'2082DE) -------------------------------------------
+# Is the motor still short of a region bound? Seed the four region words and
+# the two motor-position registers, hand the routine mode (ER6 / stacked) and
+# which (a stacked word / ER1), and compare the byte. Bounds: up_x=E8+E0,
+# lo_x=E0-E8, up_y=E2+EA, lo_y=E2-EA -- here 1200/800 and 1150/850.
+def travel_seed(fd54=900, fd56=900, e8=200, e0v=1000, e2v=1000, ea=150):
+    s = dict(seeds())
+
+    def w(a, v):
+        s["H'%06X" % a] = "H'%02X" % ((v >> 8) & 0xFF)
+        s["H'%06X" % (a + 1)] = "H'%02X" % (v & 0xFF)
+    w(0x0203E8, e8); w(0x0203E0, e0v); w(0x0203E2, e2v); w(0x0203EA, ea)
+    w(0xFFFD54, fd54 & 0xFFFF); w(0xFFFD56, fd56 & 0xFFFF)
+    return s
+
+
+for nm, mode, which, kw in (
+        ("x-up-room",    1, 1, dict(fd54=900)),
+        ("x-up-limit",   1, 1, dict(fd54=1300)),
+        ("x-up-exact",   1, 1, dict(fd54=1200)),
+        ("x-lo-room",    1, 0, dict(fd54=900)),
+        ("x-lo-limit",   1, 0, dict(fd54=700)),
+        ("x-lo-exact",   1, 0, dict(fd54=800)),
+        ("y-up-room",    2, 1, dict(fd56=900)),
+        ("y-up-limit",   2, 1, dict(fd56=1200)),
+        ("y-lo-room",    2, 0, dict(fd56=900)),
+        ("y-lo-limit",   2, 0, dict(fd56=800)),
+        ("neg-x-room",   1, 1, dict(fd54=-500)),
+        ("mode-zero",    0, 1, dict()),
+        ("mode-three",   3, 1, dict())):
+    cases.append({
+        "name": "travel_room/" + nm,
+        "seed": travel_seed(**kw),
+        "original": {"addr": "H'2082DE",
+                     "regs": {"er6": "H'%08X" % mode},
+                     "stack": {"H'0004": "2:H'%04X" % which},
+                     "result": "r6l"},
+        "rebuilt": {"symbol": "_travel_room",
+                    "regs": {"er0": "H'%08X" % mode, "er1": "H'%08X" % which},
+                    "result": "r0l"},
+        "steps": 40000000})
+
 # ---- hoop_place (H'20398C) --------------------------------------------
 # The module's largest routine. H'FFFEEA sequences it (0 positions the
 # design, 1 starts motion, 2 steps it) and H'0203D7 selects the case. Seed a
