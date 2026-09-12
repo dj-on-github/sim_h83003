@@ -300,6 +300,8 @@ u16  slot_load_header(u16 arg, u16 mode);      /* H'219844 */
 u16  slot_load_stream(u16 arg, u16 mode);      /* H'2198D0 */
 u16  slot_run_ok(void);                        /* H'219712 */
 u16  slot_cmd_open(u16 arg, u16 mode);         /* H'219746 */
+u16  stream_seek_ptr(void);                    /* H'2181C2 */
+u16  slot_load_seek(u16 arg, u16 mode);        /* H'219888 */
 void hoop_nudge(void);                          /* H'203380 */
 u8   fits_x(u32 mode);                          /* H'208BDE */
 u8   fits_y(u32 mode);                          /* H'208F9A */

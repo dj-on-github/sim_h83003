@@ -4546,5 +4546,29 @@
   "file": "app_link.c",
   "from": "    if (region == 2)\n        return 0;",
   "to": "    if (region == 3)\n        return 0;"
+ },
+ {
+  "name": "slot: stream_seek_ptr reads the wrong pointer",
+  "file": "app_link.c",
+  "from": "return stream_seek(REG32(0x00021B92UL));",
+  "to": "return stream_seek(REG32(0x00021B96UL));"
+ },
+ {
+  "name": "slot: slot_load_seek range test includes equal",
+  "file": "app_link.c",
+  "from": "    if (!((s16)design_count() > (s16)idx))\n        return 0;\n    (void)slot_load_valid(slot_index(arg));\n    (void)slot_pointers_check(mode);\n    (void)stream_seek_ptr();",
+  "to": "    if (!((s16)design_count() >= (s16)idx))\n        return 0;\n    (void)slot_load_valid(slot_index(arg));\n    (void)slot_pointers_check(mode);\n    (void)stream_seek_ptr();"
+ },
+ {
+  "name": "slot: slot_load_seek checks pointers in mode 0",
+  "file": "app_link.c",
+  "from": "    (void)slot_pointers_check(mode);\n    (void)stream_seek_ptr();",
+  "to": "    (void)slot_pointers_check(0);\n    (void)stream_seek_ptr();"
+ },
+ {
+  "name": "slot: slot_load_seek does not seek",
+  "file": "app_link.c",
+  "from": "    (void)stream_seek_ptr();",
+  "to": "    (void)0;"
  }
 ]

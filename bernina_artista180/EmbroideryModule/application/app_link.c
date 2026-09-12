@@ -300,3 +300,26 @@ u16 slot_cmd_open(u16 arg, u16 mode)
     nat0(0x0021CCAEUL);                          /* H'21CCAE */
     return 1;
 }
+
+/* H'2181C2 -- seek the stream to the slot's data pointer, the long at
+ * H'021B92 slot_pointers_check filled. A one-line wrapper over stream_seek,
+ * which is C, so it comes across too. */
+u16 stream_seek_ptr(void)
+{
+    return stream_seek(REG32(0x00021B92UL));
+}
+
+/* H'219888 -- load the slot's record, check its pointer block, and position
+ * the stream at the design's data. Like its siblings the three answers are
+ * not tested; the arm reports 1 once the index is in range. */
+u16 slot_load_seek(u16 arg, u16 mode)
+{
+    const u16 idx = (u16)(arg - 1);
+
+    if (!((s16)design_count() > (s16)idx))
+        return 0;
+    (void)slot_load_valid(slot_index(arg));
+    (void)slot_pointers_check(mode);
+    (void)stream_seek_ptr();
+    return 1;
+}

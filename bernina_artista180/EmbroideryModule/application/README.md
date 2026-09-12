@@ -5699,7 +5699,7 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 760, with twenty-seven shown to be
+mutant set that grew from 131 to 764, with twenty-seven shown to be
 equivalent rather than missing. The catchable ones are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
@@ -5741,7 +5741,8 @@ native callees -- see that section.
 | session-slot layer | 13 | 11 | 2 | -- |
 | slot-command handlers | 14 | 14 | -- | -- |
 | `slot_cmd_open` | 14 | 14 | -- | -- |
-| | **760** | **662** | **27** | **79** |
+| `slot_load_seek` | 4 | 4 | -- | -- |
+| | **764** | **666** | **27** | **79** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -5797,6 +5798,15 @@ loader accepts -- a pointer block whose third entry points at an
 both gate-shut reasons, every guarded sub-call, and the marker are all
 reached: eleven controls on the arm and three on `slot_run_ok`, all
 caught, none left undecided.
+
+`slot_load_seek` (`H'219888`) is the same validate-and-check prologue
+followed by a single leaf, `H'2181C2`, which is one line over `stream_seek`
+-- so it comes across as C too (`stream_seek_ptr`), and the arm drives
+nothing native at all. It seeks the stream to the design pointer
+`slot_pointers_check` filled at `H'021B92`; the cases poison the stream
+position at `H'021CAC` so the seek shows even though the arm throws its
+answer away. Four controls -- the pointer read, the range test, the
+pointer mode, and the seek itself -- all caught.
 
 There is no small one left: `H'220BB0` was the last, and it is
 `plan_arm` now.

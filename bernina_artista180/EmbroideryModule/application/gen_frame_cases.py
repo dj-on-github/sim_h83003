@@ -5510,6 +5510,67 @@ _slotcmd_case("mode1-ptr", "_slot_load_stream", "H'2198D0", arg=3, mode=1,
               count=5, d06a=0x200, ptrblk=True)
 
 
+# ---- stream_seek_ptr (H'2181C2) and slot_load_seek (H'219888) --------
+# stream_seek_ptr seeks the stream to the long at H'021B92; slot_load_seek
+# loads the slot record, checks its pointers, and seeks there. stream_seek
+# writes the position at H'021CAC and clears H'021DD2, both poisoned here so
+# the seek shows even when its result is thrown away.
+def _seekptr_case(nm, ptr92, ptr96=0):
+    s, b, l = _slotcmd_seed(5, 0)
+    l(0x00020D06, 0)                       # stream base -> the window
+    l(0x00021B92, ptr92)                   # the pointer stream_seek_ptr reads
+    l(0x00021B96, ptr96)                   # a different pointer next to it
+    l(0x00021CAC, 0xFFFFFFFF)              # poison the stream position
+    l(0x00021DD2, 0x5A5A5A5A)              # and the block-mode word
+    cases.append({
+        "name": "stream_seek_ptr/" + nm, "seed": s,
+        "original": {"addr": "H'2181C2", "result": "r6"},
+        "rebuilt": {"symbol": "_stream_seek_ptr", "result": "r0"},
+        "steps": 40000000})
+
+
+_seekptr_case("zero", 0)
+_seekptr_case("short", 0x10)
+_seekptr_case("page-bit", 0x120)
+_seekptr_case("distinct", 0x10, ptr96=0x120)   # 021B92 must be read, not 96
+
+
+def _seek_case(nm, arg, mode, count=5, cc0=0, d06a=0, src1p92=None):
+    s, b, l = _slotcmd_seed(count, cc0)
+    folded = ((arg - 1) + cc0 * 0x1B) & 0xFFFF
+    off = (folded << 6) & 0xFFFF
+    if off & 0x8000:
+        off -= 0x10000
+    src = (off + 0x00028800) & 0xFFFFFF
+    for i in range(0x40):
+        b(src + i, 0)
+    if src != 0x00028800:
+        b(src + 0x00, 0x5A)
+    l(src + 0x06, d06a)
+    l(0x00021CAC, 0xFFFFFFFF)               # poison so the seek shows
+    l(0x00021DD2, 0x5A5A5A5A)
+    if src1p92 is not None:
+        # the mode-1 pointer source (H'028A00): valid pointers, but its
+        # H'021B92 seeks somewhere the window's zero does not, so reading the
+        # window instead of this source shows in the stream position.
+        l(0x00028A00 + 0x08, src1p92)
+    cases.append({
+        "name": "slot_load_seek/" + nm, "seed": s,
+        "original": {"addr": "H'219888", "regs": {"er6": "H'%08X" % arg},
+                     "stack": {"H'0004": "2:H'%04X" % mode}, "result": "r6"},
+        "rebuilt": {"symbol": "_slot_load_seek",
+                    "regs": {"er0": "H'%08X" % arg, "er1": "H'%08X" % mode},
+                    "result": "r0"},
+        "steps": 90000000})
+
+
+_seek_case("in-range", arg=3, mode=0)
+_seek_case("just-over", arg=6, mode=0)
+_seek_case("arg1", arg=1, mode=0)
+_seek_case("stride", arg=1, mode=0, cc0=2)
+_seek_case("mode1-ptr", arg=3, mode=1, d06a=0x200, src1p92=0x30)
+
+
 # ---- slot_cmd_open (H'219746) ----------------------------------------
 # The fullest arm. On top of the slot-command seed it needs the slot-run
 # gate (H'021CCA selected, H'021DD6 region state) and the record's H'020D12
