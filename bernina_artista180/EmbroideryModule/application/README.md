@@ -3533,6 +3533,24 @@ folded into `rotate_box` to make it fit at all; the next routine of any size
 will need the code relocated -- there is a free window at `H'260000` -- or
 another block shared down.
 
+## The design-record change poll (`app_poll.c`)
+
+`settings_poll` is `H'2096B0`, one of `main_dispatch`'s arms. It holds a
+shadow copy of eleven of the current item's record bytes at `H'020426` and,
+each turn, walks the live record against it. The first byte that differs is
+written into the shadow; if `item_record_valid` then reports the record not
+yet valid, the settings are reloaded (`item_settings_load`) and the poll
+answers 1. A differing byte on an already-valid record is absorbed and the
+scan continues; no change, or an item the `H'0201DF` table marks unpollable,
+answers 0. The shadow addresses are not in record order, so the pairing is
+spelled out. Both callees were already C.
+
+Thirteen cases drive the unpollable skip, the one-shot reload on a valid and
+an invalid record, no change, and a change at the first, middle and last
+fields -- two of them shaped so the table guard and the first field's record
+offset decide the answer. Eight controls, all caught. With it, `main_dispatch`
+reaches two native arms.
+
 ## The small geometry the whole block leans on (`app_geom.c`)
 
 | | | |
@@ -5662,8 +5680,8 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 704, with twenty-five shown to be
-equivalent rather than missing. All 704 are in
+mutant set that grew from 131 to 712, with twenty-five shown to be
+equivalent rather than missing. All 712 are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
 native callees -- see that section.
@@ -5699,7 +5717,8 @@ native callees -- see that section.
 | `fits_x`/`fits_y` | 10 | 10 | -- | -- |
 | `hoop_nudge` | 12 | 12 | -- | -- |
 | `travel_room` | 6 | 6 | -- | -- |
-| | **704** | **608** | **25** | **79** |
+| `settings_poll` | 8 | 8 | -- | -- |
+| | **712** | **616** | **25** | **79** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -5723,13 +5742,12 @@ thing between the reconstruction and the design data itself.
 
 Rough sizes, counting to the first `RTS`. `H'20398C`, the largest, is
 `hoop_place` (`app_extent.c`) now, and `H'203380` is `hoop_nudge` with the
-same helpers -- so three arms are left:
+same helpers, and H'2096B0 is settings_poll -- so two arms are left:
 
 | | | |
 | --- | --- | --- |
 | `H'20545A` | ~1,426 | dispatches through a table, so its closure is unmeasured |
 | `H'20A934` | ~831 | |
-| `H'2096B0` | ~314 | |
 
 ### 4. The small remainders
 

@@ -4222,5 +4222,53 @@
   "file": "app_extent.c",
   "from": "REG8(0x00020889UL) = 0x02;\n    link_session_reset();\n    REG8(0x000203D7UL) = 0;\n    REG8(0x00FFFEEAUL) = 0;\n}",
   "to": "REG8(0x00020889UL) = 0x03;\n    link_session_reset();\n    REG8(0x000203D7UL) = 0;\n    REG8(0x00FFFEEAUL) = 0;\n}"
+ },
+ {
+  "name": "poll: the unpollable-table test is 3 not 2",
+  "file": "app_poll.c",
+  "from": "if (REG8(0x000201DFUL + item_base()) == 2)",
+  "to": "if (REG8(0x000201DFUL + item_base()) == 3)"
+ },
+ {
+  "name": "poll: the reload request checks the wrong value",
+  "file": "app_poll.c",
+  "from": "if (REG8(0x00FFFEFBUL) == 1) {",
+  "to": "if (REG8(0x00FFFEFBUL) == 0) {"
+ },
+ {
+  "name": "poll: the reload answer is inverted",
+  "file": "app_poll.c",
+  "from": "return (u8)(item_record_valid() == 0);",
+  "to": "return (u8)(item_record_valid() != 0);"
+ },
+ {
+  "name": "poll: the change test is reversed",
+  "file": "app_poll.c",
+  "from": "if (v != REG8(POLL_FIELDS[i].shadow)) {",
+  "to": "if (v == REG8(POLL_FIELDS[i].shadow)) {"
+ },
+ {
+  "name": "poll: the validity gate is inverted",
+  "file": "app_poll.c",
+  "from": "if (item_record_valid() == 0) {",
+  "to": "if (item_record_valid() != 0) {"
+ },
+ {
+  "name": "poll: a taken change answers 0",
+  "file": "app_poll.c",
+  "from": "item_settings_load();\n                return 1;",
+  "to": "item_settings_load();\n                return 0;"
+ },
+ {
+  "name": "poll: the first field reads the wrong record byte",
+  "file": "app_poll.c",
+  "from": "{ 0x00, 0x00020426UL }, { 0x01, 0x00020427UL }",
+  "to": "{ 0x01, 0x00020426UL }, { 0x01, 0x00020427UL }"
+ },
+ {
+  "name": "poll: the shadow is cleared instead of copied",
+  "file": "app_poll.c",
+  "from": "REG8(POLL_FIELDS[i].shadow) = v;",
+  "to": "REG8(POLL_FIELDS[i].shadow) = 0;"
  }
 ]

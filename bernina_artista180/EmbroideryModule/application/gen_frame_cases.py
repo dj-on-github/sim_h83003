@@ -5109,6 +5109,63 @@ for nm, kw in _ncases:
         "rebuilt": {"symbol": "_hoop_nudge"},
         "steps": 400000000})
 
+# ---- settings_poll (H'2096B0) -----------------------------------------
+# Poll the design record for a change against its shadow at H'020426. Seed
+# the record, the eleven shadow bytes, the H'0201DF table entry and the
+# H'FFFEFB reload flag; compare the returned byte and the shadow bytes it
+# writes. item_record_valid accepts only a record of fixed constants, so a
+# change returns 1 (and reloads) only when the record is NOT that.
+_POLL = [(0, 0x020426), (1, 0x020427), (2, 0x02042A), (3, 0x02042B),
+         (4, 0x02042C), (5, 0x020428), (6, 0x020429), (7, 0x02042D),
+         (8, 0x02042E), (0xB, 0x020430), (0xA, 0x020431)]
+_VALID_REC = [0x32, 0x32, 0x32, 0x32, 0x5F, 0x00, 0x24, 0x32, 0x32,
+              0x00, 0x00, 0x00, 0, 0, 0, 0]
+
+
+def poll_seed(rec=None, shadow_over=None, fefb=0, table=0):
+    rec = list(_VALID_REC) if rec is None else rec
+    s = dict(seeds(item=0))
+
+    def b(a, v):
+        s["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+    b(0x020422, 0); b(0x0201DF, table); b(0xFFFEFB, fefb)
+    for off, v in enumerate(rec):
+        b(0x02001C + off, v)
+    for off, sh in _POLL:
+        b(sh, rec[off])                 # shadows default to matching
+    for sh, v in (shadow_over or {}).items():
+        b(sh, v)
+    return s
+
+
+_invalid = list(_VALID_REC); _invalid[6] = 0x99    # breaks item_record_valid
+for nm, kw in (
+        # table=2 skips a field loop that would otherwise return 1
+        ("table-skip",      dict(table=2, rec=list(_invalid),
+                                 shadow_over={0x020426: 0x77})),
+        # field 0 reads rec+0: rec+1 differs but its shadow matches, so only a
+        # mutant that reads the wrong byte would fire
+        ("f0-mapping",      dict(rec=[0x32, 0x55, 0x32, 0x32, 0x5F, 0x00,
+                                      0x24, 0x32, 0x32, 0, 0, 0, 0, 0, 0, 0])),
+        ("reload-valid",    dict(fefb=1)),
+        ("reload-invalid",  dict(fefb=1, rec=list(_invalid))),
+        ("no-change",       dict()),
+        ("f0-invalid",      dict(rec=list(_invalid), shadow_over={0x020426: 0x77})),
+        ("f0-valid",        dict(shadow_over={0x020426: 0x77})),
+        ("f5-invalid",      dict(rec=list(_invalid), shadow_over={0x020428: 0x77})),
+        ("f8-invalid",      dict(rec=list(_invalid), shadow_over={0x02042E: 0x77})),
+        ("fB-invalid",      dict(rec=list(_invalid), shadow_over={0x020430: 0x77})),
+        ("fA-invalid",      dict(rec=list(_invalid), shadow_over={0x020431: 0x77})),
+        ("multi-invalid",   dict(rec=list(_invalid),
+                                 shadow_over={0x020427: 0x77, 0x020429: 0x66})),
+        ("change-but-valid", dict(shadow_over={0x02042C: 0x77}))):
+    cases.append({
+        "name": "settings_poll/" + nm,
+        "seed": poll_seed(**kw),
+        "original": {"addr": "H'2096B0", "result": "r6l"},
+        "rebuilt": {"symbol": "_settings_poll", "result": "r0l"},
+        "steps": 40000000})
+
 spec = {
     "_comment": [
         "The four routines screen_frame_update calls directly, and the",
