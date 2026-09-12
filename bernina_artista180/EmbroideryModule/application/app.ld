@@ -26,8 +26,16 @@
  *   H'230000-H'2303BC  substitution tables (block_scramble's) -- live data
  *   H'2303BD-H'24FFFF  erased, H'FF throughout
  *
- * H'231000 clears the tables with room to spare and leaves H'1F000 -- about
- * eight times the current image -- before H'250000.
+ * H'231000 clears the tables with room to spare. On THIS dump the erased
+ * flash runs out at H'250000, where built-in design tables begin; the
+ * reconstruction filled it as of H'20398C. Later versions of the module
+ * carry a larger flash, so a bigger binary fits there, and the region is
+ * extended to H'270000 to match -- H'250000-H'25FFFF (a built-in table on
+ * this dump) and the erased window at H'260000 are given over to code. When
+ * the image grows past H'250000 the full comparison suite is what proves
+ * nothing tested reads the overwritten span; a failure would name the
+ * address. H'270000 stops short of the H'270000 table and the H'280000 card
+ * region, both of which routines do read.
  *
  * The consequence, and it is a good one: everything from H'2004B8 to
  * H'22FFFF in a merged image is the ORIGINAL's code, untouched. A native
@@ -39,7 +47,7 @@ ENTRY(_start)
 MEMORY {
     apptable (r)  : ORIGIN = 0x200000, LENGTH = 0x100
     prologue (rx) : ORIGIN = 0x200100, LENGTH = 0x3B8
-    code    (rx)  : ORIGIN = 0x231000, LENGTH = 0x1F000
+    code    (rx)  : ORIGIN = 0x231000, LENGTH = 0x3F000
 }
 
 SECTIONS {

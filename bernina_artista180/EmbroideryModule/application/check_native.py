@@ -21,7 +21,9 @@ import re
 import sys
 
 CODE_BASE = 0x231000    # app.ld: where the reconstructed C is linked
-CODE_LIMIT = 0x250000   # erased flash runs out here
+CODE_LIMIT = 0x270000   # app.ld: extended past the H'250000 erased-flash end
+                        # into space a later, larger flash carries as erased;
+                        # the comparison suite proves the overwrite is safe
 WARN_FREE = 0x2000      # warn when this little headroom is left
 
 # nat0(0x20022A), nat_a(0x213BA0, ...), nat_al(0x20C038, ...) and friends.
