@@ -5077,6 +5077,38 @@ for nm, kw in _cases:
         "rebuilt": {"symbol": "_hoop_place"},
         "steps": 400000000})
 
+# ---- hoop_nudge (H'203380) --------------------------------------------
+# The sibling positioner: ten directional nudges gated by fits_x / fits_y and
+# travel_room, each moving the position and display registers a unit (ten on
+# the display) or setting the blocked flag. Reuses hoop_seed; a small design
+# in a roomy region fits, so the nudges move, and a big design blocks.
+_ncases = []
+for st in range(1, 11):
+    _ncases.append(("nudge-%d" % st, dict(d7=st, feea=0)))
+# a big design that overflows, so fits_x/fits_y refuse and the flag is set
+_ncases.append(("blocked-1", dict(d7=1, feea=0, w1=260, w2=240)))
+_ncases.append(("blocked-3", dict(d7=3, feea=0, w1=260, w2=240)))
+# the motor pinned at a bound, so travel_room refuses the display step
+_ncases.append(("no-room-1", dict(d7=1, feea=0, d56=1150)))
+# the motor placed so the down/right steps have room and run their display
+# updates (travel_room's lower bounds are around 850)
+_ncases.append(("room-5", dict(d7=5, feea=0, d56=1000)))
+_ncases.append(("room-4", dict(d7=4, feea=0, d56=1000, d54=1000)))
+# motion hand-off, re-run and finish phases
+_ncases.append(("motion", dict(feea=1, fed2=0, fed3=0)))
+_ncases.append(("rerun", dict(feea=2, d7=5, fed2=0, fed3=0)))
+_ncases.append(("finish", dict(feea=2, d7=0xFF, fed2=0, fed3=0)))
+_ncases.append(("finish-blocked", dict(feea=2, d7=0xFF, fed2=2, fed3=0)))
+_ncases.append(("gate-nofit", dict(feea=0, w1=260, w2=240, e8=120, ea=120)))
+_ncases.append(("gate-fed6", dict(feea=0, fed6=0)))
+for nm, kw in _ncases:
+    cases.append({
+        "name": "hoop_nudge/" + nm,
+        "seed": hoop_seed(**kw),
+        "original": {"addr": "H'203380"},
+        "rebuilt": {"symbol": "_hoop_nudge"},
+        "steps": 400000000})
+
 spec = {
     "_comment": [
         "The four routines screen_frame_update calls directly, and the",

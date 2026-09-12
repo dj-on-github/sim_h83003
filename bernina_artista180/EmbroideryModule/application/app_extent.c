@@ -629,3 +629,149 @@ L_205338:
     REG8(0x00028E8EUL) &= (u8)~0x02;        /* BCLR #1 */
     return;
 }
+
+/* H'203380 -- nudge the design towards fitting the hoop (hoop_nudge).
+ *
+ * The sibling of hoop_place, and another of main_dispatch's arms. Where
+ * hoop_place computes the box extent and clamps to it, this steps the design
+ * one unit at a time: each of ten cases moves the position (H'020028 /
+ * H'02002A) and the motor-display registers (H'FFFD50 / H'FFFD52) in a
+ * direction, but only after fits_x / fits_y confirm the move stays inside
+ * the region and travel_room confirms the motor has room. A blocked move
+ * sets H'FFFED4 bit 8 instead. H'FFFEEA sequences it as in hoop_place, but
+ * the stepping phase re-runs the positioning rather than a second machine.
+ *
+ * The head computes the design's width and height into frame slots nothing
+ * ever reads; being pure and dead, that is left out. The nudge unit is one
+ * (ten on the display registers). Everything it calls is C.
+ */
+void hoop_nudge(void)
+{
+    u16 e4, e1;    /* the x and y position, worked on locally, written at the
+                    * tail; the fit checks read the globals until then */
+
+    if (REG8(0x00FFFEF8UL) == 0) {
+        if (extent_fits() == 0) {
+            REG8(0x00FFFEEAUL) = 0;
+            REG8(0x000203D7UL) = 0;
+            REG16(0x00FFFED4UL) |= 0x0100;
+            return;
+        }
+    }
+    if (REG8(0x00FFFED6UL) == 0) {
+        REG8(0x00FFFEEAUL) = 0;
+        REG8(0x000203D7UL) = 0;
+        return;
+    }
+
+reload:
+    e4 = RECW(0x00020028UL);
+    e1 = RECW(0x0002002AUL);
+    {
+        const u8 phase = REG8(0x00FFFEEAUL);
+        if (phase == 1) goto motion;
+        if (phase != 0) goto phase2;
+    }
+
+    switch (REG8(0x000203D7UL)) {
+    case 1:                                             /* up */
+        if (fits_y(0) == 0) { REG16(0x00FFFED4UL) |= 0x0100; break; }
+        e1 = (u16)(e1 + 1);
+        if (travel_room(2, 1))
+            REG16(0x00FFFD52UL) = (u16)(REG16(0x00FFFD52UL) + 10);
+        break;
+    case 2:                                             /* up-left */
+        if (fits_y(0) == 0) { REG16(0x00FFFED4UL) |= 0x0100; break; }
+        if (fits_x(0) == 0) { REG16(0x00FFFED4UL) |= 0x0100; break; }
+        e1 = (u16)(e1 + 1); e4 = (u16)(e4 + 1);
+        if (travel_room(2, 1) && travel_room(1, 0)) {
+            REG16(0x00FFFD52UL) = (u16)(REG16(0x00FFFD52UL) + 10);
+            REG16(0x00FFFD50UL) = (u16)(REG16(0x00FFFD50UL) - 10);
+        }
+        break;
+    case 3:                                             /* left */
+        if (fits_x(0) == 0) { REG16(0x00FFFED4UL) |= 0x0100; break; }
+        e4 = (u16)(e4 + 1);
+        if (travel_room(1, 0))
+            REG16(0x00FFFD50UL) = (u16)(REG16(0x00FFFD50UL) - 10);
+        break;
+    case 4:                                             /* down-left */
+        if (fits_y(0) == 0) { REG16(0x00FFFED4UL) |= 0x0100; break; }
+        if (fits_x(0) == 0) { REG16(0x00FFFED4UL) |= 0x0100; break; }
+        e1 = (u16)(e1 - 1); e4 = (u16)(e4 + 1);
+        if (travel_room(2, 0) && travel_room(1, 0)) {
+            REG16(0x00FFFD52UL) = (u16)(REG16(0x00FFFD52UL) - 10);
+            REG16(0x00FFFD50UL) = (u16)(REG16(0x00FFFD50UL) - 10);
+        }
+        break;
+    case 5:                                             /* down */
+        if (fits_y(0) == 0) { REG16(0x00FFFED4UL) |= 0x0100; break; }
+        e1 = (u16)(e1 - 1);
+        if (travel_room(2, 0))
+            REG16(0x00FFFD52UL) = (u16)(REG16(0x00FFFD52UL) - 10);
+        break;
+    case 6:                                             /* down-right */
+        if (fits_y(0) == 0) { REG16(0x00FFFED4UL) |= 0x0100; break; }
+        if (fits_x(0) == 0) { REG16(0x00FFFED4UL) |= 0x0100; break; }
+        e4 = (u16)(e4 - 1); e1 = (u16)(e1 - 1);
+        if (travel_room(2, 0) && travel_room(1, 1)) {
+            REG16(0x00FFFD52UL) = (u16)(REG16(0x00FFFD52UL) - 10);
+            REG16(0x00FFFD50UL) = (u16)(REG16(0x00FFFD50UL) + 10);
+        }
+        break;
+    case 7:                                             /* right */
+        if (fits_x(0) == 0) { REG16(0x00FFFED4UL) |= 0x0100; break; }
+        e4 = (u16)(e4 - 1);
+        if (travel_room(1, 1))
+            REG16(0x00FFFD50UL) = (u16)(REG16(0x00FFFD50UL) + 10);
+        break;
+    case 8:                                             /* up-right */
+        if (fits_y(0) == 0) { REG16(0x00FFFED4UL) |= 0x0100; break; }
+        if (fits_x(0) == 0) { REG16(0x00FFFED4UL) |= 0x0100; break; }
+        e4 = (u16)(e4 - 1); e1 = (u16)(e1 + 1);
+        if (travel_room(2, 1) && travel_room(1, 1)) {
+            REG16(0x00FFFD52UL) = (u16)(REG16(0x00FFFD52UL) + 10);
+            REG16(0x00FFFD50UL) = (u16)(REG16(0x00FFFD50UL) + 10);
+        }
+        break;
+    case 9:                                             /* centre */
+        e4 = 0; e1 = 0;
+        REG16(0x00FFFD50UL) = REG16(0x000203E0UL);
+        REG16(0x00FFFD52UL) = REG16(0x000203E2UL);
+        break;
+    case 10:                                            /* centre x only */
+        e4 = 0;
+        REG16(0x00FFFD50UL) = REG16(0x000203E0UL);
+        break;
+    default:
+        break;
+    }
+
+    RECW(0x00020028UL) = e4;
+    RECW(0x0002002AUL) = e1;
+    REG8(0x00FFFEEAUL) = (u8)(REG8(0x00FFFEEAUL) + 1);
+
+motion:
+    if (REG8(0x00FFFED2UL) <= 1 && REG8(0x00FFFED3UL) <= 1) {
+        REG8(0x000203D7UL) = 0xFF;
+        motion_reset();
+        motion_start();
+        REG8(0x00FFFEEAUL) = (u8)(REG8(0x00FFFEEAUL) + 1);
+    }
+    return;
+
+phase2:
+    if (REG8(0x00FFFEEAUL) != 2) return;
+    if (REG8(0x000203D7UL) != 0xFF) {
+        REG8(0x00FFFEEAUL) = 0;
+        goto reload;
+    }
+    if (REG8(0x00FFFED2UL) > 1) return;
+    if (REG8(0x00FFFED3UL) > 1) return;
+    if (REG8(0x00020886UL) != 0) return;
+    if (REG8(0x0002089EUL) != 0) return;
+    REG8(0x00020889UL) = 0x02;
+    link_session_reset();
+    REG8(0x000203D7UL) = 0;
+    REG8(0x00FFFEEAUL) = 0;
+}

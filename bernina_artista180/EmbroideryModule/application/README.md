@@ -3450,6 +3450,25 @@ the fit turns on the projection -- rotation field 66 swings branch 1 onto the
 binding edge, which is what makes the first-projection and mode-1-offset
 controls fail. Ten controls, all caught.
 
+### Nudging the design towards fitting (`H'203380`)
+
+`hoop_nudge` is `H'203380`, the sibling positioner and another of
+`main_dispatch`'s arms. Where hoop_place computes the box extent and clamps,
+this steps one unit at a time: ten directional cases each move the position
+(`H'020028` / `H'02002A`) and the motor-display registers a unit -- ten on
+the display -- but only after `fits_x` / `fits_y` confirm the move stays
+inside the region and `travel_room` confirms the motor has room; a blocked
+move raises `H'FFFED4` bit 8 instead. `H'FFFEEA` sequences it, and the
+stepping phase re-runs the positioning rather than a second machine. The
+head's width and height go to frame slots nothing reads, so that dead
+computation is left out.
+
+Twenty-one cases drive every direction, the block and no-room refusals, the
+motion hand-off, the re-run and finish -- a small design in a roomy region so
+the nudges move; twelve controls, all caught, one after the motor was placed
+so the down step's display update runs. It is the last of the cluster: with
+it, `H'203380`, its three helpers and hoop_place's are all C.
+
 ### Is there travel room this way? (`H'2082DE`)
 
 `travel_room` is the check the design positioner makes before a nudge: is the
@@ -5643,8 +5662,8 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 692, with twenty-five shown to be
-equivalent rather than missing. All 692 are in
+mutant set that grew from 131 to 704, with twenty-five shown to be
+equivalent rather than missing. All 704 are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
 native callees -- see that section.
@@ -5678,8 +5697,9 @@ native callees -- see that section.
 | `extent_fits` | 8 | 8 | -- | -- |
 | `hoop_place` | 16 | 16 | -- | -- |
 | `fits_x`/`fits_y` | 10 | 10 | -- | -- |
+| `hoop_nudge` | 12 | 12 | -- | -- |
 | `travel_room` | 6 | 6 | -- | -- |
-| | **692** | **596** | **25** | **79** |
+| | **704** | **608** | **25** | **79** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -5702,14 +5722,13 @@ thing between the reconstruction and the design data itself.
 ### 3. The arms `main_dispatch` still reaches natively
 
 Rough sizes, counting to the first `RTS`. `H'20398C`, the largest, is
-`hoop_place` (`app_extent.c`) now, with its four helpers -- so four arms are
-left:
+`hoop_place` (`app_extent.c`) now, and `H'203380` is `hoop_nudge` with the
+same helpers -- so three arms are left:
 
 | | | |
 | --- | --- | --- |
 | `H'20545A` | ~1,426 | dispatches through a table, so its closure is unmeasured |
 | `H'20A934` | ~831 | |
-| `H'203380` | ~485 | |
 | `H'2096B0` | ~314 | |
 
 ### 4. The small remainders
