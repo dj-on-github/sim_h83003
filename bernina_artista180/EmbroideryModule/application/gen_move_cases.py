@@ -93,7 +93,7 @@ def seeds(e68b=0x00, ecf6=0x0000, edd4=0x0000, edee=0x0000, edf0=0x0000,
 
     # The step driver, replaced on both images by the recorder above.
     if stub:
-        seed_step_stub(b)
+        seed_step_stub(b, s)
 
     for i in range(5):
         b(0x04E68B + i, e68b)

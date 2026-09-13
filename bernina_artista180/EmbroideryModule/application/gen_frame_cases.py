@@ -155,7 +155,7 @@ def seeds(item=0x00, rec=None, e7da=0x3C8EFA03, e96a=0x7F7FFFFF,
     for i in range(0x40):
         b(0x050A46 + i, 0x00)
     if stub:
-        seed_step_stub(b)
+        seed_step_stub(b, s)
 
     for i in range(0x10):
         b(0x04E68B + i, 0x00)
@@ -7301,6 +7301,131 @@ _sdc("y-only-neg", 100, 0xFFC6, 0x02)
 _sdc("band-b-edge-133", 100, 0xFF95, 0x00)
 # 45.6 degrees down: just outside the first band's -45 edge
 _sdc("band-a-edge-45", 100, 102, 0x01)
+
+
+# ---- item_defaults_if_invalid (H'2094E4), sew_output_step (H'21D7A0),
+# move_output (H'228A9C) --------------------------------------------------
+VALID_REC = (0x32, 0x32, 0x32, 0x32, 0x5F, 0x00, 0x24, 0x32, 0x32, 0x00, 0x00,
+             0x00)
+
+
+def _rec_bytes(item=0, valid=True):
+    rec = 0x02001C + (item << 4)
+    bs = tuple((rec + i, v) for i, v in enumerate(VALID_REC))
+    if not valid:
+        bs += ((rec + 4, 0x5E),)
+    bs += ((0x020422, item),) + tuple((0x020426 + i, 0xEE) for i in range(12))
+    return bs
+
+
+_pcase("valid", "_item_defaults_if_invalid", "H'2094E4", bytes_=_rec_bytes())
+_pcase("invalid", "_item_defaults_if_invalid", "H'2094E4",
+       bytes_=_rec_bytes(valid=False))
+_pcase("invalid-item2", "_item_defaults_if_invalid", "H'2094E4",
+       bytes_=_rec_bytes(item=2, valid=False))
+
+# the writer's world: the output at H'03D000 + H'021FB2, the progress
+# factor, the link and drop flags, the totals
+OUT = 0x0003D000
+SDXP, SDYP, SKP = 0x00021E20, 0x00021E22, 0x00021E24
+
+
+def _sos_bytes(sel=1, tx=0, rx=0, e8e=0x00, last=0x77, dxb=0x05, dyb=0xFB,
+               kind=0, item=0, valid=True):
+    bs = ((0x021FAC, sel), (0x020886, tx), (0x02089E, rx), (0x028E8E, e8e),
+          (0x021FC2, last), (0xFFFEF3, 0xEE), (0x020889, 0x77),
+          (0xFFFED7, 0x00), (0x04E75A, 0xEE), (0x04E75B, 0xEE),
+          (0x04E75C, 0xEE), (0x04E75D, 0xEE))
+    bs += tuple((OUT + i, 0xEE) for i in range(8))
+    bs += ((OUT + 0x1B57E, 0xEE), (OUT + 0x1B57F, 0xEE))
+    bs += ((SDXP, 0x00), (SDXP + 1, dxb), (SDYP, 0x00), (SDYP + 1, dyb),
+           (SKP, kind >> 8), (SKP + 1, kind & 0xFF))
+    bs += _rec_bytes(item=item, valid=valid)
+    return bs
+
+
+def _sosw(pos=4, factor=0x3F800000):
+    return ((0x044E04, OUT), (0x021FB2, pos), (0x021FBE, factor),
+            (0x044E08, 0xEEEEEEEE))
+
+
+def _sost(nm, pos=4, steps=20000000, words=(), longs=(), **kw):
+    c = {"name": "sew_output_step/" + nm,
+         "seed": _plain_seed(bytes_=_sos_bytes(**kw), vector=True,
+                             words=((0x02040E, 0x0100), (0x020410, 0x0200),
+                                    (0xFFFED4, 0x0000)) + tuple(words),
+                             longs=_sosw(pos=pos) + tuple(longs)),
+         "original": {"addr": "H'21D7A0", "regs": {"er6": "H'%08X" % SDXP},
+                      "result": "r6"},
+         "rebuilt": {"symbol": "_sew_output_step",
+                     "regs": {"er0": "H'%08X" % SDXP, "er1": "H'%08X" % SDYP,
+                              "er2": "H'%08X" % SKP},
+                     "result": "r0"},
+         "steps": steps}
+    _stk(c, {"H'0004": "4:H'%08X" % SDYP, "H'0008": "4:H'%08X" % SKP}, None)
+    cases.append(c)
+
+
+# progress unchanged (H'021FC2 = 4 * 1.0 = 4): the kinds
+_sost("plain", last=4)
+_sost("colour", last=4, kind=2)
+_sost("jump", last=4, kind=1)
+_sost("end", last=4, kind=3)
+_sost("unknown-kind", last=4, kind=5)
+_sost("negative-deltas", last=4, dxb=0xF0, dyb=0x80)
+# the progress changed: sent when the link is quiet, with bit 3 already up
+# (one wait), with neither bit (eleven waits), or not at all when busy
+_sost("progress-sent-bit3", e8e=0x08, steps=60000000)
+_sost("progress-sent-waits", e8e=0x00, steps=60000000)
+_sost("progress-tx-busy", tx=1)
+_sost("progress-rx-busy", rx=1)
+# past the output's end, by selector
+for sel in (1, 2, 3, 0):
+    _sost("past-end-sel%d" % sel, sel=sel, pos=0x0074BF, last=0x77)
+_sost("at-end", pos=0x0074BE, last=0x77)
+# the design being dropped: defaults if the record is bad, not for selector 2
+_sost("dropping-valid", e8e=0x04, last=4)
+_sost("dropping-invalid", e8e=0x04, last=4, valid=False)
+_sost("dropping-sel2-invalid", e8e=0x04, last=4, valid=False, sel=2)
+# dropping AND the progress changed: the send is skipped for the drop
+_sost("dropping-progress", e8e=0x04, last=0x77)
+
+
+# move_output: the frame's five codes and the reset flag, over the writer's
+# world with the previous step's state seeded
+def _mo(nm, dx=0x0005, dy=0xFFFB, last=0, codes=(0, 0, 0, 0, 0), reset=0,
+        kind=0, prev=(0x0003, 0x0004), prev_codes=(0, 0, 0, 0, 0),
+        steps=20000000):
+    bs = _sos_bytes(last=4)
+    bs += ((0x04E7BA, 0x00), (0x04E7BB, reset))
+    bs += tuple((0x04E68B + i, v) for i, v in enumerate(codes))
+    ws = ((0x04E758, kind), (0x04E7BC, prev[0]), (0x04E7BE, prev[1]),
+          (0x02040E, 0x0100), (0x020410, 0x0200), (0xFFFED4, 0x0000))
+    ws += tuple((0x04E7C0 + 2 * i, v) for i, v in enumerate(prev_codes))
+    c = {"name": "move_output/" + nm,
+         "seed": _plain_seed(bytes_=bs, words=ws, vector=True, longs=_sosw()),
+         "original": {"addr": "H'228A9C", "regs": {"er6": "H'%08X" % dx}},
+         "rebuilt": {"symbol": "_move_output",
+                     "regs": {"er0": "H'%08X" % dx, "er1": "H'%08X" % dy,
+                              "er2": "H'%08X" % last}},
+         "steps": steps}
+    _stk(c, {"H'0004": "2:H'%04X" % dy, "H'0006": "2:H'%04X" % last}, None)
+    cases.append(c)
+
+
+_mo("plain")
+_mo("reset-flag", reset=1, prev_codes=(2, 0, 0, 0, 7))    # cleared, not written
+_mo("kind-2", kind=2, prev_codes=(0x11, 0, 0, 0, 0))     # nothing at all
+_mo("kind-1", kind=1)                                    # becomes 2
+_mo("codes", codes=(0x05, 0x07, 0x10, 0x20, 0x33))
+_mo("codes-skipped", codes=(0x0A, 0x60, 0x61, 0x62, 0x44))
+_mo("codes-kind", codes=(0x0B, 0x05, 0x63, 0, 0))
+_mo("codes-negative", codes=(0x85, 0xFF, 0, 0, 0))
+_mo("last-fills", last=1, codes=(0x05, 0, 0, 0, 0))
+_mo("last-with-one", last=1, codes=(0x05, 0x01, 0, 0, 0))   # a 1 stops the fill
+_mo("last-zero", last=0, codes=(0x05, 0, 0, 0, 0))
+_mo("prev-colour", prev_codes=(2, 0, 0, 0, 0))            # the written step is 80 01
+_mo("prev-end", prev_codes=(3, 0, 0, 0, 0))
 
 spec = {
     "_comment": [

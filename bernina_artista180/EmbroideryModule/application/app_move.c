@@ -99,7 +99,7 @@ void move_run_steps(u32 x_target, u32 y_target)
          * still holds the incoming first argument -- only its LOW word is
          * replaced by the (zero) step, so the high half of x_target is what
          * H'228A9C actually sees in E6. */
-        nat_stkww(0x228A9CUL, 0x0000, 0x0000, x_target & 0xFFFF0000UL);
+        move_output(0x0000, 0x0000, 0x0000);   /* H'228A9C reads only R6's low word */
         return;
     }
 
@@ -134,7 +134,7 @@ void move_run_steps(u32 x_target, u32 y_target)
 
         /* E6 is left over from rounding the y step -- only R6 is written --
          * so what H'228A9C is handed is that half beside the x step. */
-        nat_stkww(0x228A9CUL, (u16)dy, last, (ry & 0xFFFF0000UL) | (u16)dx);
+        move_output((u16)dx, (u16)dy, last);
 
         REG16(0x0005EDEEUL) = (u16)(REG16(0x0005EDEEUL) + (u16)dx);
         REG16(0x0005EDF0UL) = (u16)(REG16(0x0005EDF0UL) + (u16)dy);
@@ -359,4 +359,192 @@ void move_step_count(u32 dx_f, u32 dy_f, u32 divided, u32 count)
     REG16(count) = (u16)fp_to_int(q);
     if (fp_subtract(q, fp_from_int((u32)(s32)(s16)REG16(count))) != 0)
         REG16(count) = (u16)(REG16(count) + 1);
+}
+
+/* ---- H'2094E4, H'21D7A0 and H'228A9C: writing the move out --------------
+ *
+ * move_run_steps hands each rounded step to H'228A9C, which gathers the
+ * frame's five pending codes into a kind word and five code words, and
+ * has H'21D7A0 write the step into the second source -- the sewing output
+ * at H'044E04 + H'021FB2 -- as a plain pair or as an H'80 command with the
+ * pair after it. H'2094E4 is the small leaf the writer runs when the design
+ * is being dropped: the item's working copy back to its defaults if the
+ * record no longer checks out. */
+
+/* H'2094E4.  The working copy back to the factory values when the item's
+ * record fails item_record_valid -- the same eleven bytes
+ * item_defaults_reset writes, in another order. */
+void item_defaults_if_invalid(void)
+{
+    if (item_record_valid() == 0)
+        item_defaults_reset();
+}
+
+/* H'21D7A0.  Write one step to the sewing output. `dx`/`dy` point at the
+ * two delta words (their low bytes are what goes out) and `kind` at the
+ * kind word: 0 a plain pair, 2 an H'80 H'01 colour change with the pair,
+ * 1 an H'80 H'04 jump with the pair, 3 the H'80 H'80 H'07 H'00 end
+ * marker; each pair written also moves the running totals H'02040E/10.
+ * Before that, the progress byte H'FFFEF3 (position times the H'021FBE
+ * factor) is compared with the last one sent, H'021FC2, and a change --
+ * with the link quiet and the design not being dropped -- is sent: a
+ * two-unit wait, then kind 7 and a session reset with H'FFFED7 bit 5 up,
+ * and up to eleven one-unit waits for H'028E8E bit 3 or 2, bit 3 then
+ * dropped. The boot ROM is polled once. Past the output's end (H'0444BE)
+ * the design is cut with H'80 H'81, H'FFFED4 flagged by the selector and
+ * H'04E75A/5C set, answer 0; with the design being dropped (H'028E8E bit
+ * 2) the working copy is reset unless the selector is 2, the two words set
+ * and the answer 0. Otherwise the step is written and the answer is 1. */
+u16 sew_output_step(u32 dx, u32 dy, u32 kind)
+{
+    u32 pos;
+    u8 i;
+
+    REG8(0xFFFEF3UL) = (u8)fp_to_int(fp_multiply(fp_from_uint(REG32(0x00021FB2UL)),
+                                                 REG32(0x00021FBEUL)));
+    if (REG8(0x00021FC2UL) != REG8(0xFFFEF3UL)
+        && REG8(0x020886UL) == 0 && REG8(0x02089EUL) == 0
+        && (REG8(0x00028E8EUL) & 0x04) == 0) {
+        delay_service(0x0002);
+        if (REG8(0x020886UL) == 0 && REG8(0x02089EUL) == 0) {
+            REG8(0x00021FC2UL) = REG8(0xFFFEF3UL);
+            REG8(0xFFFED7UL) |= 0x20;
+            REG8(0x020889UL) = 0x07;
+            link_session_reset();
+            for (i = 0; ; i++) {
+                if ((REG8(0x00028E8EUL) & 0x08) != 0
+                    || (REG8(0x00028E8EUL) & 0x04) != 0)
+                    break;
+                delay_service(0x0001);
+                if (i >= 0x0A)
+                    break;
+            }
+            REG8(0x00028E8EUL) &= (u8)~0x08;
+            delay_service(0x0002);
+        }
+    }
+    nat0(0x20022AUL);
+    pos = REG32(0x00044E04UL) + REG32(0x00021FB2UL);
+    REG32(0x00044E08UL) = pos;
+    if (pos > 0x000444BEUL) {
+        REG16(0xFFFED4UL) |= 0x0080;
+        REG16(0xFFFED4UL) |= (REG8(0x00021FACUL) == 0x02) ? 0x0002 : 0x0020;
+        REG16(0x0004E75AUL) = 1;
+        REG16(0x0004E75CUL) = 1;
+        pos = REG32(0x00044E04UL) + 0x0001B57EUL;
+        REG32(0x00044E08UL) = pos;
+        REG8(pos) = 0x80;
+        REG32(0x00044E08UL) = pos + 1;
+        REG8(pos + 1) = 0x81;
+        return 0;
+    }
+    if (REG8(0x00028E8EUL) & 0x04) {
+        if (REG8(0x00021FACUL) != 0x02)
+            item_defaults_if_invalid();
+        REG16(0x0004E75AUL) = 1;
+        REG16(0x0004E75CUL) = 1;
+        return 0;
+    }
+    {
+        const u32 base = REG32(0x00044E04UL);
+        u32 at = REG32(0x00021FB2UL);
+        const u16 k = REG16(kind);
+
+        if (k == 0x0002 || k == 0x0001) {
+            REG32(0x00044E08UL) = base + at;
+            REG8(base + at) = 0x80;
+            at++;
+            REG32(0x00044E08UL) = base + at;
+            REG8(base + at) = (k == 0x0002) ? 0x01 : 0x04;
+            at++;
+        } else if (k == 0x0003) {
+            REG32(0x00044E08UL) = base + at;
+            REG8(base + at) = 0x80;
+            at++;
+            REG32(0x00044E08UL) = base + at;
+            REG8(base + at) = 0x80;
+            at++;
+            REG32(0x00044E08UL) = base + at;
+            REG8(base + at) = 0x07;
+            at++;
+            REG32(0x00044E08UL) = base + at;
+            REG8(base + at) = 0x00;
+            at++;
+            REG32(0x00021FB2UL) = at;
+            return 1;
+        } else if (k != 0x0000) {
+            return 1;
+        }
+        REG32(0x00044E08UL) = base + at;
+        REG8(base + at) = REG8(dx + 1);
+        REG16(0x0002040EUL) = (u16)(REG16(0x0002040EUL) + (u16)(s16)(s8)REG8(dx + 1));
+        at++;
+        REG32(0x00044E08UL) = base + at;
+        REG8(base + at) = REG8(dy + 1);
+        REG16(0x00020410UL) = (u16)(REG16(0x00020410UL) + (u16)(s16)(s8)REG8(dy + 1));
+        at++;
+        REG32(0x00021FB2UL) = at;
+    }
+    return 1;
+}
+
+/* H'228A9C.  Gather the step's codes and write it. With H'04E7BA set the
+ * state is cleared first: the kind H'04E758, the last step's two deltas
+ * H'04E7BC/BE and the five code words at H'04E7C0. A kind of 2 does
+ * nothing more. Otherwise a kind of 1 becomes 2; the frame's five codes at
+ * H'04E68B are read -- H'0A and H'60-H'62 are passed over, H'0B and H'63
+ * make the kind 1, anything else is a code word (zero-extended, the
+ * original's sign-extend-and-add-H'100) -- and, unless one of the five is
+ * 1, a `last` of 1 sets the first empty code word to 1. Then, unless
+ * H'04E7BA is set, the step goes out through sew_output_step, and the new
+ * state is recorded: H'04E7BA cleared, the deltas and the code words. */
+void move_output(u16 dx, u16 dy, u16 last)
+{
+    u16 codes[6];
+    u8 i, n = 1;
+
+    if (REG16(0x0004E7BAUL) != 0) {
+        REG16(0x0004E758UL) = 0;
+        REG16(0x0004E7BCUL) = 0;
+        REG16(0x0004E7BEUL) = 0;
+        for (i = 1; i <= 5; i++)
+            REG16(0x0004E7C0UL + (u32)(i - 1) * 2) = 0;
+    }
+    if (REG16(0x0004E758UL) == 0x0002)
+        return;
+    if (REG16(0x0004E758UL) == 0x0001)
+        REG16(0x0004E758UL) = 0x0002;
+    for (i = 1; i <= 5; i++)
+        codes[i] = 0;
+    for (i = 1; i <= 5; i++) {
+        const u8 c = REG8(0x0004E68BUL + (u32)(i - 1));
+
+        if (c == 0x0A || c == 0x62 || c == 0x60 || c == 0x61)
+            continue;
+        if (c == 0x0B || c == 0x63) {
+            REG16(0x0004E758UL) = 0x0001;
+            continue;
+        }
+        codes[n] = (u16)c;
+        n++;
+    }
+    for (i = 1; i <= 5; i++)
+        if (REG8(0x0004E68BUL + (u32)(i - 1)) == 0x01)
+            goto out;
+    if (last == 0x0001)
+        for (i = 1; i <= 5; i++)
+            if (codes[i] == 0) {
+                codes[i] = 1;           /* the FIRST empty one: the decompiler's
+                                         * loop read as every one, the
+                                         * last-fills case said the first */
+                break;
+            }
+out:
+    if (REG16(0x0004E7BAUL) == 0)
+        (void)sew_output_step(0x0004E7BCUL, 0x0004E7BEUL, 0x0004E7C0UL);
+    REG16(0x0004E7BAUL) = 0;
+    REG16(0x0004E7BCUL) = dx;
+    REG16(0x0004E7BEUL) = dy;
+    for (i = 1; i <= 5; i++)
+        REG16(0x0004E7C0UL + (u32)(i - 1) * 2) = codes[i];
 }

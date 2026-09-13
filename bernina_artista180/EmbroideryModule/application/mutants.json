@@ -6796,5 +6796,137 @@
   "file": "app_motor.c",
   "from": "if (!hit) {\n        REG8(0x0002087DUL) = 0;",
   "to": "if (hit) {\n        REG8(0x0002087DUL) = 0;"
+ },
+ {
+  "name": "move: item_defaults_if_invalid always resets",
+  "file": "app_move.c",
+  "from": "if (item_record_valid() == 0)\n        item_defaults_reset();",
+  "to": "item_defaults_reset();"
+ },
+ {
+  "name": "move: sew_output_step progress from the factor alone",
+  "file": "app_move.c",
+  "from": "REG8(0xFFFEF3UL) = (u8)fp_to_int(fp_multiply(fp_from_uint(REG32(0x00021FB2UL)),\n                                                 REG32(0x00021FBEUL)));",
+  "to": "REG8(0xFFFEF3UL) = (u8)fp_to_int(REG32(0x00021FBEUL));"
+ },
+ {
+  "name": "move: sew_output_step sends while dropping",
+  "file": "app_move.c",
+  "from": "&& (REG8(0x00028E8EUL) & 0x04) == 0) {\n        delay_service(0x0002);",
+  "to": "&& (REG8(0x00028E8EUL) & 0x40) == 0) {\n        delay_service(0x0002);"
+ },
+ {
+  "name": "move: sew_output_step kind 8",
+  "file": "app_move.c",
+  "from": "REG8(0x020889UL) = 0x07;\n            link_session_reset();\n            for (i = 0; ; i++) {",
+  "to": "REG8(0x020889UL) = 0x08;\n            link_session_reset();\n            for (i = 0; ; i++) {"
+ },
+ {
+  "name": "move: sew_output_step nine waits",
+  "file": "app_move.c",
+  "from": "if (i >= 0x0A)\n                    break;",
+  "to": "if (i >= 0x08)\n                    break;"
+ },
+ {
+  "name": "move: sew_output_step bit 3 kept",
+  "file": "app_move.c",
+  "from": "REG8(0x00028E8EUL) &= (u8)~0x08;\n            delay_service(0x0002);",
+  "to": "delay_service(0x0002);"
+ },
+ {
+  "name": "move: sew_output_step end bound inclusive",
+  "file": "app_move.c",
+  "from": "if (pos > 0x000444BEUL) {",
+  "to": "if (pos >= 0x000444BEUL) {"
+ },
+ {
+  "name": "move: sew_output_step selector flags swapped",
+  "file": "app_move.c",
+  "from": "REG16(0xFFFED4UL) |= (REG8(0x00021FACUL) == 0x02) ? 0x0002 : 0x0020;\n        REG16(0x0004E75AUL) = 1;",
+  "to": "REG16(0xFFFED4UL) |= (REG8(0x00021FACUL) == 0x02) ? 0x0020 : 0x0002;\n        REG16(0x0004E75AUL) = 1;"
+ },
+ {
+  "name": "move: sew_output_step dropping resets for selector 2 too",
+  "file": "app_move.c",
+  "from": "if (REG8(0x00021FACUL) != 0x02)\n            item_defaults_if_invalid();",
+  "to": "if (REG8(0x00021FACUL) != 0x77)\n            item_defaults_if_invalid();"
+ },
+ {
+  "name": "move: sew_output_step jump code 05",
+  "file": "app_move.c",
+  "from": "REG8(base + at) = (k == 0x0002) ? 0x01 : 0x04;",
+  "to": "REG8(base + at) = (k == 0x0002) ? 0x01 : 0x05;"
+ },
+ {
+  "name": "move: sew_output_step end marker 06",
+  "file": "app_move.c",
+  "from": "REG8(base + at) = 0x07;\n            at++;",
+  "to": "REG8(base + at) = 0x06;\n            at++;"
+ },
+ {
+  "name": "move: sew_output_step x total not moved",
+  "file": "app_move.c",
+  "from": "REG16(0x0002040EUL) = (u16)(REG16(0x0002040EUL) + (u16)(s16)(s8)REG8(dx + 1));\n",
+  "to": ""
+ },
+ {
+  "name": "move: sew_output_step unknown kind writes a pair",
+  "file": "app_move.c",
+  "from": "} else if (k != 0x0000) {\n            return 1;\n        }",
+  "to": "}"
+ },
+ {
+  "name": "move: move_output kind 2 goes on",
+  "file": "app_move.c",
+  "from": "if (REG16(0x0004E758UL) == 0x0002)\n        return;",
+  "to": "if (REG16(0x0004E758UL) == 0x0007)\n        return;"
+ },
+ {
+  "name": "move: move_output kind 1 kept",
+  "file": "app_move.c",
+  "from": "if (REG16(0x0004E758UL) == 0x0001)\n        REG16(0x0004E758UL) = 0x0002;\n",
+  "to": ""
+ },
+ {
+  "name": "move: move_output 62 taken as a code",
+  "file": "app_move.c",
+  "from": "if (c == 0x0A || c == 0x62 || c == 0x60 || c == 0x61)\n            continue;",
+  "to": "if (c == 0x0A || c == 0x60 || c == 0x61)\n            continue;"
+ },
+ {
+  "name": "move: move_output 63 not a kind",
+  "file": "app_move.c",
+  "from": "if (c == 0x0B || c == 0x63) {",
+  "to": "if (c == 0x0B) {"
+ },
+ {
+  "name": "move: move_output codes sign-extended",
+  "file": "app_move.c",
+  "from": "codes[n] = (u16)c;",
+  "to": "codes[n] = (u16)(s16)(s8)c;"
+ },
+ {
+  "name": "move: move_output a one does not stop the fill",
+  "file": "app_move.c",
+  "from": "if (REG8(0x0004E68BUL + (u32)(i - 1)) == 0x01)\n            goto out;",
+  "to": "if (REG8(0x0004E68BUL + (u32)(i - 1)) == 0x77)\n            goto out;"
+ },
+ {
+  "name": "move: move_output fills every empty code",
+  "file": "app_move.c",
+  "from": "                break;\n            }\nout:",
+  "to": "            }\nout:"
+ },
+ {
+  "name": "move: move_output writes with the reset flag up",
+  "file": "app_move.c",
+  "from": "if (REG16(0x0004E7BAUL) == 0)\n        (void)sew_output_step(",
+  "to": "if (REG16(0x0004E7BAUL) != 0x7777)\n        (void)sew_output_step("
+ },
+ {
+  "name": "move: move_output dy from dx",
+  "file": "app_move.c",
+  "from": "REG16(0x0004E7BEUL) = dy;",
+  "to": "REG16(0x0004E7BEUL) = dx;"
  }
 ]
