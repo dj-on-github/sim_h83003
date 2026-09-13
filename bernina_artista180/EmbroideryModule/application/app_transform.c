@@ -145,7 +145,7 @@ static void reload_design(int is_request_1)
 
         REG8(0x00020776UL) = v;
         if (v == 0)
-            nat_stkw(0x219746UL, (u16)REG8(REC18 + ib + 1), REG8(REC18 + ib));
+            (void)slot_cmd_open(REG8(REC18 + ib), (u16)REG8(REC18 + ib + 1));
         item_defaults_reset();
         design_prepare(0x01);
     }

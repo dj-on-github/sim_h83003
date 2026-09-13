@@ -5481,6 +5481,39 @@ the grep that found them required a `UL` suffix on the address, and
 `app_dispatch.c` writes three of its calls without one. **Seventeen are
 switched over**; the native call targets in the image went from 70 to 56.
 
+A second pass, once every arm of `main_dispatch` and the whole link-command
+subtree were C, found sixteen more routines still reached through thunks
+though they had been rebuilt -- `link_command`, `sew_command`, `hoop_place`,
+`hoop_nudge`, `settings_poll`, `slot_cmd_open` at five sites, the seven card
+leaves under `slot_cmd_open`, and three small session helpers -- across
+`app_dispatch.c`, `app_bringup.c`, `app_session.c`, `app_card.c`,
+`app_transform.c` and `app_link.c`. Switching them took the count from 65 to
+**48**; `descriptor_flush` had to become `u16` on the way, because the
+original `H'218284` returns `stream_read_block`'s answer and `slot_cmd_open`
+tests it. Seven of the 48 are the boot-ROM callback thunks in the prologue
+(`H'20022A`..`H'200240`, `JMP @@H'04:8` and friends) and stay by design;
+the two at `H'2013A4` stay by the register-leak argument above. That leaves
+thirty-nine genuinely native routines, listed with sizes in the census the
+pass was made from.
+
+**And it found a red the frame suite could not see.** The `dispatch` spec
+fails two cases, `mode-1` and `kind-1`, and had done so since the code
+region was extended past `H'250000`: 1,077 bytes differ from `H'0208BC`,
+which is `card_header_read`'s `dma_move(base, H'0208BC, H'448)` -- a copy
+FROM the card window, and in those cases the window `H'021CB4` is
+`H'250000`. `app_card.c`'s `CARD` and `app_cardleaf.c`'s `CARD0` are that
+address: a firmware-fixed DATA window, 99.6% real card data on this dump,
+read by `card_block_scan` and `flash_load_and_run`. The rebuilt code now
+ends at `H'252795`, so 10,133 bytes of compiled C sit where the original
+reads a card image, and the copy brings back machine code where it brought
+back stitches. The extension's "the full suite stays green" was true of the
+frame suite only; nothing in it reads `H'250000` as data. Above `H'250000`
+on this dump there is no erased flash to move to -- `CARD1` at `H'260000`
+is erased but is the second card window, and `H'270000` onward holds data
+-- so the code-safe span is `H'231000`-`H'24FFFF`, 126,976 bytes, against
+137,109 of code. Resolving that is a memory-map decision, recorded here
+rather than made here.
+
 Two are deliberately still native, and both are `app_dispatch.c` at
 `H'2013A4`:
 

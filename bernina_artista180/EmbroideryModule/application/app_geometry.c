@@ -420,10 +420,10 @@ u16 descriptor_seed(void)
 }
 
 /* H'218284 */
-void descriptor_flush(void)
+u16 descriptor_flush(void)
 {
-    (void)stream_read_block(0x00021B9EUL, 0x00000014UL,
-                            REG32(0x00021B8EUL));
+    return stream_read_block(0x00021B9EUL, 0x00000014UL,
+                             REG32(0x00021B8EUL));
 }
 
 /* H'218B00 */

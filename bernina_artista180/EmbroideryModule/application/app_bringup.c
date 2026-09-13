@@ -214,7 +214,7 @@ void interrupt_controller_init(void)
     REG8(0xFFFDB5UL) = 0x01;
     REG8(0xFFFDB7UL) = 0x01;
 
-    nat0(0x2096B0UL);
+    (void)settings_poll();
 
     REG8(0x028F48UL) = 0x80;
     REG8(0x028F49UL) = 0x81;
@@ -225,7 +225,7 @@ void interrupt_controller_init(void)
 
     nat0(0x2193AEUL);
     session_reopen();
-    nat_a(0x219224UL, 0UL);
+    (void)store_word_21CC0(0);
 
     P9DR |= 0x03;
 

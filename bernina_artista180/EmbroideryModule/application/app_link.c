@@ -272,33 +272,33 @@ u16 slot_cmd_open(u16 arg, u16 mode)
         return 0;
     if (slot_pointers_check(mode) == 0)
         return 0;
-    if (nat_rw(0x00218284UL) == 0)              /* H'218284 */
+    if (descriptor_flush() == 0)              /* H'218284 */
         return 0;
     if (nat_rw(0x00218944UL) == 0)              /* H'218944 */
         return 0;
-    nat0(0x0021CCAEUL);                          /* H'21CCAE */
+    region_slots_swap();                          /* H'21CCAE */
     if (slot_run_ok() == 1) {
-        nat0(0x00218398UL);                      /* H'218398 */
-        if (nat_rw(0x0021856CUL) == 0)           /* H'21856C */
+        palette_apply();                      /* H'218398 */
+        if (palette_changed() == 0)           /* H'21856C */
             REG16(0x00021CC8UL) = 0;
         if ((REG8(0x00020D12UL) & 0x08) != 0) {
-            if (nat_rw(0x00218500UL) == 0)       /* H'218500 */
+            if (span_reached_target() == 0)       /* H'218500 */
                 REG16(0x00021CC8UL) = 0;
             if (nat_rw(0x0021849AUL) == 0)       /* H'21849A */
                 REG16(0x00021CC8UL) = 0;
         } else {
-            if (nat_rw(0x00218548UL) == 0)       /* H'218548 */
+            if (pos_reached_target() == 0)       /* H'218548 */
                 REG16(0x00021CC8UL) = 0;
             if (nat_rw(0x0021845AUL) == 0)       /* H'21845A */
                 REG16(0x00021CC8UL) = 0;
         }
-        nat0(0x002183F4UL);                      /* H'2183F4 */
+        palette_reset();                      /* H'2183F4 */
         if (REG16(0x00021CC8UL) == 0) {
             REG8(0x00028F48UL) = 0x80;
             REG8(0x00028F49UL) = 0x81;
         }
     }
-    nat0(0x0021CCAEUL);                          /* H'21CCAE */
+    region_slots_swap();                          /* H'21CCAE */
     return 1;
 }
 

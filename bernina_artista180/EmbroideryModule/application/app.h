@@ -149,7 +149,7 @@ u16  page_read(u16 which);             /* H'217ED0 */
 u16  page_verify(u16 which);           /* H'2180A8 */
 u16  slots_shift_down(u16 slot);       /* H'217F76 */
 u16  descriptor_seed(void);            /* H'21873E */
-void descriptor_flush(void);           /* H'218284 */
+u16  descriptor_flush(void);           /* H'218284 */
 u16  descriptor_bounds(void);          /* H'218B00 */
 void descriptor_size(u16 n);           /* H'218BB4 */
 void descriptor_page_set(u32 v, u16 which);   /* H'2187A0 */
@@ -313,6 +313,7 @@ u8   rotation_oblique(void);                   /* H'208B28 */
 u8   record_changed(void);                     /* H'209AB6 */
 void replace_design(void);                     /* H'206ADE */
 void hoop_nudge(void);                          /* H'203380 */
+void hoop_place(void);                          /* H'20398C */
 u8   fits_x(u32 mode);                          /* H'208BDE */
 u8   fits_y(u32 mode);                          /* H'208F9A */
 u8   travel_room(u32 mode, u32 which);          /* H'2082DE */

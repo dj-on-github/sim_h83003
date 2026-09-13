@@ -93,7 +93,7 @@ void colour_sequence_apply(void)
 
         delay_service(0x0064);
         nat0(0x21C9AAUL);
-        nat0(0x219656UL);
+        clear_long_21CBC();
         delay_service(0x0064);
 
         for (i = 0; i < REG8(0x00028244UL); i++)        /* H'21BEC6 */
@@ -276,14 +276,14 @@ void home_sequence(void)
     }
     REG8(0x00028F48UL + i) = 0x80;
     REG8(0x00028F49UL + i) = 0x81;
-    nat0(0x219994UL);
+    (void)region_defaults_arm();
     delay_service(0x0064);
     (void)design_prepare_sew();
     for (i = 0; i < 0x03E8; i++) {                      /* H'2110A4 */
         REG8(0x00028F48UL + i) = 0x00;
         nat0(0x20022AUL);
     }
-    nat_stkw(0x219746UL, 0x0000, 0x0001);
+    (void)slot_cmd_open(0x0001, 0x0000);
     REG8(0xFFFEE7UL) = 0x00;
     REG8(0xFFFEF0UL) = 0x00;
 }
@@ -327,7 +327,7 @@ void request_dd_dispatch(void)
             if ((REG8(0xFFFED9UL) & 0x02) != 0
                 && (REG8(0xFFFEDBUL) & 0x04) != 0
                 && REG8(0x000201DFUL + item_base()) == 0x01) {
-                nat0(0x219994UL);
+                (void)region_defaults_arm();
                 if ((s16)(u16)tick_counter_get() < 0x000F)
                     REG8(0xFFFEDBUL) |= 0x08;
             } else if ((REG8(0xFFFED9UL) & 0x02) != 0) {
@@ -335,7 +335,7 @@ void request_dd_dispatch(void)
                 if (REG8(0x000206A1UL) != 0 && REG8(0x000206A3UL) == 0)
                     REG8(0xFFFEDBUL) |= 0x08;
             } else {
-                nat0(0x219994UL);                       /* H'20F366 */
+                (void)region_defaults_arm();                       /* H'20F366 */
                 if ((s16)(u16)tick_counter_get() < 0x000F)
                     REG8(0xFFFEDBUL) |= 0x08;
             }
@@ -371,12 +371,12 @@ void request_dd_dispatch(void)
                 (void)store_word_21CC0((u16)REG8(0x000201E1UL + ib));
                 ok = design_load(REG8(0x000201DCUL + ib));
                 if (ok == 0)
-                    nat_stkw(0x219746UL, (u16)REG8(0x000201DDUL + ib),
-                             REG8(0x000201DCUL + ib));
+                    (void)slot_cmd_open(REG8(0x000201DCUL + ib),
+                                        (u16)REG8(0x000201DDUL + ib));
                 (void)design_scan_flags();
                 if (ok == 0) {
-                    nat_stkw(0x2198D0UL, (u16)REG8(0x000201DDUL + ib),
-                             REG8(0x000201DCUL + ib));
+                    (void)slot_load_stream(REG8(0x000201DCUL + ib),
+                                           (u16)REG8(0x000201DDUL + ib));
                     design_tail_shift(0x01);
                 }
                 item_defaults_reset();                  /* H'2023D2 */

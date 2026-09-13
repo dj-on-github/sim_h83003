@@ -85,7 +85,7 @@ L2011B0:
     REG16(0xFFFED0UL) = 0;
     goto L2011C4;
 L2011BE:
-    nat0(0x20A934);
+    link_command();
     /* fall through */
 L2011C4:
     if (REG8(0xFFFEEBUL) != 0) link_close();
@@ -142,22 +142,22 @@ L2012A6:
     if (REG8(0x0203D7UL) == 0) goto L2012D0;
     REG8(0xFFFED8UL) |= 0x10;
     if (REG8(0xFFFEFEUL) & 0x01) {
-        nat0(0x20398C);
+        hoop_place();
     } else {
-        nat0(0x203380);
+        hoop_nudge();
     }
     goto L20157C;
 
 L2012D0:
     if (REG8(0x0203D6UL) != 0) {
-        nat0(0x20545A);
+        sew_command();
         goto L20157C;
     }
 
     /* H'2012E0: the display/pattern request flag. */
     if (REG8(0x0203D9UL) == 0) goto L20140E;
 
-    if (nat_r(0x2096B0) != 0 && status_ready_query() != 0) {
+    if (settings_poll() != 0 && status_ready_query() != 0) {
         screen_frame_update();
         REG8(0xFFFEDAUL) |= 0x08;
         REG8(0xFFFDB7UL) = 0x01;
@@ -173,8 +173,8 @@ L2012D0:
         REG8(0x020776UL) = (u8)r;
         if ((u8)r == 0) {
             base = item_base();
-            nat_stkw(0x219746, (u16)REG8(0x0201DDUL + base),
-                     REG8(0x0201DCUL + base));
+            (void)slot_cmd_open(REG8(0x0201DCUL + base),
+                                (u16)REG8(0x0201DDUL + base));
         }
         item_defaults_reset();
         REG32(0x028F44UL) = 0;

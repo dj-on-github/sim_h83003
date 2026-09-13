@@ -395,8 +395,8 @@ void card_measure(void)
 
             REG8(0x00020776UL) = v;
             if (v == 0)
-                nat_stkw(0x219746UL, (u16)REG8(0x000201DDUL + ib),
-                         REG8(0x000201DCUL + ib));
+                (void)slot_cmd_open(REG8(0x000201DCUL + ib),
+                                    (u16)REG8(0x000201DDUL + ib));
             item_defaults_reset();              /* H'2023D2 */
             design_prepare(0x01);               /* H'209EEE with R6L = 1 */
         }
