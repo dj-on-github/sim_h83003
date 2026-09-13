@@ -7517,6 +7517,70 @@ _stp("two-jumps-short-plain", (0x80, 0x02, 0x05, 0x03, 0x80, 0x04, 0x05, 0x03,
                                0x02, 0x02) + P3 + E)
 
 
+
+# ---- block_table_order (H'20D2D6) ----------------------------------------
+# The two block tables, their counts, the design count H'0206A3 and the
+# rank tables. R6L is the slot count that picks the pass.
+def _bto(nm, slots, table, first=0, count=None, order_poison=True):
+    base = 0x0206F4 if slots == 0x18 else 0x020724
+    cnt = 0x0206A0 if slots == 0x18 else 0x0206AC
+    rank = 0x0206B8 if slots == 0x18 else 0x0206D0
+    ws = tuple((base + 2 * i, v) for i, v in enumerate(table))
+    n = len([v for v in table if 0 < v < 0x8000]) if count is None else count
+    bs = ((cnt, first), (0x0206A3, n), (0x0206A4, 0x00))
+    if order_poison:
+        bs += tuple((rank + i, 0xEE) for i in range(slots))
+    # the OTHER pass's count and rank table too, so a count that picks the
+    # wrong pass -- or no pass, for H'19 -- has something to show against
+    bs += ((0x0206AC if slots == 0x18 else 0x0206A0, 0x00),)
+    bs += tuple(((0x0206D0 if slots == 0x18 else 0x0206B8) + i, 0xEE)
+                for i in range(0x20 if slots == 0x18 else 0x18))
+    # the other table and count, so a pass that touched them would show
+    other = 0x020724 if slots == 0x18 else 0x0206F4
+    ws += tuple((other + 2 * i, 0x1111) for i in range(0x18 if slots == 0x20 else 0x20))
+    c = {"name": "block_table_order/" + nm,
+         "seed": _plain_seed(bytes_=bs, words=ws),
+         "original": {"addr": "H'20D2D6", "regs": {"er6": "H'%08X" % slots}},
+         "rebuilt": {"symbol": "_block_table_order",
+                     "regs": {"er0": "H'%08X" % slots}},
+         "steps": 20000000}
+    cases.append(c)
+
+
+T18 = [0] * 0x18
+T18[0:6] = [0x0300, 0x0100, 0x0200, 0x8000, 0x0050, 0x0400]
+_bto("first-plain", 0x18, T18)
+T18d = list(T18); T18d[2] = 0x0100                       # a repeat of slot 1
+_bto("first-duplicate", 0x18, T18d)
+_bto("first-from-2", 0x18, T18, first=2)
+_bto("first-fewer", 0x18, T18, count=2)
+_bto("first-more", 0x18, T18, count=7)                   # asks for more than exist
+T18m = list(T18); T18m[3] = 0x8000; T18m[4] = 0x0050; T18m[5] = 0x0400
+_bto("first-marker", 0x18, T18m)
+T18e = list(T18); T18e[1] = 0x9000; T18e[2] = 0x0000     # a high and a zero
+_bto("first-skips", 0x18, T18e)
+_bto("neither", 0x19, T18)                               # not a pass: nothing
+T20 = [0] * 0x20
+T20[0:6] = [0x0300, 0x0100, 0x0200, 0x8000, 0x0050, 0x0400]
+_bto("second-plain", 0x20, T20)
+T20d = list(T20); T20d[5] = 0x0300                       # repeat: written to the FIRST table
+_bto("second-duplicate", 0x20, T20d)
+T20h = list(T20); T20h[0x1A] = 0x0200; T20h[0x1C] = 0x0200   # repeat past H'18: lands in itself
+_bto("second-duplicate-high", 0x20, T20h)
+_bto("second-from-3", 0x20, T20, first=3)
+# the running value stepping over two repeats; a high word right before a
+# design (only H'8000 exactly is the marker); the first slot honoured in the
+# maximum and in the repeat pass
+T18t = list(T18); T18t[2] = 0x0100; T18t[4] = 0x0100
+_bto("first-two-duplicates", 0x18, T18t)
+T18h = list(T18); T18h[3] = 0x9000
+_bto("first-high-marker", 0x18, T18h)
+T18f = list(T18); T18f[5] = 0x0200                       # repeats slot 2, from 2
+_bto("first-from-2-duplicate", 0x18, T18f, first=2)
+T18g = list(T18); T18g[5] = 0x0100                       # repeats slot 1, before the first
+_bto("first-from-2-earlier-repeat", 0x18, T18g, first=2)
+
+
 spec = {
     "_comment": [
         "The four routines screen_frame_update calls directly, and the",

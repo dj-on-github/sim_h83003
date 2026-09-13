@@ -5778,7 +5778,7 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 1191, with thirty-four shown to be
+mutant set that grew from 131 to 1209, with thirty-four shown to be
 equivalent rather than missing. The catchable ones are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
@@ -5837,7 +5837,8 @@ native callees -- see that section.
 | `stitch_direction_classify` | 15 | 15 | -- | -- |
 | the output writer, three routines | 23 | 22 | 1 | -- |
 | `stitch_plan` | 27 | 26 | 1 | -- |
-| | **1191** | **1084** | **34** | **81** |
+| `block_table_order` | 18 | 18 | -- | -- |
+| | **1209** | **1102** | **34** | **81** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -6438,6 +6439,37 @@ second jump run, a short run's raise of the maximum and the slew all
 survived for it. Twelve cases that run the four pairs out on plain
 stitches first caught all five.
 
+### `block_table_order`
+
+`H'20D2D6`, the settings block's ranking of the card's block table, is
+`block_table_order` (`app_settings.c`), called from `settings_bringup` in
+place of its last thunk. There are two tables, one per pass -- `H'0206F4`
+with `H'18` slots from the block count `H'0206A0`, ranked into `H'0206B8`;
+`H'020724` with `H'20` slots from `H'0206AC`, ranked into `H'0206D0` -- and
+the slot count in R6L picks the pass; any other count does nothing. An
+entry of `H'8000` or more, or zero, is no design and is passed over
+throughout. Three passes over the chosen table: the largest size is found
+and one added; every later slot that repeats an earlier slot's size is
+given that running value instead, so sizes are unique, and `H'0206A4` bit 1
+records that it happened; then, for each design counted at `H'0206A3`, the
+smallest size still above the last one taken is found and its slot number
+written to the rank table -- less one when the slot before it held
+`H'8000`, a page boundary marker.
+
+THE SECOND TABLE'S REPEATS ARE WRITTEN INTO THE FIRST TABLE. Both copies of
+the repeat pass store through `H'0206F4`, so for the `H'020724` table a
+repeat at slot l lands at `H'0206F4` + 2l -- in the first table for
+l < `H'18`, and for l at or past it inside `H'020724` itself, two slots
+down from where it was meant. The `second-duplicate` and
+`second-duplicate-high` cases reproduce both; it is what the machine does,
+and the C does it on purpose (`block_table_rank` takes the table but stores
+repeats through the constant).
+
+Sixteen cases; eighteen controls, all caught -- one only after the
+`neither` case (a count of `H'19`) was given the other pass's count and a
+poisoned rank table to show against, since with the dump's own block count
+the pass it wrongly ran had nothing to do.
+
 ### 3. The arms `main_dispatch` still reaches natively
 
 Rough sizes, counting to the first `RTS`. `H'20398C`, the largest, is
@@ -6451,19 +6483,19 @@ is down to the small remainders below.
 
 ### 4. What is still native
 
-Eleven call targets, as `check_native` counts them after the small
+Ten call targets, as `check_native` counts them after the small
 leaves, the six below them, the 78-102 tier, the frame's two sources, the
 step cursor's reader, the sewing-time estimate, the link's position
-request, the stitch-mode direction classifier, the output writer and the
-stitch-mode planner came across. Nine stay on purpose: the seven
+request, the stitch-mode direction classifier, the output writer, the
+stitch-mode planner and the block table's ranking came across. Nine stay
+on purpose: the seven
 prologue thunks (`H'20022A`-`H'200236` are `JMP @@` through the RAM
 vectors at `H'04`-`H'18` and `H'58`; `H'200238` and `H'20023C` are the
 interrupt enable and disable stubs; `H'200240` jumps into the flash driver
 copied to RAM) and the `H'209EEE` / `H'209C02` register-leak pair
-described under section 1. The other two are the large routines, by
+described under section 1. The other one is the last large routine, by
 instruction count from the decompiler:
 
 | routine | instr. | reached from |
 |---|---|---|
-| `H'20D2D6` | 341 | the settings block |
 | `H'21B72A` | 391 | the transform block |

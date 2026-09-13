@@ -279,7 +279,7 @@ static void card_scan(const struct scan_cfg *c, u32 cur, u32 end, u32 bit)
 
     /* H'20BB20 / H'20BFC0. Hand the table over, then count the blocks at or
      * above the block count that carry a design. */
-    nat_a(0x20D2D6UL, c->slots);
+    block_table_order(c->slots);
     REG8(0x0206ABUL) = 0x00;
     {
         u32 j;
@@ -615,4 +615,74 @@ void settings_request_run(void)
         flash_load_and_run(0x00DF0000UL, 0x00028F48UL);
     }
     REG8(0x000206AEUL) = 0;
+}
+
+/* ---- H'20D2D6: order the card's block table ----------------------------
+ *
+ * settings_bringup hands over its per-block size table when the scan is
+ * done, and this ranks the blocks. There are two tables, one per pass --
+ * H'0206F4 with H'18 slots from the block count H'0206A0, ranked into
+ * H'0206B8; H'020724 with H'20 slots from H'0206AC, ranked into H'0206D0
+ * -- and the slot count in R6L says which. An entry of H'8000 or more, or
+ * zero, is no design and is passed over throughout.
+ *
+ * Three passes. The largest size is found and one added. Then every later
+ * slot that repeats an earlier slot's size is given that running value
+ * instead, so sizes are unique, and H'0206A4 bit 1 records that it
+ * happened -- and THE SECOND TABLE'S REPEATS ARE WRITTEN INTO THE FIRST
+ * TABLE: both copies of the pass store through H'0206F4, so for the
+ * H'020724 table a repeat at slot l lands at H'0206F4 + 2l, which for
+ * l >= H'18 is inside H'020724 itself, two slots down from where it was
+ * meant. Reproduced; it is what the machine does. Then, for each design
+ * counted at H'0206A3, the smallest size still above the last one taken is
+ * found and its slot number written to the rank table -- less one when the
+ * slot before it held H'8000 (a page boundary marker), the byte R1L that
+ * each slot's test leaves behind for the next. */
+static void block_table_rank(u32 table, u8 first, u8 slots, u32 order)
+{
+    u16 max = 0, last = 0, pick;
+    u8 h, l, k, after_marker = 0;
+
+    for (h = first; h < slots; h++) {
+        const u16 v = REG16(table + (u32)h * 2);
+
+        if (v < 0x8000 && v != 0 && v > max)
+            max = v;
+    }
+    max++;
+    for (h = first; h < slots; h++)
+        for (l = first; l < slots; l++) {
+            if (l <= h)
+                continue;
+            if (REG16(table + (u32)h * 2) < 0x8000 && REG16(table + (u32)h * 2) != 0
+                && REG16(table + (u32)l * 2) < 0x8000 && REG16(table + (u32)l * 2) != 0
+                && REG16(table + (u32)l * 2) == REG16(table + (u32)h * 2)) {
+                REG8(0x000206A4UL) |= 0x02;
+                REG16(0x000206F4UL + (u32)l * 2) = max;     /* both passes: the FIRST table */
+                max++;
+            }
+        }
+    for (l = 0; l < slots; l++)
+        REG8(order + l) = 0;
+    for (k = 0; k < REG8(0x000206A3UL); k++) {
+        pick = 0x8000;
+        for (h = first; h < slots; h++) {
+            const u16 v = REG16(table + (u32)h * 2);
+
+            if (v < 0x8000 && v != 0 && v < pick && v > last) {
+                pick = v;
+                REG8(order + k) = (u8)(h - after_marker);
+            }
+            after_marker = (REG16(table + (u32)h * 2) == 0x8000) ? 1 : 0;
+        }
+        last = pick;
+    }
+}
+
+void block_table_order(u8 slots)
+{
+    if (slots == 0x18)
+        block_table_rank(0x000206F4UL, REG8(0x000206A0UL), 0x18, 0x000206B8UL);
+    else if (slots == 0x20)
+        block_table_rank(0x00020724UL, REG8(0x000206ACUL), 0x20, 0x000206D0UL);
 }

@@ -7084,5 +7084,113 @@
     "file": "app_motor.c",
     "from": "REG16(0xFFFD50UL) = (u16)(REG16(0xFFFD50UL) - (u16)((s16)(s8)a << 1));",
     "to": "REG16(0xFFFD50UL) = (u16)(REG16(0xFFFD50UL) - (u16)(s16)(s8)a);"
+  },
+  {
+    "name": "settings: block_table_order marker counted in the maximum",
+    "file": "app_settings.c",
+    "from": "if (v < 0x8000 && v != 0 && v > max)",
+    "to": "if (v != 0 && v > max)"
+  },
+  {
+    "name": "settings: block_table_order maximum not stepped",
+    "file": "app_settings.c",
+    "from": "    max++;\n    for (h = first;",
+    "to": "    for (h = first;"
+  },
+  {
+    "name": "settings: block_table_order a slot compared with itself",
+    "file": "app_settings.c",
+    "from": "if (l <= h)\n                continue;",
+    "to": "if (l < h)\n                continue;"
+  },
+  {
+    "name": "settings: block_table_order repeat flag bit 2",
+    "file": "app_settings.c",
+    "from": "REG8(0x000206A4UL) |= 0x02;",
+    "to": "REG8(0x000206A4UL) |= 0x04;"
+  },
+  {
+    "name": "settings: block_table_order second table's repeats written to itself",
+    "file": "app_settings.c",
+    "from": "REG16(0x000206F4UL + (u32)l * 2) = max;",
+    "to": "REG16(table + (u32)l * 2) = max;"
+  },
+  {
+    "name": "settings: block_table_order running value not stepped after a repeat",
+    "file": "app_settings.c",
+    "from": "REG16(0x000206F4UL + (u32)l * 2) = max;     /* both passes: the FIRST table */\n                max++;",
+    "to": "REG16(0x000206F4UL + (u32)l * 2) = max;     /* both passes: the FIRST table */"
+  },
+  {
+    "name": "settings: block_table_order rank table not cleared",
+    "file": "app_settings.c",
+    "from": "    for (l = 0; l < slots; l++)\n        REG8(order + l) = 0;\n",
+    "to": ""
+  },
+  {
+    "name": "settings: block_table_order rank table cleared from the first slot",
+    "file": "app_settings.c",
+    "from": "for (l = 0; l < slots; l++)\n        REG8(order + l) = 0;",
+    "to": "for (l = first; l < slots; l++)\n        REG8(order + l) = 0;"
+  },
+  {
+    "name": "settings: block_table_order pick bound inclusive",
+    "file": "app_settings.c",
+    "from": "v < pick && v > last",
+    "to": "v <= pick && v > last"
+  },
+  {
+    "name": "settings: block_table_order last bound inclusive",
+    "file": "app_settings.c",
+    "from": "v < pick && v > last",
+    "to": "v < pick && v >= last"
+  },
+  {
+    "name": "settings: block_table_order marker not subtracted",
+    "file": "app_settings.c",
+    "from": "REG8(order + k) = (u8)(h - after_marker);",
+    "to": "REG8(order + k) = (u8)h;"
+  },
+  {
+    "name": "settings: block_table_order marker remembered past the next slot",
+    "file": "app_settings.c",
+    "from": "after_marker = (REG16(table + (u32)h * 2) == 0x8000) ? 1 : 0;",
+    "to": "if (REG16(table + (u32)h * 2) == 0x8000) after_marker = 1;"
+  },
+  {
+    "name": "settings: block_table_order any high word a marker",
+    "file": "app_settings.c",
+    "from": "after_marker = (REG16(table + (u32)h * 2) == 0x8000) ? 1 : 0;",
+    "to": "after_marker = (REG16(table + (u32)h * 2) >= 0x8000) ? 1 : 0;"
+  },
+  {
+    "name": "settings: block_table_order any other count the first pass",
+    "file": "app_settings.c",
+    "from": "if (slots == 0x18)\n        block_table_rank",
+    "to": "if (slots != 0x20)\n        block_table_rank"
+  },
+  {
+    "name": "settings: block_table_order second pass over the first table",
+    "file": "app_settings.c",
+    "from": "block_table_rank(0x00020724UL, REG8(0x000206ACUL), 0x20, 0x000206D0UL);",
+    "to": "block_table_rank(0x000206F4UL, REG8(0x000206ACUL), 0x20, 0x000206D0UL);"
+  },
+  {
+    "name": "settings: block_table_order ranks counted by the block count",
+    "file": "app_settings.c",
+    "from": "k < REG8(0x000206A3UL)",
+    "to": "k < REG8(0x000206A0UL)"
+  },
+  {
+    "name": "settings: block_table_order maximum from slot 0",
+    "file": "app_settings.c",
+    "from": "for (h = first; h < slots; h++) {\n        const u16 v = REG16(table + (u32)h * 2);\n\n        if (v < 0x8000 && v != 0 && v > max)",
+    "to": "for (h = 0; h < slots; h++) {\n        const u16 v = REG16(table + (u32)h * 2);\n\n        if (v < 0x8000 && v != 0 && v > max)"
+  },
+  {
+    "name": "settings: block_table_order repeats looked for from slot 0",
+    "file": "app_settings.c",
+    "from": "for (h = first; h < slots; h++)\n        for (l = first; l < slots; l++) {",
+    "to": "for (h = 0; h < slots; h++)\n        for (l = first; l < slots; l++) {"
   }
 ]
