@@ -5800,13 +5800,13 @@ native callees -- see that section.
 | `offset_from_step` | 8 | 8 | -- | -- |
 | `plan_sweep` | 53 | 48 | 5 | -- |
 | `plan_arm` | 7 | 6 | 1 | -- |
-| `plan_blocks` | 48 | 43 | 4 | 1 |
+| `plan_blocks` | 48 | 44 | 4 | -- |
 | `plan_list` | 61 | 57 | 4 | -- |
 | `plan_step` | 25 | 25 | -- | -- |
 | `step_classify` | 54 | 53 | 1 | -- |
 | `step_place` | 46 | 41 | 5 | -- |
 | `step_plot` | 18 | 18 | 5 | -- |
-| `curve_fit` | 40 | 37 | 1 | 2 |
+| `curve_fit` | 40 | 37 | 3 | -- |
 | `narrow_fit` | 9 | 9 | -- | -- |
 | `group_commit` | 7 | 7 | 1 | -- |
 | `join_offsets` | 6 | 6 | -- | -- |
@@ -5845,10 +5845,10 @@ native callees -- see that section.
 | `stitch_plan` | 27 | 26 | 1 | -- |
 | `block_table_order` | 18 | 18 | -- | -- |
 | `design_extent` | 27 | 27 | -- | -- |
-| the `H'209EEE`/`H'209C02` call site | 3 | 2 | -- | 1 |
+| the `H'209EEE`/`H'209C02` call site | 3 | 3 | -- | -- |
 | `settings_bringup`'s header count | 1 | 1 | -- | -- |
 | the fitter's subtree, sixteen routines | 87 | 86 | 1 | -- |
-| | **1330** | **1282** | **50** | **4** |
+| | **1330** | **1284** | **52** | **0** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -6561,9 +6561,10 @@ families.
 
 That is what the search was for, and the rest of the ledger's undecided
 column went the same way: re-measured, searched, then each survivor either
-given the case that decides it or shown to be equivalent. Sixty-three of
-the eighty-one now fail cases, fifteen are withdrawn with the argument, and
-three are left, named below with what was tried.
+given the case that decides it or shown to be equivalent. Sixty-four of
+the eighty-one now fail cases and seventeen are withdrawn with the
+argument; the three that were left at the end of this round, and the one
+new at the switched site, went in "The last four" below.
 
 **Where the cases came from.** Eighteen are the search's own seeds, kept
 verbatim under `fz-*` names (four of them the sweep's narrow arm on random
@@ -6638,20 +6639,73 @@ were seeder faults that had hidden whole arms:
 - `sew_command`: *the phase-1 delay constant* -- `delay_service` writes
   nothing, as recorded when it was written.
 
-**The three left**, honestly: `plan_blocks`'s *the next design's step does
-not move on* (the `next` label's `w06` is read only by a later commit's
-fitter, through the step-before-the-run word, and sixty random lists,
-nine with the run's neighbours thrown across the plane, and three
+**The three left** at the end of this round, with what had been tried:
+`plan_blocks`'s *the next design's step does not move on* (sixty random
+lists, nine with the run's neighbours thrown across the plane, and three
 two-group shapes all fit the same); `curve_fit`'s *the init loop runs
-four* (the fifth ring slot left uninitialised -- even with the rebuild's
-frame seeded zero under it, which is below NOWHERE, the runs that reach
-the fifth slot fit the same) and *the refine loop-back drops the f+46
-check* (a spread of exactly zero between successive offsets, tried with
-constant-amplitude zigzags at four amplitudes and 140 random walks). And
-one new: at the switched `H'2013A0` site, handing the fit-up a 1 instead
-of the 0 the original loads (`SUB.L ER6,ER6`, verified) is not reached by
-the main-loop cases, whose `req-d9` seeds do not open the four-condition
-block it sits in.
+four* (the runs that reach the fifth ring slot fit the same) and *the
+refine loop-back drops the f+46 check* (constant-amplitude zigzags at four
+amplitudes and 140 random walks); and one new, at the switched `H'2013A0`
+site, handing the fit-up a 1 instead of the 0 the original loads (`SUB.L
+ER6,ER6`, verified), not reached by the main-loop cases. All four are
+decided below.
+
+### The last four
+
+The four controls the ledger carried as undecided after the fitter's
+subtree came across, each taken to a decision -- two with the case that
+had been missing, two with the argument.
+
+**`plan_blocks`: *the next design's step does not move on* -- fails a
+case.** The word `next` sets is read only through the fitter, and a list
+built to reach `next` twice (`two-groups-long-between`: four one-step
+designs, a two-pass design of two steps each, four one-step designs, on
+the zigzag points) showed, under `trace_case`, exactly how it hid. The
+tail's `plan_sweep` never sees it: the group path assigns `w06 = w00 + 1`
+again before the drop, so `plan_sweep` got 13 on both builds. The long
+design's commit is the one call that does get it, and there the control
+changes only `plan_index`'s argument at the top of `curve_fit`: with
+`H'04E69E` clear, `plan_step` walks the design table rather than the step
+word, and `fit_open`'s `plan_index` branch resets the cursor from the
+table before the first pass. Both turn on that flag. On a satin run
+`plan_step` walks from the step word and `fit_open` keeps the cursor, so
+`two-groups-long-between-satin` -- the same list with the flag set -- fits
+the long design from one step earlier under the control, and the sewing
+buffer differs from `H'028FBE` on. (No earlier `plan_blocks` case took
+the tail twice: watching the tail's flag `H'05ED26` across all
+fifty-eight showed one drop at most, in two of them.)
+
+**`curve_fit`: *the init loop runs four* -- withdrawn.** `fit_open`
+(`H'226C12`), the first call after that loop, writes NOWHERE into all
+five slots of both ring tables before anything reads them: the loop's
+fifth iteration is repeated a few instructions later.
+
+**`curve_fit`: *the refine loop-back drops the f+46 check* --
+withdrawn.** By the refine's own structure. At the check, `f+46` is
+`(gap - previous) / (current - previous)`, `previous` the larger of the
+last pair of offsets (frame `H'02`/`H'06`, kept in `H'42`) and `current`
+the larger of the new (`H'52`). The refine is entered only with `current
+>= gap`; and `previous` is below `gap` whenever `gap` is positive, because
+the moment it reaches the gap the ring is advanced and the two offsets
+zeroed (and after a loop-back they are zero already). So with `gap > 0`
+the fraction is in (0, 1], and the check's first term, `gap > 0.09`,
+already fails everywhere its second could. A 160-case search on runs
+whose curvature decays along the run -- the shape that makes the gap
+shrink from pass to pass, with `H'04E6A2` clear so the gap comes from
+`gap_scales` rather than the running mean -- found nothing, as it must.
+
+**`main_dispatch`: *the fit-up is handed a 1* -- fails a case.** The
+block at `H'201320` wants the item record valid (the dump's is), `H'FFFDB7`
+at one, the item's attribute byte without bit 3 -- and the `H'5A` the
+main-loop seeds fill the attribute table with has it, which is what kept
+the block shut -- and the machine ready. `req-d9-fitup` seeds those
+(`fdb7=1`, `a240b8=0x52`) with the size tables poisoned as
+`req-d9-sizes-poisoned` does: `design_load` finds no card and returns 0,
+`slot_cmd_open` runs and returns, and the fit-up runs in mode 1, where a 1
+would run it in mode 0 and skip the size stores.
+
+The ledger's undecided column is empty: 1,330 controls, 1,284 that fail a
+case, 52 withdrawn with the argument.
 
 ### The fitter's subtree, sixteen routines
 

@@ -3023,6 +3023,27 @@ for nm, kw in (
         # the first design's own first-pass end counted as its span: the
         # word the control subtracts is the table's untouched H'05DD44 + 4,
         # which the dd seed has to leave at zero for the difference to show
+        # two groups of four one-step designs with a two-pass design of
+        # two steps each between them: the first group drops into
+        # plan_sweep, `next` sets the step word for the design after, the
+        # long design is committed from that word (group_commit, the
+        # fitter's mode-1 pass walking from it), and the second group
+        # drops into plan_sweep from it again -- the only reader of what
+        # `next` leaves in w06, twice over, on points that are not a line
+        ("two-groups-long-between", dict(count=24,
+                                         marks=marks_for(24, set(range(1, 9)) | {10, 12} | set(range(13, 21))),
+                                         lens=(0.05, 0.5, 0.625), span_vals=(1.0, 5.0, 1.0),
+                                         spread=0.5, pts=ZIGZAG, start=1, last=3, ta=5, tb=0,
+                                         ee36=0x3F800000, ee3a=0x447A0000, eeac=0x3F800000)),
+        # the same list on a satin run: plan_step walks from the step word
+        # instead of the design table, and fit_open keeps the cursor
+        # plan_index set from it instead of resetting it from the table, so
+        # the long design's commit fits from the word `next` left
+        ("two-groups-long-between-satin", dict(count=24, e69e=1,
+                                               marks=marks_for(24, set(range(1, 9)) | {10, 12} | set(range(13, 21))),
+                                               lens=(0.05, 0.5, 0.625), span_vals=(1.0, 5.0, 1.0),
+                                               spread=0.5, pts=ZIGZAG, start=1, last=3, ta=5, tb=0,
+                                               ee36=0x3F800000, ee3a=0x447A0000, eeac=0x3F800000)),
         ("first-design-span",  dict(spread=3.0, span_vals=SPANS_RAMP, eeac=0x461C4000,
                                     ee88=0x3F800000, pts=ZIGZAG, count=12, start=1,
                                     lens=(0.05, 3.0), dd=(0,) * 8,

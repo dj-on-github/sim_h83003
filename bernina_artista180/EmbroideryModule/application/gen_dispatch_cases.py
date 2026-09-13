@@ -201,6 +201,11 @@ add("req-d7-fe-set", ee5=0x01, d7=0x01, efe=0x01)
 add("req-d9", ee5=0x01, d9=0x01)
 add("req-d9-e8e", ee5=0x01, d9=0x01, e8e=0x04)
 add("req-d9-sizes-poisoned", ee5=0x01, d9=0x01, poison_sizes=True)
+# The four-condition block at H'201320: the record valid (the dump's is),
+# H'FFFDB7 at one, the item's attribute byte without bit 3 (H'5A has it),
+# the machine ready. design_load has no card and returns 0; the fit-up runs
+# with the sizes poisoned so its mode shows.
+add("req-d9-fitup", ee5=0x01, d9=0x01, fdb7=0x01, a240b8=0x52, poison_sizes=True)
 add("req-da", ee5=0x01, da=0x01)
 # H'0203DB = 1 to 3 runs design_transform; anything else only clears the
 # flag. A pass through it costs eleven million steps.

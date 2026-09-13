@@ -3321,7 +3321,8 @@
   "name": "fit: the init loop runs four",
   "file": "app_fit.c",
   "from": "    for (r2 = 1; !((s16)r2 > 5); r2 = (u16)(r2 + 1)) {\n        e2 = (u16)(r2 - 1);\n        L(0x84 + 8 * e2) = NOWHERE;",
-  "to": "    for (r2 = 1; !((s16)r2 > 4); r2 = (u16)(r2 + 1)) {\n        e2 = (u16)(r2 - 1);\n        L(0x84 + 8 * e2) = NOWHERE;"
+  "to": "    for (r2 = 1; !((s16)r2 > 4); r2 = (u16)(r2 + 1)) {\n        e2 = (u16)(r2 - 1);\n        L(0x84 + 8 * e2) = NOWHERE;",
+  "withdrawn": "equivalent: fit_open (H'226C12), the first call after the loop, writes NOWHERE into all five slots of both ring tables before anything reads them -- README 'The last four'"
  },
  {
   "name": "fit: the run-length guard is >=",
@@ -3507,7 +3508,8 @@
   "name": "fit: the refine loop-back drops the f+46 check",
   "file": "app_fit.c",
   "from": "    if ((s32)L(0x2A) > (s32)0x3DB851ECL && (s32)L(0x46) > 0)\n        goto L221F8E;",
-  "to": "    if ((s32)L(0x2A) > (s32)0x3DB851ECL)\n        goto L221F8E;"
+  "to": "    if ((s32)L(0x2A) > (s32)0x3DB851ECL)\n        goto L221F8E;",
+  "withdrawn": "equivalent: at the check f+46 is (gap - previous)/(current - previous) with previous < gap <= current whenever gap > 0, so it is in (0, 1] wherever the first term gap > 0.09 holds -- README 'The last four'"
  },
  {
   "name": "fit: the commit slot 02 comes from the wrong place",
