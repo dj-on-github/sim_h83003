@@ -217,9 +217,9 @@ u8 frame_transform_load(void)
                                                REG32(0x0005EEB8UL)),
                                     0x40000000UL);
 
-    if (nat_rw(0x21CD9AUL) == 0xFFFF)
+    if (frame_source_select() == 0xFFFF)
         return 0x00;
-    nat0(0x21D58CUL);
+    frame_scale_setup();
     return 0x01;
 }
 
@@ -1079,4 +1079,103 @@ void frame_codes_handover(void)
         REG16(0x0004E7BEUL + (u32)(s32)(s16)(slot << 1)) = (u16)code;
         slot++;
     }
+}
+
+/* ---- H'21CD9A and H'21D58C: the frame's design source ------------------
+ * Both pick where the frame reads the design from -- the working design at
+ * H'03C7C8, the card page, the merge source or the sewing buffer -- into a
+ * pointer and a running offset, by a selector at H'021FAC they build the
+ * same way: 1 if the item has attribute bit 3, 2 for an item of kind 3, 3
+ * if the slot's page is on the card. */
+
+/* H'21CD9A.  The first source: pointer H'044E00, offset H'021FAE. The
+ * design's length goes in as 100 / length at H'021FBA and the move count
+ * H'FFFDB0 is kept at H'021FC3. An item of any kind but 0, 1 or 3 answers
+ * H'FFFF (the decompiler nested that test so that only kind 1 went on;
+ * the kind-0 case showed all three do). Selector 1 is the working design,
+ * 2 the merge source at H'020406 (or the card window when H'020402 is
+ * clear) with the move count dropped, 3 the sewing buffer, and none of
+ * those the sewing buffer after the slot is seeked to. Answers 0. */
+u16 frame_source_select(void)
+{
+    u8 kind;
+
+    REG32(0x00021FBAUL) = fp_divide(0x42C80000UL,
+                                    fp_from_uint(REG32(0x00028F40UL)));
+    REG8(0x00021FACUL) = 0;
+    REG8(0x00021FC3UL) = REG8(0xFFFDB0UL);
+    kind = REG8(0x000201DFUL + item_base());
+    if (kind != 0x01 && kind != 0x00 && kind != 0x03)
+        return 0xFFFF;
+    if (item_attr3_query() != 0)
+        REG8(0x00021FACUL) = 1;
+    if (REG8(0x000201DFUL + item_base()) == 0x03)
+        REG8(0x00021FACUL) = 2;
+    if (card_page_locate(REG8(0x000201DCUL + item_base()), 0x00) != 0)
+        REG8(0x00021FACUL) = 3;
+    switch (REG8(0x00021FACUL)) {
+    case 0x01:
+        REG32(0x00044E00UL) = 0x0003C7C8UL;
+        REG32(0x00021FAEUL) = 0;
+        REG8(0x00028E8EUL) &= (u8)~0x04;
+        break;
+    case 0x02:
+        REG8(0x00021FC3UL) = 0;
+        REG32(0x00044E00UL) = REG8(0x00020402UL) != 0 ? REG32(0x00020406UL)
+                                                      : 0x00250000UL;
+        REG32(0x00021FAEUL) = 0;
+        break;
+    case 0x03:
+        REG32(0x00044E00UL) = 0x00028F48UL;
+        REG32(0x00021FAEUL) = 0;
+        REG8(0x00028E8EUL) &= (u8)~0x04;
+        break;
+    default:
+        REG32(0x00044E00UL) = 0x00028F48UL;
+        REG32(0x00021FAEUL) = 0;
+        (void)slot_load_seek(REG8(0x000201DCUL + item_base()),
+                             REG8(0x000201DDUL + item_base()));
+        REG8(0x00028E8EUL) &= (u8)~0x04;
+        break;
+    }
+    return 0;
+}
+
+/* One record scale as a factor: below H'32 it is 1.0, otherwise
+ * scale * 2 / 100. */
+static u32 scale_factor(u8 v)
+{
+    if (v < 0x32)
+        return 0x3F800000UL;
+    return fp_divide(fp_multiply(fp_from_uint(v), 0x40000000UL), 0x42C80000UL);
+}
+
+/* H'21D58C.  The second source: pointer H'044E04, offset H'021FB2. The
+ * two record scales as factors, their product times the design's length,
+ * and 100 divided by that at H'021FBE; H'021FC2 cleared. The selector is
+ * built the same way (the page located in mode 9) and only 2 differs:
+ * the merge source at H'02040A, or the sewing buffer when H'020402 is
+ * clear; every other value is the sewing buffer. */
+void frame_scale_setup(void)
+{
+    const u32 rec = 0x0002001CUL + ((u32)REG8(0x00020422UL) << 4);
+    const u32 xs = scale_factor(REG8(rec));
+    const u32 ys = scale_factor(REG8(rec + 1));
+    u32 prod;
+
+    prod = fp_multiply(fp_multiply(xs, ys), fp_from_uint(REG32(0x00028F40UL)));
+    REG32(0x00021FBEUL) = fp_divide(0x42C80000UL, prod);
+    REG8(0x00021FC2UL) = 0;
+    if (item_attr3_query() != 0)
+        REG8(0x00021FACUL) = 1;
+    if (REG8(0x000201DFUL + item_base()) == 0x03)
+        REG8(0x00021FACUL) = 2;
+    if (card_page_locate(REG8(0x000201DCUL + item_base()), 0x09) != 0)
+        REG8(0x00021FACUL) = 3;
+    if (REG8(0x00021FACUL) == 0x02)
+        REG32(0x00044E04UL) = REG8(0x00020402UL) != 0 ? REG32(0x0002040AUL)
+                                                      : 0x00028F48UL;
+    else
+        REG32(0x00044E04UL) = 0x00028F48UL;
+    REG32(0x00021FB2UL) = 0;
 }

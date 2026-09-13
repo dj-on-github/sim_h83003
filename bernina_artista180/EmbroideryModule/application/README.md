@@ -5765,7 +5765,7 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 1046, with thirty shown to be
+mutant set that grew from 131 to 1074, with thirty-one shown to be
 equivalent rather than missing. The catchable ones are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
@@ -5817,7 +5817,8 @@ native callees -- see that section.
 | the fifteen small leaves | 58 | 58 | -- | -- |
 | the six under seventy-five instructions | 32 | 30 | 2 | -- |
 | the 78-102 tier, nine routines | 53 | 53 | -- | -- |
-| | **1046** | **944** | **30** | **80** |
+| `card_page_locate` and the frame's two sources | 28 | 26 | 1 | 1 |
+| | **1074** | **970** | **31** | **81** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -6208,6 +6209,36 @@ why. And GCC takes a fourth argument from the stack in a four-byte slot,
 the word in its low half -- the `marker-b` case seeded a two-byte word
 there and read back zero until it was told so.
 
+### `card_page_locate` and the frame's two sources
+
+`frame_source_select` (`H'21CD9A`) and `frame_scale_setup` (`H'21D58C`)
+are the two the frame's set-up ran natively at its end, and both lean on
+`card_page_locate` (`H'20C62C`, `app_cardleaf.c`), which came across with
+them. The locator asks the card-pass gate, then finds a slot's page on the
+card by the `H'1B` stride and the two block tables, leaving the page's
+byte pointer at `H'020874` in mode 0 and reading one byte through it in
+mode `H'0A`. The two frame routines build the same three-way selector at
+`H'021FAC` -- the item's attribute bit, its kind, the card -- and turn it
+into a source pointer and offset each; `frame_scale_setup` does not reset
+the selector, so a stale value comes through when nothing chooses, and
+the cases say so.
+
+Thirty-one cases; twenty-eight controls, twenty-six caught, two
+withdrawn. The decompiler misread `frame_source_select`'s opening test as
+letting only kind 1 go on; the kind-0 case showed kinds 0 and 3 choose as
+well, and the card path is live from kind 0, not dead as first written.
+Of the two withdrawn: `scale_factor`'s threshold is a true equivalent,
+because the boundary value `H'32` is 50 x 2 / 100 = 1.0 exactly, the same
+as the constant the other branch returns. The locator's gate kind is
+unobservable here: the card-pass gate records the kind only on its third
+call, and that call runs the whole settings bring-up. A case for it was
+tried -- empty card header, driver stubbed, probe source excluded -- and
+**the two sides parted inside `settings_bringup` itself** (`H'0206A0`,
+`H'0206A3`, `H'0206A7`: the block and design counts) under that empty
+header. That is an open lead on `settings_bringup`, whose own thirty cases
+all carry a populated header; it is not this batch's to settle, and it is
+recorded here so it is not lost.
+
 ### 3. The arms `main_dispatch` still reaches natively
 
 Rough sizes, counting to the first `RTS`. `H'20398C`, the largest, is
@@ -6221,20 +6252,19 @@ is down to the small remainders below.
 
 ### 4. What is still native
 
-Nineteen call targets, as `check_native` counts them after the small
-leaves, the six below them and the 78-102 tier came across. Nine stay on
-purpose: the seven prologue thunks (`H'20022A`-`H'200236` are `JMP @@`
-through the RAM vectors at `H'04`-`H'18` and `H'58`; `H'200238` and
-`H'20023C` are the interrupt enable and disable stubs; `H'200240` jumps
-into the flash driver copied to RAM) and the `H'209EEE` / `H'209C02`
-register-leak pair described under section 1. The other ten are the large
-routines, by instruction count from the decompiler:
+Seventeen call targets, as `check_native` counts them after the small
+leaves, the six below them, the 78-102 tier and the frame's two sources
+came across. Nine stay on purpose: the seven prologue thunks
+(`H'20022A`-`H'200236` are `JMP @@` through the RAM vectors at
+`H'04`-`H'18` and `H'58`; `H'200238` and `H'20023C` are the interrupt
+enable and disable stubs; `H'200240` jumps into the flash driver copied to
+RAM) and the `H'209EEE` / `H'209C02` register-leak pair described under
+section 1. The other eight are the large routines, by instruction count
+from the decompiler:
 
 | routine | instr. | reached from |
 |---|---|---|
-| `H'21CD9A` | 117 | the frame |
-| `H'21D58C` | 141 | the frame |
-| `H'21CF70` | 169 | the step cursor (`app_step.c`) |
+| `H'21CF70` | 169 (+ `H'21D214`, a 15-arm jump table) | the step cursor (`app_step.c`) |
 | `H'2131DA` | 186 | the motion engine (`app_motor.c`) |
 | `H'228A9C` | 193 | the move block |
 | `H'212C74` | 202 | the motion engine |

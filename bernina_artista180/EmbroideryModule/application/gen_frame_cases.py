@@ -6895,6 +6895,121 @@ _sos("marker-from-d15", arg=3, d15=0x0F)
 # a kind-0 item forces the status to 1 whatever the leaves said
 _sos("kind0", arg=3, kind=0)
 _sos("kind0-skip1", arg=3, kind=0, skip=1)     # the append path, block two
+
+
+# ---- card_page_locate (H'20C62C), frame_source_select (H'21CD9A),
+# frame_scale_setup (H'21D58C) --------------------------------------------
+# The locator's world: the strap, the H'02445F latch, the item's kind, the
+# design count H'0206A3 from first slot H'0206A2, the stride H'021CC0, the
+# two block tables and the pointer it leaves at H'020874.
+def _cpl_bytes(strap=1, latch=0, kind=0, a2=2, a3=5, a7=0, item=0, slot=4,
+               a6=0xFF, a8=0x00):
+    bs = ((0xFFFED9, 0x02 if strap else 0x00), (0x02445F, latch),
+          (0x0201DF + 0x12 * item, kind), (0x0201DC + 0x12 * item, slot),
+          (0x020422, item), (0x0206A2, a2), (0x0206A3, a3), (0x0206A7, a7),
+          (0x0206A6, a6), (0x0206A4, 0x00), (0x0206A8, a8), (0x0206A9, 0x77))
+    bs += tuple((0x0206B7 + i, 0x10 + i) for i in range(8))
+    bs += tuple((0x0206CF + i, 0x40 + i) for i in range(8))
+    return bs
+
+
+def _cpl(nm, slot, mode, cc0=0, **kw):
+    c = {"name": "card_page_locate/" + nm,
+         "seed": _plain_seed(bytes_=_cpl_bytes(slot=slot, **kw),
+                             words=((0x021CC0, cc0),),
+                             longs=((0x020874, 0x00021E10),
+                                    (0x00021E10, 0xA1B2C3D4))),
+         "original": {"addr": "H'20C62C", "regs": {"er6": "H'%08X" % slot},
+                      "result": "r6l"},
+         "rebuilt": {"symbol": "_card_page_locate",
+                     "regs": {"er0": "H'%08X" % slot, "er1": "H'%08X" % mode},
+                     "result": "r0l"},
+         "steps": 8000000}
+    _stk(c, {"H'0004": "2:H'%04X" % mode}, None)
+    cases.append(c)
+
+
+_cpl("mode-5", 4, 0x05)                 # neither a locate nor a read
+_cpl("mode-0a-read", 4, 0x0A)           # one byte through the pointer
+_cpl("no-strap", 4, 0x00, strap=0)
+_cpl("latched", 4, 0x00, latch=1)
+_cpl("kind-2", 4, 0x00, kind=2)
+_cpl("no-designs", 4, 0x00, a3=0)
+_cpl("past-range", 8, 0x00)             # 2 + 5 = 7 < 8
+_cpl("at-first", 2, 0x00)               # folded - first = 0, not > 0
+_cpl("below-first", 1, 0x00)
+_cpl("ok-280000", 4, 0x00)              # table H'0206B7, pointer set
+_cpl("ok-mode-9", 4, 0x09)              # located, no pointer
+_cpl("ok-c00000", 4, 0x00, a7=1)        # table H'0206CF
+_cpl("last-in-range", 7, 0x00)          # 2 + 5 = 7, within 5 = count
+_cpl("stride", 4, 0x00, cc0=1, a2=0x1D, a3=5)   # folded 4 + 27 = 31
+_cpl("item-3", 4, 0x00, item=3)
+# The kind byte the locator hands the card-pass gate is recorded only by the
+# gate's THIRD call (H'0206A8 reaching 2), which runs the whole settings
+# bring-up to do it. A case for that was tried -- empty card header at
+# H'280000, the flash driver stubbed, the probe's source sum excluded -- and
+# the two sides parted inside settings_bringup itself (H'0206A0/A3/A7, the
+# block and design counts), which is that routine's business, not this
+# one's: an open lead, recorded in the README. So the gate's kind has no
+# case here and its control is withdrawn.
+
+# frame_source_select: the length, the move count, the item's kind and
+# attribute bit, and the locator's world for the card path, which an item
+# of kind 0 takes (the locator wants kind 0; kinds 0, 1 and 3 all choose).
+def _fss(nm, kind, attr=0, merge=None, steps=20000000, **kw):
+    bs = _cpl_bytes(kind=kind, **kw)
+    bs += ((0xFFFDB0, 0x0B), (0x0240B8 + 4, 0x08 if attr else 0x00),
+           (0x021FAC, 0x77), (0x021FC3, 0x77), (0x028E8E, 0xFF))
+    if merge is not None:
+        bs += ((0x020402, merge),)
+    c = {"name": "frame_source_select/" + nm,
+         "seed": _plain_seed(bytes_=bs, longs=((0x028F40, 0x00001000),
+                                               (0x021FBA, 0xEEEEEEEE),
+                                               (0x044E00, 0xEEEEEEEE),
+                                               (0x021FAE, 0xEEEEEEEE),
+                                               (0x020406, 0x00028A00))),
+         "original": {"addr": "H'21CD9A", "result": "r6"},
+         "rebuilt": {"symbol": "_frame_source_select", "result": "r0"},
+         "steps": steps}
+    cases.append(c)
+
+
+_fss("kind-2", 2)                       # H'FFFF
+_fss("kind-0", 0)                       # answers without choosing
+_fss("kind-3", 3)
+_fss("kind-1-attr", 1, attr=1)          # selector 1: the working design
+_fss("kind-1-default", 1)               # selector 0: seek the slot
+_fss("kind-1-default-len", 1, )
+cases[-1]["seed"]["H'028F42"] = "H'20"; cases[-1]["seed"]["H'028F43"] = "H'00"
+
+# frame_scale_setup: the two scales, the length, and the selector it does
+# NOT reset -- a stale H'021FAC comes through when nothing chooses
+def _fsc(nm, kind=1, attr=0, merge=None, stale=0x00, x=0x32, y=0x32,
+         item=0, **kw):
+    bs = _cpl_bytes(kind=kind, item=item, **kw)
+    rec = 0x02001C + (item << 4)
+    bs += ((rec, x), (rec + 1, y), (0x0240B8 + 4, 0x08 if attr else 0x00),
+           (0x021FAC, stale), (0x021FC2, 0x77))
+    if merge is not None:
+        bs += ((0x020402, merge),)
+    _pcase(nm, "_frame_scale_setup", "H'21D58C", bytes_=bs, steps=20000000,
+           longs=((0x028F40, 0x00001000), (0x021FBE, 0xEEEEEEEE),
+                  (0x044E04, 0xEEEEEEEE), (0x021FB2, 0xEEEEEEEE),
+                  (0x02040A, 0x00028B00)))
+
+
+_fsc("attr", attr=1)
+_fsc("kind3-merge", kind=3, merge=1)
+_fsc("kind3-no-merge", kind=3, merge=0)
+_fsc("card", kind=0)                    # the locator says yes: selector 3
+_fsc("stale", stale=0x07)               # nothing chooses: the buffer
+_fsc("stale-2", stale=0x02, merge=1)    # a stale 2 still picks the merge
+_fsc("scales-low", x=0x10, y=0x20)      # both factors 1.0
+_fsc("scales-mixed", x=0x64, y=0x10)
+_fsc("item-3", item=3, attr=1)
+# H'32 is the identity either way (50 * 2 / 100 = 1.0), so the threshold
+# only shows one past it
+_fsc("scale-just-over", x=0x33, y=0x32)
 # the gate shut: status may drop and the design is cut instead
 _sos("gate-shut", arg=3, cca=0)
 _sos("stride", arg=1, cc0=1)

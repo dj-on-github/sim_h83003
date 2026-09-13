@@ -476,3 +476,65 @@ void screen_frame_update(void)
     if (REG8(0x00021FACUL) == 0x02)
         REG32(0x0002040AUL) = REG32(0x00044E04UL) + REG32(0x00021FB2UL);
 }
+
+/* ---- H'20C62C: find a slot's page on the card ---------------------------
+ *
+ * `mode` is the stacked byte: 0 or 9 locates, and 0 also leaves the page's
+ * first-byte pointer at H'020874 (H'280000- or H'C00000-based by H'0206A7
+ * bit 0, plus the block byte from the H'0206B7 / H'0206CF table, plus 4);
+ * H'0A reads one byte through that pointer and moves it on; anything else
+ * answers 0. The card-pass gate is asked for kind 2 first, whatever the
+ * mode. A locate answers 0 without the strap (raising H'0206A4 bit 4),
+ * with H'02445F set, with an item of a nonzero kind, with no designs
+ * counted at H'0206A3, or with the slot -- folded by the H'1B stride --
+ * outside the counted range; otherwise H'0206A6 bit 0 is raised and it
+ * answers 1. */
+u8 card_page_locate(u8 slot, u8 mode)
+{
+    u16 folded, past;
+    s16 within;
+    u32 table, base;
+
+    card_pass_gate(0x02);
+    if (mode != 0x00 && mode != 0x09) {
+        if (mode == 0x0A) {
+            const u8 v = REG8(REG32(0x00020874UL));
+
+            REG32(0x00020874UL) = REG32(0x00020874UL) + 1;
+            return v;
+        }
+        return 0;
+    }
+    REG8(0x000206A6UL) &= (u8)~0x01;
+    if ((REG8(0xFFFED9UL) & 0x02) == 0) {
+        REG8(0x000206A4UL) |= 0x10;
+        return 0;
+    }
+    if (REG8(0x0002445FUL) != 0)
+        return 0;
+    if (REG8(0x000201DFUL + item_base()) != 0)
+        return 0;
+    if (REG8(0x000206A3UL) == 0)
+        return 0;
+    folded = (u16)((u16)(REG16(0x00021CC0UL) * 0x1B) + slot);
+    if (REG8(0x000206A7UL) & 0x01) {
+        table = 0x000206CFUL;
+        base  = 0x00C00000UL;
+    } else {
+        table = 0x000206B7UL;
+        base  = 0x00280000UL;
+    }
+    past = (u16)(u8)(REG8(0x000206A2UL) + REG8(0x000206A3UL));
+    if ((s16)past < (s16)folded)
+        return 0;
+    within = (s16)(folded - (u16)REG8(0x000206A2UL));
+    if (!(within > 0))
+        return 0;
+    if (!((s16)(u16)REG8(0x000206A3UL) >= within))
+        return 0;
+    if (mode == 0x00)
+        REG32(0x00020874UL) = base + ((u32)REG8(table + (u32)(s32)within) << 16)
+                            + 4;
+    REG8(0x000206A6UL) |= 0x01;
+    return 1;
+}

@@ -315,6 +315,9 @@ void move_step_count(u32 dx_f, u32 dy_f, u32 divided, u32 count); /* H'228CEC, a
 void design_blocks_measure(void);              /* H'21C05E, app_session.c */
 u8   design_blocks_fit(void);                  /* H'21C3DC, app_session.c */
 void design_copy_prepare(void);                /* H'21C80A, app_session.c */
+u8   card_page_locate(u8 slot, u8 mode);       /* H'20C62C, app_cardleaf.c */
+u16  frame_source_select(void);                /* H'21CD9A, app_frame.c */
+void frame_scale_setup(void);                  /* H'21D58C, app_frame.c */
 u16  stream_seek_ptr(void);                    /* H'2181C2 */
 u16  slot_load_seek(u16 arg, u16 mode);        /* H'219888 */
 u8   stream_pop(void);                         /* H'2181DE */

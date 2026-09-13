@@ -6244,5 +6244,161 @@
   "file": "app_link.c",
   "from": "(void)design_append(skip);",
   "to": "(void)design_append(0);"
+ },
+ {
+  "name": "cardleaf: card_page_locate read does not advance",
+  "file": "app_cardleaf.c",
+  "from": "REG32(0x00020874UL) = REG32(0x00020874UL) + 1;\n            return v;",
+  "to": "return v;"
+ },
+ {
+  "name": "cardleaf: card_page_locate any other mode reads",
+  "file": "app_cardleaf.c",
+  "from": "if (mode == 0x0A) {\n            const u8 v",
+  "to": "if (mode != 0x0B) {\n            const u8 v"
+ },
+ {
+  "name": "cardleaf: card_page_locate strap flag bit 3",
+  "file": "app_cardleaf.c",
+  "from": "REG8(0x000206A4UL) |= 0x10;\n        return 0;",
+  "to": "REG8(0x000206A4UL) |= 0x08;\n        return 0;"
+ },
+ {
+  "name": "cardleaf: card_page_locate latch ignored",
+  "file": "app_cardleaf.c",
+  "from": "if (REG8(0x0002445FUL) != 0)\n        return 0;",
+  "to": "if (REG8(0x0002445FUL) == 0x77)\n        return 0;"
+ },
+ {
+  "name": "cardleaf: card_page_locate stride 1A",
+  "file": "app_cardleaf.c",
+  "from": "folded = (u16)((u16)(REG16(0x00021CC0UL) * 0x1B) + slot);",
+  "to": "folded = (u16)((u16)(REG16(0x00021CC0UL) * 0x1A) + slot);"
+ },
+ {
+  "name": "cardleaf: card_page_locate tables swapped",
+  "file": "app_cardleaf.c",
+  "from": "table = 0x000206CFUL;\n        base  = 0x00C00000UL;",
+  "to": "table = 0x000206B7UL;\n        base  = 0x00C00000UL;"
+ },
+ {
+  "name": "cardleaf: card_page_locate range exclusive",
+  "file": "app_cardleaf.c",
+  "from": "if ((s16)past < (s16)folded)\n        return 0;",
+  "to": "if ((s16)past <= (s16)folded)\n        return 0;"
+ },
+ {
+  "name": "cardleaf: card_page_locate first slot accepted",
+  "file": "app_cardleaf.c",
+  "from": "if (!(within > 0))\n        return 0;",
+  "to": "if (!(within >= 0))\n        return 0;"
+ },
+ {
+  "name": "cardleaf: card_page_locate count exclusive",
+  "file": "app_cardleaf.c",
+  "from": "if (!((s16)(u16)REG8(0x000206A3UL) >= within))\n        return 0;",
+  "to": "if (!((s16)(u16)REG8(0x000206A3UL) > within))\n        return 0;"
+ },
+ {
+  "name": "cardleaf: card_page_locate pointer in mode 9 too",
+  "file": "app_cardleaf.c",
+  "from": "if (mode == 0x00)\n        REG32(0x00020874UL) = base",
+  "to": "if (mode != 0x0A)\n        REG32(0x00020874UL) = base"
+ },
+ {
+  "name": "cardleaf: card_page_locate pointer plus two",
+  "file": "app_cardleaf.c",
+  "from": "<< 16)\n                            + 4;",
+  "to": "<< 16)\n                            + 2;"
+ },
+ {
+  "name": "cardleaf: card_page_locate found flag not raised",
+  "file": "app_cardleaf.c",
+  "from": "REG8(0x000206A6UL) |= 0x01;\n    return 1;",
+  "to": "return 1;"
+ },
+ {
+  "name": "frame: frame_source_select divides the other way",
+  "file": "app_frame.c",
+  "from": "REG32(0x00021FBAUL) = fp_divide(0x42C80000UL,\n                                    fp_from_uint(REG32(0x00028F40UL)));",
+  "to": "REG32(0x00021FBAUL) = fp_divide(fp_from_uint(REG32(0x00028F40UL)),\n                                    0x42C80000UL);"
+ },
+ {
+  "name": "frame: frame_source_select kind 2 goes on",
+  "file": "app_frame.c",
+  "from": "if (kind != 0x01 && kind != 0x00 && kind != 0x03)\n        return 0xFFFF;",
+  "to": "if (kind != 0x01 && kind != 0x00 && kind != 0x03 && kind != 0x02)\n        return 0xFFFF;"
+ },
+ {
+  "name": "frame: frame_source_select selector 2 keeps the count",
+  "file": "app_frame.c",
+  "from": "REG8(0x00021FC3UL) = 0;\n        REG32(0x00044E00UL) = REG8(0x00020402UL) != 0 ? REG32(0x00020406UL)",
+  "to": "REG32(0x00044E00UL) = REG8(0x00020402UL) != 0 ? REG32(0x00020406UL)"
+ },
+ {
+  "name": "frame: frame_source_select selector 1 is the buffer",
+  "file": "app_frame.c",
+  "from": "REG32(0x00044E00UL) = 0x0003C7C8UL;",
+  "to": "REG32(0x00044E00UL) = 0x00028F48UL;"
+ },
+ {
+  "name": "frame: frame_source_select default does not seek",
+  "file": "app_frame.c",
+  "from": "(void)slot_load_seek(REG8(0x000201DCUL + item_base()),\n                             REG8(0x000201DDUL + item_base()));\n",
+  "to": ""
+ },
+ {
+  "name": "frame: frame_source_select move count from the byte after",
+  "file": "app_frame.c",
+  "from": "REG8(0x00021FC3UL) = REG8(0xFFFDB0UL);",
+  "to": "REG8(0x00021FC3UL) = REG8(0xFFFDB1UL);"
+ },
+ {
+  "name": "frame: frame_source_select selector 3 keeps 28E8E",
+  "file": "app_frame.c",
+  "from": "case 0x03:\n        REG32(0x00044E00UL) = 0x00028F48UL;\n        REG32(0x00021FAEUL) = 0;\n        REG8(0x00028E8EUL) &= (u8)~0x04;",
+  "to": "case 0x03:\n        REG32(0x00044E00UL) = 0x00028F48UL;\n        REG32(0x00021FAEUL) = 0;"
+ },
+ {
+  "name": "frame: scale_factor times four",
+  "file": "app_frame.c",
+  "from": "return fp_divide(fp_multiply(fp_from_uint(v), 0x40000000UL), 0x42C80000UL);",
+  "to": "return fp_divide(fp_multiply(fp_from_uint(v), 0x40800000UL), 0x42C80000UL);"
+ },
+ {
+  "name": "frame: frame_scale_setup divides the other way",
+  "file": "app_frame.c",
+  "from": "REG32(0x00021FBEUL) = fp_divide(0x42C80000UL, prod);",
+  "to": "REG32(0x00021FBEUL) = fp_divide(prod, 0x42C80000UL);"
+ },
+ {
+  "name": "frame: frame_scale_setup FC2 kept",
+  "file": "app_frame.c",
+  "from": "REG8(0x00021FC2UL) = 0;",
+  "to": "REG8(0x00021FC2UL) = 1;"
+ },
+ {
+  "name": "frame: frame_scale_setup locates in mode 0",
+  "file": "app_frame.c",
+  "from": "card_page_locate(REG8(0x000201DCUL + item_base()), 0x09)",
+  "to": "card_page_locate(REG8(0x000201DCUL + item_base()), 0x00)"
+ },
+ {
+  "name": "frame: frame_scale_setup merge from 020406",
+  "file": "app_frame.c",
+  "from": "REG32(0x00044E04UL) = REG8(0x00020402UL) != 0 ? REG32(0x0002040AUL)",
+  "to": "REG32(0x00044E04UL) = REG8(0x00020402UL) != 0 ? REG32(0x00020406UL)"
+ },
+ {
+  "name": "frame: frame_scale_setup selector 3 as merge",
+  "file": "app_frame.c",
+  "from": "if (REG8(0x00021FACUL) == 0x02)\n        REG32(0x00044E04UL) = REG8(0x00020402UL)",
+  "to": "if (REG8(0x00021FACUL) == 0x03)\n        REG32(0x00044E04UL) = REG8(0x00020402UL)"
+ },
+ {
+  "name": "frame: frame_scale_setup offset kept",
+  "file": "app_frame.c",
+  "from": "REG32(0x00021FB2UL) = 0;\n}",
+  "to": "REG32(0x00021FB2UL) = 1;\n}"
  }
 ]
