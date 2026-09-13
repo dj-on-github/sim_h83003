@@ -6730,8 +6730,8 @@ via `H'20DBBA`, `H'20EDC2` via `H'20DBBA`, `H'20F250`) neither write ER1
 before the call nor are reached from anywhere but main; the one
 `SUBX #H'7C,R1H` the search turned up in `H'20A934` is the jump table at
 `H'20ADD2` decoded as code. Main itself never writes ER1, and every
-callee prologue read here saves what it uses, so at those nine ER1 is
-what the boot left when it entered main: the memory init at `H'2004D8`
+callee saves what it uses -- checked routine by routine below -- so at
+those nine ER1 is what the boot left when it entered main: the memory init at `H'2004D8`
 ends with `MOV.L #H'002303BE,ER1` for a copy whose two bounds are equal
 and which returns without touching it, then the stub at `H'2004D0` calls
 main. That is `PREPARE_END_MAIN` in `app.h`, and the nine C callers pass
@@ -6763,6 +6763,36 @@ the aliasing on its own, without the ER1 path. Four controls -- the end
 offset zeroed, the pre-zeroing put back, the copy site handing over the
 size-X word, and the count not shifted into the high word -- all fail
 cases.
+
+**The callee-save convention, checked.** The nine main-loop values rest
+on every routine that writes ER1 giving it back, so that was checked
+rather than assumed. `check_callee_save.py` splits the application's code
+(`H'2004B8`-`H'22FFFF`) into routines at every call target and, for each
+write to ER1 or a half of it, wants a covering PUSH earlier and a POP
+later in the routine: 356 routines, 260 never write it, 89 save and
+restore around every write, 7 it cannot pair. Those seven are the boot's
+memory-init trio (`H'2004D8` and its two fill loops), which run once
+before main and are what set the value, and four fragments of the double
+runtime, whose shared prologue `H'200E5E` pushes ER1 at `H'200E62` and
+whose shared exits pop it at `H'200DBE` and `H'200E3C`, with the add and
+subtract entries pushing at `H'200BB8` and returning through an epilogue
+laid out *before* the entry -- a per-routine pass cannot pair either.
+The five interrupt handlers, found by their RTEs, never touch ER1. Four
+sets of writes the disassembler reported were the jump tables at
+`H'2027C4`, `H'211DFA` and `H'216D5C` and the constants past `H'22FF40`
+decoded as instructions, and are dropped as data.
+
+The two things the static pass could not settle were settled by running
+the original. `tool/trace_case.dart` now prints the original's ER1 at
+every call. Over all 85 main-loop cases with ER1 seeded `H'2303BE`, every
+one of the 456 calls main makes carries it, and so does the one fit-up
+call those cases reach (`req-d9-fitup`). And 25 cases of routines that
+call the double runtime many times and never write ER1 themselves --
+`fp_tan`, `fp_sqrt`, `fp_atan`, `frame_transform_load`, `extent_fits`,
+`step_place`, `stitch_direction_classify`, `line_intersect` -- show ER1
+still the marker at every one of their 587 calls, so the runtime hands
+it back on every path those take. The convention is not an assumption
+any more; it is what the firmware does.
 
 ### The fitter's subtree, sixteen routines
 

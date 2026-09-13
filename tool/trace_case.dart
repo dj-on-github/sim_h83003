@@ -308,7 +308,7 @@ void main(List<String> argv) {
   // the rebuild's first three are in ER0, ER1 and ER2 and the rest follow.
   String leftArgs(int i) => i >= a.length
       ? ''
-      : 'er6=${hx(a[i][4])} sp+4=${hx(a[i][5])},${hx(a[i][6])},'
+      : 'er6=${hx(a[i][4])} er1=${hx(a[i][2])} sp+4=${hx(a[i][5])},${hx(a[i][6])},'
           '${hx(a[i][7])},${hx(a[i][8])},${hx(a[i][9])},${hx(a[i][10])}';
   String rightArgs(int i) => i >= b.length
       ? ''
