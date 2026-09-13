@@ -345,7 +345,13 @@ void settings_bringup(void)
      * The first entry is H'40 bytes in and each is H'40 long, hence the
      * (count - 1) << 6. */
     v   = read_be32(CARD_BASE + 0x32);
-    cur = CARD_BASE + (((u32)(u8)(hdr_count - 1)) << 6) + v + 2;
+    /* The count less one as a LONGWORD (H'20B652: SUB.L ER5,ER5; MOV.B
+     * R5L; SUBS #1,ER5): a header count of zero gives -1 and steps the
+     * directory back H'40, where a byte would have stepped it forward
+     * H'3FC0. The first version had the byte, and an empty header --
+     * the state the locator's gate lead was chased with -- parted the
+     * two sides on it. */
+    cur = CARD_BASE + (((u32)hdr_count - 1) << 6) + v + 2;
     v   = read_be32(cur);
     cur = CARD_BASE + v;
 

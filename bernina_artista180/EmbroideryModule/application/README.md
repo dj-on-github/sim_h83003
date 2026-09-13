@@ -5781,8 +5781,8 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 `H'229790` rebuilt as `curve_emit` (`app_curve.c`), nothing of any size is
 native under the screen block at all.
 
-Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 1236, with thirty-four shown to be
+Across nine rounds the gaps went from forty-five to **four** over a
+mutant set that grew from 131 to 1243, with forty-nine shown to be
 equivalent rather than missing. The catchable ones are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
@@ -5790,21 +5790,21 @@ native callees -- see that section.
 
 | file | mutants | fail cases | withdrawn | undecided |
 | --- | --- | --- | --- | --- |
-| `outline_step` | 75 | 58 | -- | 17 |
-| `satin_step` | 56 | 49 | 4 | 3 |
+| `outline_step` | 75 | 72 | 3 | -- |
+| `satin_step` | 56 | 52 | 4 | -- |
 | `curve_check` | 36 | 36 | -- | -- |
 | `fp_tan` | 44 | 40 | 4 | -- |
 | `offset_from_line` | 23 | 22 | 1 | -- |
 | `offset_from_step` | 8 | 8 | -- | -- |
-| `plan_sweep` | 53 | 39 | 3 | 11 |
-| `plan_arm` | 7 | 6 | -- | 1 |
-| `plan_blocks` | 48 | 33 | 1 | 14 |
-| `plan_list` | 61 | 53 | 3 | 5 |
+| `plan_sweep` | 53 | 48 | 5 | -- |
+| `plan_arm` | 7 | 6 | 1 | -- |
+| `plan_blocks` | 48 | 43 | 4 | 1 |
+| `plan_list` | 61 | 57 | 4 | -- |
 | `plan_step` | 25 | 25 | -- | -- |
 | `step_classify` | 54 | 53 | 1 | -- |
-| `step_place` | 46 | 32 | 2 | 12 |
+| `step_place` | 46 | 41 | 5 | -- |
 | `step_plot` | 18 | 18 | 5 | -- |
-| `curve_fit` | 39 | 23 | -- | 16 |
+| `curve_fit` | 40 | 37 | 1 | 2 |
 | `narrow_fit` | 9 | 9 | -- | -- |
 | `group_commit` | 7 | 7 | 1 | -- |
 | `join_offsets` | 6 | 6 | -- | -- |
@@ -5828,13 +5828,13 @@ native callees -- see that section.
 | `slot_cmd_remove` + alias arms | 9 | 9 | -- | -- |
 | `link_command` | 30 | 30 | -- | -- |
 | `card_design_extract` | 18 | 18 | -- | -- |
-| `sew_command` | 39 | 38 | -- | 1 |
+| `sew_command` | 39 | 38 | 1 | -- |
 | `sew_command`'s three leaves | 26 | 25 | 1 | -- |
 | `slot_cmd_open`'s four card leaves | 17 | 17 | -- | -- |
 | the fifteen small leaves | 58 | 58 | -- | -- |
 | the six under seventy-five instructions | 32 | 30 | 2 | -- |
 | the 78-102 tier, nine routines | 53 | 53 | -- | -- |
-| `card_page_locate` and the frame's two sources | 28 | 26 | 1 | 1 |
+| `card_page_locate` and the frame's two sources | 28 | 27 | 1 | -- |
 | the step cursor's reader | 20 | 20 | -- | -- |
 | `sew_time_estimate` | 15 | 14 | 1 | -- |
 | `link_position_request` | 17 | 17 | -- | -- |
@@ -5843,7 +5843,9 @@ native callees -- see that section.
 | `stitch_plan` | 27 | 26 | 1 | -- |
 | `block_table_order` | 18 | 18 | -- | -- |
 | `design_extent` | 27 | 27 | -- | -- |
-| | **1236** | **1129** | **34** | **81** |
+| the `H'209EEE`/`H'209C02` call site | 3 | 2 | -- | 1 |
+| `settings_bringup`'s header count | 1 | 1 | -- | -- |
+| | **1243** | **1196** | **49** | **4** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -6551,6 +6553,102 @@ threshold. Fixed; eight new cases (`straight-*`, and `plan_blocks`'s
 `sweep-drop-live`, where the same fault showed as a stitch count one short
 at `H'05ED5C`) hold it, and the four hundred random seeds pass on both
 families.
+
+### The eighty-one undecided, taken one by one
+
+That is what the search was for, and the rest of the ledger's undecided
+column went the same way: re-measured, searched, then each survivor either
+given the case that decides it or shown to be equivalent. Sixty-three of
+the eighty-one now fail cases, fifteen are withdrawn with the argument, and
+three are left, named below with what was tried.
+
+**Where the cases came from.** Eighteen are the search's own seeds, kept
+verbatim under `fz-*` names (four of them the sweep's narrow arm on random
+ratio tables, `nz-*`, through a `narrow_seed` that carries the tables the
+search drew). The rest were built by hand against the C, mostly exact
+boundary values -- the sharpness gate needs t = ||E720| - pi| == E7DA*20,
+so a horizontal step makes E724 zero and E6E6 = pi - 1.25 does it; the
+closing angle's 2*pi has to go in `H'04E6AE`, since the history shift
+puts that into `H'04E6AA` before the test; the fold's second test needs
+the other history angle between its two answers; the plan_blocks
+controls need lists with two groups, a long tail, or a stale second span,
+which `marks_for` builds by step number. Two of the searches' findings
+were seeder faults that had hidden whole arms:
+
+- **`step_place`'s cases ran with a garbage cursor for four rounds.** The
+  turn table's entry (1, 1) is `H'05BDF6` + 12 = `H'05BE02`, the cursor's
+  own pass word -- the trap `outline_seed` names -- and the seeder poisoned
+  that entry after writing the cursor, so every span and length was read
+  from index `H'5A5A` x 12. And `H'04E6F8`, the placed length the first
+  band measures against, was poisoned as an output, which put 1.5e16 there
+  and made the band read "near the wrap" whatever the length was. Eleven
+  of the arm's twelve undecided controls were undecided for those two
+  lines; with the cursor written last and E6F8 left as seeded, nine fell to
+  the existing cases and three new ones.
+- **`settings_bringup` took the header count less one as a byte.** The
+  lead recorded under `card_page_locate` -- the two sides parting inside
+  the bring-up under an empty card header -- was chased and turned out to
+  be real: `H'20B652` clears ER5, loads the count into R5L and subtracts
+  one from the LONGWORD, so a count of zero steps the directory walk back
+  `H'40`, where `(u8)(count - 1) << 6` stepped it forward `H'3FC0`. Fixed;
+  `settings_bringup/empty-header` holds it, its control fails that case,
+  and the locator's gate kind -- recorded only by the gate's third call,
+  which runs the bring-up -- is decided by `card_page_locate/third-call-
+  bringup` on that same empty header.
+
+**The fifteen withdrawn as equivalent**, each with the reason:
+
+- `outline_step`: *the EE76 arm is not taken* (a dead call, as recorded
+  before); *the short-step bound is 3, not 4* -- it chooses the value of
+  frame slot `H'48`, which nothing reads; *the fold's second operand is
+  the other way* -- `2*pi - a` against `a - 2*pi` differ only in sign, and
+  the fold's answer is used through its magnitude.
+- `plan_sweep`: *the clamp flag is raised either way* -- `H'05ED62` is read
+  by nothing but `curve_fit`'s own clear of it, and every exit of the sweep
+  sets it to one (none of the six native callees reference it); *the
+  narrow arm's answer is not tested for negative* -- the control's only
+  effect is the phase word, which `H'22BE9C` clears unread.
+- `plan_arm`: *the answer word is not cleared* -- every route through the
+  sweep writes that word again before it returns (`cursor_advance` at
+  `H'227806`/`H'227874`, the fitter at `H'226C5A`, `curve_fit`'s early
+  exit), and the other arm's `plan_step` clears it on entry; `whowrote`
+  over the seeded-flag cases shows the clear at `H'220BC4` overwritten on
+  every path.
+- `plan_blocks`: *the group walk ignores the pass flag* -- the flag is
+  cleared only at the last design, whose group walk steps past the end
+  before it could test it; *the pass-flag test runs every design* -- only
+  the last design can have an empty second pass, so the test decides the
+  same at every other; *the hand-over's fallback is dropped* -- the entry
+  the fallback guards is a design before the last, whose second-pass end
+  is always written, or the last's first-pass end when the flag is clear.
+- `plan_list`: *the gap bound is not cleared on the way in* -- it is
+  written at `finish` and nothing between reads it (its two readers,
+  `plan_step` and `cursor_advance`, are C and do not).
+- `step_place`: *the closing angle's wrap test is signed on the float* --
+  `fp_cmp(x, 0) < 0` takes the signed-integer arm for every x, which is
+  the sign test; *the placed length subtracts the other way* -- masked to
+  its magnitude on the next line; *the span comparison is >=* -- at
+  equality both branches divide 1.0 by itself and keep.
+- `curve_fit`: *the EDF2 test is >=* -- `H'22EA74` repeats the test at its
+  own entry (`H'22EAD4`: `CMP.L #3F800000; BLE` to its exit), so calling it
+  with the scale exactly one does nothing.
+- `sew_command`: *the phase-1 delay constant* -- `delay_service` writes
+  nothing, as recorded when it was written.
+
+**The three left**, honestly: `plan_blocks`'s *the next design's step does
+not move on* (the `next` label's `w06` is read only by a later commit's
+fitter, through the step-before-the-run word, and sixty random lists,
+nine with the run's neighbours thrown across the plane, and three
+two-group shapes all fit the same); `curve_fit`'s *the init loop runs
+four* (the fifth ring slot left uninitialised -- even with the rebuild's
+frame seeded zero under it, which is below NOWHERE, the runs that reach
+the fifth slot fit the same) and *the refine loop-back drops the f+46
+check* (a spread of exactly zero between successive offsets, tried with
+constant-amplitude zigzags at four amplitudes and 140 random walks). And
+one new: at the switched `H'2013A0` site, handing the fit-up a 1 instead
+of the 0 the original loads (`SUB.L ER6,ER6`, verified) is not reached by
+the main-loop cases, whose `req-d9` seeds do not open the four-condition
+block it sits in.
 
 ### 3. The arms `main_dispatch` still reaches natively
 

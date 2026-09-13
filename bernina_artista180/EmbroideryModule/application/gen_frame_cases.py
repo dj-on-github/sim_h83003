@@ -1485,9 +1485,69 @@ OUTLINE = [
     # the straightness tolerance, between a thousandth and a hundredth
     ("straight-between",  dict(e6e6=PIF, e718=0x3BA3D70A)),
     ("straight-tiny",     dict(e6e6=PIF, e718=0x3A03126F)),
+    # ---- from the random-seed search: named for the control each caught,
+    # with the seed as the search drew it
+    # catches: the folded pair's retry does not clear E70A
+    ("fz-the-folded-pair-s-retry-does-not-clear-e", dict(e6a2=1, e6d4=4, e6e6=0x40490FDB, e710=0x3FC90FDB, e720=0x40490FDA, e7da=0)),
+    # catches: the fold's first test is >=
+    ("fz-the-fold-s-first-test-is", dict(e6e2=0x40800000, e6e6=0x40C90FDB, e6f4=0, e70c=0)),
 
 
 
+    # ---- targeted at the controls the searches could not decide --------
+    # The sharpness gate exactly on its bound: t = ||E720| - pi| == E7DA*20.
+    # With a horizontal step E724 is exactly zero, so E720 is E6E6 itself,
+    # and E6E6 = pi - 1.25 (pi the seeded H'40490FDC) makes t the 1.25 that
+    # 0.0625 * 20 is.
+    ("sharp-gate-on-bound", dict(e7da=0x3D800000, e6e6=0x3FF21FB8)),
+    # curvature between 1.0 and 1.5 with curve_check NOT flagging: the
+    # backward arm, heading 0, the point 1.25 off the line, a run of two so
+    # the curl block is skipped, the last length 10 so the ratio passes, and
+    # the band opened to 0.5..2.0
+    ("curv-between-bounds", dict(e6e6=PIF, e6a2=0x0001, e6d4=0x0002, e6ba=0, e6c6=0,
+                                 e6be=0x41200000, e6ca=0, e6da=0x41A00000,
+                                 e6de=0x3FA00000, e706=0x41200000,
+                                 ee4e=0x40000000, ee4a=0x3F000000)),
+    # the straightness tolerance: E724 - E718 lands 0.005 off pi, between
+    # the thousandth the original tests and the hundredth the control does
+    ("straight-hundredth",  dict(e6e6=PIF, e718=0xC048BDF0)),
+    # the curl fold with f28 - f40 BELOW -pi: the run turns 3.5 rad and the
+    # next step stays collinear with it, so pi and 2*pi fold to different
+    # signs
+    ("curl-fold-far",       dict(e6e6=0x3EB78120, e6be=0x41A00000, e6ca=0,
+                                 e6da=0x412A2ABC, e6de=0xC0608053,
+                                 e6ea=0x3FA2ABBF, e6ee=0xC0E08053,
+                                 e706=0x41200000, ee42=0x40800000)),
+    # a vertical step accepted, so H'04E724 (pi/2) is carried into H'04E718:
+    # the accept needs E6E6 = E724 + pi, which no earlier case had
+    ("carry-forward-live",  dict(e6e6=0x4096CBE4, e6be=0x41A00000, e6ca=0,
+                                 e6da=0x41A00000, e6de=0x41200000,
+                                 e6ea=0x41A00000, e6ee=0x41A00000,
+                                 e706=0x41200000, ee42=0x40000000, e6d4=0x0002)),
+    # the closing angle's bound: the history shift puts H'04E6AE into
+    # H'04E6AA before the test, so the exact 2*pi goes in E6AE
+    ("closing-2pi-shifted", dict(e6e6=PIF, e6ae=0x40C90FDA)),
+    # the too-sharp offset between 3 and 4 -- H'04E728 is what
+    # offset_from_step computes, so it is the point that is placed
+    ("sharp-e728-between",  dict(e6ea=0x40A00000, e6ee=0x40600000)),
+    # the two run gates inside the too-sharp arms, with the fold reachable
+    # and deciding differently from a return
+    ("sharp-if-run-two-fold", dict(e70c=0x0001, e6d4=0x0002, e6ea=0x40A00000,
+                                   e6ee=0x3F800000, e6e6=0x40000000)),
+    ("sharp-else-run-two-fold", dict(e6d4=0x0002, e6ea=0x40A00000, e6ee=0x3F800000,
+                                     e6e6=0x40000000, e7da=0)),
+    # the ninety-degree test exactly on zero: the next step straight back,
+    # so the two angles differ by exactly the seeded pi
+    ("ninety-exact-zero",   dict(e6d4=0x0002, e6ea=0x40A00000, e6ee=0,
+                                 e6e6=0x40000000, e7da=0)),
+    # the fold's second test, with the other angle between the two answers
+    ("fold-above-pi-live",  dict(e6d4=0x0002, e6ea=0x40A00000, e6ee=0,
+                                 e6e6=0x40D00000, e6ae=0x40800000, e7da=0)),
+    # a pi whose high word is zero, and two denormal angles either side of
+    # it, which is the only state the minus-pi guard can be seen in
+    ("fold-tiny-pi",        dict(e7ca=0x00001234, e6da=0x41200000, e6de=0,
+                                 e6e6=0x00000800, e6ae=0x00001000, e6d4=0x0002,
+                                 e6ea=0x40A00000, e6ee=0, e7da=0)),
 ]
 
 for nm, kw in OUTLINE:
@@ -1756,6 +1816,16 @@ SATIN = [
                                s9eae=0x42C80000, e6e2=0x3DCCCCCD)),
     ("reason-one-kept",   dict(e700=NEARPI, s9eb6=0x42C80000, ee2e=0x3F800000,
                                s9eae=0x41200000)),
+    # ---- from the random-seed search: named for the control each caught,
+    # with the seed as the search drew it
+    # catches: the fallback compares the plan table
+    ("fz-the-fallback-compares-the-plan-table", dict(e700=0x40490FDC, e728=0x42C80000, edfa=0x447A0000, s9eae=0x42200000)),
+    # ---- targeted: the rewind, two steps back on the width test alone
+    # (13 against 10 is wider than 2.0 and the ratio 0.77 is above 0.6), and
+    # on the ratio alone (4.0 against 2.2: a difference under 2.0 and a
+    # ratio of 0.55, between the 0.5 of the control and the 0.6 tested)
+    ("rewind-two-ratio-high", dict(e700=0x3F800000, s9eae=0x41500000, e6e2=0x41200000)),
+    ("rewind-ratio-between",  dict(e700=0x3F800000, s9eae=0x40800000, e6e2=0x400CCCCD)),
 ]
 
 for nm, kw in SATIN:
@@ -2496,6 +2566,37 @@ def sweep_seed(count=8, ta=0x0001, tb=0x0001,
     return sd
 
 
+
+def narrow_seed(g6, ge, xs, ys, ee46, **kw):
+    """sweep_seed() plus the narrow arm's world: the two ratio tables G6
+    (H'059EB6) and GE (H'059EBE) and the coordinates over blocks 0..13, both
+    passes, as flat lists in (block, pass) order; H'05EE46; and the two
+    tables narrow_fit fills poisoned. The four cases below carry the tables
+    the random-seed search drew, verbatim, since it was the tables and not
+    the scalars that made narrow_fit answer 3."""
+    sd = sweep_seed(**kw)
+
+    def b(a, v):
+        sd["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+
+    def l(a, v):
+        for k, sh in enumerate((24, 16, 8, 0)):
+            b(a + k, (v >> sh) & 0xFF)
+    for i in range(28):
+        blk, ps = i // 2, 1 + i % 2
+        l(0x059EB6 + 8 * blk + 4 * ps, g6[i])
+        l(0x059EBE + 8 * blk + 4 * ps, ge[i])
+        l(0x04EAFA + 8 * blk + 4 * ps, xs[i])
+        l(0x050A3A + 8 * blk + 4 * ps, ys[i])
+    l(0x04EAF2 + 4, xs[0] - 0x00800000 if xs[0] else 0)
+    l(0x05EE46, ee46)
+    l(0x05EE72, 0)
+    for k in range(16):
+        b(0x05874C + 2 * k, 0x5A); b(0x05874C + 2 * k + 1, 0x5A)
+        l(0x058F1A + 4 * k, 0x5A5A5A5A)
+    return sd
+
+
 TWO_PI = 0x40C90FDA          # what seeds() puts at H'04E7D2
 TWO_PI_F = struct.unpack('>f', struct.pack('>I', TWO_PI))[0]
 NEAR_PI = 0x40490FDC
@@ -2566,6 +2667,20 @@ for nm, start, kw in (
         # the answer word seeded, so clearing it shows
         ("flag-seeded",       1, dict(flag=0x5A5A)),
         ("flag-seeded-empty", 1, dict(flag=0x5A5A, ta=0, tb=0)),
+        # ---- from the random-seed search: named for the control each
+        # caught, with the seed as the search drew it
+        # catches: the cursors are not saved; the saved cursors are swapped
+        ("fz-the-cursors-are-not-saved", 5, dict(angles=[[0, 1, 0x40A00000]], count=13, ee36=0x3FC00000, ee3a=0x45DAC000, ee3e=0x3F800000, flag=0x00005A5A, ta=6, tb=4)),
+        # catches: the half count is not halved; the half count rounds up
+        ("fz-the-half-count-is-not-halved", 3, dict(angles=[[4, 1, 0x40800000], [6, 2, 0x40800000], [2, 1, 0x40C90FDA], [2, 2, 0x40400000], [2, 1, 0x40200000]], be02=1, be04=2, count=3, ee36=0x3F000000, ee3a=0x3E99999A, ee3e=0x447A0000, ta=0, tb=7)),
+        # catches: the retry arm is not taken; the retry flag is set on three
+        ("fz-the-retry-arm-is-not-taken", 2, dict(angles=[[3, 2, 0x3F800000], [6, 1, 0x40A00000]], count=24, ee36=0x40000000, ee3a=0x3F000000, ee3e=0x3C23D70A, spans=[[5, 1, 0x40800000], [3, 2, 0x3C23D70A]], ta=0, tb=1)),
+        # ---- targeted: an angle of exactly the seeded 2*pi followed by one
+        # above it, so a >= at the 2*pi test walks on past a step the
+        # original settles on (the earlier angle-at-2pi case converged: its
+        # next angle was zero and the even-run step back met it)
+        ("two-pi-then-over",  1, dict(angles=((2, 1, 0x40C90FDA), (2, 2, 0x41200000)),
+                                      count=8)),
 ):
     cases.append({
         "name": "plan_sweep/" + nm,
@@ -2581,6 +2696,128 @@ for nm, start, kw in (
                              "er2": "H'%08X" % SW_SPARE},
                     "stack": {"H'0004": "4:H'%08X" % SW_FLAG}},
         "steps": 20000000})
+
+# the narrow arm on real ratio tables -- see narrow_seed
+for nm, start, kw in (
+        # catches: sweep: the half count is not halved; sweep: the retry is dropped; sweep: the retry flag is set on three
+        ("nz-0", 2, dict(count=19, ee36=0x40800000, ee3a=0x3E99999A, ee3e=0x3A83126F, ta=5, tb=2, ee46=0x3F800000,
+            g6=(
+            0x3F75C28F, 0x3F75C28F, 0x3F800000, 0x3F75C28F, 0x40400000, 0x3F4CCCCD,
+            0x3F800000, 0x3F75C28F, 0x3F8CCCCD, 0x3F666666, 0x3F75C28F, 0x3FC00000,
+            0x3F75C28F, 0x3F800000, 0x3F4CCCCD, 0x3F000000, 0x40400000, 0x3F800000,
+            0x3FC00000, 0x3F800000, 0x3F666666, 0x3F800000, 0x3F8CCCCD, 0x3F666666,
+            0x3F800000, 0x3F800000, 0x3FC00000, 0x3F70A3D7),
+            ge=(
+            0x3F800000, 0x3F75C28F, 0x40400000, 0x3F4CCCCD, 0x3F800000, 0x3F75C28F,
+            0x3F8CCCCD, 0x3F666666, 0x3F75C28F, 0x3FC00000, 0x3F75C28F, 0x3F800000,
+            0x3F4CCCCD, 0x3F000000, 0x40400000, 0x3F800000, 0x3FC00000, 0x3F800000,
+            0x3F666666, 0x3F800000, 0x3F8CCCCD, 0x3F666666, 0x3F800000, 0x3F800000,
+            0x3FC00000, 0x3F70A3D7, 0x3E99999A, 0x40A00000),
+            xs=(
+            0xBF800000, 0x3F800000, 0x40800000, 0x40A00000, 0x40C00000, 0x40C00000,
+            0x41300000, 0x41200000, 0x41700000, 0x41500000, 0x41600000, 0x41980000,
+            0x41980000, 0x41C00000, 0x41C80000, 0x41F00000, 0x41F00000, 0x41E80000,
+            0x42080000, 0x42080000, 0x421C0000, 0x42200000, 0x42200000, 0x422C0000,
+            0x42280000, 0x422C0000, 0x42400000, 0x42440000),
+            ys=(
+            0x40400000, 0x40400000, 0x40000000, 0x3F800000, 0x40000000, 0x40400000,
+            0x40800000, 0x40C00000, 0x40E00000, 0x40C00000, 0x41100000, 0x40E00000,
+            0x41200000, 0x41200000, 0x41000000, 0x41300000, 0x41500000, 0x41300000,
+            0x41500000, 0x41400000, 0x41500000, 0x41600000, 0x41500000, 0x41700000,
+            0x41600000, 0x41400000, 0x41600000, 0x41700000))),
+        # catches: sweep: the retry does not halve
+        ("nz-1", 3, dict(count=21, ee36=0x42C80000, ee3a=0x3DCCCCCD, ee3e=0x3C23D70A, ta=2, tb=6, ee46=0x40400000,
+            g6=(
+            0x3F800000, 0x3F75C28F, 0x3F75C28F, 0x3F4CCCCD, 0x3F800000, 0x3F8CCCCD,
+            0x40400000, 0x3F75C28F, 0x3F800000, 0x3F70A3D7, 0x3F000000, 0x3F75C28F,
+            0x3F8CCCCD, 0x40400000, 0x3F800000, 0x3F70A3D7, 0x3FC00000, 0x3F800000,
+            0x3F800000, 0x3F800000, 0x3F666666, 0x3F4CCCCD, 0x3F800000, 0x3F000000,
+            0x40400000, 0x3F800000, 0x40400000, 0x3F800000),
+            ge=(
+            0x3F75C28F, 0x3F4CCCCD, 0x3F800000, 0x3F8CCCCD, 0x40400000, 0x3F75C28F,
+            0x3F800000, 0x3F70A3D7, 0x3F000000, 0x3F75C28F, 0x3F8CCCCD, 0x40400000,
+            0x3F800000, 0x3F70A3D7, 0x3FC00000, 0x3F800000, 0x3F800000, 0x3F800000,
+            0x3F666666, 0x3F4CCCCD, 0x3F800000, 0x3F000000, 0x40400000, 0x3F800000,
+            0x40400000, 0x3F800000, 0x3F666666, 0x3F800000),
+            xs=(
+            0x3F800000, 0x40400000, 0x40400000, 0x3F800000, 0x40000000, 0x00000000,
+            0xC0000000, 0xC0400000, 0xC0800000, 0xC0A00000, 0xC0E00000, 0xC0000000,
+            0xC0400000, 0xC0400000, 0xBF800000, 0xBF800000, 0xC0400000, 0xC0A00000,
+            0xC0400000, 0xC0800000, 0xC0800000, 0xC0000000, 0x3F800000, 0x00000000,
+            0x3F800000, 0x40800000, 0x40800000, 0x40E00000),
+            ys=(
+            0x3F800000, 0x40400000, 0x40A00000, 0x40C00000, 0x41100000, 0x41400000,
+            0x41400000, 0x41200000, 0x41000000, 0x41200000, 0x41400000, 0x41400000,
+            0x41500000, 0x41800000, 0x41980000, 0x41B00000, 0x41A80000, 0x41A00000,
+            0x41900000, 0x41A80000, 0x41A00000, 0x41980000, 0x41980000, 0x41880000,
+            0x41900000, 0x41A80000, 0x41A00000, 0x41B80000))),
+        # catches: sweep: the retry arm is not taken
+        ("nz-2", 3, dict(count=24, ee36=0x447A0000, ee3a=0x3E99999A, ee3e=0x447A0000, ta=5, tb=5, ee46=0x40000000,
+            g6=(
+            0x3F666666, 0x3F70A3D7, 0x3FC00000, 0x3F70A3D7, 0x3F75C28F, 0x3F800000,
+            0x40400000, 0x3F75C28F, 0x3F8CCCCD, 0x3F800000, 0x3F75C28F, 0x3F800000,
+            0x3F800000, 0x3F000000, 0x3F4CCCCD, 0x3FC00000, 0x3F666666, 0x3F800000,
+            0x3F4CCCCD, 0x3F70A3D7, 0x3F666666, 0x3FC00000, 0x3F75C28F, 0x3F800000,
+            0x3F8CCCCD, 0x3F8CCCCD, 0x40400000, 0x3F666666),
+            ge=(
+            0x3FC00000, 0x3F70A3D7, 0x3F75C28F, 0x3F800000, 0x40400000, 0x3F75C28F,
+            0x3F8CCCCD, 0x3F800000, 0x3F75C28F, 0x3F800000, 0x3F800000, 0x3F000000,
+            0x3F4CCCCD, 0x3FC00000, 0x3F666666, 0x3F800000, 0x3F4CCCCD, 0x3F70A3D7,
+            0x3F666666, 0x3FC00000, 0x3F75C28F, 0x3F800000, 0x3F8CCCCD, 0x3F8CCCCD,
+            0x40400000, 0x3F666666, 0x3F99999A, 0x3E99999A),
+            xs=(
+            0x40A00000, 0x41200000, 0x41300000, 0x41400000, 0x41500000, 0x41800000,
+            0x41600000, 0x41880000, 0x41700000, 0x41600000, 0x41880000, 0x41980000,
+            0x41980000, 0x41B00000, 0x41A00000, 0x41980000, 0x41980000, 0x41980000,
+            0x41A80000, 0x41B80000, 0x41B80000, 0x41E00000, 0x41D80000, 0x42000000,
+            0x41F00000, 0x41E00000, 0x41F00000, 0x42040000),
+            ys=(
+            0xC0000000, 0x00000000, 0x40400000, 0x40000000, 0x3F800000, 0x3F800000,
+            0x40400000, 0x40A00000, 0x40E00000, 0x41000000, 0x41000000, 0x40E00000,
+            0x41000000, 0x40C00000, 0x40A00000, 0x40E00000, 0x41000000, 0x40E00000,
+            0x41000000, 0x40C00000, 0x40A00000, 0x41000000, 0x40E00000, 0x41100000,
+            0x41100000, 0x41200000, 0x41200000, 0x41200000))),
+        # catches: sweep: the half count rounds up
+        ("nz-3", 1, dict(count=7, ee36=0x447A0000, ee3a=0, ee3e=0x42C80000, ta=0, tb=5, ee46=0x40000000,
+            g6=(
+            0x40400000, 0x3F800000, 0x3FE66666, 0x40000000, 0x3FF0A3D7, 0x3FE66666,
+            0x400CCCCD, 0x40C00000, 0x40400000, 0x40400000, 0x40C00000, 0x40C00000,
+            0x3F800000, 0x3FCCCCCD, 0x40400000, 0x40400000, 0x3F800000, 0x40400000,
+            0x40400000, 0x400CCCCD, 0x3FF5C28F, 0x3FF0A3D7, 0x3FCCCCCD, 0x3F800000,
+            0x3FF0A3D7, 0x40000000, 0x3FF5C28F, 0x3F800000),
+            ge=(
+            0x3FE66666, 0x40000000, 0x3FF0A3D7, 0x3FE66666, 0x400CCCCD, 0x40C00000,
+            0x40400000, 0x40400000, 0x40C00000, 0x40C00000, 0x3F800000, 0x3FCCCCCD,
+            0x40400000, 0x40400000, 0x3F800000, 0x40400000, 0x40400000, 0x400CCCCD,
+            0x3FF5C28F, 0x3FF0A3D7, 0x3FCCCCCD, 0x3F800000, 0x3FF0A3D7, 0x40000000,
+            0x3FF5C28F, 0x3F800000, 0x41200000, 0x4019999A),
+            xs=(
+            0xBF800000, 0xBF800000, 0x3F800000, 0x3F800000, 0x40400000, 0x40800000,
+            0x40800000, 0x40000000, 0x40A00000, 0x40E00000, 0x41400000, 0x41200000,
+            0x41500000, 0x41900000, 0x41A80000, 0x41B00000, 0x41D80000, 0x41C80000,
+            0x41E00000, 0x42040000, 0x42100000, 0x42140000, 0x42200000, 0x422C0000,
+            0x42340000, 0x42400000, 0x42480000, 0x42400000),
+            ys=(
+            0x40000000, 0x00000000, 0xC0000000, 0xC0000000, 0x00000000, 0x00000000,
+            0x40400000, 0x40C00000, 0x41100000, 0x41300000, 0x41600000, 0x41400000,
+            0x41400000, 0x41500000, 0x41300000, 0x41300000, 0x41100000, 0x41400000,
+            0x41700000, 0x41500000, 0x41400000, 0x41500000, 0x41500000, 0x41800000,
+            0x41700000, 0x41900000, 0x41880000, 0x41900000))),
+):
+    cases.append({
+        "name": "plan_sweep/" + nm,
+        "seed": narrow_seed(**kw),
+        "original": {"addr": "H'22B854",
+                     "regs": {"er6": "H'%08X" % start},
+                     "stack": {"H'0004": "4:H'%08X" % SW_COUNT,
+                               "H'0008": "4:H'%08X" % SW_SPARE,
+                               "H'000C": "4:H'%08X" % SW_FLAG}},
+        "rebuilt": {"symbol": "_plan_sweep",
+                    "regs": {"er0": "H'%08X" % start,
+                             "er1": "H'%08X" % SW_COUNT,
+                             "er2": "H'%08X" % SW_SPARE},
+                    "stack": {"H'0004": "4:H'%08X" % SW_FLAG}},
+        "steps": 40000000})
 
 # ---- plan_blocks (H'21EE46) -------------------------------------------
 # The design-list arm. H'05BE08 is the design index and H'05ECEA the last
@@ -2671,6 +2908,23 @@ def blocks_seed(dd=(1, 2, 3, 4, 5, 6, 7, 8), last=3, ed04=0x3DCCCCCD,
     return sd
 
 
+# spans that differ step by step, so every table store carries its own
+# value, and a zigzag of points so a run started one step later draws
+# differently
+SPANS_RAMP = tuple(0.30 + 0.02 * i for i in range(32))
+ZIGZAG = [(i, fbits(2.0 * i), fbits(3.0 if i % 3 == 0 else (-2.0 if i % 3 == 1 else 0.5)))
+          for i in range(0, 32)]
+
+
+def marks_for(count, marked):
+    """A flag table that marks exactly the steps in `marked`: the seeder
+    indexes `marks` by (2 * block + pass - 1) % len, which for step s is
+    (s + 1) % len, so a tuple of count + 2 entries names every step."""
+    m = [0] * (count + 2)
+    for s in marked:
+        m[(s + 1) % (count + 2)] = 1
+    return tuple(m)
+
 for nm, kw in (
         ("plain",             dict()),
         ("one-design",        dict(last=1)),
@@ -2736,6 +2990,43 @@ for nm, kw in (
                                    lens=(0.05, 0.5, 0.625), span_vals=(1.0, 5.0, 1.0),
                                    spread=0.5, start=4, last=3, ta=5, tb=0,
                                    ee36=0x3F800000, ee3a=0x447A0000, eeac=0x3F800000)),
+        # ---- from the random-seed search: named for the control each
+        # caught, with the seed as the search drew it
+        # catches: the gap's low test is >=
+        ("fz-the-gap-s-low-test-is", dict(count=27, ed02=0, ee36=0x3D4CCCCD, ee3a=0x3DCCCCCD, ee88=0, eeac=0x461C4000, last=3, lens=[0.625, 40.0, 0.05], marks=[1], pts=[[9, 0x42480000, 0x41480000], [17, 0, 0x41C80000], [22, 0x420C0000, 0x420C0000], [6, 0x41200000, 0x42480000], [3, 0x42200000, 0x41700000]], span_vals=[8.0, 5.0, 8.0, 1.0, 4.0, 9.0], spread=0.0, start=7, ta=2, tb=8)),
+        # catches: the gap's high bound is dropped; the hand-over's guard is >=
+        ("fz-the-gap-s-high-bound-is-dropped", dict(count=36, ed02=1, ee36=0x40000000, ee3a=0x42C80000, ee88=0x40000000, eeac=0x3F800000, last=1, lens=[50.0, 0.05, 0.05], marks=[0, 0, 0, 0, 0, 1, 1, 1, 1, 1], span_vals=[20.0, 1.0, 12.0, 8.0, 5.0, 1.0, 12.0, 2.0], spread=12.0, start=1, ta=3, tb=5)),
+        # catches: the not-grouped counter never moves
+        ("fz-the-not-grouped-counter-never-moves", dict(count=24, ed02=0, ee36=0x3FC00000, ee3a=0x41000000, ee88=0, eeac=0x41200000, last=3, lens=[0.5, 2.8125, 0.05, 2.0], marks=[1, 1, 1, 0, 0, 1, 0, 1, 0], spread=0.5, start=1, ta=8, tb=2)),
+        # catches: the outer end test is >; the look-ahead's cursor is swapped
+        ("fz-the-outer-end-test-is", dict(count=32, ed02=1, ee36=0x3D4CCCCD, ee3a=0x40000000, ee88=0x3F000000, last=8, lens=[2.8125], marks=[1], pts=[[1, 0x41700000, 0x41A00000], [20, 0x41700000, 0x41C80000]], span_vals=[4.0, 5.0, 20.0, 9.0, 1.5, 5.0, 12.0], spread=0.5, start=1, ta=3, tb=2)),
+        # catches: the upper gap bound is four, not eight
+        ("fz-the-upper-gap-bound-is-four-not-eight", dict(count=15, ed02=0, ee36=0x3F800000, ee3a=0x3C23D70A, eeac=0x461C4000, last=3, lens=[0.5, 0.5, 2.0, 0.01, 5.0], marks=[1], span_vals=[1.5, 5.0, 5.0, 12.0, 2.0], spread=6.0, start=2, ta=8, tb=0)),
+        # catches: the mode gate is inverted
+        ("fz-the-mode-gate-is-inverted", dict(count=15, ed02=1, ee36=0x40400000, ee3a=0x41000000, ee88=0, last=2, lens=[40.0, 40.0, 0.01], marks=[1, 0, 0, 0, 0, 1, 1, 0, 1, 0], spread=0.5, start=1, ta=2, tb=2)),
+        # ---- targeted at the controls the searches could not decide ------
+        # the gap exactly on the upper bound, with the lower bound above it
+        ("gap-on-high-exact", dict(marks=(1,), spread=8.0, span_vals=(9.0,),
+                                   eeac=0x461C4000, ee88=0x3F800000, count=12)),
+        # two designs with a long second pass, then one with only a first:
+        # the last design's e1 is stale in the original (r2 clear) and
+        # measured by the control
+        ("last-pass-one-stale", dict(spread=2.0, span_vals=(0.5,), eeac=0x461C4000,
+                                     ee88=0x3F800000, count=9,
+                                     marks=marks_for(9, {1, 4, 5, 8, 9}))),
+        # two not-grouped designs before a group, so the counter of them
+        # decides which design the commit starts from
+        ("two-long-then-group", dict(spread=2.0, span_vals=(0.5,), eeac=0x461C4000,
+                                     ee88=0x3F800000, count=31,
+                                     marks=marks_for(31, set(range(1, 9)) | {12, 13, 17, 18}
+                                                     | set(range(19, 27)) | {30, 31}))),
+        # the first design's own first-pass end counted as its span: the
+        # word the control subtracts is the table's untouched H'05DD44 + 4,
+        # which the dd seed has to leave at zero for the difference to show
+        ("first-design-span",  dict(spread=3.0, span_vals=SPANS_RAMP, eeac=0x461C4000,
+                                    ee88=0x3F800000, pts=ZIGZAG, count=12, start=1,
+                                    lens=(0.05, 3.0), dd=(0,) * 8,
+                                    marks=marks_for(12, {2, 3, 4, 5, 7, 11, 12}))),
 ):
     cases.append({
         "name": "plan_blocks/" + nm,
@@ -2762,7 +3053,8 @@ CF_RUN, CF_SPARE, CF_W14, CF_FLAG = 0x05EF10, 0x05EF14, 0x05EF18, 0x05EF1C
 
 def fit_seed(run=6, ixarg=1, pts=None, eeb4=0x3F800000, eeb8=0x3F800000,
              ee8c=0x3F800000, ecec=0x00000000, ecf0=0x00000000,
-             e6a2=0x0000, edf2=0x00000000, spare=2, spans=None, **kw):
+             e6a2=0x0000, edf2=0x00000000, spare=2, spans=None, eec4=None,
+             **kw):
     sd = seeds(**kw)
 
     def b(a, v):
@@ -2795,6 +3087,8 @@ def fit_seed(run=6, ixarg=1, pts=None, eeb4=0x3F800000, eeb8=0x3F800000,
         l(0x050A3A + ix, y)
     for step, v in (spans or []):
         l(0x059EB6 + decode(step), v)
+    if eec4 is not None:
+        l(0x05EEC4, eec4)        # the running mean: the threshold when E6A2 is set
     return sd
 
 
@@ -2806,6 +3100,22 @@ def arc(n):
     import math
     return [(s, fbits(10.0 * math.cos(s * 0.4)), fbits(10.0 * math.sin(s * 0.4)))
             for s in range(1, n + 1)]
+
+
+def arc_r(n, step, r):
+    import math
+    return [(s, fbits(r * math.cos(s * step)), fbits(r * math.sin(s * step)))
+            for s in range(1, n + 1)]
+
+
+# the geometry the random-seed search drew that reached H'22EA74
+FZ078 = dict(pts=[(1, 0x3F800000, 0x3F000000), (2, 0x40000000, 0x3F800000),
+                  (3, 0x40400000, 0x3FC00000), (4, 0x40800000, 0x40000000),
+                  (5, 0x40A00000, 0x40200000), (6, 0x40C00000, 0x40400000),
+                  (7, 0x40E00000, 0x4059999A), (8, 0x41000000, 0x40800000),
+                  (9, 0x41100000, 0x40900000), (10, 0x41200000, 0x40A00000)],
+             run=10, e69e=1, ecec=0x40800000, ecf0=0x40000000, ee8c=0x3F000000,
+             eeb4=0x3F800000, eeb8=0x3F000000, spare=2)
 
 
 for nm, ixarg, mode, kw in (
@@ -2848,6 +3158,31 @@ for nm, ixarg, mode, kw in (
                                                 (5, fbits(8.0), fbits(4.0)), (6, fbits(7.0), fbits(7.0)),
                                                 (7, fbits(9.0), fbits(9.0)), (8, fbits(12.0), fbits(9.0)),
                                                 (9, fbits(12.0), fbits(12.0))])),
+        # ---- targeted at the controls the searches could not decide ------
+        # H'05EDF2 exactly on and just over 1.0, over the geometry that
+        # reached H'22EA74; the mean at H'05EEC4 seeded so the refinement's
+        # loop-back bound has something between 0.09 and 0.5 to measure
+        # (H'04E6A2 set is what makes the mean the threshold)
+        ("edf2-exactly-one",   2, 0, dict(FZ078, edf2=0x3F800000)),
+        ("edf2-just-over",     2, 0, dict(FZ078, edf2=0x3F800001)),
+        ("ring-arc-mean-0",    1, 0, dict(run=14, pts=arc_r(14, 0.4, 10.0), e69e=1, e6a2=1, eec4=0x3E99999A)),
+        ("ring-arc-mean-1",    1, 0, dict(run=14, pts=arc_r(14, 0.8, 6.0), e69e=1, e6a2=1, eec4=0x3E99999A)),
+        ("ring-arc-mean-2",    1, 0, dict(run=14, pts=arc_r(14, 0.25, 20.0), e69e=1, e6a2=1, eec4=0x3E99999A)),
+        ("ring-arc-mean-3",    1, 0, dict(run=14, pts=arc_r(14, 1.2, 4.0), e69e=1, e6a2=1, eec4=0x3E99999A)),
+        ("ring-arc-0",         1, 0, dict(run=14, pts=arc_r(14, 0.4, 10.0), e69e=1)),
+        ("ring-arc-1",         1, 0, dict(run=14, pts=arc_r(14, 0.8, 6.0), e69e=1)),
+        ("loopback-mean-low",  1, 0, dict(run=8, pts=arc_r(8, 0.6, 8.0), e69e=1, e6a2=1, eec4=0x3D4CCCCD)),
+        ("loopback-mean-mid",  1, 0, dict(run=8, pts=arc_r(8, 0.6, 8.0), e69e=1, e6a2=1, eec4=0x3E99999A)),
+        ("loopback-mean-half", 1, 0, dict(run=8, pts=arc_r(8, 0.6, 8.0), e69e=1, e6a2=1, eec4=0x3F000000)),
+        ("loopback-mean-one",  1, 0, dict(run=8, pts=arc_r(8, 0.6, 8.0), e69e=1, e6a2=1, eec4=0x3F800000)),
+        # ---- from the random-seed search: named for the control each
+        # caught, with the seed as the search drew it
+        # catches: the 22EA74 gate uses > not <
+        ("fz-the-22ea74-gate-uses-not", 2, 0, dict(e69e=1, e6a2=0, ecec=0x40800000, ecf0=0x40000000, edf2=0x40800000, ee8c=0x3F000000, eeb4=0x3F800000, eeb8=0x3F000000, pts=[[1, 0x3F800000, 0x3F000000], [2, 0x40000000, 0x3F800000], [3, 0x40400000, 0x3FC00000], [4, 0x40800000, 0x40000000], [5, 0x40A00000, 0x40200000], [6, 0x40C00000, 0x40400000]], run=6, spans=[[1, 0x3D4CCCCD], [2, 0x3F800000], [3, 0x41100000], [4, 0x3D4CCCCD], [5, 0x40000000], [6, 0x3F000000]], spare=2)),
+        # catches: the commit slot 02 comes from the wrong place; the advance NOWHERE test is >=; the first offset uses the second point; the max-pick is a min-pick; the interpolation numerator uses the wrong span; the two offsets write the same slot; the two axis scales are swapped in advance; the interpolation is inverted
+        ("fz-the-commit-slot-02-comes-from-the-wrong-", 1, 0, dict(e69e=1, e6a2=0, ecec=0, ecf0=0, edf2=0x3F800000, ee8c=0x40000000, eeb4=0x3F000000, eeb8=0x40000000, pts=[[1, 0x409CCF87, 0x3F7E4BF7], [2, 0x40935EA9, 0x3FF93A4D], [3, 0x40840DBF, 0x4034AF83], [4, 0x405EF237, 0x40658DD0], [5, 0x402CE591, 0x4086A2A7], [6, 0x3FE7E8B2, 0x40952052], [7, 0x3F598ED5, 0x409DAC05], [8, 0xBE158066, 0x409FEE89], [9, 0xBF9168CB, 0x409BD0CD], [10, 0xC0052AC0, 0x40917CD3], [11, 0xC03C5203, 0x40815C03]], run=13, spare=3)),
+        # catches: the ring wrap tests four
+        ("fz-the-ring-wrap-tests-four", 1, 0, dict(e69e=1, e6a2=0, e7da=0, ecec=0x40800000, ecf0=0, edf2=0, ee8c=0x40000000, eeb4=0x40000000, eeb8=0x3F000000, pts=[[1, 0x3F800000, 0xBF800000], [2, 0x40000000, 0xC0000000], [3, 0x40400000, 0xC0400000], [4, 0x40800000, 0xC0800000], [5, 0x40A00000, 0xC0A00000], [6, 0x40C00000, 0xC0C00000], [7, 0x40E00000, 0xC0E00000], [8, 0x41000000, 0xC1000000]], run=10, spare=1)),
 ):
     cases.append({
         "name": "curve_fit/" + nm,
@@ -3828,6 +4163,12 @@ for nm, start, kw in (
         ("above-half-max",    1, dict(marks=(0, 0, 0, 0, 0, 0, 0, 1),
                                       count=40, eeac=0x461C4000,
                                       span_vals=(3.0, 4.0))),
+        # ---- from the random-seed search: named for the control each
+        # caught, with the seed as the search drew it
+        # catches: the cursor starts from the start, not the step before
+        ("fz-the-cursor-starts-from-the-start-not-the", 7, dict(count=3, ed02=0, ee36=0x41200000, ee3a=0x3FC00000, eeac=0x3F800000, last=3, lens=[40.0], marks=[1], span_vals=[12.0, 0.5, 5.0, 1.0, 5.0], spread=0.01, ta=4, tb=3)),
+        # catches: the look-ahead uses the real cursor; the look-ahead test is >=
+        ("fz-the-look-ahead-uses-the-real-cursor", 2, dict(count=6, e7da=0x3C8EFA03, ed02=0, ee36=0x3A83126F, ee3a=0x41000000, ee88=0x40000000, eeac=0x41200000, last=2, lens=[3.0, 2.8125, 2.8125, 2.8125, 50.0, 0.01], marks=[1, 1, 0, 0, 1], span_vals=[8.0, 3.0, 4.0, 5.0, 5.0], spread=0.01, ta=6, tb=7)),
 ):
     cases.append({
         "name": "plan_list/" + nm,
@@ -4138,7 +4479,11 @@ def place_arm_seed(**kw):
     # NOT E704: it is the gate, read-modify-written, and poisoning it to
     # 0x5A5A forces every case straight to the break -- the mistake that
     # first made all 24 cases take one path.
-    for a, n in ((0x04E720, 4), (0x04E6F8, 4),
+    # NOT E6F8 either: it is an INPUT (the placed length the first band
+    # measures against) that the routine also writes, and poisoning it put
+    # 1.5e16 there in every case -- which the first band takes as "near the
+    # wrap", so the band's edge and its index could never be seen to matter.
+    for a, n in ((0x04E720, 4),
                  (0x04E6D6, 2), (0x04E724, 4), (0x04E6A2, 2),
                  (0x04E6D4, 2), (0x04E6D0, 2), (0x04E73C, 2),
                  (0x04E6BA, 4), (0x04E6C6, 4), (0x04E6BE, 4), (0x04E6CA, 4),
@@ -4147,6 +4492,15 @@ def place_arm_seed(**kw):
         put(a, 0x5A5A5A5A, n)
     put(0x05BDF6 + 8 * v["e6f4"] + 4 * v["e6f2"], 0x5A5A5A5A, 4)
     put(0x056800 + 4 * v["e6f4"] + 2 * v["e6f2"], 0x0000, 2)
+    # THE CURSOR LAST. The turn table's entry (1, 1) is H'05BDF6 + 12 =
+    # H'05BE02, the cursor's own pass word (the trap outline_seed names),
+    # and the poison above went over the cursor in every case for four
+    # rounds: the span and length were read from index H'5A5A * 12, and
+    # eleven of the twelve controls this arm carried as undecided were
+    # undecided for that. With e6f2 = e6f4 = 1 the accept path's turn store
+    # still lands on the cursor -- on both sides, as the machine does it.
+    put(0x05BE02, v["be02"], 2)
+    put(0x05BE04, v["be04"], 2)
     return sd
 
 
@@ -4298,6 +4652,24 @@ for nm, kw in (
         # the cursor and flag index moved
         ("cursor-moved",        dict(be02=0x0002, be04=0x0003)),
         ("flag-index-moved",    dict(e6f2=0x0002, e6f4=0x0003)),
+        # ---- targeted at the controls left undecided ----------------------
+        # the accept floor: the closing angle E6E6 - E724 must be controlled,
+        # and E724 is what step_angle computes from H'04EB06/H'050A46 to
+        # H'04E6DA/DE -- so the anchor goes to the origin and the step is
+        # horizontal, which makes E724 exactly zero
+        ("accept-floor-below",  dict(length=clf(3.0), e6e6=clf(PL_PI_F + 0.0005),
+                                     a46=0x00000000)),
+        ("accept-floor-above",  dict(length=clf(3.0), e6e6=clf(PL_PI_F + 0.01),
+                                     a46=0x00000000)),
+        # the span difference NEGATIVE and outside the band, with the ratio
+        # still in: a difference not made absolute would keep the run
+        ("diff-negative-out",   dict(e700=clf(0.05), edf6=clf(0.1),
+                                     ee06=clf(0.3), span=clf(0.6),
+                                     e6e2=clf(1.0), edfe=clf(0.3))),
+        # ---- from the random-seed search: named for the control each
+        # caught, with the seed as the search drew it
+        # catches: the above-last ratio is inverted
+        ("fz-the-above-last-ratio-is-inverted", dict(e6a2=1, e6e2=0x3DCCCCCD, e6ea=0x41700000, e6f2=3, e700=0x3D4CCCCD, e718=0x40C00000, e7da=0x3B8EFA03, edf6=0x3DCCCCCD, edfe=0x447A0000, ee06=0x3E99999A, span=0x41000000)),
 ):
     cases.append({
         "name": "step_place/" + nm,
@@ -6982,12 +7354,28 @@ _cpl("stride", 4, 0x00, cc0=1, a2=0x1D, a3=5)   # folded 4 + 27 = 31
 _cpl("item-3", 4, 0x00, item=3)
 # The kind byte the locator hands the card-pass gate is recorded only by the
 # gate's THIRD call (H'0206A8 reaching 2), which runs the whole settings
-# bring-up to do it. A case for that was tried -- empty card header at
-# H'280000, the flash driver stubbed, the probe's source sum excluded -- and
-# the two sides parted inside settings_bringup itself (H'0206A0/A3/A7, the
-# block and design counts), which is that routine's business, not this
-# one's: an open lead, recorded in the README. So the gate's kind has no
-# case here and its control is withdrawn.
+# bring-up to do it. The case: an empty card header at H'280000 (so the
+# bring-up's scan has nothing to walk and comes back), the flash driver
+# stubbed, the probe's source sum excluded. The first time this was tried
+# the two sides parted inside settings_bringup itself, and that was a real
+# fault there -- the header count less one taken as a byte -- fixed since;
+# with it the gate's kind lands at H'0206A9 and its control is decidable.
+_third = {"name": "card_page_locate/third-call-bringup",
+          "seed": _plain_seed(bytes_=_cpl_bytes(slot=4, a8=0x02, a6=0x00)
+                              + tuple((0x280024 + i, 0x00) for i in range(4))
+                              + tuple((0x280030 + i, 0x00) for i in range(4)),
+                              words=((0x021CC0, 0),),
+                              longs=((0x020874, 0x00021E10),
+                                     (0x00021E10, 0xA1B2C3D4)),
+                              stub_flash=True),
+          "original": {"addr": "H'20C62C", "regs": {"er6": "H'%08X" % 4},
+                       "stack": {"H'0004": "2:H'0000"}, "result": "r6l"},
+          "rebuilt": {"symbol": "_card_page_locate",
+                      "regs": {"er0": "H'%08X" % 4, "er1": "H'%08X" % 0},
+                      "result": "r0l"},
+          "exclude": ["H'0204F8:H'04"],
+          "steps": 20000000}
+cases.append(_third)
 
 # frame_source_select: the length, the move count, the item's kind and
 # attribute bit, and the locator's world for the card path, which an item

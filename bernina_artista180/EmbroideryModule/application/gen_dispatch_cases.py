@@ -34,6 +34,7 @@ def seeds(ee8=0x00, ed0=0x0000, ee5=0x00, ee6=0x00, eea=0x00, eeb=0x00,
           efe=0x00, a5a7=0x00, a58e=0x0000, a6ae=0x00, e8e=0x00, kind=0x00,
           a6a6=0x04, busy=0x00, a886=0x00, a89e=0x00, tick=0x04, cc0=0x0000,
           mask=0x00000000, ed2=0x00, ed3=0x00, count=0x20, a240b8=0x5A,
+          poison_sizes=False,
           design=None, stub_motion=False):
     s = {}
     def b(a, v): s["H'%06X" % a] = "H'%02X" % (v & 0xFF)
@@ -87,6 +88,11 @@ def seeds(ee8=0x00, ed0=0x0000, ee5=0x00, ee6=0x00, eea=0x00, eeb=0x00,
 
     b(0x020422, 0x02)
     b(0x0201DC + 0x24, 0x05); b(0x0201DD + 0x24, 0x07)
+    if poison_sizes:
+        # the size tables the design fit-up writes for design 5: poisoned,
+        # so the fit-up being handed a 1 instead of the 0 the original loads
+        # -- which skips those stores -- shows
+        w(0x028ECE + 2 * 5, 0x5A5A); w(0x028F06 + 2 * 5, 0x5A5A)
     b(0x0201DF + 0x24, kind)
     b(0x020402, 0x03); b(0x020439, 0x5A)
     b(0x020886, a886); b(0x02089E, a89e)
@@ -194,6 +200,7 @@ add("req-d7", ee5=0x01, d7=0x01)
 add("req-d7-fe-set", ee5=0x01, d7=0x01, efe=0x01)
 add("req-d9", ee5=0x01, d9=0x01)
 add("req-d9-e8e", ee5=0x01, d9=0x01, e8e=0x04)
+add("req-d9-sizes-poisoned", ee5=0x01, d9=0x01, poison_sizes=True)
 add("req-da", ee5=0x01, da=0x01)
 # H'0203DB = 1 to 3 runs design_transform; anything else only clears the
 # flag. A pass through it costs eleven million steps.

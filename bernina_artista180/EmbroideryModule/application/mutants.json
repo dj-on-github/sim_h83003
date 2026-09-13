@@ -7354,5 +7354,41 @@
     "file": "app_transform.c",
     "from": "REG8(0xFFFE74UL) = REG8(0x0002001CUL + item * 16);",
     "to": "REG8(0xFFFE74UL) = REG8(0x0002001CUL);"
+  },
+  {
+    "name": "cardleaf: card_page_locate gate kind 3",
+    "file": "app_cardleaf.c",
+    "from": "    card_pass_gate(0x02);\n",
+    "to": "    card_pass_gate(0x03);\n"
+  },
+  {
+    "name": "settings: settings_bringup header count less one as a byte",
+    "file": "app_settings.c",
+    "from": "    cur = CARD_BASE + (((u32)hdr_count - 1) << 6) + v + 2;",
+    "to": "    cur = CARD_BASE + (((u32)(u8)(hdr_count - 1)) << 6) + v + 2;"
+  },
+  {
+    "name": "dispatch: the fit-up is handed a 1",
+    "file": "app_dispatch.c",
+    "from": "        design_prepare(0x00);\n",
+    "to": "        design_prepare(0x01);\n"
+  },
+  {
+    "name": "dispatch: the redraw test is inverted",
+    "file": "app_dispatch.c",
+    "from": "        if (res != 0) {\n            const u16 v = sew_time_estimate(0);",
+    "to": "        if (res == 0) {\n            const u16 v = sew_time_estimate(0);"
+  },
+  {
+    "name": "dispatch: the redraw is never asked",
+    "file": "app_dispatch.c",
+    "from": "        const u8 res = screen_needs_redraw();\n",
+    "to": "        const u8 res = 0;\n"
+  },
+  {
+    "name": "fit: the interpolation reads the slot above the working point",
+    "file": "app_fit.c",
+    "from": "        t = fp_subtract(L(0x0A + 4 * e2), L(0x22 + 4 * e2));\n        t = fp_multiply(t, L(0x46));\n        t = fp_add_sub(t, L(0x22 + 4 * e2));",
+    "to": "        t = fp_subtract(L(0x0A + 4 * e2), L(0x26 + 4 * e2));\n        t = fp_multiply(t, L(0x46));\n        t = fp_add_sub(t, L(0x26 + 4 * e2));"
   }
 ]
