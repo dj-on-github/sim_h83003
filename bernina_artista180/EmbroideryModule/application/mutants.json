@@ -6706,5 +6706,95 @@
   "file": "app_sew.c",
   "from": "ang = (REC(6) != 0x24) ? angle_radians(REC(6)) : 0;",
   "to": "ang = (REC(6) != 0x36) ? angle_radians(REC(6)) : 0;"
+ },
+ {
+  "name": "motor: stitch_direction_classify flags not cleared",
+  "file": "app_motor.c",
+  "from": "REG8(0x00020423UL) = 0;\n    if (REG16(0xFFFD58UL) != 0)",
+  "to": "if (REG16(0xFFFD58UL) != 0)"
+ },
+ {
+  "name": "motor: stitch_direction_classify atan of dx over dy",
+  "file": "app_motor.c",
+  "from": "ang = fp_atan_signed(fp_divide(fp_from_int((u32)(s32)(s16)REG16(0xFFFD5AUL)),\n                                       fp_from_int((u32)(s32)(s16)REG16(0xFFFD58UL))));",
+  "to": "ang = fp_atan_signed(fp_divide(fp_from_int((u32)(s32)(s16)REG16(0xFFFD58UL)),\n                                       fp_from_int((u32)(s32)(s16)REG16(0xFFFD5AUL))));"
+ },
+ {
+  "name": "motor: stitch_direction_classify both bits flag 5",
+  "file": "app_motor.c",
+  "from": "if ((dir & 0x01) && (dir & 0x02))\n        REG8(0x00020423UL) |= 0x10;",
+  "to": "if ((dir & 0x01) && (dir & 0x02))\n        REG8(0x00020423UL) |= 0x20;"
+ },
+ {
+  "name": "motor: stitch_direction_classify y-only adds pi",
+  "file": "app_motor.c",
+  "from": "REG8(0x00020423UL) |= 0x20;\n        d_from_float(d, ang);\n        d_sub_copy(d, PI);",
+  "to": "REG8(0x00020423UL) |= 0x20;\n        d_from_float(d, ang);\n        d_add_copy(d, PI);"
+ },
+ {
+  "name": "motor: stitch_direction_classify neither subtracts pi",
+  "file": "app_motor.c",
+  "from": "REG8(0x00020423UL) |= 0x40;\n        d_from_float(d, ang);\n        d_add_copy(d, PI);",
+  "to": "REG8(0x00020423UL) |= 0x40;\n        d_from_float(d, ang);\n        d_sub_copy(d, PI);"
+ },
+ {
+  "name": "motor: stitch_direction_classify x-only not negated",
+  "file": "app_motor.c",
+  "from": "REG8(0x00020423UL) |= 0x80;\n        if (ang & 0xFFFF0000UL)\n            ang ^= 0x80000000UL;",
+  "to": "REG8(0x00020423UL) |= 0x80;"
+ },
+ {
+  "name": "motor: stitch_direction_classify band a lower edge",
+  "file": "app_motor.c",
+  "from": "static const u32 M15[2]   = { 0xBFD0C154UL, 0xC985F06FUL };",
+  "to": "static const u32 M15[2]   = { 0xBFCEB851UL, 0xEB851EB8UL };"
+ },
+ {
+  "name": "motor: stitch_direction_classify band a upper edge",
+  "file": "app_motor.c",
+  "from": "static const u32 M45[2]   = { 0xBFE921FFUL, 0x2E48E8A7UL };",
+  "to": "static const u32 M45[2]   = { 0xBFE99999UL, 0x9999999AUL };"
+ },
+ {
+  "name": "motor: stitch_direction_classify band b lower edge",
+  "file": "app_motor.c",
+  "from": "static const u32 P135[2]  = { 0x4002D97FUL, 0x62B6AE7DUL };",
+  "to": "static const u32 P135[2]  = { 0x40026666UL, 0x66666666UL };"
+ },
+ {
+  "name": "motor: stitch_direction_classify band b upper edge",
+  "file": "app_motor.c",
+  "from": "static const u32 P165[2]  = { 0x400709D4UL, 0x95182A99UL };",
+  "to": "static const u32 P165[2]  = { 0x40073333UL, 0x33333333UL };"
+ },
+ {
+  "name": "motor: stitch_direction_classify counter 7E limit 1",
+  "file": "app_motor.c",
+  "from": "if (REG8(0x0002087EUL) == 0x02)\n                REG8(0x00020423UL) |= 0x01;",
+  "to": "if (REG8(0x0002087EUL) == 0x01)\n                REG8(0x00020423UL) |= 0x01;"
+ },
+ {
+  "name": "motor: stitch_direction_classify counter 7C never steps",
+  "file": "app_motor.c",
+  "from": "if (REG8(0x0002087CUL) < 0x03)\n                REG8(0x0002087CUL) = (u8)(REG8(0x0002087CUL) + 1);",
+  "to": "if (REG8(0x0002087CUL) < 0x00)\n                REG8(0x0002087CUL) = (u8)(REG8(0x0002087CUL) + 1);"
+ },
+ {
+  "name": "motor: stitch_direction_classify counter 7D limit 2",
+  "file": "app_motor.c",
+  "from": "if (REG8(0x0002087DUL) == 0x03)\n                REG8(0x00020423UL) |= 0x08;",
+  "to": "if (REG8(0x0002087DUL) == 0x02)\n                REG8(0x00020423UL) |= 0x08;"
+ },
+ {
+  "name": "motor: stitch_direction_classify miss keeps 7E",
+  "file": "app_motor.c",
+  "from": "REG8(0x0002087FUL) = 0;\n        REG8(0x0002087EUL) = 0;",
+  "to": "REG8(0x0002087FUL) = 0;"
+ },
+ {
+  "name": "motor: stitch_direction_classify hit clears",
+  "file": "app_motor.c",
+  "from": "if (!hit) {\n        REG8(0x0002087DUL) = 0;",
+  "to": "if (hit) {\n        REG8(0x0002087DUL) = 0;"
  }
 ]

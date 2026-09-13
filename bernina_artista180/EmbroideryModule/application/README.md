@@ -5778,7 +5778,7 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 1126, with thirty-two shown to be
+mutant set that grew from 131 to 1141, with thirty-two shown to be
 equivalent rather than missing. The catchable ones are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
@@ -5834,7 +5834,8 @@ native callees -- see that section.
 | the step cursor's reader | 20 | 20 | -- | -- |
 | `sew_time_estimate` | 15 | 14 | 1 | -- |
 | `link_position_request` | 17 | 17 | -- | -- |
-| | **1126** | **1021** | **32** | **81** |
+| `stitch_direction_classify` | 15 | 15 | -- | -- |
+| | **1141** | **1036** | **32** | **81** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -6335,6 +6336,26 @@ at each stage); seventeen controls, seventeen caught -- the last, the
 because `H'24` is exactly zero radians and the shortcut it takes cannot be
 told from computing it.
 
+### `stitch_direction_classify`
+
+`H'212C74` (`app_motor.c`) is the one of `motion_plan`'s two stitch-mode
+calls that classifies a move's direction: atan(dy / dx) as a float, put in
+its quadrant by the two direction bits at `H'FFFF00` through the double
+runtime (less pi, plus pi, or negated, with a flag bit for each quadrant
+in `H'020423`), then compared as a double against four constants --
+between -15 and -45 degrees one pair of counters steps and flags at its
+limits, between 135 and 165 the other pair -- and neither band clears all
+four. The double compares are the `nat_dcmp_lt` / `nat_dcmp_gt` thunks
+over `H'2010AC` that `app_angle.c` and `app_curve.c` already use.
+
+Twenty cases; fifteen controls, fifteen caught, the last two after edge
+cases at 45.6 and 133 degrees. **One path is transcribed, not measured:**
+with no x steps the original never takes the atan, and the slot the angle
+would have gone into is an uninitialised stack local, so a pure-y move
+classifies whatever the caller's frame left there. The C uses zero for
+that angle; no case has dx = 0, because the two sides cannot agree on
+one.
+
 ### 3. The arms `main_dispatch` still reaches natively
 
 Rough sizes, counting to the first `RTS`. `H'20398C`, the largest, is
@@ -6348,22 +6369,21 @@ is down to the small remainders below.
 
 ### 4. What is still native
 
-Fourteen call targets, as `check_native` counts them after the small
+Thirteen call targets, as `check_native` counts them after the small
 leaves, the six below them, the 78-102 tier, the frame's two sources, the
-step cursor's reader, the sewing-time estimate and the link's position
-request came across. Nine stay on purpose: the seven
+step cursor's reader, the sewing-time estimate, the link's position
+request and the stitch-mode direction classifier came across. Nine stay on purpose: the seven
 prologue thunks (`H'20022A`-`H'200236` are `JMP @@` through the RAM
 vectors at `H'04`-`H'18` and `H'58`; `H'200238` and `H'20023C` are the
 interrupt enable and disable stubs; `H'200240` jumps into the flash driver
 copied to RAM) and the `H'209EEE` / `H'209C02` register-leak pair
-described under section 1. The other five are the large routines, by
+described under section 1. The other four are the large routines, by
 instruction count from the decompiler -- which stops at a computed jump,
 so the one with jump tables is larger than its count:
 
 | routine | instr. | reached from |
 |---|---|---|
 | `H'2131DA` | 186 (+ two 16-arm jump tables) | the motion engine (`app_motor.c`) |
-| `H'228A9C` | 193 (+ `H'21D7A0`, 290) | the move block |
-| `H'212C74` | 202 | the motion engine |
+| `H'228A9C` | 193 (+ `H'21D7A0`, 290, + `H'2094E4`) | the move block |
 | `H'20D2D6` | 341 | the settings block |
 | `H'21B72A` | 391 | the transform block |

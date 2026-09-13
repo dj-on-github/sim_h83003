@@ -321,6 +321,7 @@ void frame_scale_setup(void);                  /* H'21D58C, app_frame.c */
 u16  step_next(u32 dx, u32 dy, u32 rec);       /* H'21CF70, app_step.c */
 u16  sew_time_estimate(u16 prev);              /* H'212F68, app_measure.c */
 void link_position_request(void);              /* H'207C1A, app_sew.c */
+void stitch_direction_classify(void);          /* H'212C74, app_motor.c */
 u8   step_command_decode(u32 pair, u32 base, u32 dx, u32 dy, u32 kind); /* H'21D214 */
 u16  stream_seek_ptr(void);                    /* H'2181C2 */
 u16  slot_load_seek(u16 arg, u16 mode);        /* H'219888 */

@@ -579,7 +579,7 @@ void motion_plan(void)
     REG16(0xFFFD54UL) = REG16(0xFFFD50UL);
     REG16(0xFFFD56UL) = REG16(0xFFFD52UL);
     if (REG8(0x000203D8UL) != 0)
-        nat0(0x212C74UL);
+        stitch_direction_classify();
 
     dx = REG16(0xFFFD58UL);
     dy = REG16(0xFFFD5AUL);
@@ -626,4 +626,98 @@ void motion_plan(void)
         motor_next_x();                         /* H'2128AC */
     if ((s16)REG16(0xFFFD5AUL) > 0)
         motor_next_y();                         /* H'212906 */
+}
+
+/* ---- H'212C74: the stitch-mode direction classifier -------------------
+ *
+ * Run from motion_plan when H'0203D8 (stitch mode) is set, once the two
+ * step counts and the direction bits are in. The move's angle is
+ * atan(dy / dx) as a float, put into the quadrant the direction bits
+ * H'FFFF00 bit 0 (x) and bit 1 (y) say -- both set: as it is, flag bit 4;
+ * y only: less pi, flag bit 5; neither: plus pi, flag bit 6; x only:
+ * negated, flag bit 7 -- the quadrant arithmetic through the double
+ * runtime. The angle is then compared, as a double, against four
+ * constants: between -15 and -45 degrees the counters H'02087E (to 2) and
+ * H'02087C (to 3) step and, at their limits, flag bits 0 and 1; between
+ * 135 and 165 degrees H'02087F and H'02087D do the same for bits 2 and 3.
+ * Neither band and all four counters are cleared. The flags are the byte
+ * H'020423, cleared on entry.
+ *
+ * WITH NO X STEPS THE ORIGINAL'S ANGLE IS GARBAGE: the atan is only taken
+ * when H'FFFD58 is nonzero, and the slot it would have gone into is a
+ * stack local the routine never initialises, so a pure-y move classifies
+ * whatever the caller's frame left there. The C uses 0 for that angle. No
+ * case has dx = 0 -- the two sides cannot agree on it -- and it is the
+ * only path here that is transcribed rather than measured. */
+void stitch_direction_classify(void)
+{
+    static const u32 PI[2]    = { 0x400921F9UL, 0xF01B866EUL };
+    static const u32 M15[2]   = { 0xBFD0C154UL, 0xC985F06FUL };  /* -0.2618 */
+    static const u32 M45[2]   = { 0xBFE921FFUL, 0x2E48E8A7UL };  /* -0.7854 */
+    static const u32 P135[2]  = { 0x4002D97FUL, 0x62B6AE7DUL };  /*  2.3562 */
+    static const u32 P165[2]  = { 0x400709D4UL, 0x95182A99UL };  /*  2.8798 */
+    const u8 dir = REG8(0xFFFF00UL);
+    u32 ang = 0, d[2];
+    u8 hit = 0;
+
+    REG8(0x00020423UL) = 0;
+    if (REG16(0xFFFD58UL) != 0)
+        ang = fp_atan_signed(fp_divide(fp_from_int((u32)(s32)(s16)REG16(0xFFFD5AUL)),
+                                       fp_from_int((u32)(s32)(s16)REG16(0xFFFD58UL))));
+    if ((dir & 0x01) && (dir & 0x02))
+        REG8(0x00020423UL) |= 0x10;
+    if (!(dir & 0x01) && (dir & 0x02)) {
+        REG8(0x00020423UL) |= 0x20;
+        d_from_float(d, ang);
+        d_sub_copy(d, PI);
+        ang = d_to_float(d);
+    }
+    if (!(dir & 0x01) && !(dir & 0x02)) {
+        REG8(0x00020423UL) |= 0x40;
+        d_from_float(d, ang);
+        d_add_copy(d, PI);
+        ang = d_to_float(d);
+    }
+    if ((dir & 0x01) && !(dir & 0x02)) {
+        REG8(0x00020423UL) |= 0x80;
+        if (ang & 0xFFFF0000UL)
+            ang ^= 0x80000000UL;
+    }
+
+    d_from_float(d, ang);
+    if (nat_dcmp_lt((u32)d, (u32)M15)) {
+        d_from_float(d, ang);
+        if (nat_dcmp_gt((u32)d, (u32)M45)) {
+            if (REG8(0x0002087EUL) == 0x02)
+                REG8(0x00020423UL) |= 0x01;
+            if (REG8(0x0002087EUL) < 0x02)
+                REG8(0x0002087EUL) = (u8)(REG8(0x0002087EUL) + 1);
+            if (REG8(0x0002087CUL) == 0x03)
+                REG8(0x00020423UL) |= 0x02;
+            if (REG8(0x0002087CUL) < 0x03)
+                REG8(0x0002087CUL) = (u8)(REG8(0x0002087CUL) + 1);
+            hit = 1;
+        }
+    }
+    d_from_float(d, ang);
+    if (nat_dcmp_gt((u32)d, (u32)P135)) {
+        d_from_float(d, ang);
+        if (nat_dcmp_lt((u32)d, (u32)P165)) {
+            if (REG8(0x0002087FUL) == 0x02)
+                REG8(0x00020423UL) |= 0x04;
+            if (REG8(0x0002087FUL) < 0x02)
+                REG8(0x0002087FUL) = (u8)(REG8(0x0002087FUL) + 1);
+            if (REG8(0x0002087DUL) == 0x03)
+                REG8(0x00020423UL) |= 0x08;
+            if (REG8(0x0002087DUL) < 0x03)
+                REG8(0x0002087DUL) = (u8)(REG8(0x0002087DUL) + 1);
+            hit = 1;
+        }
+    }
+    if (!hit) {
+        REG8(0x0002087DUL) = 0;
+        REG8(0x0002087CUL) = 0;
+        REG8(0x0002087FUL) = 0;
+        REG8(0x0002087EUL) = 0;
+    }
 }

@@ -7258,6 +7258,50 @@ _lpr("phase2-idle", phase=2)
 _lpr("phase2-busy", phase=2, tx=1)
 _lpr("phase3", phase=3)
 
+
+# ---- stitch_direction_classify (H'212C74) --------------------------------
+# The step counts H'FFFD58/5A, the direction bits H'FFFF00, the four
+# counters H'02087C-7F and the flag byte H'020423. dx is never 0: the
+# original's angle is then an uninitialised stack float.
+def _sdc(nm, dx, dy, dirbits, c7c=0, c7d=0, c7e=0, c7f=0):
+    bs = ((0xFFFF00, dirbits), (0x020423, 0xEE), (0x02087C, c7c),
+          (0x02087D, c7d), (0x02087E, c7e), (0x02087F, c7f))
+    _pcase(nm, "_stitch_direction_classify", "H'212C74", bytes_=bs,
+           words=((0xFFFD58, dx), (0xFFFD5A, dy)), steps=8000000)
+
+
+# 45 degrees in each quadrant: flag bits 4..7, and only 0..3 for the bands
+_sdc("q-both", 10, 10, 0x03)
+_sdc("q-y-only", 10, 10, 0x02)             # angle - pi: about -135 degrees
+_sdc("q-neither", 10, 10, 0x00)            # angle + pi: 225 -> past the bands
+_sdc("q-x-only", 10, 10, 0x01)             # -45: on the band's edge
+# the -15..-45 band with x only: 30 degrees down
+_sdc("band-a", 100, 58, 0x01)              # atan(0.58) = 30.1 deg -> -30
+_sdc("band-a-count", 100, 58, 0x01, c7e=1, c7c=2)
+_sdc("band-a-limits", 100, 58, 0x01, c7e=2, c7c=3)
+_sdc("band-a-edge-15", 100, 27, 0x01)      # -15.1 deg, just inside
+_sdc("band-a-edge-14", 100, 25, 0x01)      # -14.0, outside: counters clear
+# the 135..165 band with y only: angle - pi of a 30-degree move lands at
+# -150; with neither bit, angle + pi of 30 degrees lands at 210, so the
+# band is reached from x-only-negated? No: it is the y-only quadrant's
+# mirror -- 150 degrees comes from atan of a negative ratio plus pi
+_sdc("band-b", 100, 0xFFC6, 0x00)          # atan(-0.58) = -30 + 180 = 150
+_sdc("band-b-count", 100, 0xFFC6, 0x00, c7f=1, c7d=2)
+_sdc("band-b-limits", 100, 0xFFC6, 0x00, c7f=2, c7d=3)
+_sdc("band-b-edge-165", 100, 0xFFE5, 0x00)   # -15.1 + 180 = 164.9, inside
+_sdc("band-b-edge-166", 100, 0xFFE7, 0x00)   # -14.0 + 180 = 166.0, outside
+# neither band: counters seeded and cleared
+_sdc("none-clears", 100, 10, 0x03, c7c=2, c7d=1, c7e=1, c7f=2)
+_sdc("steep", 10, 100, 0x03)
+_sdc("negative-dx", 0xFF9C, 58, 0x01)      # a negative count: atan of a negative
+# y only with a negative ratio: -30 less pi is -210, no band -- but plus pi
+# it would be 150 and in one, which is what tells the two quadrant fixes
+_sdc("y-only-neg", 100, 0xFFC6, 0x02)
+# 133 degrees: outside the second band's lower edge at 135
+_sdc("band-b-edge-133", 100, 0xFF95, 0x00)
+# 45.6 degrees down: just outside the first band's -45 edge
+_sdc("band-a-edge-45", 100, 102, 0x01)
+
 spec = {
     "_comment": [
         "The four routines screen_frame_update calls directly, and the",
