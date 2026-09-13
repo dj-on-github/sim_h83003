@@ -6400,5 +6400,125 @@
   "file": "app_frame.c",
   "from": "REG32(0x00021FB2UL) = 0;\n}",
   "to": "REG32(0x00021FB2UL) = 1;\n}"
+ },
+ {
+  "name": "step: next_pair never counts down",
+  "file": "app_step.c",
+  "from": "if (dec)\n            REG8(0x00021FC3UL) = (u8)(moves - 1);",
+  "to": "if (0)\n            REG8(0x00021FC3UL) = (u8)(moves - 1);"
+ },
+ {
+  "name": "step: next_pair counts down in the stitch reader",
+  "file": "app_step.c",
+  "from": "next_pair(0x00021FB6UL, REG32(0x00044E00UL), 0xFFFD6FUL, 0xFFFD7FUL, 0);",
+  "to": "next_pair(0x00021FB6UL, REG32(0x00044E00UL), 0xFFFD6FUL, 0xFFFD7FUL, 1);"
+ },
+ {
+  "name": "step: next_pair second table byte from the first table",
+  "file": "app_step.c",
+  "from": "REG8(dst + 1) = REG8(hi + moves);",
+  "to": "REG8(dst + 1) = REG8(lo + moves);"
+ },
+ {
+  "name": "step: next_pair pointer form does not advance",
+  "file": "app_step.c",
+  "from": "REG32(0x00021FAEUL) = at + 1;",
+  "to": "REG32(0x00021FAEUL) = at;"
+ },
+ {
+  "name": "step: next_pair selector 3 first byte from the stream",
+  "file": "app_step.c",
+  "from": "REG8(dst)     = card_page_locate(0, 0x0A);",
+  "to": "REG8(dst)     = stream_pop_arm();"
+ },
+ {
+  "name": "step: next_pair stream form offset by one",
+  "file": "app_step.c",
+  "from": "default:\n        REG32(0x00021FAEUL) = REG32(0x00021FAEUL) + 2;\n        REG8(dst)     = stream_pop_arm();",
+  "to": "default:\n        REG32(0x00021FAEUL) = REG32(0x00021FAEUL) + 1;\n        REG8(dst)     = stream_pop_arm();"
+ },
+ {
+  "name": "step: step_command_decode odd kind 1",
+  "file": "app_step.c",
+  "from": "REG16(kind) = 2;\n        if (REG8(0x00021FC3UL) == 0)",
+  "to": "REG16(kind) = 1;\n        if (REG8(0x00021FC3UL) == 0)"
+ },
+ {
+  "name": "step: step_command_decode odd arm stores the position always",
+  "file": "app_step.c",
+  "from": "if (REG8(0x00021FC3UL) == 0)\n            REG32(0x00044E08UL) = base + REG32(0x00021FAEUL);",
+  "to": "REG32(0x00044E08UL) = base + REG32(0x00021FAEUL);"
+ },
+ {
+  "name": "step: step_command_decode 0B for 08",
+  "file": "app_step.c",
+  "from": "case 0x01: case 0x03: case 0x05: case 0x07: case 0x09: case 0x0B:\n    case 0x0D: case 0x0F:",
+  "to": "case 0x01: case 0x03: case 0x05: case 0x07: case 0x09: case 0x08:\n    case 0x0D: case 0x0F:"
+ },
+ {
+  "name": "step: step_command_decode 80 keeps the deltas",
+  "file": "app_step.c",
+  "from": "REG16(dx) = 0;\n        REG16(dy) = 0;\n        if (REG8(pair) == 0x07)",
+  "to": "if (REG8(pair) == 0x07)"
+ },
+ {
+  "name": "step: step_command_decode 7 as 6",
+  "file": "app_step.c",
+  "from": "if (REG8(pair) == 0x07)\n            REG16(kind) = 3;",
+  "to": "if (REG8(pair) == 0x06)\n            REG16(kind) = 3;"
+ },
+ {
+  "name": "step: step_command_decode answers 1",
+  "file": "app_step.c",
+  "from": "        break;\n    }\n    return 0;\n}\n\n/* H'21CF70.",
+  "to": "        break;\n    }\n    return 1;\n}\n\n/* H'21CF70."
+ },
+ {
+  "name": "step: step_next end bound inclusive",
+  "file": "app_step.c",
+  "from": "if (pos > 0x000444C8UL) {",
+  "to": "if (pos >= 0x000444C8UL) {"
+ },
+ {
+  "name": "step: step_next selector 2 flag swapped",
+  "file": "app_step.c",
+  "from": "(REG8(0x00021FACUL) == 0x02) ? 0x0002 : 0x0020;",
+  "to": "(REG8(0x00021FACUL) == 0x02) ? 0x0020 : 0x0002;"
+ },
+ {
+  "name": "step: step_next cut two short",
+  "file": "app_step.c",
+  "from": "pos = REG32(0x00044E04UL) + 0x0001B57EUL;",
+  "to": "pos = REG32(0x00044E04UL) + 0x0001B57CUL;"
+ },
+ {
+  "name": "step: step_next latch bit 3",
+  "file": "app_step.c",
+  "from": "if (REG8(0x00028E8EUL) & 0x04)\n        return 0;",
+  "to": "if (REG8(0x00028E8EUL) & 0x08)\n        return 0;"
+ },
+ {
+  "name": "step: step_next progress from the factor alone",
+  "file": "app_step.c",
+  "from": "REG8(0xFFFEF2UL) = (u8)fp_to_int(fp_multiply(fp_from_uint(REG32(0x00021FAEUL)),\n                                                 REG32(0x00021FBAUL)));",
+  "to": "REG8(0xFFFEF2UL) = (u8)fp_to_int(REG32(0x00021FBAUL));"
+ },
+ {
+  "name": "step: step_next 88 goes on",
+  "file": "app_step.c",
+  "from": "if (REG8(0x00021FB7UL) == 0x81 || REG8(0x00021FB7UL) == 0x88)\n        return 0;",
+  "to": "if (REG8(0x00021FB7UL) == 0x81)\n        return 0;"
+ },
+ {
+  "name": "step: step_next dy from the first byte",
+  "file": "app_step.c",
+  "from": "REG16(dy) = (u16)(s16)(s8)REG8(0x00021FB7UL);\n        return 1;",
+  "to": "REG16(dy) = (u16)(s16)(s8)REG8(0x00021FB6UL);\n        return 1;"
+ },
+ {
+  "name": "step: step_next last record word kept",
+  "file": "app_step.c",
+  "from": "REG16(rec + 8) = 0;\n    REG16(dx) = 0;",
+  "to": "REG16(dx) = 0;"
  }
 ]

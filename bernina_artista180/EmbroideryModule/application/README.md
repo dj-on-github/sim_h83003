@@ -5547,6 +5547,17 @@ original's `motion_reset` by address and the freshly rebuilt `calibrate_x`
 the symbol-addressed seed that fixed it. The rule stands: a failure
 outside the footprint is a regression until shown otherwise.
 
+With the step cursor's reader the layout-dependent members moved again:
+`stream` at 6, the two `stream_put_design` cases joining -- both are
+handed `H'250010`, a pointer into the window, and copy code bytes where
+they copied a design. So the `stream` count is between 3 and 6 by layout
+(`dma_move/zero`, `dma_move_copy/zero`, `region_clear/dmac` always;
+`hoop_chain_free/high-slot`, `stream_put_design/plain` and
+`terminator-first` as the bytes fall), `card` 0 or 2, and the fixed core
+is `dispatch` 2, `cardleaf` 10, `geometry` 31. Every name in that list is
+a routine handed the window or the card as an address; nothing else
+belongs in it.
+
 Two are deliberately still native, and both are `app_dispatch.c` at
 `H'2013A4`:
 
@@ -5765,7 +5776,7 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 1074, with thirty-one shown to be
+mutant set that grew from 131 to 1094, with thirty-one shown to be
 equivalent rather than missing. The catchable ones are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
@@ -5818,7 +5829,8 @@ native callees -- see that section.
 | the six under seventy-five instructions | 32 | 30 | 2 | -- |
 | the 78-102 tier, nine routines | 53 | 53 | -- | -- |
 | `card_page_locate` and the frame's two sources | 28 | 26 | 1 | 1 |
-| | **1074** | **970** | **31** | **81** |
+| the step cursor's reader | 20 | 20 | -- | -- |
+| | **1094** | **990** | **31** | **81** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -6239,6 +6251,33 @@ header. That is an open lead on `settings_bringup`, whose own thirty cases
 all carry a populated header; it is not this batch's to settle, and it is
 recorded here so it is not lost.
 
+### The step cursor's reader
+
+`step_next` (`H'21CF70`, `app_step.c`) is what the step cursor called
+twice through a two-longword thunk: the next stitch pair from the source
+the frame chose, into the caller's two delta words, with the design cut
+and `H'FFFED4` flagged when the second source runs past `H'0444C8`. Its
+command reader `step_command_decode` (`H'21D214`) came with it -- a
+fifteen-key jump table indexed in reverse, whose arms turned out to be
+three copies of the same "next pair" reader that `step_next` carries
+inline, so both are written over one `next_pair`: the pending-move tables
+while `H'021FC3` counts, the source pointer for selectors 1 and 2, two
+bytes through the card page pointer for 3, two popped from the stream
+otherwise.
+
+Thirty-four cases; twenty controls, twenty caught. Two of the copies'
+differences only the cases found: the command reader counts a pending
+move down and the stitch reader does NOT -- it takes the same move again
+-- and of the command reader's three copies only the odd-code one stores
+the source position before it looks at the selector. Both were written
+as one path first, and the `moves` and `odd-stream` cases put them right.
+One more lesson, about the method rather than the code: the scratch
+mutant runner rebuilds the image for every control and puts the sources
+back but not the merged image, so a comparison run straight after it
+compares the LAST MUTANT. Two phantom failures here (`rec+8` unzeroed,
+an offset advanced by one) were exactly the two controls that had just
+run. Re-merge before believing a run that follows the runner.
+
 ### 3. The arms `main_dispatch` still reaches natively
 
 Rough sizes, counting to the first `RTS`. `H'20398C`, the largest, is
@@ -6252,19 +6291,19 @@ is down to the small remainders below.
 
 ### 4. What is still native
 
-Seventeen call targets, as `check_native` counts them after the small
-leaves, the six below them, the 78-102 tier and the frame's two sources
-came across. Nine stay on purpose: the seven prologue thunks
-(`H'20022A`-`H'200236` are `JMP @@` through the RAM vectors at
-`H'04`-`H'18` and `H'58`; `H'200238` and `H'20023C` are the interrupt
-enable and disable stubs; `H'200240` jumps into the flash driver copied to
-RAM) and the `H'209EEE` / `H'209C02` register-leak pair described under
-section 1. The other eight are the large routines, by instruction count
-from the decompiler:
+Sixteen call targets, as `check_native` counts them after the small
+leaves, the six below them, the 78-102 tier, the frame's two sources and
+the step cursor's reader came across. Nine stay on purpose: the seven
+prologue thunks (`H'20022A`-`H'200236` are `JMP @@` through the RAM
+vectors at `H'04`-`H'18` and `H'58`; `H'200238` and `H'20023C` are the
+interrupt enable and disable stubs; `H'200240` jumps into the flash driver
+copied to RAM) and the `H'209EEE` / `H'209C02` register-leak pair
+described under section 1. The other seven are the large routines, by
+instruction count from the decompiler -- which stops at a computed jump,
+so the two with jump tables are larger than their counts:
 
 | routine | instr. | reached from |
 |---|---|---|
-| `H'21CF70` | 169 (+ `H'21D214`, a 15-arm jump table) | the step cursor (`app_step.c`) |
 | `H'2131DA` | 186 | the motion engine (`app_motor.c`) |
 | `H'228A9C` | 193 | the move block |
 | `H'212C74` | 202 | the motion engine |

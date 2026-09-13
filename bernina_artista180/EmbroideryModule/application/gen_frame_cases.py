@@ -7010,6 +7010,126 @@ _fsc("item-3", item=3, attr=1)
 # H'32 is the identity either way (50 * 2 / 100 = 1.0), so the threshold
 # only shows one past it
 _fsc("scale-just-over", x=0x33, y=0x32)
+
+
+# ---- step_next (H'21CF70) and step_command_decode (H'21D214) -----------
+# The step cursor's reader. Its world: the two sources the frame set up
+# (pointer H'044E00 + offset H'021FAE, pointer H'044E04 + offset H'021FB2),
+# the selector H'021FAC, the pending-move count H'021FC3 with its tables,
+# the progress factor H'021FBA, and -- for the stream form -- the stream
+# window. The design read through the pointer sits in RAM at H'028F48.
+SDX, SDY, SREC = 0x00021E00, 0x00021E02, 0x00021E04
+
+
+def _sn_bytes(design, sel=1, moves=0, latch=0, pair=None):
+    bs = tuple((0x028F48 + i, v) for i, v in enumerate(design))
+    bs += ((0x021FAC, sel), (0x021FC3, moves), (0x028E8E, 0xFB | (latch << 2)),
+           (0xFFFEF2, 0x77), (0x020002, 0x77), (0x021FB6, 0x66), (0x021FB7, 0x66))
+    bs += tuple((0xFFFD6F + i, 0x30 + i) for i in range(1, 6))    # move tables
+    bs += tuple((0xFFFD7F + i, 0x40 + i) for i in range(1, 6))
+    bs += tuple((0xFFFD8F + i, 0x50 + i) for i in range(1, 6))
+    bs += tuple((0xFFFD9F + i, 0x60 + i) for i in range(1, 6))
+    bs += tuple((0x021E00 + i, 0xEE) for i in range(14))
+    bs += ((0x0003C7C8 + 0x1B57E, 0x77), (0x0003C7C8 + 0x1B57F, 0x77),
+           (0x00028F48 + 0x1B57E, 0x77), (0x00028F48 + 0x1B57F, 0x77))
+    if pair is not None:
+        bs += ((0x021FB6, pair[0]), (0x021FB7, pair[1]))
+    return bs
+
+
+def _sn_longs(off=0, pos=0, base=0x00028F48, base2=0x00028F48,
+              factor=0x3F800000):
+    return ((0x044E00, base), (0x021FAE, off), (0x044E04, base2),
+            (0x021FB2, pos), (0x021FBA, factor), (0x044E08, 0xEEEEEEEE),
+            (0x020874, 0x00021E10), (0x00021E10, 0x0A0B0C0D))
+
+
+def _sn(nm, design=(0x05, 0x03, 0x80, 0x81), steps=8000000, longs=(),
+        seed_extra=None, **kw):
+    s = _plain_seed(bytes_=_sn_bytes(design, **kw),
+                    longs=_sn_longs(**dict(longs)), vector=True)
+    if seed_extra:
+        s.update(seed_extra)
+    c = {"name": "step_next/" + nm, "seed": s,
+         "original": {"addr": "H'21CF70", "regs": {"er6": "H'%08X" % SDX},
+                      "result": "r6"},
+         "rebuilt": {"symbol": "_step_next",
+                     "regs": {"er0": "H'%08X" % SDX, "er1": "H'%08X" % SDY,
+                              "er2": "H'%08X" % SREC},
+                     "result": "r0"},
+         "steps": steps}
+    _stk(c, {"H'0004": "4:H'%08X" % SDY, "H'0008": "4:H'%08X" % SREC}, None)
+    cases.append(c)
+
+
+# past the design area's end: cut and flagged, by selector
+for sel in (1, 2, 3, 0):
+    _sn("past-end-sel%d" % sel, sel=sel,
+        longs=(("base2", 0x0003C7C8), ("pos", 0x00007D01)))
+_sn("at-end", sel=1, longs=(("base2", 0x0003C7C8), ("pos", 0x00007D00)))
+_sn("latched", latch=1)
+# a plain pair through the pointer, selectors 1 and 2, with an offset
+_sn("plain-sel1", design=(0x05, 0x03, 0x0A, 0xFE, 0x80, 0x81))
+_sn("plain-sel2-off2", sel=2, design=(0x05, 0x03, 0x0A, 0xFE, 0x80, 0x81),
+    longs=(("off", 2),))
+_sn("negative", design=(0xFB, 0xF0, 0x80, 0x81))
+# the progress byte: offset times the factor
+_sn("progress", design=(0x05, 0x03, 0x0A, 0xFE, 0x80, 0x81),
+    longs=(("off", 4), ("factor", 0x41200000)))           # 4 * 10 = 40
+# pending moves come first, from the tables, counting down
+_sn("moves-2", moves=2)
+_sn("moves-1", moves=1)
+# selector 3 reads two bytes through the card page pointer
+_sn("card-sel3", sel=3)
+# any other selector pops two bytes from the stream
+_sn("stream-sel0", sel=0)
+# the terminators
+_sn("end-81", design=(0x80, 0x81))
+_sn("end-88", design=(0x80, 0x88))
+# commands: an odd code (colour), an even code (jump), 80 80 with and
+# without the 7, and an unknown code
+_sn("cmd-03", design=(0x80, 0x03, 0x11, 0x22, 0x80, 0x81))
+_sn("cmd-04", design=(0x80, 0x04, 0xF1, 0x22, 0x80, 0x81))
+_sn("cmd-80-07", design=(0x80, 0x80, 0x07, 0x22, 0x80, 0x81))
+_sn("cmd-80-06", design=(0x80, 0x80, 0x06, 0x22, 0x80, 0x81))
+_sn("cmd-55", design=(0x80, 0x55, 0x11, 0x22, 0x80, 0x81))
+# a command that comes out of the pending-move tables (80 03 at index 1):
+# the decoder's own next pair then comes from the design, the count being
+# spent
+_sn("cmd-from-moves", design=(0x05, 0x03, 0x80, 0x81), moves=1)
+cases[-1]["seed"]["H'FFFD70"] = "H'80"; cases[-1]["seed"]["H'FFFD80"] = "H'03"
+
+# step_command_decode alone: the pair at H'021FB6, base, the three
+# out-pointers stacked (base last)
+def _scd(nm, pair, design=(0x11, 0x22, 0x80, 0x81), sel=1, moves=0):
+    s = _plain_seed(bytes_=_sn_bytes(design, sel=sel, moves=moves, pair=pair),
+                    longs=_sn_longs())
+    c = {"name": "step_command_decode/" + nm, "seed": s,
+         "original": {"addr": "H'21D214", "regs": {"er6": "H'00021FB6"},
+                      "result": "r6l"},
+         "rebuilt": {"symbol": "_step_command_decode",
+                     "regs": {"er0": "H'00021FB6", "er1": "H'00028F48",
+                              "er2": "H'%08X" % SDX},
+                     "result": "r0l"},
+         "steps": 8000000}
+    _stk(c, {"H'0004": "4:H'00028F48", "H'0008": "4:H'%08X" % SREC,
+             "H'000C": "4:H'%08X" % SDX, "H'0010": "4:H'%08X" % SDY},
+         {"H'0004": "4:H'%08X" % SDY, "H'0008": "4:H'%08X" % SREC})
+    cases.append(c)
+
+
+_scd("odd-03", (0x80, 0x03))
+_scd("odd-0B", (0x80, 0x0B))
+_scd("odd-0F", (0x80, 0x0F), design=(0xF0, 0x0F, 0x80, 0x81))
+_scd("even-04", (0x80, 0x04))
+_scd("even-0E", (0x80, 0x0E))
+_scd("80-07", (0x80, 0x80), design=(0x07, 0x22, 0x80, 0x81))
+_scd("80-other", (0x80, 0x80))
+_scd("unknown-08", (0x80, 0x08))
+_scd("unknown-55", (0x80, 0x55))
+_scd("odd-moves", (0x80, 0x03), moves=2)
+_scd("even-sel3", (0x80, 0x04), sel=3)
+_scd("odd-stream", (0x80, 0x03), sel=0)
 # the gate shut: status may drop and the design is cut instead
 _sos("gate-shut", arg=3, cca=0)
 _sos("stride", arg=1, cc0=1)

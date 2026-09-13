@@ -150,8 +150,8 @@ void design_step_read(u32 out1, u32 out2)
         REG8(0x0004E690UL + (u32)(s32)(s16)(e2 - 1)) = 0x00;
 
     if (REG16(0x0004E752UL) != 0) {
-        REG16(0x0004E76CUL) = nat_stkll_rw(0x21CF70UL, 0x0004E760UL,
-                                           0x0004E762UL, 0x0004E75EUL);
+        REG16(0x0004E76CUL) = step_next(0x0004E75EUL, 0x0004E760UL,
+                                      0x0004E762UL);
         if (REG16(0x0004E76CUL) == 0)
             goto no_record;
     }
@@ -181,8 +181,8 @@ void design_step_read(u32 out1, u32 out2)
         goto place;
     }
 
-    REG16(0x0004E76CUL) = nat_stkll_rw(0x21CF70UL, 0x0004E760UL,
-                                       0x0004E762UL, 0x0004E75EUL);
+    REG16(0x0004E76CUL) = step_next(0x0004E75EUL, 0x0004E760UL,
+                                  0x0004E762UL);
     if (REG16(0x0004E76CUL) != 0) {
         REG32(0x0004E786UL) = REG32(0x0004E786UL) + 1;
         goto place;
@@ -225,4 +225,152 @@ place:
         REG8(0x0004E68FUL + (u32)(s32)r2) = 0x0A;
         r2++;
     }
+}
+
+/* ---- H'21CF70 and H'21D214: the step cursor's design reader -------------
+ *
+ * The frame set up two sources (frame_source_select / frame_scale_setup,
+ * app_frame.c): a pointer at H'044E00 with a running offset at H'021FAE,
+ * and a second at H'044E04 / H'021FB2, with the selector H'021FAC saying
+ * where the design lives. H'21CF70 reads the next stitch pair from the
+ * first source into the two out-words the caller passes, and H'21D214
+ * decodes a command pair -- H'80 followed by a code -- reading the pair
+ * after it. */
+
+/* The next pair of the design, by the selector: from the inserted-move
+ * tables while H'021FC3 counts them down; through the source pointer for
+ * selectors 1 and 2; two bytes through the card page pointer for 3; two
+ * bytes popped from the stream otherwise. `lo`/`hi` are the two tables'
+ * bases for the move form (H'FFFD6F/7F in the stitch reader, H'FFFD8F/9F in
+ * the command reader), and only the command reader counts a move down
+ * (`dec`) -- the stitch reader takes the same pending move again, which is
+ * what the original does and what the moves cases showed. */
+static void next_pair(u32 dst, u32 base, u32 lo, u32 hi, u8 dec)
+{
+    const u8 moves = REG8(0x00021FC3UL);
+
+    if (moves != 0) {
+        REG8(dst)     = REG8(lo + moves);
+        REG8(dst + 1) = REG8(hi + moves);
+        if (dec)
+            REG8(0x00021FC3UL) = (u8)(moves - 1);
+        return;
+    }
+    switch (REG8(0x00021FACUL)) {
+    case 0x01: case 0x02: {
+        u32 at = REG32(0x00021FAEUL);
+
+        REG32(0x00044E08UL) = base + at;
+        REG8(dst) = REG8(base + at);
+        at++;
+        REG32(0x00044E08UL) = base + at;
+        REG8(dst + 1) = REG8(base + at);
+        REG32(0x00021FAEUL) = at + 1;
+        break;
+    }
+    case 0x03:
+        REG32(0x00021FAEUL) = REG32(0x00021FAEUL) + 2;
+        REG8(dst)     = card_page_locate(0, 0x0A);
+        REG8(dst + 1) = card_page_locate(0, 0x0A);
+        break;
+    default:
+        REG32(0x00021FAEUL) = REG32(0x00021FAEUL) + 2;
+        REG8(dst)     = stream_pop_arm();
+        REG8(dst + 1) = stream_pop_arm();
+        break;
+    }
+}
+
+/* H'21D214.  Decode a command pair at `pair` (H'80, code) for the step
+ * cursor: an odd code (H'01-H'0F odd, H'0B included) is a colour change,
+ * `*kind` = 2; an even code (H'02-H'0E even, not H'08) a jump, `*kind` =
+ * 1; each then reads the pair after it into `*dx` / `*dy`, sign-extended.
+ * H'80 reads the pair after it, zeroes both deltas, and makes `*kind` 3 if
+ * that pair's first byte is 7. Any other code does nothing. Answers 0. The
+ * odd arm alone writes the source position H'044E08 before it looks at
+ * the selector (the original's three arms are three copies of the reader,
+ * and only that copy has the store); with a move pending it does not. */
+u8 step_command_decode(u32 pair, u32 base, u32 dx, u32 dy, u32 kind)
+{
+    const u8 code = REG8(pair + 1);
+
+    switch (code) {
+    case 0x01: case 0x03: case 0x05: case 0x07: case 0x09: case 0x0B:
+    case 0x0D: case 0x0F:
+        REG16(kind) = 2;
+        if (REG8(0x00021FC3UL) == 0)
+            REG32(0x00044E08UL) = base + REG32(0x00021FAEUL);
+        next_pair(pair, base, 0xFFFD8FUL, 0xFFFD9FUL, 1);
+        REG16(dx) = (u16)(s16)(s8)REG8(pair);
+        REG16(dy) = (u16)(s16)(s8)REG8(pair + 1);
+        break;
+    case 0x02: case 0x04: case 0x06: case 0x0A: case 0x0C: case 0x0E:
+        REG16(kind) = 1;
+        next_pair(pair, base, 0xFFFD8FUL, 0xFFFD9FUL, 1);
+        REG16(dx) = (u16)(s16)(s8)REG8(pair);
+        REG16(dy) = (u16)(s16)(s8)REG8(pair + 1);
+        break;
+    case 0x80:
+        next_pair(pair, base, 0xFFFD8FUL, 0xFFFD9FUL, 1);
+        REG16(dx) = 0;
+        REG16(dy) = 0;
+        if (REG8(pair) == 0x07)
+            REG16(kind) = 3;
+        break;
+    default:
+        break;
+    }
+    return 0;
+}
+
+/* H'21CF70.  The next stitch for the step cursor. The five words at `rec`
+ * and the two deltas are cleared; the second source's position is checked
+ * against the design area's end (H'0444C8): past it the design is cut with
+ * H'80 H'81 at H'1B57E past the pointer, H'FFFED4 bit 7 raised with bit 5
+ * (bit 1 for selector 2), and the answer is 0. With H'028E8E bit 2 set the
+ * answer is 0 too. Otherwise the offset scaled by the H'021FBA factor
+ * becomes the progress byte H'FFFEF2, the boot ROM is polled, and the next
+ * pair is read into H'021FB6/B7: a plain pair is the two deltas,
+ * sign-extended, answer 1; H'80 H'81 and H'80 H'88 answer 0; any other
+ * H'80 pair goes to the command decoder, its answer to H'020002, and the
+ * answer is 1. */
+u16 step_next(u32 dx, u32 dy, u32 rec)
+{
+    u32 pos;
+
+    REG16(rec)     = 0;
+    REG16(rec + 2) = 0;
+    REG16(rec + 4) = 0;
+    REG16(rec + 6) = 0;
+    REG16(rec + 8) = 0;
+    REG16(dx) = 0;
+    REG16(dy) = 0;
+    pos = REG32(0x00044E04UL) + REG32(0x00021FB2UL);
+    REG32(0x00044E08UL) = pos;
+    if (pos > 0x000444C8UL) {
+        REG16(0xFFFED4UL) |= 0x0080;
+        REG16(0xFFFED4UL) |= (REG8(0x00021FACUL) == 0x02) ? 0x0002 : 0x0020;
+        pos = REG32(0x00044E04UL) + 0x0001B57EUL;
+        REG32(0x00044E08UL) = pos;
+        REG8(pos) = 0x80;
+        REG32(0x00044E08UL) = pos + 1;
+        REG8(pos + 1) = 0x81;
+        return 0;
+    }
+    if (REG8(0x00028E8EUL) & 0x04)
+        return 0;
+    REG8(0xFFFEF2UL) = (u8)fp_to_int(fp_multiply(fp_from_uint(REG32(0x00021FAEUL)),
+                                                 REG32(0x00021FBAUL)));
+    nat0(0x20022AUL);
+    next_pair(0x00021FB6UL, REG32(0x00044E00UL), 0xFFFD6FUL, 0xFFFD7FUL, 0);
+    if (REG8(0x00021FB6UL) != 0x80) {
+        REG16(dx) = (u16)(s16)(s8)REG8(0x00021FB6UL);
+        REG16(dy) = (u16)(s16)(s8)REG8(0x00021FB7UL);
+        return 1;
+    }
+    if (REG8(0x00021FB7UL) == 0x81 || REG8(0x00021FB7UL) == 0x88)
+        return 0;
+    REG8(0x00020002UL) = step_command_decode(0x00021FB6UL, REG32(0x00044E00UL),
+                                             dx, dy, rec);
+    return 1;
 }
