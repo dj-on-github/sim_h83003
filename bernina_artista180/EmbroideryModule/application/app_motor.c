@@ -560,7 +560,7 @@ void motion_plan(void)
     REG16(0xFFFD4EUL) = 0;
     REG8(0xFFFD4AUL)  = 0;
     if (REG8(0x000203D8UL) != 0)
-        nat0(0x2131DAUL);
+        stitch_plan();
 
     if ((s16)REG16(0xFFFD50UL) >= (s16)REG16(0xFFFD54UL)) {
         REG16(0xFFFD58UL) = (u16)(REG16(0xFFFD50UL) - REG16(0xFFFD54UL));
@@ -626,6 +626,315 @@ void motion_plan(void)
         motor_next_x();                         /* H'2128AC */
     if ((s16)REG16(0xFFFD5AUL) > 0)
         motor_next_y();                         /* H'212906 */
+}
+
+/* ---- H'2131DA: the stitch-mode planner --------------------------------
+ *
+ * Run from motion_plan when H'0203D8 (stitch mode) is set, before the
+ * step counts are worked out. It looks ahead in the sewing buffer from the
+ * position H'FFFD64, up to four stitches, to choose a speed for the move
+ * about to start, then takes one stitch (or one command and its pair) off
+ * the buffer into the target H'FFFD50/52, two steps per unit.
+ *
+ * THE LOOK-AHEAD. Plain pairs contribute the larger of |dx| and |dy| to a
+ * running maximum. An H'80 command is dispatched on its code through the
+ * first of two sixteen-key jump tables (indexed in reverse, the panel-arm
+ * idiom): an odd code (a colour change) or H'80 sets H'FFFEE4 to 1 or 3 --
+ * only if it is the first pair looked at -- and stops the look-ahead at the
+ * top speed H'1FF; H'81 does the same with 2; a code the table does not
+ * know does the same with 2 as well. An even code (a jump) runs the inner
+ * look-ahead: its own pair and the run of jump pairs after it are summed,
+ * a plain stitch after them is summed too and ends the run, and any other
+ * command backs the run out. The sum against the two limits at
+ * H'FFFD4B/4C (times ten) then picks: a short run raises the maximum to
+ * the sum; a middling one, on the first pair, asks for state 5 and
+ * clears or sets the flag H'020882; a long one, on the first pair, asks
+ * for state 4 and doubles the maximum, otherwise pins the speed at H'1FF.
+ * A run of more than two jumps is always "long". A run that met another
+ * command floors the maximum at the lower limit. A jump pair anywhere but
+ * the first position ends the look-ahead. Four plain stitches end it too.
+ *
+ * THE SPEED, when nothing pinned it, is the same curve sew_time_estimate
+ * uses -- the seventy words at H'20018C over 100, then a line -- slewed
+ * against the last speed H'020880 (which is clamped to 100 after).
+ *
+ * THE TAKE. One pair comes off the buffer: a plain pair moves the target
+ * (x down by 2dx, y up by 2dy); an H'80 command goes through the second
+ * table: H'81 backs the position up onto itself, H'80 skips the pair
+ * after it, an odd code takes the pair after it as a stitch, an even code
+ * takes its pair and then -- unless the look-ahead asked for state 5 --
+ * every following jump pair and the first plain pair after them as one
+ * move, stopping on any other command.
+ *
+ * One detail the look-ahead repeats four times over is the "larger
+ * component" step, written once as bigger_component; the original inlines
+ * it with NEG.B on each byte (so a byte of H'80 stays H'80 = -128, which
+ * is what the C's (s8) negation does too). */
+
+#define SEW     0x00028F48UL
+
+static u16 bigger_component(u8 a, u8 b)
+{
+    s8 x = (s8)a, y = (s8)b;
+
+    if (x < 0) x = (s8)(-x);
+    if (y < 0) y = (s8)(-y);
+    return (u16)(s16)(x > y ? x : y);
+}
+
+/* The curve speed for a component, as sew_time_estimate has it but through
+ * the float library, the way this routine does it. */
+static u16 curve_speed(u16 m)
+{
+    if (m <= 0x46)
+        return (u16)fp_to_int(fp_divide(fp_from_uint(REG16(0x0020018CUL + (u32)m * 2)),
+                                        0x42C80000UL));
+    return (u16)fp_to_int(fp_divide(
+        fp_add_sub(fp_multiply(fp_multiply(0x42800000UL, 0x40000000UL),
+                               fp_from_uint((u16)(m - 0x46))),
+                   fp_from_uint(REG16(0x00200218UL))),
+        0x42C80000UL));
+}
+
+static void take_pair(u32 *at)
+{
+    const u8 a = REG8(SEW + *at), b = REG8(SEW + *at + 1);
+
+    *at += 2;
+    REG16(0xFFFD50UL) = (u16)(REG16(0xFFFD50UL) - (u16)((s16)(s8)a << 1));
+    REG16(0xFFFD52UL) = (u16)(REG16(0xFFFD52UL) + (u16)((s16)(s8)b << 1));
+}
+
+void stitch_plan(void)
+{
+    const u16 lim_hi = (u16)(REG8(0xFFFD4CUL) * 10);
+    const u16 lim_lo = (u16)(REG8(0xFFFD4BUL) * 10);
+    u32 at = REG32(0xFFFD64UL);
+    u16 largest = 0, speed;
+    u8 n = 0;                   /* R2L: pairs looked at, two per pair */
+    u8 seen_jump = 0;           /* f+12 */
+    u8 stop = 0;                /* R2H reaching H'F0 ends the look-ahead */
+
+    REG16(0x00020424UL) = 0;
+    REG8(0xFFFEE4UL) = 0;
+    while (n < 0xF0) {
+        const u8 b0 = REG8(SEW + at);
+
+        stop = 0;
+        if (b0 != 0x80) {
+            {
+                const u16 m = bigger_component(b0, REG8(SEW + at + 1));
+
+                at += 2;
+                if (m > largest)
+                    largest = m;
+                if (n == 0)
+                    REG8(0x00020882UL) = 0;
+            }
+        } else {
+            const u8 code = REG8(SEW + at + 1);
+
+            at += 1;                                    /* on the code */
+            switch (code) {
+            case 0x01: case 0x03: case 0x05: case 0x07: case 0x09:
+            case 0x0B: case 0x0D: case 0x0F:
+                if (n == 0)
+                    REG8(0xFFFEE4UL) = 1;
+                REG16(0x00020424UL) = 0x01FF;
+                n = 0xF0;
+                break;
+            case 0x81:
+                if (n == 0)
+                    REG8(0xFFFEE4UL) = 2;
+                REG16(0x00020424UL) = 0x01FF;
+                n = 0xF0;
+                break;
+            case 0x80:
+                if (n == 0)
+                    REG8(0xFFFEE4UL) = 3;
+                REG16(0x00020424UL) = 0x01FF;
+                n = 0xF0;
+                break;
+            case 0x02: case 0x04: case 0x06: case 0x0A: case 0x0C: case 0x0E:
+                if (seen_jump != 0) {
+                    REG16(0x00020424UL) = 0x01FF;
+                    n = 0xF0;
+                    break;
+                }
+                {
+                    u16 sum, run_sum, m;
+                    u8 jumps = 1, other = 0, inner = 0;
+
+                    at += 1;                            /* the jump's pair */
+                    m = bigger_component(REG8(SEW + at), REG8(SEW + at + 1));
+                    at += 2;
+                    if (m > largest)
+                        largest = m;
+                    seen_jump = 1;
+                    sum = m;
+                    run_sum = m;
+                    while (inner < 0xF0) {
+                        const u8 c0 = REG8(SEW + at);
+
+                        if (c0 == 0x80) {
+                            const u8 c1 = REG8(SEW + at + 1);
+
+                            at += 1;
+                            if (c1 == 0x02 || c1 == 0x04 || c1 == 0x06
+                                || c1 == 0x0A || c1 == 0x0C || c1 == 0x0E) {
+                                at += 1;
+                                jumps++;
+                                m = bigger_component(REG8(SEW + at), REG8(SEW + at + 1));
+                                at += 2;
+                                if (m > largest)
+                                    largest = m;
+                                run_sum = (u16)(run_sum + m);
+                            } else {
+                                other = 1;
+                                at += 3;
+                                inner = 0xF0;
+                                stop = 0xF0;
+                            }
+                        } else {
+                            m = bigger_component(c0, REG8(SEW + at + 1));
+                            at += 2;
+                            if (m > largest)
+                                largest = m;
+                            sum = (u16)(sum + m);
+                            run_sum = (u16)(run_sum + m);
+                            inner = 0xF0;
+                        }
+                    }
+                    if (jumps == 1) {
+                        if (sum <= lim_lo && REG8(0x00020882UL) == 0) {
+                            if (sum > largest)
+                                largest = sum;
+                        } else if (sum <= lim_hi || REG8(0x00020882UL) != 0) {
+                            if (n == 0) {
+                                REG8(0xFFFEE4UL) = 5;
+                                REG8(0x00020882UL) = 0;
+                            }
+                        } else {
+                            stop = 0xF0;
+                            if (n == 0) {
+                                REG8(0xFFFEE4UL) = 4;
+                                if (sum > largest)
+                                    largest = sum;
+                                largest = (u16)(largest << 1);
+                            } else {
+                                REG16(0x00020424UL) = 0x01FF;
+                            }
+                        }
+                    } else if (jumps == 2) {
+                        if (run_sum <= lim_lo) {
+                            if (run_sum > largest)
+                                largest = run_sum;
+                        } else if (run_sum <= lim_hi) {
+                            if (n == 0) {
+                                REG8(0xFFFEE4UL) = 5;
+                                REG8(0x00020882UL) = 1;
+                            }
+                        } else {
+                            stop = 0xF0;
+                            if (n == 0) {
+                                REG8(0xFFFEE4UL) = 4;
+                                if (run_sum > largest)
+                                    largest = run_sum;
+                                largest = (u16)(largest << 1);
+                            } else {
+                                REG16(0x00020424UL) = 0x01FF;
+                            }
+                        }
+                    } else {
+                        stop = 0xF0;
+                        if (n == 0) {
+                            REG8(0xFFFEE4UL) = 4;
+                            if (run_sum > largest)
+                                largest = run_sum;
+                            largest = (u16)(largest << 1);
+                        } else {
+                            REG16(0x00020424UL) = 0x01FF;
+                        }
+                    }
+                    if (other != 0 && lim_lo > largest)
+                        largest = lim_lo;
+                    if (stop >= 0xF0)
+                        n = 0xF0;
+                }
+                break;
+            default:
+                REG8(0xFFFEE4UL) = 2;
+                REG16(0x00020424UL) = 0x01FF;
+                n = 0xF0;
+                break;
+            }
+        }
+        if (n >= 0x05)
+            n = 0xF0;
+        n = (u8)(n + 2);
+    }
+
+    if (REG16(0x00020424UL) == 0)
+        REG16(0x00020424UL) = curve_speed(largest);
+    speed = REG16(0x00020424UL);
+    if ((u16)(speed + 0x14) < REG16(0x00020880UL))
+        REG16(0x00020424UL) = (u16)(REG16(0x00020880UL) - 0x14);
+    REG16(0x00020880UL) = REG16(0x00020424UL);
+    if (REG16(0x00020880UL) >= 0x64)
+        REG16(0x00020880UL) = 0x64;
+
+    at = REG32(0xFFFD64UL);
+    {
+        const u8 b0 = REG8(SEW + at), b1 = REG8(SEW + at + 1);
+
+        at += 2;
+        REG32(0xFFFD64UL) = at;
+        if (b0 != 0x80) {
+            REG16(0xFFFD50UL) = (u16)(REG16(0xFFFD50UL) - (u16)((s16)(s8)b0 << 1));
+            REG16(0xFFFD52UL) = (u16)(REG16(0xFFFD52UL) + (u16)((s16)(s8)b1 << 1));
+            return;
+        }
+        switch (b1) {
+        case 0x81:
+            REG32(0xFFFD64UL) = at - 2;
+            break;
+        case 0x80:
+            REG32(0xFFFD64UL) = at + 2;
+            break;
+        case 0x01: case 0x03: case 0x05: case 0x07: case 0x09:
+        case 0x0B: case 0x0D: case 0x0F:
+            take_pair(&at);
+            REG32(0xFFFD64UL) = at;
+            break;
+        case 0x02: case 0x04: case 0x06: case 0x0A: case 0x0C: case 0x0E:
+            take_pair(&at);
+            REG32(0xFFFD64UL) = at;
+            if (REG8(0xFFFEE4UL) == 0x05)
+                break;
+            for (;;) {
+                const u8 c0 = REG8(SEW + at), c1 = REG8(SEW + at + 1);
+
+                at += 2;
+                REG32(0xFFFD64UL) = at;
+                if (c0 != 0x80) {
+                    REG16(0xFFFD50UL) = (u16)(REG16(0xFFFD50UL) - (u16)((s16)(s8)c0 << 1));
+                    REG16(0xFFFD52UL) = (u16)(REG16(0xFFFD52UL) + (u16)((s16)(s8)c1 << 1));
+                    break;
+                }
+                if (c1 == 0x02 || c1 == 0x04 || c1 == 0x06 || c1 == 0x0A
+                    || c1 == 0x0C || c1 == 0x0E) {
+                    take_pair(&at);
+                    REG32(0xFFFD64UL) = at;
+                    continue;
+                }
+                REG32(0xFFFD64UL) = at - 2;
+                break;
+            }
+            break;
+        default:
+            break;
+        }
+    }
 }
 
 /* ---- H'212C74: the stitch-mode direction classifier -------------------

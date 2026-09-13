@@ -5778,7 +5778,7 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 1164, with thirty-three shown to be
+mutant set that grew from 131 to 1191, with thirty-four shown to be
 equivalent rather than missing. The catchable ones are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
@@ -5836,7 +5836,8 @@ native callees -- see that section.
 | `link_position_request` | 17 | 17 | -- | -- |
 | `stitch_direction_classify` | 15 | 15 | -- | -- |
 | the output writer, three routines | 23 | 22 | 1 | -- |
-| | **1164** | **1058** | **33** | **81** |
+| `stitch_plan` | 27 | 26 | 1 | -- |
+| | **1191** | **1084** | **34** | **81** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -6396,6 +6397,47 @@ that leak is internal and is not reproduced, so the stubs zero-extend the
 x step first; the y step is recorded on its own two words along, so no
 decision of the planner's is unchecked for it.
 
+### `stitch_plan`
+
+`H'2131DA`, the largest of the three routines left, is the stitch-mode
+planner `motion_plan` runs before it works out the step counts:
+`stitch_plan` (`app_motor.c`). It looks ahead in the sewing buffer from
+`H'FFFD64` -- up to four pairs -- to choose a speed for the move about to
+start, then takes one pair (or one command and what belongs to it) off the
+buffer into the target `H'FFFD50/52`, two steps per unit. Plain pairs
+contribute the larger of |dx| and |dy| to a running maximum; an `H'80`
+command goes through the first of the two sixteen-key jump tables, where
+an odd code (a colour change), `H'80`, `H'81` and any code the table does
+not know set the state byte `H'FFFEE4` -- only on the first pair -- and pin
+the speed at `H'1FF`; an even code (a jump) runs the inner look-ahead,
+summing its pair, the jump pairs after it and the first plain pair after
+them, and judges the sum against the two limits at `H'FFFD4B/4C` times
+ten: short raises the maximum, middling asks for state 5 and clears or sets
+`H'020882`, long asks for state 4 and doubles the maximum. Three or more
+jumps are always long; a run met by another command floors the maximum at
+the lower limit; a jump anywhere but the first pair ends the look-ahead.
+The speed, unless pinned, is the curve `sew_time_estimate` uses -- the
+seventy words at `H'20018C` over 100, then a line -- slewed by at most 20
+against the last speed `H'020880`, which is then clamped to 100. The take
+goes through the second table: `H'81` backs the position onto itself,
+`H'80` skips a pair, an odd code takes the pair after it, an even code takes
+its pair and -- unless the look-ahead asked for state 5 -- every following
+jump pair and the first plain pair after them as one move.
+
+Forty-four cases; twenty-seven controls, twenty-six caught and one
+withdrawn as the same true equivalent `sew_time_estimate` met -- the
+curve's last word `H'20018C[H'46]` is 10888 and the line starts from that
+same word, so the edge test cannot show which side of it a component of
+seventy takes. Five of the twenty-six were caught only after the cases were
+fixed, and the fault is worth writing down. THE
+END MARKER PINS THE SPEED: a look-ahead that reaches `H'80 H'81` with a
+pair already seen sets `H'1FF`, so every case that ended straight in the
+end marker was checking the state byte and the flags and nothing about the
+speed. The negation of a negative byte, the curve's edge at `H'46`, a
+second jump run, a short run's raise of the maximum and the slew all
+survived for it. Twelve cases that run the four pairs out on plain
+stitches first caught all five.
+
 ### 3. The arms `main_dispatch` still reaches natively
 
 Rough sizes, counting to the first `RTS`. `H'20398C`, the largest, is
@@ -6409,21 +6451,19 @@ is down to the small remainders below.
 
 ### 4. What is still native
 
-Twelve call targets, as `check_native` counts them after the small
+Eleven call targets, as `check_native` counts them after the small
 leaves, the six below them, the 78-102 tier, the frame's two sources, the
 step cursor's reader, the sewing-time estimate, the link's position
-request, the stitch-mode direction classifier and the output writer came
-across. Nine stay on purpose: the seven
+request, the stitch-mode direction classifier, the output writer and the
+stitch-mode planner came across. Nine stay on purpose: the seven
 prologue thunks (`H'20022A`-`H'200236` are `JMP @@` through the RAM
 vectors at `H'04`-`H'18` and `H'58`; `H'200238` and `H'20023C` are the
 interrupt enable and disable stubs; `H'200240` jumps into the flash driver
 copied to RAM) and the `H'209EEE` / `H'209C02` register-leak pair
-described under section 1. The other three are the large routines, by
-instruction count from the decompiler -- which stops at a computed jump,
-so the one with jump tables is larger than its count:
+described under section 1. The other two are the large routines, by
+instruction count from the decompiler:
 
 | routine | instr. | reached from |
 |---|---|---|
-| `H'2131DA` | 186 (+ two 16-arm jump tables) | the motion engine (`app_motor.c`) |
 | `H'20D2D6` | 341 | the settings block |
 | `H'21B72A` | 391 | the transform block |
