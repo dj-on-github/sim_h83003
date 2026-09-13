@@ -962,3 +962,151 @@ pivot:                                          /* H'20AD5A */
     default:                     break;         /* 0 or unknown: nothing */
     }
 }
+
+/* ---- The colour-sequence slot opener and its three helpers -----------
+ * H'219540 is the arm colour_sequence_apply runs once per colour: the
+ * slot-open checks, then one colour block of the design appended to the
+ * working design at H'03C7C8 through H'218E20 / H'2182AA, with a marker
+ * pair ahead of it from H'2187E0. */
+
+/* H'2182AA -- copy one colour block of the slot's design out of the stream
+ * to `dst`, and answer its length in bytes. The stream is seeked to the
+ * slot's data pointer; a failed seek answers 0. `skip` blocks are passed
+ * over first -- a block ends at an H'80 H'01 or H'80 H'81 pair, and an
+ * H'80 with any other second byte drops the pair after it -- and the pair
+ * that follows the last skipped block is carried into the copy as its
+ * first two bytes (zeros when nothing was skipped). The copy then runs a
+ * byte at a time: an H'80 H'82 landing on an odd length is dropped along
+ * with the byte before it and the four after; it ends on an H'80 H'01
+ * landing on an even length, and two zero bytes are appended. */
+u32 design_stream_copy(u32 dst, u16 skip)
+{
+    u32 len;
+    u8 prev = 0, keep0 = 0, keep1 = 0;
+
+    if (stream_seek(REG32(0x00021B92UL)) == 0)
+        return 0;
+    while (skip != 0) {
+        u8 done = 0;
+
+        skip--;
+        do {
+            u8 b0 = stream_get(), b1 = stream_get();
+
+            if (b0 == 0x80) {
+                if (b1 == 0x01 || b1 == 0x81) {
+                    done = 1;
+                } else {
+                    b0 = stream_get();
+                    b1 = stream_get();
+                }
+            }
+            prev = b1;
+        } while (!done);
+        keep0 = stream_get();
+        keep1 = stream_get();
+    }
+    REG8(dst) = keep0;
+    REG8(dst + 1) = keep1;
+    dst += 2;
+    len = 2;
+    for (;;) {
+        const u8 p = prev;
+        const u8 cur = stream_get();
+
+        prev = cur;
+        if (p == 0x80 && cur == 0x82 && (len & 1) != 0) {
+            (void)stream_get(); (void)stream_get();
+            (void)stream_get(); (void)stream_get();
+            dst -= 2;
+            len -= 2;
+        } else {
+            REG8(dst) = cur;
+        }
+        dst++;
+        len++;
+        if (p == 0x80 && cur == 0x01 && (len & 1) == 0)
+            break;
+    }
+    REG8(dst) = 0;
+    REG8(dst + 1) = 0;
+    return len + 2;
+}
+
+/* H'2187E0 -- put an H'80 H'04 a b marker at the working design's fill
+ * position H'021CBC and move it on four. */
+void design_put_marker(u8 a, u8 b)
+{
+    const u32 at = 0x0003C7C8UL + REG32(0x00021CBCUL);
+
+    REG8(at)     = 0x80;
+    REG8(at + 1) = 0x04;
+    REG8(at + 2) = a;
+    REG8(at + 3) = b;
+    REG32(0x00021CBCUL) = REG32(0x00021CBCUL) + 4;
+}
+
+/* H'218E20 -- append one colour block (after `skip` others) to the working
+ * design at its fill position, move the position on by its length, and
+ * answer whether anything came. */
+u16 design_append(u16 skip)
+{
+    const u32 len = design_stream_copy(0x0003C7C8UL + REG32(0x00021CBCUL),
+                                       skip);
+
+    REG32(0x00021CBCUL) = REG32(0x00021CBCUL) + len;
+    return len != 0 ? 1 : 0;
+}
+
+/* H'219540 -- open a slot for the colour sequence and append one colour
+ * block of it. The range and record checks of the other slot-open arms
+ * (the record check's answer is not looked at), the region swapped in,
+ * the mode-0 pointers checked; a nonzero H'020D15 replaces the marker's
+ * first byte with its complement. Only a record with H'020D12 bit 3 goes
+ * on: the same palette and position leaves as slot_cmd_open clear the
+ * H'021CC8 status where they fail, an item of kind 0 forces it to 1, and
+ * then -- a marker first when either byte is nonzero -- the block is
+ * appended if the status is 1, or the working design cut with H'80 H'81
+ * if not. The region is swapped back and the answer is 1; a record without
+ * the bit swaps back and answers 0; out of range answers 0 at once. */
+u16 slot_open_sew(u16 arg, u16 skip, u16 mark_a, u16 mark_b)
+{
+    const u16 idx = (u16)(arg - 1);
+    u8 a = (u8)mark_a;
+    const u8 b = (u8)mark_b;
+
+    if (!((s16)design_count() > (s16)idx))
+        return 0;
+    (void)slot_load_valid(slot_index(arg));
+    region_slots_swap();
+    (void)slot_pointers_check(0);
+    if (REG8(0x00020D15UL) != 0)
+        a = (u8)~REG8(0x00020D15UL);
+    if ((REG8(0x00020D12UL) & 0x08) != 0) {
+        (void)descriptor_flush();
+        palette_apply();
+        if (palette_changed() == 0)
+            REG16(0x00021CC8UL) = 0;
+        if (span_reached_target() == 0)
+            REG16(0x00021CC8UL) = 0;
+        if (page_crc_ok() == 0)
+            REG16(0x00021CC8UL) = 0;
+        palette_reset();
+        if (REG8(0x000201DFUL + item_base()) == 0)
+            REG16(0x00021CC8UL) = 1;
+    }
+    if ((REG8(0x00020D12UL) & 0x08) == 0) {
+        region_slots_swap();
+        return 0;
+    }
+    if (a != 0 || b != 0)
+        design_put_marker(a, b);
+    if (REG16(0x00021CC8UL) == 1) {
+        (void)design_append(skip);
+    } else {
+        REG8(0x0003C7C8UL) = 0x80;
+        REG8(0x0003C7C9UL) = 0x81;
+    }
+    region_slots_swap();
+    return 1;
+}

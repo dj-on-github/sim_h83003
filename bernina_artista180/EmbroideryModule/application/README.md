@@ -5765,7 +5765,7 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 993, with thirty shown to be
+mutant set that grew from 131 to 1046, with thirty shown to be
 equivalent rather than missing. The catchable ones are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
@@ -5816,7 +5816,8 @@ native callees -- see that section.
 | `slot_cmd_open`'s four card leaves | 17 | 17 | -- | -- |
 | the fifteen small leaves | 58 | 58 | -- | -- |
 | the six under seventy-five instructions | 32 | 30 | 2 | -- |
-| | **993** | **891** | **30** | **80** |
+| the 78-102 tier, nine routines | 53 | 53 | -- | -- |
+| | **1046** | **944** | **30** | **80** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -6167,6 +6168,46 @@ clears and polls. The two withdrawn controls are the cost of the stub:
 values only the stubbed routine would have consumed, and both are
 overwritten before the routine returns.
 
+### The 78-102 tier: nine routines
+
+Six natives of 78 to 102 instructions, and the three helpers one of them
+needed; `check_native` counts nineteen targets after them, ten of which
+are real routines. `frame_codes_handover` (`H'227294`, `app_frame.c`)
+hands the frame's five pending codes over as words, skipping six of them.
+`move_step_count` (`H'228CEC`, `app_move.c`) is the float leaf
+`move_run_steps` was calling through a three-longword thunk: the larger
+delta magnitude against a threshold, then divided by the step size and
+rounded up. In `app_session.c`, `design_blocks_measure` (`H'21C05E`)
+walks the working design measuring each colour block -- its command
+codes dispatch through a fifteen-key jump table indexed in reverse, the
+idiom the panel arms use -- `design_blocks_fit` (`H'21C3DC`) counts how
+many of those blocks the hoop takes, and `design_copy_prepare`
+(`H'21C80A`) copies the design to the sewing buffer and prepares it. And
+`slot_open_sew` (`H'219540`, `app_link.c`), the arm the colour sequence
+runs once per colour, with `design_stream_copy` (`H'2182AA`, one colour
+block out of the stream, dropping `80 82` on odd lengths and ending on
+`80 01` on even ones), `design_put_marker` (`H'2187E0`) and
+`design_append` (`H'218E20`).
+
+Sixty-four cases; fifty-three controls, fifty-three caught -- four of them
+only after the cases were sharpened: a `drop-82` stream whose `82` sat on
+an even length and so dropped nothing, an even code whose following pair
+had to start with `80` to differ from a plain delta, a span past ninety to
+tell a tenth from a ninth, and a second case on the append path so the
+skip count mattered.
+
+Two things worth keeping from the way here. `design_copy_prepare`'s first
+odd-81 case put a colour code straight before the terminator, and
+`design_prepare` -- which it calls -- then ate the terminator as the code's
+step and scanned to its bound: exactly the path `app_measure.c` marks as
+irreproducible, because the shift then counts down from whatever the
+caller left in ER1, and `H'21C80A` happens to load a table word into R1
+before the call. The comparison showed the original shifting the design
+by that word's worth of moves; the case now avoids the pattern and says
+why. And GCC takes a fourth argument from the stack in a four-byte slot,
+the word in its low half -- the `marker-b` case seeded a two-byte word
+there and read back zero until it was told so.
+
 ### 3. The arms `main_dispatch` still reaches natively
 
 Rough sizes, counting to the first `RTS`. `H'20398C`, the largest, is
@@ -6180,23 +6221,17 @@ is down to the small remainders below.
 
 ### 4. What is still native
 
-Twenty-five call targets, as `check_native` counts them after the small
-leaves and the six below them came across. Nine stay on purpose: the
-seven prologue thunks (`H'20022A`-`H'200236` are `JMP @@` through the RAM
-vectors at `H'04`-`H'18` and `H'58`; `H'200238` and `H'20023C` are the
-interrupt enable and disable stubs; `H'200240` jumps into the flash driver
-copied to RAM) and the `H'209EEE` / `H'209C02` register-leak pair described
-under section 1. The other sixteen are the medium and large routines, by
-instruction count from the decompiler:
+Nineteen call targets, as `check_native` counts them after the small
+leaves, the six below them and the 78-102 tier came across. Nine stay on
+purpose: the seven prologue thunks (`H'20022A`-`H'200236` are `JMP @@`
+through the RAM vectors at `H'04`-`H'18` and `H'58`; `H'200238` and
+`H'20023C` are the interrupt enable and disable stubs; `H'200240` jumps
+into the flash driver copied to RAM) and the `H'209EEE` / `H'209C02`
+register-leak pair described under section 1. The other ten are the large
+routines, by instruction count from the decompiler:
 
 | routine | instr. | reached from |
 |---|---|---|
-| `H'227294` | 78 | the frame (`app_frame.c`) |
-| `H'228CEC` | 81 | the move block (`app_move.c`) |
-| `H'21C80A` | 84 | the session |
-| `H'219540` | 88 | the session, per item |
-| `H'21C3DC` | 97 | the session |
-| `H'21C05E` | 102 | the session |
 | `H'21CD9A` | 117 | the frame |
 | `H'21D58C` | 141 | the frame |
 | `H'21CF70` | 169 | the step cursor (`app_step.c`) |

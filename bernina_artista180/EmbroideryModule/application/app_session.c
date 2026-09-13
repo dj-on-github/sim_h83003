@@ -97,19 +97,22 @@ void colour_sequence_apply(void)
         delay_service(0x0064);
 
         for (i = 0; i < REG8(0x00028244UL); i++)        /* H'21BEC6 */
-            nat_stkw3(0x219540UL,
-                      (u16)(REG8(0x00028246UL + i) - 1), 0x001E, 0x0000,
-                      REG8(0x000201DCUL + item_base()));
+            (void)slot_open_sew(REG8(0x000201DCUL + item_base()),
+                                (u16)(REG8(0x00028246UL + i) - 1), 0x001E,
+                                0x0000);
 
-        nat0(0x21C05EUL);
+        design_blocks_measure();
         REG8(0x00028243UL)++;
     }
 
-    REG8(0x00028245UL) =                                /* H'21BF1C */
-        nat_ar(0x21C3DCUL, terminator_restore(REG8(0x00028245UL)));
+    (void)terminator_restore(REG8(0x00028245UL));       /* H'21BF1C: its
+                                                         * answer went to
+                                                         * H'21C3DC's R6,
+                                                         * which is unread */
+    REG8(0x00028245UL) = design_blocks_fit();
     terminator_stamp(REG8(0x00028245UL));      /* H'21C748 takes H'21C3DC's
                                                 * answer, still in R6L */
-    nat0(0x21C80AUL);
+    design_copy_prepare();
     link_restart_wait();
 }
 
@@ -466,4 +469,173 @@ void request_dd_dispatch(void)
     }
 
     REG8(0x000203DDUL) = 0x00;                          /* H'20F88E */
+}
+
+/* ---- The design measurers the session runs before a sew ---------------
+ * H'21C05E walks the working design at H'03C7C8 and measures each colour
+ * block; H'21C3DC works out how many of those blocks fit the hoop; H'21C80A
+ * copies the design to the sewing buffer and prepares it. */
+
+#define WORK    0x0003C7C8UL
+
+/* The block index's word slot in the two per-item tables. */
+static u32 item_word(void)
+{
+    return (u32)REG8(0x000201DCUL + item_base()) * 2;
+}
+
+/* One colour block closed at position `pos` (just past its 80 xx pair):
+ * its spans, their tenths, and where it ended. */
+static void block_close(u8 blk, u16 pos, s16 amin, s16 amax, s16 bmin,
+                        s16 bmax)
+{
+    const u32 w = (u32)blk * 2;
+
+    REG16(0x00021F1EUL + w) = (u16)(amax - amin);
+    REG16(0x00021F48UL + w) = (u16)(bmax - bmin);
+    REG8(0x00028270UL + blk) = (u8)((s16)(amax - amin) / 10);
+    REG8(0x00028285UL + blk) = (u8)((s16)(bmax - bmin) / 10);
+    REG16(0x00021EF4UL + w) = (u16)(pos - 2);
+}
+
+/* H'21C05E.  Measure the design's colour blocks. Pairs are read from
+ * H'03C7C8; a plain pair is a delta and moves the two running sums, whose
+ * extremes are kept. An H'80 pair is a command, dispatched on its second
+ * byte: H'81 closes the last block and stops; H'80 skips the pair after
+ * it; the odd codes H'01, 03, 05, 07, 09, 0D, 0F close a block and start
+ * the next -- and when that was the last block, overwrite the command's
+ * second byte with H'81 and stop; the even codes H'02, 04, 06, 0A, 0C, 0E
+ * take the pair after them as one more delta. Past H'7CF6 the design is
+ * cut with H'80 H'81 and H'FFFED4 bit 12 raised. The per-block tables are
+ * cleared first.
+ *
+ * After a block boundary that is not the last the original reads the
+ * following pair, accumulates it, and then zeroes every accumulator -- so
+ * the pair is skipped and nothing of it survives; written as the skip. */
+void design_blocks_measure(void)
+{
+    u8  blk = 0;
+    s16 amin = 0, amax = 0, bmin = 0, bmax = 0, a = 0, b = 0;
+    u16 pos = 0;
+
+    clear_pos_tables();
+    while (pos < 0x7D00) {
+        u8 b0, b1;
+
+        if (pos > 0x7CF6) {
+            REG16(0xFFFED4UL) |= 0x1000;
+            REG8(WORK + pos) = 0x80; pos++;
+            REG8(WORK + pos) = 0x81; pos++;
+        }
+        b0 = REG8(WORK + pos); pos++;
+        b1 = REG8(WORK + pos); pos++;
+        if (b0 != 0x80) {
+            a = (s16)(a + (s8)b0);
+            b = (s16)(b + (s8)b1);
+            if (a < amin) amin = a;
+            if (a > amax) amax = a;
+            if (b > bmax) bmax = b;
+            if (b < bmin) bmin = b;
+            continue;
+        }
+        switch (b1) {
+        case 0x81:
+            block_close(blk, pos, amin, amax, bmin, bmax);
+            pos = 0x7D00;
+            break;
+        case 0x80:
+            pos += 2;
+            break;
+        case 0x01: case 0x03: case 0x05: case 0x07: case 0x09: case 0x0D:
+        case 0x0F:
+            block_close(blk, pos, amin, amax, bmin, bmax);
+            blk++;
+            if (blk == REG8(0x00028244UL)) {
+                REG8(WORK + pos - 1) = 0x81;
+                pos = 0x7D00;
+                REG16(0x00021EF4UL + (u32)blk * 2) = pos;
+            } else {
+                pos += 2;
+                amin = amax = bmin = bmax = a = b = 0;
+            }
+            break;
+        case 0x02: case 0x04: case 0x06: case 0x0A: case 0x0C: case 0x0E:
+            b0 = REG8(WORK + pos); pos++;
+            b1 = REG8(WORK + pos); pos++;
+            a = (s16)(a + (s8)b0);
+            b = (s16)(b + (s8)b1);
+            if (a < amin) amin = a;
+            if (a > amax) amax = a;
+            if (b > bmax) bmax = b;
+            if (b < bmin) bmin = b;
+            break;
+        default:
+            break;
+        }
+    }
+}
+
+/* H'21C3DC.  How many colour blocks fit the hoop. The hoop's two bounds
+ * H'0203E8/EA are clamped to H'60E and H'7D0 (a zero or a larger value
+ * takes the clamp). Then block by block the first spans are summed and
+ * the largest second span kept, both written to the item's slot in the
+ * H'028ECE / H'028F06 tables, and extent_fits asked; the first block that
+ * does not fit is backed out of both tables and stops the count. Answers
+ * the number that fit. Its R6 argument is not read. */
+u8 design_blocks_fit(void)
+{
+    u16 sum = 0, max = 0;
+    u8 n = 0, i = 0;
+
+    if (REG16(0x000203E8UL) > 0x060E || REG16(0x000203E8UL) == 0)
+        REG16(0x000203E8UL) = 0x060E;
+    if (REG16(0x000203EAUL) > 0x07D0 || REG16(0x000203EAUL) == 0)
+        REG16(0x000203EAUL) = 0x07D0;
+    while (i < REG8(0x00028244UL)) {
+        sum = (u16)(sum + REG16(0x00021F1EUL + (u32)i * 2));
+        if (REG16(0x00021F48UL + (u32)i * 2) > max)
+            max = REG16(0x00021F48UL + (u32)i * 2);
+        n++;
+        REG16(0x00028ECEUL + item_word()) = sum;
+        REG16(0x00028F06UL + item_word()) = max;
+        if (extent_fits() == 0) {
+            n--;
+            sum = (u16)(sum - REG16(0x00021F1EUL + (u32)i * 2));
+            REG16(0x00028ECEUL + item_word()) = sum;
+            REG16(0x00028F06UL + item_word()) = max;
+            break;
+        }
+        i++;
+    }
+    return n;
+}
+
+/* H'21C80A.  Copy the working design to the sewing buffer H'028F48, pair
+ * by pair up to and including the H'80 H'81 terminator (or H'7D00 bytes),
+ * then prepare it with design_prepare(2), and clear H'028F44. The
+ * original loads the item's two table words into R0/R1 around the call and
+ * stores them back after: design_prepare saves and restores both, so the
+ * store puts back what was read -- and if design_prepare wrote those
+ * slots, the old values win. Reproduced. */
+void design_copy_prepare(void)
+{
+    u16 pos = 0;
+    u16 w0, w1;
+
+    while (pos < 0x7D00) {
+        const u8 b0 = REG8(WORK + pos);
+        const u8 b1 = REG8(WORK + pos + 1);
+
+        REG8(0x00028F48UL + pos) = b0;
+        REG8(0x00028F49UL + pos) = b1;
+        pos += 2;
+        if (b0 == 0x80 && b1 == 0x81)
+            break;
+    }
+    w0 = REG16(0x00028ECEUL + item_word());
+    w1 = REG16(0x00028F06UL + item_word());
+    design_prepare(2);
+    REG16(0x00028ECEUL + item_word()) = w0;
+    REG16(0x00028F06UL + item_word()) = w1;
+    REG32(0x00028F44UL) = 0;
 }

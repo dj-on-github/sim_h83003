@@ -6630,6 +6630,275 @@ _pcase("run", "_link_restart_wait", "H'21C91A", vector=True,
                (0x02088A, 0x00), (0xFFFED9, 0x00)),
        stub=((0x2167F2, "_link_session_reset"),))
 
+
+# ---- the 78-102 tier: H'227294, H'228CEC, H'21C05E, H'21C3DC, H'21C80A,
+# H'219540 and its helpers H'2182AA, H'2187E0, H'218E20 ------------------
+def _stk(c, orig, reb):
+    """Attach stacked arguments: dicts of offset -> 'n:H'xx' strings."""
+    if orig:
+        c["original"]["stack"] = orig
+    if reb:
+        c["rebuilt"]["stack"] = reb
+    return c
+
+
+# frame_codes_handover: five codes at H'04E695 into words at H'04E7BE + 2..
+def _fch(nm, codes):
+    bs = tuple((0x04E695 + i, v) for i, v in enumerate(codes))
+    bs += tuple((0x04E7C0 + i, 0xEE) for i in range(12))       # slots 1-6
+    _pcase(nm, "_frame_codes_handover", "H'227294", bytes_=bs)
+
+
+_fch("five-plain", (0x05, 0x07, 0x10, 0x20, 0x33))
+_fch("zero-stops", (0x05, 0x00, 0x09, 0x09, 0x09))
+_fch("skips", (0x0A, 0x0B, 0x60, 0x11, 0x63))
+_fch("skips-tail", (0x11, 0x61, 0x62, 0x22, 0x0B))
+_fch("negative", (0x85, 0xFF, 0x80, 0x7F, 0x01))
+_fch("all-skip", (0x0A, 0x0B, 0x60, 0x61, 0x62))
+
+# move_step_count: dx in ER6, then dy and the two out-pointers stacked; the
+# C takes dx, dy, divided, count in that order (er0, er1, er2, stack).
+DIV, CNT = 0x00021E00, 0x00021E02
+
+
+def _msc(nm, dx, dy, count_in=0x0000, thr=0x40A00000, step=0x40000000):
+    c = {"name": "move_step_count/" + nm,
+         "seed": _plain_seed(words=((DIV, 0xEEEE), (CNT, count_in)),
+                             longs=((0x05EEAC, thr), (0x05EEB0, step))),
+         "original": {"addr": "H'228CEC", "regs": {"er6": "H'%08X" % dx}},
+         "rebuilt": {"symbol": "_move_step_count",
+                     "regs": {"er0": "H'%08X" % dx, "er1": "H'%08X" % dy,
+                              "er2": "H'%08X" % DIV}},
+         "steps": 8000000}
+    _stk(c, {"H'0004": "4:H'%08X" % dy, "H'0008": "4:H'%08X" % DIV,
+             "H'000C": "4:H'%08X" % CNT},
+         {"H'0004": "4:H'%08X" % CNT})
+    cases.append(c)
+
+
+_msc("small", 0x40400000, 0x40800000)               # 3, 4 under 5: one step
+_msc("exact", 0x41400000, 0x40400000)               # 12 / 2 = 6
+_msc("remainder", 0x41500000, 0x40400000)           # 13 / 2 = 6.5 -> 7
+_msc("dy-larger", 0x40400000, 0x41A00000)           # 3, 20 -> 20 / 2 = 10
+_msc("negative-dx", 0xC1400000, 0x40400000)         # -12 -> 6
+_msc("negative-dy", 0x40400000, 0xC1A00000)         # -20 -> 10
+_msc("forced", 0x40400000, 0x40800000, count_in=0x03E7)   # 4 / 2 = 2
+_msc("at-threshold", 0x40A00000, 0x40400000)        # 5 is not over 5
+_msc("just-over", 0x40A00001, 0x40400000)           # 5+ / 2 -> 3
+
+# design_blocks_measure: the working design at H'03C7C8
+def _dbm(nm, design, count=1, steps=8000000):
+    bs = tuple((0x03C7C8 + i, v) for i, v in enumerate(design))
+    bs += ((0x028244, count),)
+    bs += tuple((0x021F1E + i, 0xEE) for i in range(8))
+    bs += tuple((0x021F48 + i, 0xEE) for i in range(8))
+    bs += tuple((0x021EF4 + i, 0xEE) for i in range(8))
+    bs += tuple((0x028270 + i, 0xEE) for i in range(4))
+    bs += tuple((0x028285 + i, 0xEE) for i in range(4))
+    _pcase(nm, "_design_blocks_measure", "H'21C05E", bytes_=bs, steps=steps,
+           words=((0xFFFED4, 0x0000),))
+
+
+D1 = (0x05, 0x03, 0x0A, 0xFE, 0xF0, 0x04, 0x02, 0x02)       # deltas
+_dbm("one-block", D1 + (0x80, 0x81))
+_dbm("two-blocks", D1 + (0x80, 0x01, 0x11, 0x22, 0x33, 0x44, 0x80, 0x81),
+     count=2)
+# count 1 with an H'80 H'01: the block closes as the last, the 01 becomes 81
+_dbm("last-cut", D1 + (0x80, 0x01, 0x11, 0x22, 0x80, 0x81), count=1)
+_dbm("odd-codes", D1 + (0x80, 0x03, 0x11, 0x22, 0x80, 0x0F, 0x33, 0x44,
+                        0x80, 0x81), count=3)
+_dbm("even-codes", (0x05, 0x05, 0x80, 0x02, 0x10, 0xF0, 0x80, 0x0E, 0x20,
+                    0x20, 0x80, 0x81))
+_dbm("skip-80-80", (0x05, 0x05, 0x80, 0x80, 0x7F, 0x7F, 0x01, 0x01, 0x80,
+                    0x81))
+_dbm("unknown-code", (0x05, 0x05, 0x80, 0x55, 0x01, 0x01, 0x80, 0x81))
+# an even code whose pair starts with 80: taken as a delta, not a command
+_dbm("even-then-80", (0x05, 0x05, 0x80, 0x02, 0x80, 0x05, 0x01, 0x01, 0x80,
+                      0x81))
+# spans past ninety, so the tenths tell a divisor of ten from nine
+_dbm("big-span", (0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x80, 0x81))
+_dbm("negatives", (0xFB, 0xFD, 0xF6, 0x02, 0x10, 0xFC, 0x80, 0x81))
+# no terminator at all: read to H'7CF6, cut and flagged
+_dbm("overrun", (0x01, 0x01), steps=60000000)
+
+# design_blocks_fit: spans in the tables, the item's slot, the hoop bounds
+def _dbf(nm, spans, count=None, e8=0x0100, ea=0x0100, slot=2, item=0,
+         rec=(0x32, 0x32)):
+    bs = ((0x000201DC + 0x12 * item, slot), (0x020422, item),
+          (0x028244, len(spans) if count is None else count))
+    bs += ((0x02001C + (item << 4), rec[0]), (0x02001D + (item << 4), rec[1]),
+           (0x020021 + (item << 4), 0x00))
+    ws = ((0x0203E8, e8), (0x0203EA, ea),
+          (0x028ECE + slot * 2, 0xEEEE), (0x028F06 + slot * 2, 0xEEEE),
+          (0x020028 + (item << 4), 0), (0x02002A + (item << 4), 0))
+    for i, (a, b) in enumerate(spans):
+        ws += ((0x021F1E + i * 2, a), (0x021F48 + i * 2, b))
+    _pcase(nm, "_design_blocks_fit", "H'21C3DC", result="r6l", rres="r0l",
+           bytes_=bs, words=ws, steps=20000000)
+
+
+_dbf("all-fit", ((0x0010, 0x0020), (0x0010, 0x0030), (0x0010, 0x0010)))
+_dbf("second-fails", ((0x0010, 0x0020), (0x0700, 0x0030), (0x0010, 0x0010)))
+_dbf("first-fails", ((0x0700, 0x0700),))
+_dbf("none", ())
+_dbf("clamp-zero", ((0x0010, 0x0020),), e8=0, ea=0)
+_dbf("clamp-over", ((0x0010, 0x0020),), e8=0x0700, ea=0x0900)
+_dbf("bounds-kept", ((0x0010, 0x0020),), e8=0x060E, ea=0x07D0)
+_dbf("max-tracks", ((0x0010, 0x0030), (0x0010, 0x0020), (0x0010, 0x0040)))
+_dbf("slot-5", ((0x0010, 0x0020),), slot=5, item=3)
+
+# design_copy_prepare: the working design copied to H'028F48, prepared,
+# and the two table words put back
+def _dcp(nm, design, slot=2, item=0, steps=20000000):
+    bs = tuple((0x03C7C8 + i, v) for i, v in enumerate(design))
+    bs += tuple((0x028F48 + i, 0xEE) for i in range(len(design) + 4))
+    bs += ((0x000201DC + 0x12 * item, slot), (0x020422, item))
+    _pcase(nm, "_design_copy_prepare", "H'21C80A", bytes_=bs, steps=steps,
+           words=((0x028ECE + slot * 2, 0x1234), (0x028F06 + slot * 2, 0x5678)),
+           longs=((0x028F44, 0xEEEEEEEE),))
+
+
+_dcp("short", (0x05, 0x03, 0x0A, 0xFE, 0x80, 0x81))
+# an 81 as a delta byte, and an 81 that is not the terminator's. NOT a
+# colour code straight before the terminator: design_prepare's colour arm
+# takes the pair after it as a step, so 80 03 80 81 eats the end and the
+# scan runs to its bound -- the path app_measure.c says cannot be
+# reproduced, because the shift then counts down from whatever the caller
+# left in ER1 (here, the H'028F06 table word H'21C80A loads into R1).
+# Tried, and that is exactly how it failed.
+_dcp("odd-81", (0x05, 0x81, 0x80, 0x03, 0x01, 0x01, 0x80, 0x81, 0x77, 0x77))
+_dcp("slot-5", (0x01, 0x01, 0x80, 0x81), slot=5, item=3)
+
+# design_stream_copy / design_put_marker / design_append: through the
+# stream window at H'028800, as the card leaves are
+def _dsc_seed(stream, ptr=0x20, cbc=0x10, link=0):
+    s = _card_leaf_seed(ptr=ptr, design=stream, link=link)
+    def b(a, v):
+        s["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+    def l(a, v):
+        for i, sh in enumerate((24, 16, 8, 0)):
+            b(a + i, (v >> sh) & 0xFF)
+    l(0x00021CBC, cbc)
+    for i in range(0x40):
+        b(0x0003C7C8 + i, 0xEE)                 # the working design: poison
+    return s
+
+
+BLK0 = (0x01, 0x02, 0x03, 0x04, 0x80, 0x01)
+BLK1 = (0x11, 0x12, 0x80, 0x01)
+BLK2 = (0x21, 0x22, 0x23, 0x24, 0x80, 0x81)
+
+
+def _dsc(nm, stream, skip, dst=0x0003C7D8, steps=8000000, **kw):
+    c = {"name": "design_stream_copy/" + nm, "seed": _dsc_seed(stream, **kw),
+         "original": {"addr": "H'2182AA", "regs": {"er6": "H'%08X" % dst},
+                      "result": "er6"},
+         "rebuilt": {"symbol": "_design_stream_copy",
+                     "regs": {"er0": "H'%08X" % dst, "er1": "H'%08X" % skip},
+                     "result": "er0"},
+         "steps": steps}
+    _stk(c, {"H'0004": "2:H'%04X" % skip}, None)
+    cases.append(c)
+
+
+_dsc("skip0", BLK0 + BLK1 + BLK2, 0)
+_dsc("skip1", BLK0 + BLK1 + BLK2, 1)
+_dsc("skip2", BLK0 + BLK1 + BLK2, 2)
+_dsc("skip-81", BLK2 + BLK1, 1)                 # an 80 81 ends a block too
+# an 80 xx (neither 01 nor 81) in a skipped block drops the pair after it
+_dsc("skip-command", (0x01, 0x02, 0x80, 0x55, 0x80, 0x01, 0x99, 0x99) + BLK1
+     + BLK2, 1)
+# an 80 82 on an odd length in the copy is dropped with its neighbours
+_dsc("drop-82", (0x01, 0x02, 0x80, 0x82, 0xAA, 0xBB, 0xCC, 0xDD, 0x03, 0x04,
+                 0x80, 0x01) + BLK2, 0)
+# an 80 82 on an even length is kept
+_dsc("keep-82", (0x01, 0x02, 0x03, 0x80, 0x82, 0x04, 0x80, 0x01) + BLK2, 0)
+# an 80 01 on an odd length does not end it
+_dsc("odd-01", (0x01, 0x80, 0x01, 0x02, 0x80, 0x01) + BLK2, 0)
+_dsc("seek-fail", BLK0 + BLK2, 0, ptr=0x1FC, link=0x00E00000)
+_dsc("dst", BLK0 + BLK2, 0, dst=0x0003C7E0)
+
+for nm, a, b in (("plain", 0x11, 0x22), ("zero-b", 0x33, 0x00)):
+    c = {"name": "design_put_marker/" + nm, "seed": _dsc_seed((), cbc=0x08),
+         "original": {"addr": "H'2187E0", "regs": {"er6": "H'%08X" % a}},
+         "rebuilt": {"symbol": "_design_put_marker",
+                     "regs": {"er0": "H'%08X" % a, "er1": "H'%08X" % b}},
+         "steps": 8000000}
+    _stk(c, {"H'0004": "2:H'%04X" % b}, None)
+    cases.append(c)
+
+for nm, skip, stream, ptr, link in (("skip0", 0, BLK0 + BLK2, 0x20, 0),
+                                    ("skip1", 1, BLK0 + BLK1 + BLK2, 0x20, 0),
+                                    ("seek-fail", 0, BLK0 + BLK2, 0x1FC,
+                                     0x00E00000)):
+    cases.append({
+        "name": "design_append/" + nm,
+        "seed": _dsc_seed(stream, ptr=ptr, link=link),
+        "original": {"addr": "H'218E20", "regs": {"er6": "H'%08X" % skip},
+                     "result": "r6"},
+        "rebuilt": {"symbol": "_design_append", "regs": {"er0": "H'%08X" % skip},
+                    "result": "r0"},
+        "steps": 8000000})
+
+
+# slot_open_sew: the slot-command seed with a bit-3 record, the pointer
+# block, the palette gate and a stream of colour blocks at the window's +20
+def _sos(nm, arg, skip=0, a=0x1E, b=0x00, count=5, cc0=0, d12=0x08, d15=0,
+         cca=1, dd6=0, kind=1, item=0, stream=BLK0 + BLK1 + BLK2,
+         steps=60000000):
+    s, bb, l = _slotcmd_seed(count, cc0)
+    folded = ((arg - 1) + cc0 * 0x1B) & 0xFFFF
+    off = (folded << 6) & 0xFFFF
+    if off & 0x8000:
+        off -= 0x10000
+    src = (off + 0x00028800) & 0xFFFFFF
+    for i in range(0x40):
+        bb(src + i, 0)
+    if src != 0x00028800:
+        bb(src + 0x00, 0x5A)
+    bb(src + 0x0E, d12)                         # -> H'020D12
+    bb(src + 0x11, d15)                         # -> H'020D15
+    bb(0x00021CCA, (cca >> 8) & 0xFF); bb(0x00021CCB, cca & 0xFF)
+    bb(0x00021DD6, (dd6 >> 8) & 0xFF); bb(0x00021DD7, dd6 & 0xFF)
+    bb(0x00021CC8, 0); bb(0x00021CC9, 1)        # status starts 1
+    bb(0x00020422, item)
+    bb(0x000201DF + 0x12 * item, kind)
+    l(0x00028800 + 0x08, 0x20)                  # window +8 -> 021B92 = stream
+    for i, v in enumerate(stream):
+        bb(0x00028800 + 0x20 + i, v)
+    l(0x00021CBC, 0x10)
+    for i in range(0x40):
+        bb(0x0003C7C8 + i, 0xEE)
+    c = {"name": "slot_open_sew/" + nm, "seed": s,
+         "original": {"addr": "H'219540", "regs": {"er6": "H'%08X" % arg},
+                      "result": "r6"},
+         "rebuilt": {"symbol": "_slot_open_sew",
+                     "regs": {"er0": "H'%08X" % arg, "er1": "H'%08X" % skip,
+                              "er2": "H'%08X" % a},
+                     "result": "r0"},
+         "steps": steps}
+    # GCC passes the fourth argument on the stack in a four-byte slot, the
+    # word in its low half; the original's three are two-byte words
+    _stk(c, {"H'0004": "2:H'%04X" % skip, "H'0006": "2:H'%04X" % a,
+             "H'0008": "2:H'%04X" % b},
+         {"H'0004": "4:H'%08X" % b})
+    cases.append(c)
+
+
+_sos("just-over", arg=6)
+_sos("no-bit3", arg=3, d12=0x00)
+_sos("append", arg=3)
+_sos("append-skip1", arg=3, skip=1)
+_sos("marker-b", arg=3, a=0x1E, b=0x07)
+_sos("no-marker", arg=3, a=0, b=0)
+_sos("marker-from-d15", arg=3, d15=0x0F)
+# a kind-0 item forces the status to 1 whatever the leaves said
+_sos("kind0", arg=3, kind=0)
+_sos("kind0-skip1", arg=3, kind=0, skip=1)     # the append path, block two
+# the gate shut: status may drop and the design is cut instead
+_sos("gate-shut", arg=3, cca=0)
+_sos("stride", arg=1, cc0=1)
+
 spec = {
     "_comment": [
         "The four routines screen_frame_update calls directly, and the",

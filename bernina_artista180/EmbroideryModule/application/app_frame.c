@@ -24,7 +24,7 @@
  *   H'05EDEE/F0  where the carriage is, in integer units
  *   H'05EEB4/B8  the x and y scales; H'05EEBC/C0 the rotation's cos and sin
  *
- * Still original, reached natively: H'227294, H'21CF70 (the design record
+ * Still original, reached natively: H'21CF70 (the design record
  * reader, under design_step_read), H'21CD9A and H'21D58C. The cos and sin
  * H'22F8E0 / H'22F258 are fp_cos / fp_sin (app_trig.c); H'227394, H'22A9A2
  * and H'22AA50 are in app_step.c, and H'22D3F8 -- the hub -- in app_hub.c.
@@ -1038,7 +1038,7 @@ have_work:
     goto sweep;
 
 hand_over:
-    nat0(0x227294UL);
+    frame_codes_handover();
     for (e2 = 1; e2 <= 5; e2++)
         REG8(0x0004E695UL + (u32)(s32)(s16)(e2 - 1)) = 0x00;
 
@@ -1056,4 +1056,27 @@ restart:
     else
         frame_path_plan();
     goto loop_a;
+}
+
+/* H'227294.  Hand the frame's five pending codes at H'04E695 over as words
+ * at H'04E7BE + 2, + 4, ...: a zero code ends the list, and codes H'0A,
+ * H'0B and H'60-H'63 are passed over without taking a slot. The original
+ * stores each code sign-extended and then, if that came out negative, adds
+ * H'100 -- which is the code zero-extended, so that is what is written. */
+void frame_codes_handover(void)
+{
+    u16 slot = 1;
+    s16 i;
+
+    for (i = 1; i <= 5; i++) {
+        const u8 code = REG8(0x0004E695UL + (u32)(s32)(s16)(i - 1));
+
+        if (code == 0)
+            return;
+        if (code == 0x0A || code == 0x0B || code == 0x63 || code == 0x62
+            || code == 0x60 || code == 0x61)
+            continue;
+        REG16(0x0004E7BEUL + (u32)(s32)(s16)(slot << 1)) = (u16)code;
+        slot++;
+    }
 }

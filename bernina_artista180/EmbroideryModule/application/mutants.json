@@ -5926,5 +5926,323 @@
   "file": "app_settings.c",
   "from": "if (REG32(0x00DF0000UL) == 0x001234ACUL)\n            REG8(0x000206A7UL) |= 0x01;\n        else\n            REG8(0x000206A7UL) &= (u8)~0x01;",
   "to": "if (REG32(0x00DF0000UL) == 0x001234ACUL)\n            REG8(0x000206A7UL) &= (u8)~0x01;\n        else\n            REG8(0x000206A7UL) |= 0x01;"
+ },
+ {
+  "name": "frame: frame_codes_handover four codes",
+  "file": "app_frame.c",
+  "from": "for (i = 1; i <= 5; i++) {\n        const u8 code = REG8(0x0004E695UL",
+  "to": "for (i = 1; i <= 4; i++) {\n        const u8 code = REG8(0x0004E695UL"
+ },
+ {
+  "name": "frame: frame_codes_handover zero taken",
+  "file": "app_frame.c",
+  "from": "if (code == 0)\n            return;\n        if (code == 0x0A",
+  "to": "if (code == 0xFF)\n            return;\n        if (code == 0x0A"
+ },
+ {
+  "name": "frame: frame_codes_handover 0B taken",
+  "file": "app_frame.c",
+  "from": "code == 0x0A || code == 0x0B || code == 0x63",
+  "to": "code == 0x0A || code == 0x0C || code == 0x63"
+ },
+ {
+  "name": "frame: frame_codes_handover 61 taken",
+  "file": "app_frame.c",
+  "from": "|| code == 0x60 || code == 0x61)",
+  "to": "|| code == 0x60 || code == 0x64)"
+ },
+ {
+  "name": "frame: frame_codes_handover sign-extended",
+  "file": "app_frame.c",
+  "from": "REG16(0x0004E7BEUL + (u32)(s32)(s16)(slot << 1)) = (u16)code;",
+  "to": "REG16(0x0004E7BEUL + (u32)(s32)(s16)(slot << 1)) = (u16)(s16)(s8)code;"
+ },
+ {
+  "name": "frame: frame_codes_handover slots from zero",
+  "file": "app_frame.c",
+  "from": "u16 slot = 1;\n    s16 i;",
+  "to": "u16 slot = 0;\n    s16 i;"
+ },
+ {
+  "name": "frame: frame_codes_handover skips take a slot",
+  "file": "app_frame.c",
+  "from": "|| code == 0x60 || code == 0x61)\n            continue;",
+  "to": "|| code == 0x60 || code == 0x61) {\n            slot++;\n            continue;\n        }"
+ },
+ {
+  "name": "move: move_step_count dx sign kept",
+  "file": "app_move.c",
+  "from": "const u32 ax = dx_f & 0x7FFFFFFFUL, ay = dy_f & 0x7FFFFFFFUL;",
+  "to": "const u32 ax = dx_f, ay = dy_f & 0x7FFFFFFFUL;"
+ },
+ {
+  "name": "move: move_step_count dy sign kept",
+  "file": "app_move.c",
+  "from": "const u32 ax = dx_f & 0x7FFFFFFFUL, ay = dy_f & 0x7FFFFFFFUL;",
+  "to": "const u32 ax = dx_f & 0x7FFFFFFFUL, ay = dy_f;"
+ },
+ {
+  "name": "move: move_step_count forced value",
+  "file": "app_move.c",
+  "from": "(REG16(count) == 0x03E7) ? 1 : 0;",
+  "to": "(REG16(count) == 0x03E6) ? 1 : 0;"
+ },
+ {
+  "name": "move: move_step_count threshold inclusive",
+  "file": "app_move.c",
+  "from": "if (fp_cmp(big, REG32(0x0005EEACUL)) > 0) {",
+  "to": "if (fp_cmp(big, REG32(0x0005EEACUL)) >= 0) {"
+ },
+ {
+  "name": "move: move_step_count smaller magnitude",
+  "file": "app_move.c",
+  "from": "big = fp_cmp(ax, ay) > 0 ? ax : ay;",
+  "to": "big = fp_cmp(ax, ay) > 0 ? ay : ax;"
+ },
+ {
+  "name": "move: move_step_count no ceiling",
+  "file": "app_move.c",
+  "from": "if (fp_subtract(q, fp_from_int((u32)(s32)(s16)REG16(count))) != 0)",
+  "to": "if (fp_subtract(q, fp_from_int((u32)(s32)(s16)REG16(count))) == 0)"
+ },
+ {
+  "name": "move: move_step_count second max from dx alone",
+  "file": "app_move.c",
+  "from": "big = ax;\n    if (fp_cmp(ay, ax) > 0)\n        big = ay;",
+  "to": "big = ax;"
+ },
+ {
+  "name": "move: move_step_count divided not forced",
+  "file": "app_move.c",
+  "from": "if (forced)\n        REG16(divided) = 1;",
+  "to": "if (forced)\n        REG16(divided) = 0;"
+ },
+ {
+  "name": "session: design_blocks_measure cut one early",
+  "file": "app_session.c",
+  "from": "if (pos > 0x7CF6) {",
+  "to": "if (pos > 0x7CF4) {"
+ },
+ {
+  "name": "session: design_blocks_measure flag bit 11",
+  "file": "app_session.c",
+  "from": "REG16(0xFFFED4UL) |= 0x1000;\n            REG8(WORK + pos) = 0x80; pos++;",
+  "to": "REG16(0xFFFED4UL) |= 0x0800;\n            REG8(WORK + pos) = 0x80; pos++;"
+ },
+ {
+  "name": "session: design_blocks_measure b minimum not tracked",
+  "file": "app_session.c",
+  "from": "if (b < bmin) bmin = b;\n            continue;",
+  "to": "if (b > bmin) bmin = b;\n            continue;"
+ },
+ {
+  "name": "session: design_blocks_measure 80 80 skips one",
+  "file": "app_session.c",
+  "from": "case 0x80:\n            pos += 2;",
+  "to": "case 0x80:\n            pos += 1;"
+ },
+ {
+  "name": "session: design_blocks_measure last block not cut",
+  "file": "app_session.c",
+  "from": "REG8(WORK + pos - 1) = 0x81;\n                pos = 0x7D00;",
+  "to": "REG8(WORK + pos - 1) = 0x01;\n                pos = 0x7D00;"
+ },
+ {
+  "name": "session: design_blocks_measure odd code keeps the sums",
+  "file": "app_session.c",
+  "from": "pos += 2;\n                amin = amax = bmin = bmax = a = b = 0;",
+  "to": "pos += 2;"
+ },
+ {
+  "name": "session: design_blocks_measure 0F not a boundary",
+  "file": "app_session.c",
+  "from": "case 0x01: case 0x03: case 0x05: case 0x07: case 0x09: case 0x0D:\n        case 0x0F:",
+  "to": "case 0x01: case 0x03: case 0x05: case 0x07: case 0x09: case 0x0D:\n        case 0x0B:"
+ },
+ {
+  "name": "session: design_blocks_measure even code takes no pair",
+  "file": "app_session.c",
+  "from": "case 0x02: case 0x04: case 0x06: case 0x0A: case 0x0C: case 0x0E:\n            b0 = REG8(WORK + pos); pos++;\n            b1 = REG8(WORK + pos); pos++;",
+  "to": "case 0x02: case 0x04: case 0x06: case 0x0A: case 0x0C: case 0x0E:\n            b0 = 0; b1 = 0;"
+ },
+ {
+  "name": "session: design_blocks_measure block_close tenths",
+  "file": "app_session.c",
+  "from": "REG8(0x00028270UL + blk) = (u8)((s16)(amax - amin) / 10);",
+  "to": "REG8(0x00028270UL + blk) = (u8)((s16)(amax - amin) / 9);"
+ },
+ {
+  "name": "session: design_blocks_measure block_close position",
+  "file": "app_session.c",
+  "from": "REG16(0x00021EF4UL + w) = (u16)(pos - 2);",
+  "to": "REG16(0x00021EF4UL + w) = (u16)(pos - 1);"
+ },
+ {
+  "name": "session: design_blocks_measure block_close spans swapped",
+  "file": "app_session.c",
+  "from": "REG16(0x00021F1EUL + w) = (u16)(amax - amin);\n    REG16(0x00021F48UL + w) = (u16)(bmax - bmin);",
+  "to": "REG16(0x00021F1EUL + w) = (u16)(bmax - bmin);\n    REG16(0x00021F48UL + w) = (u16)(amax - amin);"
+ },
+ {
+  "name": "session: design_blocks_fit clamp value",
+  "file": "app_session.c",
+  "from": "REG16(0x000203E8UL) = 0x060E;",
+  "to": "REG16(0x000203E8UL) = 0x060F;"
+ },
+ {
+  "name": "session: design_blocks_fit second clamp not on zero",
+  "file": "app_session.c",
+  "from": "if (REG16(0x000203EAUL) > 0x07D0 || REG16(0x000203EAUL) == 0)",
+  "to": "if (REG16(0x000203EAUL) > 0x07D0)"
+ },
+ {
+  "name": "session: design_blocks_fit max tracks the smaller",
+  "file": "app_session.c",
+  "from": "if (REG16(0x00021F48UL + (u32)i * 2) > max)",
+  "to": "if (REG16(0x00021F48UL + (u32)i * 2) < max)"
+ },
+ {
+  "name": "session: design_blocks_fit back-out keeps the count",
+  "file": "app_session.c",
+  "from": "n--;\n            sum = (u16)(sum - REG16",
+  "to": "sum = (u16)(sum - REG16"
+ },
+ {
+  "name": "session: design_blocks_fit back-out keeps the sum",
+  "file": "app_session.c",
+  "from": "sum = (u16)(sum - REG16(0x00021F1EUL + (u32)i * 2));\n            REG16(0x00028ECEUL + item_word()) = sum;",
+  "to": "REG16(0x00028ECEUL + item_word()) = sum;"
+ },
+ {
+  "name": "session: design_blocks_fit item_word stride",
+  "file": "app_session.c",
+  "from": "return (u32)REG8(0x000201DCUL + item_base()) * 2;",
+  "to": "return (u32)REG8(0x000201DCUL + item_base()) * 4;"
+ },
+ {
+  "name": "session: design_copy_prepare stops on any 81",
+  "file": "app_session.c",
+  "from": "if (b0 == 0x80 && b1 == 0x81)\n            break;",
+  "to": "if (b1 == 0x81)\n            break;"
+ },
+ {
+  "name": "session: design_copy_prepare prepares mode 1",
+  "file": "app_session.c",
+  "from": "design_prepare(2);",
+  "to": "design_prepare(1);"
+ },
+ {
+  "name": "session: design_copy_prepare 28F44 kept",
+  "file": "app_session.c",
+  "from": "REG32(0x00028F44UL) = 0;\n}",
+  "to": "REG32(0x00028F44UL) = 1;\n}"
+ },
+ {
+  "name": "link: design_stream_copy seeks the first pointer",
+  "file": "app_link.c",
+  "from": "if (stream_seek(REG32(0x00021B92UL)) == 0)\n        return 0;\n    while (skip != 0) {",
+  "to": "if (stream_seek(REG32(0x00021B8AUL)) == 0)\n        return 0;\n    while (skip != 0) {"
+ },
+ {
+  "name": "link: design_stream_copy 81 not a block end",
+  "file": "app_link.c",
+  "from": "if (b1 == 0x01 || b1 == 0x81) {",
+  "to": "if (b1 == 0x01) {"
+ },
+ {
+  "name": "link: design_stream_copy command pair kept",
+  "file": "app_link.c",
+  "from": "} else {\n                    b0 = stream_get();\n                    b1 = stream_get();\n                }",
+  "to": "}"
+ },
+ {
+  "name": "link: design_stream_copy carried pair swapped",
+  "file": "app_link.c",
+  "from": "REG8(dst) = keep0;\n    REG8(dst + 1) = keep1;",
+  "to": "REG8(dst) = keep1;\n    REG8(dst + 1) = keep0;"
+ },
+ {
+  "name": "link: design_stream_copy 82 dropped on even",
+  "file": "app_link.c",
+  "from": "if (p == 0x80 && cur == 0x82 && (len & 1) != 0) {",
+  "to": "if (p == 0x80 && cur == 0x82 && (len & 1) == 0) {"
+ },
+ {
+  "name": "link: design_stream_copy 82 drops three",
+  "file": "app_link.c",
+  "from": "(void)stream_get(); (void)stream_get();\n            (void)stream_get(); (void)stream_get();\n            dst -= 2;",
+  "to": "(void)stream_get(); (void)stream_get();\n            (void)stream_get();\n            dst -= 2;"
+ },
+ {
+  "name": "link: design_stream_copy ends on odd",
+  "file": "app_link.c",
+  "from": "if (p == 0x80 && cur == 0x01 && (len & 1) == 0)\n            break;",
+  "to": "if (p == 0x80 && cur == 0x01 && (len & 1) != 0)\n            break;"
+ },
+ {
+  "name": "link: design_stream_copy tail not counted",
+  "file": "app_link.c",
+  "from": "REG8(dst) = 0;\n    REG8(dst + 1) = 0;\n    return len + 2;",
+  "to": "REG8(dst) = 0;\n    REG8(dst + 1) = 0;\n    return len;"
+ },
+ {
+  "name": "link: design_put_marker 05",
+  "file": "app_link.c",
+  "from": "REG8(at + 1) = 0x04;",
+  "to": "REG8(at + 1) = 0x05;"
+ },
+ {
+  "name": "link: design_put_marker moves on three",
+  "file": "app_link.c",
+  "from": "REG32(0x00021CBCUL) = REG32(0x00021CBCUL) + 4;",
+  "to": "REG32(0x00021CBCUL) = REG32(0x00021CBCUL) + 3;"
+ },
+ {
+  "name": "link: design_append position kept",
+  "file": "app_link.c",
+  "from": "REG32(0x00021CBCUL) = REG32(0x00021CBCUL) + len;\n    return len != 0 ? 1 : 0;",
+  "to": "return len != 0 ? 1 : 0;"
+ },
+ {
+  "name": "link: slot_open_sew range inclusive",
+  "file": "app_link.c",
+  "from": "if (!((s16)design_count() > (s16)idx))\n        return 0;\n    (void)slot_load_valid(slot_index(arg));\n    region_slots_swap();",
+  "to": "if (!((s16)design_count() >= (s16)idx))\n        return 0;\n    (void)slot_load_valid(slot_index(arg));\n    region_slots_swap();"
+ },
+ {
+  "name": "link: slot_open_sew d15 not complemented",
+  "file": "app_link.c",
+  "from": "a = (u8)~REG8(0x00020D15UL);",
+  "to": "a = REG8(0x00020D15UL);"
+ },
+ {
+  "name": "link: slot_open_sew kind 0 clears",
+  "file": "app_link.c",
+  "from": "if (REG8(0x000201DFUL + item_base()) == 0)\n            REG16(0x00021CC8UL) = 1;",
+  "to": "if (REG8(0x000201DFUL + item_base()) == 0)\n            REG16(0x00021CC8UL) = 0;"
+ },
+ {
+  "name": "link: slot_open_sew marker always",
+  "file": "app_link.c",
+  "from": "if (a != 0 || b != 0)\n        design_put_marker(a, b);",
+  "to": "design_put_marker(a, b);"
+ },
+ {
+  "name": "link: slot_open_sew cuts on status 1",
+  "file": "app_link.c",
+  "from": "if (REG16(0x00021CC8UL) == 1) {\n        (void)design_append(skip);",
+  "to": "if (REG16(0x00021CC8UL) == 0) {\n        (void)design_append(skip);"
+ },
+ {
+  "name": "link: slot_open_sew no-bit3 answers 1",
+  "file": "app_link.c",
+  "from": "if ((REG8(0x00020D12UL) & 0x08) == 0) {\n        region_slots_swap();\n        return 0;\n    }",
+  "to": "if ((REG8(0x00020D12UL) & 0x08) == 0) {\n        region_slots_swap();\n        return 1;\n    }"
+ },
+ {
+  "name": "link: slot_open_sew skip ignored",
+  "file": "app_link.c",
+  "from": "(void)design_append(skip);",
+  "to": "(void)design_append(0);"
  }
 ]

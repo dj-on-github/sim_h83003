@@ -12,7 +12,7 @@
  *     screen_rotate_pair  H'2296C4  mirror and rotate the pair in place
  *     fp_round_to_int     H'22DE26  round-half-away-from-zero to an int
  *     move_run_steps      H'22A4E0  walk from where we are to there
- *       H'228CEC (native)           how many steps that takes
+ *       H'228CEC move_step_count           how many steps that takes
  *       H'228A9C (native)           take one step
  *
  * and move_scale_table_init (H'22A706) is the unrelated neighbour the frame
@@ -109,7 +109,7 @@ void move_run_steps(u32 x_target, u32 y_target)
     dy_f = fp_subtract(y_target,
                        fp_from_int((u32)(s32)(s16)REG16(0x0005EDF0UL)));
 
-    nat_stklll(0x228CECUL, dy_f, (u32)&divided, (u32)&count, dx_f);
+    move_step_count(dx_f, dy_f, (u32)&divided, (u32)&count);
 
     if (count == 0x0001) {
         x_acc = dx_f;
@@ -325,4 +325,38 @@ void step_plot(u16 count)
         prev_x = sx;
         prev_y = sy;
     }
+}
+
+/* H'228CEC.  How many steps a move takes. Both deltas come in as floats
+ * (dx in ER6, dy stacked) with two word out-parameters after them. The
+ * larger magnitude is compared with the threshold float at H'05EEAC: under
+ * it the move is one step and `divided` is 0 -- unless `count` came in as
+ * H'3E7, which forces the division. Over it, the larger magnitude is
+ * divided by the step float at H'05EEB0 and truncated to an integer; when
+ * that left a remainder the count goes up by one. */
+void move_step_count(u32 dx_f, u32 dy_f, u32 divided, u32 count)
+{
+    const u32 ax = dx_f & 0x7FFFFFFFUL, ay = dy_f & 0x7FFFFFFFUL;
+    const u16 forced = (REG16(count) == 0x03E7) ? 1 : 0;
+    u32 big, q;
+
+    REG16(count) = 1;
+    big = fp_cmp(ax, ay) > 0 ? ax : ay;
+    if (fp_cmp(big, REG32(0x0005EEACUL)) > 0) {
+        REG16(divided) = 1;
+    } else {
+        REG16(divided) = 0;
+        REG16(count) = 1;
+    }
+    if (forced)
+        REG16(divided) = 1;
+    if (REG16(divided) == 0)
+        return;
+    big = ax;
+    if (fp_cmp(ay, ax) > 0)
+        big = ay;
+    q = fp_divide(big, REG32(0x0005EEB0UL));
+    REG16(count) = (u16)fp_to_int(q);
+    if (fp_subtract(q, fp_from_int((u32)(s32)(s16)REG16(count))) != 0)
+        REG16(count) = (u16)(REG16(count) + 1);
 }

@@ -306,6 +306,15 @@ u16  design_crc_ok(void);                      /* H'21845A */
 u16  page_crc_ok(void);                        /* H'21849A */
 u16  design_blocks_expand(void);               /* H'218846 */
 u16  slot_sew_check(u16 arg);                  /* H'219354 */
+u32  design_stream_copy(u32 dst, u16 skip);    /* H'2182AA */
+void design_put_marker(u8 a, u8 b);            /* H'2187E0 */
+u16  design_append(u16 skip);                  /* H'218E20 */
+u16  slot_open_sew(u16 arg, u16 skip, u16 mark_a, u16 mark_b); /* H'219540 */
+void frame_codes_handover(void);               /* H'227294, app_frame.c */
+void move_step_count(u32 dx_f, u32 dy_f, u32 divided, u32 count); /* H'228CEC, app_move.c */
+void design_blocks_measure(void);              /* H'21C05E, app_session.c */
+u8   design_blocks_fit(void);                  /* H'21C3DC, app_session.c */
+void design_copy_prepare(void);                /* H'21C80A, app_session.c */
 u16  stream_seek_ptr(void);                    /* H'2181C2 */
 u16  slot_load_seek(u16 arg, u16 mode);        /* H'219888 */
 u8   stream_pop(void);                         /* H'2181DE */
