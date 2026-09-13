@@ -300,6 +300,10 @@ u16  slot_load_header(u16 arg, u16 mode);      /* H'219844 */
 u16  slot_load_stream(u16 arg, u16 mode);      /* H'2198D0 */
 u16  slot_run_ok(void);                        /* H'219712 */
 u16  slot_cmd_open(u16 arg, u16 mode);         /* H'219746 */
+u32  design_pull(u32 dst);                     /* H'2181E4 */
+u16  design_fetch(void);                       /* H'218944 */
+u16  design_crc_ok(void);                      /* H'21845A */
+u16  page_crc_ok(void);                        /* H'21849A */
 u16  stream_seek_ptr(void);                    /* H'2181C2 */
 u16  slot_load_seek(u16 arg, u16 mode);        /* H'219888 */
 u8   stream_pop(void);                         /* H'2181DE */

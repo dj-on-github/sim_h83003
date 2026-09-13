@@ -6082,6 +6082,133 @@ _slotopen_case("gate-sel", arg=3, mode=0, cca=0, dd6=0, ptr92=0x20)
 # means the check must read that source, not the window
 _slotopen_case("ptr-mode", arg=3, mode=1, d06a=0x200, ptrblk=True)
 
+
+# ---- the card leaves under slot_cmd_open ------------------------------
+# design_pull (H'2181E4), design_fetch (H'218944), design_crc_ok (H'21845A)
+# and page_crc_ok (H'21849A). The stream is the seedable H'028800 window
+# (H'021CB4 from slot_seed) at record base 0 (H'020D06), so the slot's data
+# pointer H'021B92 is a plain offset into the window. The window's page link
+# at +H'FC is zero, so a stream that runs past the page wraps to the window
+# start: a design with no terminator is read round and round until the
+# H'23A50 limit.
+def crc16(bs):
+    crc = 0
+    for x in bs:
+        crc ^= x << 8
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x8005) & 0xFFFF if crc & 0x8000 \
+                else (crc << 1) & 0xFFFF
+    return crc
+
+
+def _card_leaf_seed(ptr=0x20, design=(0xAA, 0xBB, 0x80, 0x81), fill=0x00,
+                    link=0, buf=None, length=None, ref=None):
+    s = slot_seed()
+
+    def b(a, v):
+        s["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+
+    def l(a, v):
+        for i, sh in enumerate((24, 16, 8, 0)):
+            b(a + i, (v >> sh) & 0xFF)
+    l(0x00020D06, 0)                            # record base 0
+    l(0x00021B92, ptr)                          # the slot's data pointer
+    for i in range(0x100):
+        b(0x00028800 + i, fill)                 # the window page
+    l(0x00028800 + 0xFC, link)                  # its page link
+    for i, v in enumerate(design or ()):
+        b(0x00028800 + ptr + i, v)
+    l(0x00028F40, 0x11111111)                   # length: a marker to overwrite
+    for i in range(0x20):
+        b(0x00028F48 + i, 0x33)                 # the buffer: marker bytes
+    for i in range(0x100):
+        b(0x00021CCE + i, 0x55)                 # the page copy: marker bytes
+    if buf is not None:
+        for i, v in enumerate(buf):
+            b(0x00028F48 + i, v)
+    if length is not None:
+        l(0x00028F40, length)
+    if ref is not None:
+        b(0x00021EE2, ref >> 8); b(0x00021EE3, ref & 0xFF)
+    b(0x00021EEA, 0x77); b(0x00021EEB, 0x77)    # the computed slot: marker
+    return s
+
+
+def _pull_case(nm, dst=0x00028F48, steps=60000000, **kw):
+    cases.append({
+        "name": "design_pull/" + nm, "seed": _card_leaf_seed(**kw),
+        "original": {"addr": "H'2181E4", "regs": {"er6": "H'%08X" % dst},
+                     "result": "er6"},
+        "rebuilt": {"symbol": "_design_pull", "regs": {"er0": "H'%08X" % dst},
+                    "result": "er0"},
+        "steps": steps})
+
+
+def _leaf16(nm, sym, addr, steps=60000000, **kw):
+    cases.append({
+        "name": sym[1:] + "/" + nm, "seed": _card_leaf_seed(**kw),
+        "original": {"addr": addr, "result": "r6"},
+        "rebuilt": {"symbol": sym, "result": "r0"},
+        "steps": steps})
+
+
+# design_pull: the terminator at an even length is the answer
+_pull_case("even-4")
+_pull_case("first-word", design=(0x80, 0x81))
+# an odd-length 80 81 is passed over; the even one after it counts
+_pull_case("odd-skip", design=(0xAA, 0x80, 0x81, 0xCC, 0x80, 0x81))
+# the pair has an order
+_pull_case("swapped-pair", design=(0x81, 0x80, 0xAA, 0xBB, 0x80, 0x81))
+# 81 alone, 80 alone: neither ends it
+_pull_case("lone-bytes", design=(0x81, 0x81, 0x80, 0xAA, 0x80, 0x81))
+# the pointer selects where in the window the design starts
+_pull_case("ptr-40", ptr=0x40)
+# the destination is the argument
+_pull_case("dst-alt", dst=0x00028F60)
+# no terminator: the window is read round and round to the limit, answer 0.
+# The window is filled with a byte so the buffer shows how far it was filled.
+_pull_case("none", design=(), fill=0x11, steps=90000000)
+
+# design_fetch: the length lands at H'028F40, the answer is whether any
+_leaf16("present", "_design_fetch", "H'218944")
+_leaf16("present-6", "_design_fetch", "H'218944",
+        design=(0xAA, 0x80, 0x81, 0xCC, 0x80, 0x81))
+_leaf16("absent", "_design_fetch", "H'218944", design=(), fill=0x11,
+        steps=90000000)
+
+# design_crc_ok: the CRC over the buffer less the terminator against H'021EE2
+_DES = (0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x80, 0x81)
+_leaf16("match", "_design_crc_ok", "H'21845A", buf=_DES, length=len(_DES),
+        ref=crc16(_DES[:-2]))
+_leaf16("mismatch", "_design_crc_ok", "H'21845A", buf=_DES, length=len(_DES),
+        ref=crc16(_DES[:-2]) ^ 0x0001)
+# a CRC that happens to include the terminator, offered as the reference
+_leaf16("with-terminator", "_design_crc_ok", "H'21845A", buf=_DES,
+        length=len(_DES), ref=crc16(_DES))
+# a different length, so the count is read and not assumed
+_leaf16("match-6", "_design_crc_ok", "H'21845A", buf=_DES, length=6,
+        ref=crc16(_DES[:4]))
+# the length's high word set: only the low word counts
+_leaf16("high-word", "_design_crc_ok", "H'21845A", buf=_DES,
+        length=0x0001000A, ref=crc16(_DES[:-2]))
+
+# page_crc_ok: one H'FC page from the pointer into H'021CCE, then its CRC
+_PAGE = tuple((i * 7 + 3) & 0xFF for i in range(0xFC))
+_leaf16("match", "_page_crc_ok", "H'21849A", ptr=0, design=_PAGE,
+        ref=crc16(_PAGE))
+_leaf16("mismatch", "_page_crc_ok", "H'21849A", ptr=0, design=_PAGE,
+        ref=crc16(_PAGE) ^ 0x0100)
+# the seek follows the page link when the pointer is a page or more in; a
+# link that fails pointer_ok poisons the stream, and the leaf answers 0
+# without computing anything
+_leaf16("seek-fail", "_page_crc_ok", "H'21849A", ptr=0x1FC, design=_PAGE,
+        link=0x00E00000, ref=crc16(_PAGE))
+# a page starting mid-window: the bytes past +FC come from the link, which
+# is zero, so the wrap back to the window start is part of the page
+_WRAP = tuple((i * 5 + 1) & 0xFF for i in range(0x80))
+_leaf16("mid-page", "_page_crc_ok", "H'21849A", ptr=0x7C, design=_WRAP,
+        ref=crc16(_WRAP + tuple([0] * 0x7C)))
+
 spec = {
     "_comment": [
         "The four routines screen_frame_update calls directly, and the",

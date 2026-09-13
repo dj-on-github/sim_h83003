@@ -5732,7 +5732,7 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 886, with twenty-eight shown to be
+mutant set that grew from 131 to 903, with twenty-eight shown to be
 equivalent rather than missing. The catchable ones are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
@@ -5780,7 +5780,8 @@ native callees -- see that section.
 | `card_design_extract` | 18 | 18 | -- | -- |
 | `sew_command` | 39 | 38 | -- | 1 |
 | `sew_command`'s three leaves | 26 | 25 | 1 | -- |
-| | **886** | **786** | **28** | **80** |
+| `slot_cmd_open`'s four card leaves | 17 | 17 | -- | -- |
+| | **903** | **803** | **28** | **80** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -5984,6 +5985,36 @@ There is no small one left: `H'220BB0` was the last, and it is
 
 `H'21CF70` -- outside this list, under `design_step_read` -- is the last
 thing between the reconstruction and the design data itself.
+
+### `slot_cmd_open`'s four card leaves
+
+The four routines `slot_cmd_open` still reached at their addresses are C
+now, and so is everything under it. `design_pull` (`H'2181E4`) seeks the
+stream to the slot's data pointer -- without looking at the seek's answer
+-- and copies bytes into a buffer until the `H'80 H'81` terminator lands
+on an even length, which is the design's length; an odd-length `80 81` is
+a coincidence inside a word and is passed over, and more than `H'23A50`
+bytes without one answers 0 with the buffer filled that far.
+`design_fetch` (`H'218944`) pulls into `H'028F48`, records the length at
+`H'028F40` and answers whether there was one. `design_crc_ok` (`H'21845A`)
+is the sibling of `pos_reached_target`: the design's CRC-16 (`crc16`,
+`app_scramble.c`, polynomial `H'8005`) over its bytes less the terminator,
+stored at `H'021EEA` and compared with the header's `H'021EE2`.
+`page_crc_ok` (`H'21849A`) is its `H'020D12` bit-3 counterpart: one
+`H'FC`-byte page read into `H'021CCE` through `stream_read_block`, then
+the same CRC and compare, a failed read answering 0 without a store.
+
+Twenty cases, seeded through the `H'028800` window at record base 0 so
+the slot pointer is a plain offset: even and odd terminators, the pair's
+order, lone `80` and `81` bytes, a design with no terminator (read round
+the window to the limit, 145,992 bytes written), matching and mismatching
+CRCs, a CRC that wrongly includes the terminator, a length whose high word
+is set, a page that wraps through the window's zero link, and a seek that
+fails `pointer_ok`. Seventeen controls, seventeen caught -- among them the
+limit made inclusive, which shows as one byte in the buffer, and the
+terminator's parity test removed, which the odd-skip case decides. The
+`slot_cmd_open` control that dropped the `H'218944` guard was re-anchored
+on the C call and still catches.
 
 ### 3. The arms `main_dispatch` still reaches natively
 

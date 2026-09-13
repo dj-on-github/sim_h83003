@@ -4490,8 +4490,8 @@
  {
   "name": "slot: slot_cmd_open drops the H'218944 guard",
   "file": "app_link.c",
-  "from": "if (nat_rw(0x00218944UL) == 0)",
-  "to": "if (nat_rw(0x00218944UL) != 0)"
+  "from": "if (design_fetch() == 0)",
+  "to": "if (design_fetch() != 0)"
  },
  {
   "name": "slot: slot_cmd_open runs the body when the gate is shut",
@@ -5296,5 +5296,107 @@
   "file": "app_sew.c",
   "from": "const u16 ox = (u16)(REG16(0x000203E0UL) - (u16)(RECW(0x0C) * 0x000A));",
   "to": "const u16 ox = (u16)(REG16(0x000203E0UL) - (u16)(RECW(0x0C) * 0x000B));"
+ },
+ {
+  "name": "link: design_pull limit inclusive",
+  "file": "app_link.c",
+  "from": "if (count > 0x00023A50UL)",
+  "to": "if (count >= 0x00023A50UL)"
+ },
+ {
+  "name": "link: design_pull odd terminator accepted",
+  "file": "app_link.c",
+  "from": "prev == 0x80 && cur == 0x81 && (count & 1) == 0",
+  "to": "prev == 0x80 && cur == 0x81 && (count & 0) == 0"
+ },
+ {
+  "name": "link: design_pull previous byte not shifted",
+  "file": "app_link.c",
+  "from": "prev = cur;\n        cur = stream_get();",
+  "to": "prev = prev;\n        cur = stream_get();"
+ },
+ {
+  "name": "link: design_pull terminator 80 80",
+  "file": "app_link.c",
+  "from": "prev == 0x80 && cur == 0x81 && (count & 1)",
+  "to": "prev == 0x80 && cur == 0x80 && (count & 1)"
+ },
+ {
+  "name": "link: design_pull seeks another pointer",
+  "file": "app_link.c",
+  "from": "(void)stream_seek(REG32(0x00021B92UL));\n    for (;;) {",
+  "to": "(void)stream_seek(REG32(0x00021B8EUL));\n    for (;;) {"
+ },
+ {
+  "name": "link: design_pull over the limit answers the count",
+  "file": "app_link.c",
+  "from": "if (count > 0x00023A50UL)\n            return 0;",
+  "to": "if (count > 0x00023A50UL)\n            return count;"
+ },
+ {
+  "name": "link: design_pull stores the previous byte",
+  "file": "app_link.c",
+  "from": "REG8(dst) = cur;\n        dst++;",
+  "to": "REG8(dst) = prev;\n        dst++;"
+ },
+ {
+  "name": "link: design_fetch length stored elsewhere",
+  "file": "app_link.c",
+  "from": "REG32(0x00028F40UL) = n;\n    return n != 0 ? 1 : 0;",
+  "to": "REG32(0x00028F44UL) = n;\n    return n != 0 ? 1 : 0;"
+ },
+ {
+  "name": "link: design_fetch answers the length",
+  "file": "app_link.c",
+  "from": "REG32(0x00028F40UL) = n;\n    return n != 0 ? 1 : 0;",
+  "to": "REG32(0x00028F40UL) = n;\n    return (u16)n;"
+ },
+ {
+  "name": "link: design_crc_ok counts the terminator",
+  "file": "app_link.c",
+  "from": "(u16)(REG16(0x00028F42UL) - 2));",
+  "to": "(u16)(REG16(0x00028F42UL) - 0));"
+ },
+ {
+  "name": "link: design_crc_ok reads the length high word",
+  "file": "app_link.c",
+  "from": "(u16)(REG16(0x00028F42UL) - 2));",
+  "to": "(u16)(REG16(0x00028F40UL) - 2));"
+ },
+ {
+  "name": "link: design_crc_ok stores beside the reference",
+  "file": "app_link.c",
+  "from": "REG16(0x00021EEAUL) = crc;\n    return crc == REG16(0x00021EE2UL) ? 1 : 0;\n}\n\n/* H'21849A",
+  "to": "REG16(0x00021EE8UL) = crc;\n    return crc == REG16(0x00021EE2UL) ? 1 : 0;\n}\n\n/* H'21849A"
+ },
+ {
+  "name": "link: design_crc_ok compares with the position",
+  "file": "app_link.c",
+  "from": "REG16(0x00021EEAUL) = crc;\n    return crc == REG16(0x00021EE2UL) ? 1 : 0;\n}\n\n/* H'21849A",
+  "to": "REG16(0x00021EEAUL) = crc;\n    return crc == REG16(0x00021EE0UL) ? 1 : 0;\n}\n\n/* H'21849A"
+ },
+ {
+  "name": "link: page_crc_ok half page",
+  "file": "app_link.c",
+  "from": "stream_read_block(0x00021CCEUL, 0xFC, REG32(0x00021B92UL)) == 0",
+  "to": "stream_read_block(0x00021CCEUL, 0x7E, REG32(0x00021B92UL)) == 0"
+ },
+ {
+  "name": "link: page_crc_ok ignores the read",
+  "file": "app_link.c",
+  "from": "stream_read_block(0x00021CCEUL, 0xFC, REG32(0x00021B92UL)) == 0",
+  "to": "stream_read_block(0x00021CCEUL, 0xFC, REG32(0x00021B92UL)) == 2"
+ },
+ {
+  "name": "link: page_crc_ok answers the crc",
+  "file": "app_link.c",
+  "from": "REG16(0x00021EEAUL) = crc;\n    return crc == REG16(0x00021EE2UL) ? 1 : 0;\n}\n\n/* H'219746",
+  "to": "REG16(0x00021EEAUL) = crc;\n    return crc;\n}\n\n/* H'219746"
+ },
+ {
+  "name": "link: page_crc_ok crc from the wrong place",
+  "file": "app_link.c",
+  "from": "crc = crc16((const u8 *)0x00021CCEUL, 0xFC);",
+  "to": "crc = crc16((const u8 *)0x00021CD0UL, 0xFC);"
  }
 ]

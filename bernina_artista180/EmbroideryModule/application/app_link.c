@@ -255,13 +255,77 @@ u16 slot_run_ok(void)
     return 1;
 }
 
+/* H'2181E4 -- pull the slot's design out of the stream into a buffer.
+ * The stream is positioned at the slot's data pointer (H'021B92; the seek's
+ * answer is not looked at), then copied byte by byte until the H'80 H'81
+ * terminator lands on an even length, which is the design's length in
+ * bytes, terminator included. An odd-length 80 81 is a coincidence inside
+ * a word and is passed over. More than H'23A50 bytes without one answers 0
+ * -- and the buffer has by then been filled that far, as the original
+ * does. */
+u32 design_pull(u32 dst)
+{
+    u32 count = 0;
+    u8 prev = 0, cur = 0;
+
+    (void)stream_seek(REG32(0x00021B92UL));
+    for (;;) {
+        prev = cur;
+        cur = stream_get();
+        REG8(dst) = cur;
+        dst++;
+        count++;
+        if (count > 0x00023A50UL)
+            return 0;
+        if (prev == 0x80 && cur == 0x81 && (count & 1) == 0)
+            return count;
+    }
+}
+
+/* H'218944 -- bring the design into the H'028F48 buffer, record its length
+ * at H'028F40, and answer whether there was one. */
+u16 design_fetch(void)
+{
+    const u32 n = design_pull(0x00028F48UL);
+
+    REG32(0x00028F40UL) = n;
+    return n != 0 ? 1 : 0;
+}
+
+/* H'21845A -- the design's CRC-16 over its bytes less the two-byte
+ * terminator (the length's low word at H'028F42), stored at H'021EEA and
+ * compared with the header's value at H'021EE2. The sibling of
+ * pos_reached_target, which does the same for the length itself. */
+u16 design_crc_ok(void)
+{
+    const u16 crc = crc16((const u8 *)0x00028F48UL,
+                          (u16)(REG16(0x00028F42UL) - 2));
+
+    REG16(0x00021EEAUL) = crc;
+    return crc == REG16(0x00021EE2UL) ? 1 : 0;
+}
+
+/* H'21849A -- the H'020D12 bit-3 counterpart of design_crc_ok: one H'FC
+ * byte page of the stream, from the slot's data pointer, is read into
+ * H'021CCE and its CRC-16 checked the same way. A failed read answers 0
+ * without touching H'021EEA. */
+u16 page_crc_ok(void)
+{
+    u16 crc;
+
+    if (stream_read_block(0x00021CCEUL, 0xFC, REG32(0x00021B92UL)) == 0)
+        return 0;
+    crc = crc16((const u8 *)0x00021CCEUL, 0xFC);
+    REG16(0x00021EEAUL) = crc;
+    return crc == REG16(0x00021EE2UL) ? 1 : 0;
+}
+
 /* H'219746 -- the fullest slot-open arm. It loads and checks the record
  * the way its siblings do, then -- if the slot may be run -- walks the
- * card's native leaves to bring the design in, clearing the H'021CC8
- * status word at each leaf that fails and, when any did, stamping the
- * H'028F48 buffer with the H'80 H'81 "not ready" marker. The leaves it
- * drives are still native and reached at their addresses; their answers it
- * reads, but its own answer is 1 once the record is in range and valid. */
+ * card leaves to bring the design in, clearing the H'021CC8 status word at
+ * each leaf that fails and, when any did, stamping the H'028F48 buffer with
+ * the H'80 H'81 "not ready" marker. Every leaf is C now; its own answer is
+ * 1 once the record is in range and valid. */
 u16 slot_cmd_open(u16 arg, u16 mode)
 {
     const u16 idx = (u16)(arg - 1);
@@ -274,7 +338,7 @@ u16 slot_cmd_open(u16 arg, u16 mode)
         return 0;
     if (descriptor_flush() == 0)              /* H'218284 */
         return 0;
-    if (nat_rw(0x00218944UL) == 0)              /* H'218944 */
+    if (design_fetch() == 0)                  /* H'218944 */
         return 0;
     region_slots_swap();                          /* H'21CCAE */
     if (slot_run_ok() == 1) {
@@ -284,12 +348,12 @@ u16 slot_cmd_open(u16 arg, u16 mode)
         if ((REG8(0x00020D12UL) & 0x08) != 0) {
             if (span_reached_target() == 0)       /* H'218500 */
                 REG16(0x00021CC8UL) = 0;
-            if (nat_rw(0x0021849AUL) == 0)       /* H'21849A */
+            if (page_crc_ok() == 0)           /* H'21849A */
                 REG16(0x00021CC8UL) = 0;
         } else {
             if (pos_reached_target() == 0)       /* H'218548 */
                 REG16(0x00021CC8UL) = 0;
-            if (nat_rw(0x0021845AUL) == 0)       /* H'21845A */
+            if (design_crc_ok() == 0)         /* H'21845A */
                 REG16(0x00021CC8UL) = 0;
         }
         palette_reset();                      /* H'2183F4 */
