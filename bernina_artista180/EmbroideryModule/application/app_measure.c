@@ -331,3 +331,90 @@ void design_prepare(u8 how)
     if (REG32(LENGTH) > REG32(LIMIT_C))
         REG16(0xFFFED4UL) |= 0x0020;
 }
+
+/* ---- H'212F68: how long the design will take to sew ---------------------
+ *
+ * Walks the sewing buffer at H'028F48 to its H'80 H'81 end, one stitch
+ * pair (or one command with its pair) per turn, and sums a per-stitch time
+ * in tenths. A ring of the last three stitches' |dx| and |dy| (six words,
+ * dx in the even slots, dy in the odd) gives the largest recent component;
+ * that indexes the speed curve at H'20018C (70 words, divided by 100) up
+ * to H'46, and above it a line -- (largest - H'46) * 128 + the constant at
+ * H'200218, over 100 -- capped at H'7D0 to the constant alone. The speed
+ * is slewed against the previous turn's (at most H'14 below it, the
+ * previous itself clamped to 100), scaled 18/10, offset by H'38 and
+ * floored at 19/1.8 (10), and the sum of those over the design, divided
+ * by 60000 and scaled by 1.086, truncated, is the answer.
+ *
+ * `prev` IS A REGISTER LEAK. The slew's "previous turn" lives in R0, and
+ * the routine never initialises it: on the first turn it is whatever the
+ * caller had there. Both callers call screen_needs_redraw (H'209C02)
+ * straight before, so the first floor is what that leaves in R0 -- the
+ * same H'209EEE / H'209C02 register-leak neighbourhood the README's
+ * section 1 describes. The C takes it as a parameter and its callers pass
+ * 0; the cases pass 0 and nonzero values to both sides alike.
+ *
+ * Codes: after an H'80, a second byte of 1..H'0F other than 8 makes the
+ * NEXT pair a stitch; H'81 ends the walk; H'80 skips three bytes; any
+ * other second byte is left where it is and read again as a stitch byte
+ * on the next turn -- the original's pointer arithmetic, reproduced. */
+u16 sew_time_estimate(u16 prev)
+{
+    u16 ring[6];
+    u32 total = 0, at = 0x00028F48UL;
+    const u32 floor_f = fp_divide(0x41980000UL, 0x3FE66666UL);   /* 19 / 1.8 */
+    const u16 floor_i = (u16)fp_to_int(floor_f);
+    u8 slot = 0, done = 0, i;
+
+    for (i = 0; i < 6; i++)
+        ring[i] = 0;
+    while (done < 0x1F) {
+        u16 largest = 0;
+        u32 speed;
+
+        if (slot >= 6)
+            slot = 0;
+        if (REG8(at) != 0x80) {
+            ring[slot]     = abs_word((u16)(s16)(s8)REG8(at));     at++;
+            ring[slot + 1] = abs_word((u16)(s16)(s8)REG8(at));     at++;
+        } else {
+            const s8 code = (s8)REG8(at + 1);
+
+            at++;
+            if (code >= 1) {
+                if (code != 0x08 && code <= 0x0F) {
+                    at++;
+                    ring[slot]     = abs_word((u16)(s16)(s8)REG8(at)); at++;
+                    ring[slot + 1] = abs_word((u16)(s16)(s8)REG8(at)); at++;
+                }
+            } else if ((u8)code == 0x81) {
+                done = 0x1F;
+            } else if ((u8)code == 0x80) {
+                at += 3;
+            }
+        }
+        for (i = 0; i < 6; i++)
+            if (ring[i] > largest)
+                largest = ring[i];
+        if (largest <= 0x46)
+            speed = (u32)(u16)(REG16(0x0020018CUL + (u32)largest * 2) / 100);
+        else if (largest < 0x07D0)
+            speed = int_udiv(((u32)(u16)((u16)(largest - 0x46) << 7))
+                             + REG16(0x00200218UL), 100);
+        else
+            speed = (u32)(u16)(REG16(0x00200218UL) / 100);
+        if (speed + 0x14 < (u32)prev)
+            speed = (u32)(u16)(prev - 0x14);
+        prev = (u16)speed;
+        if (prev >= 0x64)
+            prev = 0x64;
+        speed = int_udiv(fp_int_mul(speed, 0x12), 10) + 0x38;
+        if ((u32)floor_i > speed)
+            speed = floor_i;
+        total += speed;
+        slot = (u8)(slot + 2);
+    }
+    return (u16)fp_to_int(fp_multiply(fp_divide(fp_from_uint(total),
+                                                0x476A6000UL),
+                                      0x3F8B020CUL));
+}

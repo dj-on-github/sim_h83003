@@ -207,7 +207,7 @@ L2012D0:
     {
         u16 res = nat_rw(0x209C02);
         if ((u8)res != 0) {
-            const u16 v = (u16)nat_rl(0x212F68UL);
+            const u16 v = sew_time_estimate(0);   /* H'212F68; R0 leak, see it */
             base = (u32)(u16)(REG8(0x0201DCUL + item_base()) << 1);
             REG16(0x028E96UL + base) = v;
             REG16(0x0205A4UL) = v;

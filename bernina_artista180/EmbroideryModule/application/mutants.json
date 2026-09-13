@@ -6520,5 +6520,89 @@
   "file": "app_step.c",
   "from": "REG16(rec + 8) = 0;\n    REG16(dx) = 0;",
   "to": "REG16(dx) = 0;"
+ },
+ {
+  "name": "measure: sew_time_estimate ring of four",
+  "file": "app_measure.c",
+  "from": "if (slot >= 6)\n            slot = 0;",
+  "to": "if (slot >= 4)\n            slot = 0;"
+ },
+ {
+  "name": "measure: sew_time_estimate dy not absolute",
+  "file": "app_measure.c",
+  "from": "ring[slot + 1] = abs_word((u16)(s16)(s8)REG8(at));     at++;\n        } else {",
+  "to": "ring[slot + 1] = (u16)(s16)(s8)REG8(at);     at++;\n        } else {"
+ },
+ {
+  "name": "measure: sew_time_estimate code 8 takes a pair",
+  "file": "app_measure.c",
+  "from": "if (code != 0x08 && code <= 0x0F) {",
+  "to": "if (code <= 0x0F) {"
+ },
+ {
+  "name": "measure: sew_time_estimate code 10 takes a pair",
+  "file": "app_measure.c",
+  "from": "if (code != 0x08 && code <= 0x0F) {",
+  "to": "if (code != 0x08) {"
+ },
+ {
+  "name": "measure: sew_time_estimate 80 80 skips two",
+  "file": "app_measure.c",
+  "from": "} else if ((u8)code == 0x80) {\n                at += 3;",
+  "to": "} else if ((u8)code == 0x80) {\n                at += 2;"
+ },
+ {
+  "name": "measure: sew_time_estimate line slope",
+  "file": "app_measure.c",
+  "from": "speed = int_udiv(((u32)(u16)((u16)(largest - 0x46) << 7))",
+  "to": "speed = int_udiv(((u32)(u16)((u16)(largest - 0x46) << 6))"
+ },
+ {
+  "name": "measure: sew_time_estimate line without the constant",
+  "file": "app_measure.c",
+  "from": "+ REG16(0x00200218UL), 100);",
+  "to": "+ 0, 100);"
+ },
+ {
+  "name": "measure: sew_time_estimate slew step",
+  "file": "app_measure.c",
+  "from": "if (speed + 0x14 < (u32)prev)\n            speed = (u32)(u16)(prev - 0x14);",
+  "to": "if (speed + 0x10 < (u32)prev)\n            speed = (u32)(u16)(prev - 0x10);"
+ },
+ {
+  "name": "measure: sew_time_estimate no slew",
+  "file": "app_measure.c",
+  "from": "if (speed + 0x14 < (u32)prev)\n            speed = (u32)(u16)(prev - 0x14);\n",
+  "to": ""
+ },
+ {
+  "name": "measure: sew_time_estimate previous not clamped",
+  "file": "app_measure.c",
+  "from": "if (prev >= 0x64)\n            prev = 0x64;",
+  "to": "if (prev >= 0xC8)\n            prev = 0xC8;"
+ },
+ {
+  "name": "measure: sew_time_estimate scale 19",
+  "file": "app_measure.c",
+  "from": "speed = int_udiv(fp_int_mul(speed, 0x12), 10) + 0x38;",
+  "to": "speed = int_udiv(fp_int_mul(speed, 0x13), 10) + 0x38;"
+ },
+ {
+  "name": "measure: sew_time_estimate offset 39",
+  "file": "app_measure.c",
+  "from": "speed = int_udiv(fp_int_mul(speed, 0x12), 10) + 0x38;",
+  "to": "speed = int_udiv(fp_int_mul(speed, 0x12), 10) + 0x39;"
+ },
+ {
+  "name": "measure: sew_time_estimate per minute",
+  "file": "app_measure.c",
+  "from": "0x476A6000UL),\n                                      0x3F8B020CUL));",
+  "to": "0x476A6000UL),\n                                      0x3F800000UL));"
+ },
+ {
+  "name": "measure: sew_time_estimate over six thousand",
+  "file": "app_measure.c",
+  "from": "return (u16)fp_to_int(fp_multiply(fp_divide(fp_from_uint(total),\n                                                0x476A6000UL),",
+  "to": "return (u16)fp_to_int(fp_multiply(fp_divide(fp_from_uint(total),\n                                                0x45BB8000UL),"
  }
 ]

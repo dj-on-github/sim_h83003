@@ -114,7 +114,7 @@ void card_finish(void)
 
     if (screen_needs_redraw() != 0) {           /* H'209C02 */
         if ((REG8(0x00028E8EUL) & 0x04) == 0) {
-            const u16 v = nat_rw(0x212F68UL);
+            const u16 v = sew_time_estimate(0);   /* H'212F68 */
 
             REG16(0x00028E96UL + (u32)(u16)((u16)REG8(rec) << 1)) = v;
             REG16(0x000205A4UL) = v;

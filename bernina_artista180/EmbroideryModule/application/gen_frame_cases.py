@@ -7130,6 +7130,88 @@ _scd("unknown-55", (0x80, 0x55))
 _scd("odd-moves", (0x80, 0x03), moves=2)
 _scd("even-sel3", (0x80, 0x04), sel=3)
 _scd("odd-stream", (0x80, 0x03), sel=0)
+
+
+# ---- sew_time_estimate (H'212F68) --------------------------------------
+# The design in the sewing buffer; the speed curve at H'20018C and the
+# constant at H'200218 are the prologue's own data, the same in both
+# images. R0 on entry is the slew's "previous" -- a register leak the C
+# takes as its argument -- so the cases set it on both sides alike.
+def _ste(nm, design, prev=0, steps=20000000):
+    bs = tuple((0x028F48 + i, v) for i, v in enumerate(design))
+    cases.append({
+        "name": "sew_time_estimate/" + nm, "seed": _plain_seed(bytes_=bs),
+        "original": {"addr": "H'212F68", "regs": {"er0": "H'%08X" % prev},
+                     "result": "r6"},
+        "rebuilt": {"symbol": "_sew_time_estimate",
+                    "regs": {"er0": "H'%08X" % prev}, "result": "r0"},
+        "steps": steps})
+
+
+END = (0x80, 0x81)
+_ste("three-small", (0x05, 0x03, 0x0A, 0xFE, 0x02, 0x02) + END)
+_ste("one", (0x05, 0x03) + END)
+_ste("empty", END)
+# the ring holds the last three stitches; a big one falls out after three
+_ste("ring", (0x40, 0x00, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01) + END)
+# components on the curve's edge and past it: H'46, H'47 (the line), and
+# a pair that cannot reach H'7D0 -- bytes stop at H'7F -- so the cap is
+# transcribed but out of reach here
+_ste("at-46", (0x46, 0x00) + END)
+_ste("past-46", (0x47, 0x00) + END)
+_ste("max-7f", (0x7F, 0x80) + END)
+# codes: a colour code takes the pair after it as a stitch; 8 does not;
+# H'10 is left in place and read again as a stitch byte; 80 80 skips three
+_ste("code-03", (0x05, 0x03, 0x80, 0x03, 0x30, 0x30, 0x05, 0x03) + END)
+# (8 and H'10 leave the walk one byte behind, so the byte after them pairs
+# with the code byte itself and the design has to be laid out for that;
+# 80 80 skips the three after the second 80. Laid out otherwise the walk
+# never meets an aligned 80 81 and neither side returns -- tried.)
+_ste("code-08", (0x05, 0x03, 0x80, 0x08, 0x55) + END)
+_ste("code-10", (0x05, 0x03, 0x80, 0x10, 0x55) + END)
+_ste("code-80", (0x05, 0x03, 0x80, 0x80, 0x11, 0x22) + END)
+_ste("code-0F", (0x80, 0x0F, 0x30, 0x30) + END)
+# the slew: a previous speed the first turn cannot drop H'14 below, and one
+# already clamped to 100
+_ste("prev-50", (0x05, 0x03) + END, prev=0x50)
+_ste("prev-200", (0x05, 0x03, 0x05, 0x03) + END, prev=0x200)
+# a long run of the largest stitches, so the total clears a minute and the
+# answer is not 0 -- the short designs above all answer 0
+_ste("long", (0x7F, 0x08) * 600 + END, steps=60000000)
+_ste("long-mixed", sum((((0x10 + (i & 7)) & 0xFF, 0x7F) for i in range(400)), ())
+     + END, steps=60000000)
+# The answer's unit is about 55,000 tenths, so anything that moves one
+# stitch's time moves nothing the comparison can see; these long designs
+# turn per-stitch effects into whole units. On the curve's edge; a ring
+# where one big stitch in four is what the ring of six remembers; and a
+# sawtooth whose drops the slew has to walk down H'14 at a time.
+_ste("at-46-long", (0x46, 0x00) * 600 + END, steps=60000000)
+_ste("ring-long", ((0x7F, 0x08) + (0x01, 0x01) * 3) * 600 + END, steps=60000000)
+_ste("sawtooth", ((0x7F, 0x08) + (0x01, 0x01) * 5) * 400 + END, steps=60000000)
+_ste("sawtooth-prev", ((0x7F, 0x08) + (0x01, 0x01) * 5) * 400 + END, prev=0x200,
+     steps=60000000)
+# a negative dy every stitch: |dy| is 16, the raw byte would be H'FFF0
+_ste("neg-long", (0x01, 0xF0) * 600 + END, steps=60000000)
+# The per-stitch constant H'38 can only show where the total sits just
+# under a unit boundary, so this design's stitch count is chosen -- in
+# float32, as the routine computes -- so that 56 a stitch rounds down to
+# one answer and 57 a stitch rounds up to the next. Zero stitches take the
+# curve's first entry (0) and the constant alone; the buffer is a fill.
+import struct
+def _f32(x):
+    return struct.unpack('>f', struct.pack('>f', x))[0]
+_SCALE = struct.unpack('>f', bytes.fromhex('3F8B020C'))[0]
+def _answer(n, per):
+    return int(_f32(_f32(_f32(float(n * per)) / _f32(60000.0)) * _SCALE))
+_N = next(n for n in range(14000, 15900) if _answer(n, 56) != _answer(n, 57))
+c = {"name": "sew_time_estimate/offset-boundary",
+     "seed": _plain_seed(bytes_=((0x028F48 + 2 * _N, 0x80), (0x028F49 + 2 * _N, 0x81))),
+     "fill": {"H'028F48:H'%04X" % (2 * _N): "H'00"},
+     "original": {"addr": "H'212F68", "regs": {"er0": "H'00000000"}, "result": "r6"},
+     "rebuilt": {"symbol": "_sew_time_estimate", "regs": {"er0": "H'00000000"},
+                 "result": "r0"},
+     "steps": 60000000}
+cases.append(c)
 # the gate shut: status may drop and the design is cut instead
 _sos("gate-shut", arg=3, cca=0)
 _sos("stride", arg=1, cc0=1)

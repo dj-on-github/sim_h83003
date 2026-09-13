@@ -5776,7 +5776,7 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 1094, with thirty-one shown to be
+mutant set that grew from 131 to 1109, with thirty-two shown to be
 equivalent rather than missing. The catchable ones are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
@@ -5830,7 +5830,8 @@ native callees -- see that section.
 | the 78-102 tier, nine routines | 53 | 53 | -- | -- |
 | `card_page_locate` and the frame's two sources | 28 | 26 | 1 | 1 |
 | the step cursor's reader | 20 | 20 | -- | -- |
-| | **1094** | **990** | **31** | **81** |
+| `sew_time_estimate` | 15 | 14 | 1 | -- |
+| | **1109** | **1004** | **32** | **81** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -6278,6 +6279,36 @@ compares the LAST MUTANT. Two phantom failures here (`rec+8` unzeroed,
 an offset advanced by one) were exactly the two controls that had just
 run. Re-merge before believing a run that follows the runner.
 
+### `sew_time_estimate`
+
+`H'212F68` (`app_measure.c`) is what both `main_dispatch` and the card
+path called for the screen's sewing time: a walk of the sewing buffer
+summing a per-stitch time from a speed curve (the prologue's 70 words at
+`H'20018C`, then a line above `H'46`), slewed against the previous
+stitch's speed, scaled and offset, and the total turned into minutes. Its
+callers thunked it as `nat_rl` and `nat_rw`; both now call
+`sew_time_estimate(0)`.
+
+**The 0 is a register leak.** The slew's "previous speed" lives in R0 and
+the routine never initialises it, so the first stitch's floor is whatever
+the caller left there -- and both callers call `screen_needs_redraw`
+(`H'209C02`) straight before, the routine at the centre of the register
+leak section 1 describes. The C takes it as a parameter, and cases pass 0
+and nonzero values to both sides alike.
+
+**The answer is the only thing it writes, and its unit is about 55,000
+tenths.** Twenty-two cases, and the first sixteen all answered 0: a
+short design's whole time is a rounding error. What made the routine
+measurable was designs long enough that a per-stitch difference becomes
+whole units -- 600 of the largest stitch, a sawtooth 400 periods long for
+the slew, a negative-dy run for the absolute value -- and, for the
+per-stitch constant `H'38`, a stitch count chosen in float32 so that 56 a
+stitch rounds down to one answer and 57 rounds up to the next (14,540
+zero stitches, seeded as a fill). Fifteen controls, fourteen caught, one
+withdrawn as a true equivalent: the curve's last entry, `table[H'46]`, is
+10888, the same as the line's constant at `H'200218`, so at the edge both
+branches give the same speed and `<=` against `<` cannot differ.
+
 ### 3. The arms `main_dispatch` still reaches natively
 
 Rough sizes, counting to the first `RTS`. `H'20398C`, the largest, is
@@ -6291,23 +6322,22 @@ is down to the small remainders below.
 
 ### 4. What is still native
 
-Sixteen call targets, as `check_native` counts them after the small
-leaves, the six below them, the 78-102 tier, the frame's two sources and
-the step cursor's reader came across. Nine stay on purpose: the seven
+Fifteen call targets, as `check_native` counts them after the small
+leaves, the six below them, the 78-102 tier, the frame's two sources, the
+step cursor's reader and the sewing-time estimate came across. Nine stay on purpose: the seven
 prologue thunks (`H'20022A`-`H'200236` are `JMP @@` through the RAM
 vectors at `H'04`-`H'18` and `H'58`; `H'200238` and `H'20023C` are the
 interrupt enable and disable stubs; `H'200240` jumps into the flash driver
 copied to RAM) and the `H'209EEE` / `H'209C02` register-leak pair
-described under section 1. The other seven are the large routines, by
+described under section 1. The other six are the large routines, by
 instruction count from the decompiler -- which stops at a computed jump,
 so the two with jump tables are larger than their counts:
 
 | routine | instr. | reached from |
 |---|---|---|
-| `H'2131DA` | 186 | the motion engine (`app_motor.c`) |
-| `H'228A9C` | 193 | the move block |
+| `H'2131DA` | 186 (+ two 16-arm jump tables) | the motion engine (`app_motor.c`) |
+| `H'228A9C` | 193 (+ `H'21D7A0`, 290) | the move block |
 | `H'212C74` | 202 | the motion engine |
-| `H'212F68` | 226 | the card block and `main_dispatch` |
 | `H'207C1A` | 296 | `main_dispatch` |
 | `H'20D2D6` | 341 | the settings block |
 | `H'21B72A` | 391 | the transform block |
