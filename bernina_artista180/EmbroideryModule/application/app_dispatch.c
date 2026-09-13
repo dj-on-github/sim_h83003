@@ -254,7 +254,7 @@ L20140E:
         REG8(0x0203DCUL) = 0;
         break;
     case 0x10:  /* H'201514 */
-        nat0(0x210A30);
+        link_advance();
         REG8(0x0203DCUL) = 0;
         break;
     case 0x12:  /* H'201522 */
@@ -289,7 +289,7 @@ L20140E:
 
 /* ---- H'20157C: screen and session housekeeping ---------------------- */
 L20157C:
-    nat0(0x20823A);
+    session_housekeeping();
     goto L2015A6;
 
 L201582:
@@ -379,7 +379,7 @@ L20177A:
 
 L2017E4:
     nat0(0x20022A);
-    if (REG8(0xFFFF71UL) & 0x01) nat0(0x21689E);   /* BTST #0,@TSR1:8 */
+    if (REG8(0xFFFF71UL) & 0x01) serial_tick_service();   /* BTST #0,@TSR1:8 */
     /* H'2017F2: BRA back to the top -- the loop is in main_dispatch. */
 }
 

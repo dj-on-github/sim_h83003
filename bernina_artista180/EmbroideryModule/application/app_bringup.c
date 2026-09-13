@@ -223,7 +223,7 @@ void interrupt_controller_init(void)
     /* Interrupts on: clear I and UI. Everything above ran with them masked. */
     __asm__ volatile("andc #0x3f,ccr" ::: "cc", "memory");
 
-    nat0(0x2193AEUL);
+    (void)card_ports_init();
     session_reopen();
     (void)store_word_21CC0(0);
 
@@ -270,7 +270,7 @@ spin1:                                      /* H'2019B6 */
         if ((REG8(0xFFFED8UL) & 0x40) == 0)
             return;                         /* H'2019D0 -> H'201A64 */
         if (TSR1 & 0x01)
-            nat0(0x21689EUL);
+            serial_tick_service();
         nat0(0x20022AUL);
     }
 
@@ -284,7 +284,7 @@ spin1:                                      /* H'2019B6 */
         if (REG8(0x020886UL) == 0 && REG8(0x02089EUL) == 0)
             break;                          /* H'201A48 */
         if (TSR1 & 0x01) {
-            nat0(0x21689EUL);
+            serial_tick_service();
             delay_service(0x000A);
             if ((REG8(0xFFFED8UL) & 0x40) == 0)
                 return;                     /* H'201A3C -> H'201A64 */
@@ -318,7 +318,7 @@ void slot_table_init(void)
 {
     u16 i;
 
-    nat0(0x2116BAUL);
+    identity_copy();
 
     /* First index at which the stored identity differs; 10 means it does not.
      * The original compares a zero-extended byte against a sign-extended one,

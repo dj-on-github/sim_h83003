@@ -415,6 +415,16 @@ u32 int_sdiv(u32 a, u32 b) { return (u32)((int)a / (int)b); }
 /* H'200658. Signed remainder, operands swapped: returns b % a. */
 u32 int_smod(u32 a, u32 b) { return (u32)((int)b % (int)a); }
 
+/* H'20068C. The unsigned 32-bit divide itself: ER6 / ER5, the quotient back
+ * in ER6 (and the remainder in ER5, which no C caller reads -- int_smod was
+ * the one that did). The original takes a short cut when the divisor fits
+ * sixteen bits, two DIVXU.W in a row, and otherwise a sixteen-step
+ * restoring shift-subtract, since a divisor of H'10000 or more leaves a
+ * quotient that fits sixteen bits; the compiler's helper gives the same
+ * quotient either way. A zero divisor is not reproduced: the original's
+ * DIVXU by zero is undefined, and nothing divides by zero. */
+u32 int_udiv(u32 a, u32 b) { return a / b; }
+
 
 /* H'2009AE: the single-precision comparison, as a three-way answer.
  *

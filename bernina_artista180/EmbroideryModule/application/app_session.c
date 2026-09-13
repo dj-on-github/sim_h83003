@@ -92,7 +92,7 @@ void colour_sequence_apply(void)
             return;
 
         delay_service(0x0064);
-        nat0(0x21C9AAUL);
+        design_buffer_clear();
         clear_long_21CBC();
         delay_service(0x0064);
 
@@ -106,10 +106,11 @@ void colour_sequence_apply(void)
     }
 
     REG8(0x00028245UL) =                                /* H'21BF1C */
-        nat_ar(0x21C3DCUL, nat_ar(0x21C7ACUL, REG8(0x00028245UL)));
-    nat0(0x21C748UL);
+        nat_ar(0x21C3DCUL, terminator_restore(REG8(0x00028245UL)));
+    terminator_stamp(REG8(0x00028245UL));      /* H'21C748 takes H'21C3DC's
+                                                * answer, still in R6L */
     nat0(0x21C80AUL);
-    nat0(0x21C91AUL);
+    link_restart_wait();
 }
 
 /* ---- H'211814 and H'2117A2: two latches of the same shape --------------
@@ -130,7 +131,7 @@ void slot_ident_step(void)
         const u8 a = REG8(0x00028E7AUL);
         const u8 b = REG8(0x00028E7BUL);
 
-        nat0(0x2116BAUL);
+        identity_copy();
         REG8(0x00028E7AUL) = a;
         REG8(0x00028E7BUL) = b;
         nat0(0x211700UL);
@@ -149,7 +150,7 @@ void slot_offset_step(void)
     if (REG8(0xFFFEF6UL) == 0x01) {
         const u32 was = REG32(0x00028E8AUL);
 
-        nat0(0x2116BAUL);
+        identity_copy();
         REG32(0x00028E8AUL) = REG32(0x00028E8AUL) + was;
         nat0(0x211700UL);
         REG8(0xFFFEF6UL)++;
@@ -353,7 +354,7 @@ void request_dd_dispatch(void)
 
         case 0x03:                                      /* H'20F3B4 */
             if ((REG8(0xFFFEDBUL) & 0x02) != 0)
-                nat_a(0x219354UL, (u16)REG8(0x000201DCUL + item_base()));
+                (void)slot_sew_check((u16)REG8(0x000201DCUL + item_base()));
             else
                 REG16(0xFFFED4UL) |= 0x4000;
             break;

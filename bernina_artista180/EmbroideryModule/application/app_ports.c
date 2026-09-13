@@ -1,13 +1,12 @@
 /* Per-pass leaves the embroidery main loop runs every turn, rebuilt in C.
  *
- * main_dispatch (app_dispatch.c) delegates almost everything to routines at
- * their original addresses. These four are small enough to reconstruct and,
- * unlike the loop itself, they return -- so each can be checked byte-for-byte
- * against the original with tool/compare_routines.dart (ports_routines.json).
- *
- * Two are pure leaves (they only touch memory-mapped state); the other two
- * make a single conditional call, reached through the native-ABI thunks in
- * app_native.h so the original routine still runs underneath.
+ * main_dispatch (app_dispatch.c) once delegated almost everything to routines
+ * at their original addresses. The ones here return, so each is checked
+ * byte-for-byte against the original with tool/compare_routines.dart
+ * (ports_routines.json for the first four, frame_routines.json for the
+ * rest). The file grew as the per-pass glue came across; the last batch --
+ * the link handshake, the session housekeeping, the ITU tick and eight small
+ * leaves -- is at the end.
  */
 
 #include "app_native.h"
@@ -70,7 +69,7 @@ void link_handshake_step(void)
             REG8(0xFFFEF4UL) = 0;
             link_flags_clear();
         } else {
-            nat0(0x210A30);
+            link_advance();
         }
     } else {
         REG8(0xFFFDBEUL) = 0;
@@ -500,4 +499,243 @@ void clear_pos_tables(void)
         REG16(0x021EF4UL + (u32)i * 2) = 0;
         REG16(0x021F1EUL + (u32)i * 2) = 0;
     }
+}
+
+/* ---- The small leaves the loop and the session still reached natively --
+ *
+ * Twelve more, none over anything native but the boot ROM's per-turn
+ * service (through delay_service). They are the last of the per-pass and
+ * setup glue: the link handshake's state machine, the once-a-pass session
+ * housekeeping, the ITU channel 1 tick, the link restart, and eight leaves
+ * of a few lines each.
+ */
+
+/* H'216908.  Clear the twelve link-slot bytes at H'0203D4. */
+void link_slots_clear(void)
+{
+    u8 i;
+
+    for (i = 0; i < 0x0C; i++)
+        REG8(0x0203D4UL + i) = 0;
+}
+
+/* H'216972.  A bit-time's busy wait before the serial reply byte goes out:
+ * H'F5 turns, or H'64 when H'FFFED9 bit 1 is clear. It touches no memory,
+ * so a comparison can only show that it touches none; the count is
+ * transcribed from the original and the loop is the same shape as its
+ * DEC/BNE (spin, above). */
+void bit_delay(void)
+{
+    spin((REG8(0xFFFED9UL) & 0x02) ? 0x00F5 : 0x0064);
+}
+
+/* H'21689E.  The ITU channel 1 tick, run when TSR1 bit 0 is up: stop and
+ * zero the channel, drop the two link-busy bytes, gate the transmitter,
+ * raise H'FFFED4 bit 6, drop H'FFFED8 bits 0 and 1 and the H'FFFEE5/6
+ * flags, clear the link slots, clear the channel's status flags, and --
+ * unless the link kind is already 9 -- make it 7 and reset the session. */
+void serial_tick_service(void)
+{
+    TSTR &= (u8)~0x02;
+    TCNT1 = 0;
+    REG8(0x02089EUL) = 0;
+    REG8(0x020886UL) = 0;
+    serial0_tx_gate();
+    REG16(0xFFFED4UL) |= 0x0040;
+    REG8(0xFFFED8UL) &= (u8)~0x01;
+    REG8(0xFFFED8UL) &= (u8)~0x02;
+    REG8(0xFFFEE5UL) = 0;
+    REG8(0xFFFEE6UL) = 0;
+    link_slots_clear();
+    TSR1 &= 0xF8;
+    if (REG8(0x020889UL) != 0x09) {
+        REG8(0x020889UL) = 0x07;
+        link_session_reset();
+    }
+}
+
+/* H'20823A.  Session housekeeping, once a pass. The busy byte H'0205A8 is
+ * raised, the panel state updated, and the link-activity flag H'FFFEE5
+ * cleared when the motion is idle and then OR-ed with every link slot. If
+ * nothing is active: H'FFFED8 bit 0 drops; with the link idle too (both
+ * busy bytes clear) the busy byte drops, the kind becomes 7 and the
+ * session is reset -- and either busy byte still up raises the flag
+ * again. (The decompiler nested the two tests and hung the else on the
+ * first alone; the raw bytes branch from both to the same store, and the
+ * idle-rx-busy case showed the difference.) */
+void session_housekeeping(void)
+{
+    u8 i;
+
+    REG8(0x0205A8UL) = 1;
+    (void)panel_state_update();
+    if (REG8(0xFFFED2UL) <= 0x01 && REG8(0xFFFED3UL) <= 0x01)
+        REG8(0xFFFEE5UL) = 0;
+    for (i = 0; i < 0x0C; i++)
+        REG8(0xFFFEE5UL) |= REG8(0x0203D4UL + i);
+    if (REG8(0xFFFEE5UL) == 0) {
+        REG8(0xFFFED8UL) &= (u8)~0x01;
+        if (REG8(0x020886UL) == 0 && REG8(0x02089EUL) == 0) {
+            REG8(0x0205A8UL) = 0;
+            REG8(0x020889UL) = 0x07;
+            link_session_reset();
+        } else {
+            REG8(0xFFFEE5UL) = 1;
+        }
+    }
+}
+
+/* One hoop move of the link handshake: a target, then the motion engine. */
+static void link_hoop_move(u16 x, u16 y)
+{
+    REG16(0xFFFD50UL) = x;
+    REG16(0xFFFD52UL) = y;
+    motion_reset();
+    motion_start();
+}
+
+/* H'210A30.  Advance the link handshake's state machine, H'FFFDBE. A new
+ * request byte (H'FFFDBD off its latched copy H'FFFDBF) restarts it and
+ * acknowledges with H'FFFEF4 = 1. State 0 raises the first two link slots
+ * and runs the ready sequence; state 1 runs it again and, when the first
+ * slot has dropped, advances after a 1.5 s wait. States 2 to 9 each drive
+ * the hoop to a corner or the centre once the motion is idle -- the same
+ * two coordinates in eight orders -- and state 9 wraps to 2. Anything
+ * above 9 does nothing. */
+void link_advance(void)
+{
+    u8 st;
+
+    if (REG8(0xFFFDBFUL) != REG8(0xFFFDBDUL)) {
+        link_flags_clear();
+        REG8(0xFFFDBFUL) = REG8(0xFFFDBDUL);
+        REG8(0xFFFDBEUL) = 0;
+        REG8(0xFFFEF4UL) = 0x01;
+    }
+    st = REG8(0xFFFDBEUL);
+    if (st > 0x09)
+        return;
+    if (st == 0x00) {
+        REG8(0x0203D4UL) = 0x01;
+        REG8(0x0203D5UL) = 0x01;
+        ready_sequence();
+        REG8(0xFFFDBEUL)++;
+        return;
+    }
+    if (st == 0x01) {
+        ready_sequence();
+        if (REG8(0x0203D4UL) == 0) {
+            REG8(0xFFFDBEUL)++;
+            delay_service(0x05DC);
+        }
+        return;
+    }
+    if (REG8(0xFFFED2UL) > 0x01 || REG8(0xFFFED3UL) > 0x01)
+        return;
+    switch (st) {
+    case 0x02: link_hoop_move(0x0064, 0x0064); break;
+    case 0x03: link_hoop_move(0x0B54, 0x0ED8); break;
+    case 0x04: link_hoop_move(0x0064, 0x0064); break;
+    case 0x05: link_hoop_move(0x0B54, 0x0064); break;
+    case 0x06: link_hoop_move(0x0064, 0x0ED8); break;
+    case 0x07: link_hoop_move(0x0B54, 0x0064); break;
+    case 0x08: link_hoop_move(0x0B54, 0x0ED8); break;
+    default:   link_hoop_move(0x0064, 0x0ED8); break;      /* 9 */
+    }
+    if (st == 0x09)
+        REG8(0xFFFDBEUL) = 0x02;
+    else
+        REG8(0xFFFDBEUL)++;
+}
+
+/* H'21C91A.  Restart the link and wait for it: kind H'0C, a session reset,
+ * and a spin until both busy bytes clear; then a 100-unit wait, kind 5 with
+ * parameter 2, another reset and another spin.
+ *
+ * NOT VERIFIED BY COMPARISON. link_session_reset raises H'020886 whenever
+ * it is clear, and only the serial interrupt handler drops it again, so
+ * neither side of a comparison ever returns: the routine is transcribed
+ * from thirty instructions and checked by reading, not by running. */
+void link_restart_wait(void)
+{
+    REG8(0x020889UL) = 0x0C;
+    link_session_reset();
+    while (REG8(0x020886UL) != 0 || REG8(0x02089EUL) != 0)
+        ;
+    delay_service(0x0064);
+    REG8(0x020889UL) = 0x05;
+    REG8(0x02088AUL) = 0x02;
+    link_session_reset();
+    while (REG8(0x020886UL) != 0 || REG8(0x02089EUL) != 0)
+        ;
+}
+
+/* H'21CC60.  Copy the eight-by-four byte table at H'230362 to H'021F8C. */
+void colour_table_load(void)
+{
+    u8 i;
+
+    for (i = 0; i < 0x20; i++)
+        REG8(0x021F8CUL + i) = REG8(0x230362UL + i);
+}
+
+/* H'2193AE.  Bring the card ports up at start: port 6 bits 0 and 2 as
+ * outputs, bit 2 pulsed high around region_bounds_init, port 4 bit 0 high,
+ * the stride count H'021CC0 cleared and the colour table loaded. Always 1. */
+u16 card_ports_init(void)
+{
+    P6DDR = 0x05;
+    P6DR |= 0x04;
+    region_bounds_init();
+    P6DR &= (u8)~0x04;
+    P4DR |= 0x01;
+    REG16(0x021CC0UL) = 0;
+    colour_table_load();
+    return 1;
+}
+
+/* H'2116BA.  Copy the twenty identity bytes at H'270000 to H'028E7A. */
+void identity_copy(void)
+{
+    u8 i;
+
+    for (i = 0; i < 0x14; i++)
+        REG8(0x028E7AUL + i) = REG8(0x270000UL + i);
+}
+
+/* H'21C9AA.  Clear the H'7D00-byte design buffer at H'028F48. */
+void design_buffer_clear(void)
+{
+    u16 i;
+
+    for (i = 0; i < 0x7D00; i++)
+        REG8(0x028F48UL + i) = 0;
+}
+
+/* H'21C748.  Stamp the H'80 H'81 terminator into the design at the offset
+ * the word table H'021EF2 gives for index, from H'03C7C8, saving the two
+ * bytes it covers at H'021F72/73 for terminator_restore. */
+void terminator_stamp(u8 index)
+{
+    const u32 at = 0x0003C7C8UL + REG16(0x021EF2UL + (u32)index * 2);
+
+    REG8(0x021F72UL) = REG8(at);
+    REG8(at) = 0x80;
+    REG8(0x021F73UL) = REG8(at + 1);
+    REG8(at + 1) = 0x81;
+}
+
+/* H'21C7AC.  Put the two saved bytes back at the index's offset; index 0
+ * does nothing. Answers the second byte put back -- the low byte of R6 as
+ * the original leaves it -- or 0 for index 0. */
+u8 terminator_restore(u8 index)
+{
+    u32 at;
+
+    if (index == 0)
+        return 0;
+    at = 0x0003C7C8UL + REG16(0x021EF2UL + (u32)index * 2);
+    REG8(at) = REG8(0x021F72UL);
+    REG8(at + 1) = REG8(0x021F73UL);
+    return REG8(0x021F73UL);
 }

@@ -296,7 +296,7 @@ u16 design_fill_percent(void)
     num -= hoop_usable();
     num = fp_int_mul(num, 0x64);                /* the long multiply */
     den = hoop_capacity();
-    pct = nat_a2l(0x20068CUL, num, den);        /* and the long divide */
+    pct = int_udiv(num, den);                   /* and the long divide */
     if (pct > 0x64)
         pct = 0;
     return (u16)pct;

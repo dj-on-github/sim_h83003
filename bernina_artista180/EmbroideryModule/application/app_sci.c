@@ -645,7 +645,7 @@ void isr_rxi0_body(void)
             /* The other end started talking while this one was mid-message:
              * drop the transmitter, wait, and start again. */
             serial0_tx_gate();
-            nat_a(0x216938UL, 0x000AUL);
+            delay_service(0x000A);
             link_session_reset();
             REG16(STATUS_W) |= 0x0010;
             REG8(RX_STATE) = 0x00;
@@ -1144,7 +1144,7 @@ void isr_txi0_body(void)
         REG8(TX_STATE)  = 0x01;
         REG16(TX_COUNT) = 0;
         REG8(TX_RETRY)++;
-        nat_a(0x216938UL, 0x000AUL);
+        delay_service(0x000A);
         if (REG8(TX_RETRY) == 0x05) {
             serial0_tx_gate();
             REG8(TX_RETRY) = 0x00;
@@ -1163,7 +1163,7 @@ void isr_txi0_body(void)
             serial0_tx_gate();
 
             if (REG8(TX_TYPE) == 0x03) {
-                nat0(0x216908UL);
+                link_slots_clear();
             } else if (REG8(TX_TYPE) == 0x06) {
                 REG8(0xFFFEE8UL) = 0xFD;
             } else if (REG8(TX_TYPE) == 0x07) {
@@ -1203,7 +1203,7 @@ void isr_txi0_body(void)
         /* A short reply -- the H'AA or H'FF the receive side asked for. */
         if (REG16(TX_COUNT) == 0) {
             REG8(TX_BYTE) = REG8(TX_REPLY);
-            nat0(0x216972UL);
+            bit_delay();
         } else if (REG16(TX_COUNT) == 1) {
             if (REG8(RX_CMD) == 0x06) {
                 REG8(0xFFFEE8UL) = 0x01;

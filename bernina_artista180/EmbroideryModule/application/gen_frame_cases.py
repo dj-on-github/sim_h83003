@@ -6209,6 +6209,299 @@ _WRAP = tuple((i * 5 + 1) & 0xFF for i in range(0x80))
 _leaf16("mid-page", "_page_crc_ok", "H'21849A", ptr=0x7C, design=_WRAP,
         ref=crc16(_WRAP + tuple([0] * 0x7C)))
 
+
+# ---- the small leaves the loop and the session reached natively --------
+# Twelve routines in app_ports.c, two slot-layer ones in app_link.c and the
+# unsigned divide in app_float.c. Seeds are the frame defaults plus the
+# bytes each routine reads, with poison where it writes and a guard byte
+# just past each write so an overrun shows.
+def _plain_seed(bytes_=(), longs=(), words=(), vector=False):
+    s = dict(seeds())
+
+    def b(a, v):
+        s["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+
+    def l(a, v):
+        for i, sh in enumerate((24, 16, 8, 0)):
+            b(a + i, (v >> sh) & 0xFF)
+    for a, v in bytes_:
+        b(a, v)
+    for a, v in words:
+        b(a, v >> 8); b(a + 1, v & 0xFF)
+    for a, v in longs:
+        l(a, v)
+    if vector:
+        # the boot ROM's per-turn service, JMP @@H'04: point it at the tick
+        # counter H'21878C the way ports_routines.json does
+        l(0x000004, 0x0021878C)
+        b(0x0208EC, 0)
+    return s
+
+
+def _pcase(nm, sym, addr, result=None, rres=None, regs=None, rregs=None,
+           steps=8000000, **kw):
+    c = {"name": sym[1:] + "/" + nm, "seed": _plain_seed(**kw),
+         "original": {"addr": addr}, "rebuilt": {"symbol": sym},
+         "steps": steps}
+    if regs:
+        c["original"]["regs"] = regs
+        c["rebuilt"]["regs"] = rregs
+    if result:
+        c["original"]["result"] = result
+        c["rebuilt"]["result"] = rres
+    cases.append(c)
+
+
+POISON12 = tuple((0x0203D4 + i, 0xA5) for i in range(0x0C))
+
+# link_slots_clear: twelve bytes, and the thirteenth stays
+_pcase("clears", "_link_slots_clear", "H'216908",
+       bytes_=POISON12 + ((0x0203E0, 0x5A),))
+
+# bit_delay: memory-silent; both counts
+_pcase("short", "_bit_delay", "H'216972", bytes_=((0xFFFED9, 0x00),))
+_pcase("long", "_bit_delay", "H'216972", bytes_=((0xFFFED9, 0x02),))
+
+# serial_tick_service: everything it drops seeded up; kind 5 resets, 9 not
+TICK = ((0x02089E, 1), (0x020886, 1), (0xFFFED8, 0xFF), (0xFFFEE5, 1),
+        (0xFFFEE6, 1), (0xFFFF60, 0xFF), (0xFFFFD2, 0x00), (0xFFFFB2, 0xFF),
+        (0x02088C, 0x11), (0x020888, 0x22), (0x020887, 0x33)) + POISON12
+for nm, kind in (("kind-5", 5), ("kind-9", 9), ("kind-7", 7), ("kind-3", 3)):
+    _pcase(nm, "_serial_tick_service", "H'21689E",
+           bytes_=TICK + ((0x020889, kind),),
+           words=((0xFFFED4, 0x1234), (0x02088E, 0x4455),
+                  (0x020890, 0x6677)))
+
+# session_housekeeping: the flag's five outcomes
+HK = ((0x0205A8, 0x00), (0x020889, 0x05), (0xFFFED8, 0xFF), (0x02088C, 0x11),
+      (0x020888, 0x22), (0x020887, 0x33))
+_pcase("busy", "_session_housekeeping", "H'20823A",
+       bytes_=HK + ((0xFFFED2, 2), (0xFFFED3, 0), (0xFFFEE5, 1),
+                    (0x020886, 0), (0x02089E, 0)))
+_pcase("idle-reset", "_session_housekeeping", "H'20823A",
+       bytes_=HK + ((0xFFFED2, 1), (0xFFFED3, 1), (0xFFFEE5, 1),
+                    (0x020886, 0), (0x02089E, 0)))
+_pcase("idle-tx-busy", "_session_housekeeping", "H'20823A",
+       bytes_=HK + ((0xFFFED2, 0), (0xFFFED3, 0), (0xFFFEE5, 1),
+                    (0x020886, 1), (0x02089E, 0)))
+_pcase("idle-rx-busy", "_session_housekeeping", "H'20823A",
+       bytes_=HK + ((0xFFFED2, 0), (0xFFFED3, 0), (0xFFFEE5, 1),
+                    (0x020886, 0), (0x02089E, 1)))
+_pcase("idle-slot", "_session_housekeeping", "H'20823A",
+       bytes_=HK + ((0xFFFED2, 0), (0xFFFED3, 0), (0xFFFEE5, 0),
+                    (0x0203DF, 0x10), (0x020886, 0), (0x02089E, 0)))
+_pcase("idle-slot-first", "_session_housekeeping", "H'20823A",
+       bytes_=HK + ((0xFFFED2, 0), (0xFFFED3, 0), (0xFFFEE5, 0),
+                    (0x0203D4, 0x01), (0x020886, 0), (0x02089E, 0)))
+_pcase("busy-y", "_session_housekeeping", "H'20823A",
+       bytes_=HK + ((0xFFFED2, 0), (0xFFFED3, 2), (0xFFFEE5, 1),
+                    (0x020886, 0), (0x02089E, 0)))
+
+# link_advance: a new request, then each state with the motion idle or not.
+# The ready sequence runs in states 0 and 1; its step byte H'FFFEE7 is set to
+# 5, the one step that neither starts the motors nor -- as the closing block
+# past step 7 does -- clears the two link slots. With the closing block the
+# slots came back zero either way and two controls on them survived.
+LA = ((0xFFFDBD, 0x10), (0xFFFDBF, 0x10), (0xFFFEF4, 0xBB), (0x0203D4, 0),
+      (0x0203D5, 0), (0xFFFED2, 0), (0xFFFED3, 0), (0xFFFEE7, 0x05),
+      (0xFFFDBA, 0), (0x020886, 0), (0x02089E, 0))
+XY = ((0xFFFD50, 0x1111), (0xFFFD52, 0x2222))
+
+
+def _la(nm, st, extra=(), **kw):
+    _pcase(nm, "_link_advance", "H'210A30",
+           bytes_=LA + ((0xFFFDBE, st),) + tuple(extra), words=XY,
+           vector=True, **kw)
+
+
+_la("new-request", 5, extra=((0xFFFDBF, 0x11),))
+_la("st0", 0)
+_la("st0-closing", 0, extra=((0xFFFEE7, 0x09),))     # the slots cleared again
+_la("st1-hold", 1, extra=((0x0203D4, 1),))
+_la("st1-advance", 1, steps=60000000)
+for st in range(2, 10):
+    _la("st%d" % st, st)
+_la("st5-busy-x", 5, extra=((0xFFFED2, 2),))
+_la("st5-busy-y", 5, extra=((0xFFFED3, 2),))
+_la("st10", 10)
+_la("st255", 255)
+
+# colour_table_load: thirty-two bytes and a guard
+_pcase("loads", "_colour_table_load", "H'21CC60",
+       bytes_=tuple((0x021F8C + i, 0xEE) for i in range(0x20))
+       + ((0x021FAC, 0x5A),))
+
+# card_ports_init: both port 6 starting states; always 1
+for nm, p6 in (("p6-low", 0x00), ("p6-high", 0xFF)):
+    _pcase(nm, "_card_ports_init", "H'2193AE", result="r6", rres="r0",
+           bytes_=((0xFFFFC9, 0x00), (0xFFFFCB, p6), (0xFFFFC7, 0x00))
+           + tuple((0x021F8C + i, 0xEE) for i in range(0x20)),
+           words=((0x021CC0, 0x1234), (0x021CCA, 0), (0x021CC8, 0)))
+
+# identity_copy: twenty bytes and a guard
+_pcase("copies", "_identity_copy", "H'2116BA",
+       bytes_=tuple((0x028E7A + i, 0xEE) for i in range(0x14))
+       + ((0x028E8E, 0x5A),))
+
+# design_buffer_clear: markers through the H'7D00 bytes, and the guard after
+_pcase("clears", "_design_buffer_clear", "H'21C9AA",
+       bytes_=((0x028F48, 0x77), (0x028F49, 0x77), (0x02A000, 0x77),
+               (0x02F000, 0x77), (0x030C46, 0x77), (0x030C47, 0x77),
+               (0x030C48, 0x5A)))
+
+# terminator_stamp / terminator_restore: the H'021EF2 word table gives the
+# offset; both bytes there and the two save slots are poisoned
+TERM = ((0x021F72, 0xEE), (0x021F73, 0xEE),
+        (0x03C7D8, 0x11), (0x03C7D9, 0x22),          # index 0 -> H'10
+        (0x03C9C8, 0x33), (0x03C9C9, 0x44),          # index 2 -> H'200
+        (0x03D7C8, 0x55), (0x03D7C9, 0x66))          # index 3 -> H'1000
+TERMW = ((0x021EF2, 0x0010), (0x021EF4, 0x0080), (0x021EF6, 0x0200),
+         (0x021EF8, 0x1000))
+for nm, idx in (("idx0", 0), ("idx2", 2), ("idx3", 3)):
+    _pcase(nm, "_terminator_stamp", "H'21C748", bytes_=TERM, words=TERMW,
+           regs={"er6": "H'%08X" % idx}, rregs={"er0": "H'%08X" % idx})
+for nm, idx in (("idx0", 0), ("idx2", 2), ("idx3", 3)):
+    _pcase(nm, "_terminator_restore", "H'21C7AC", result="r6l", rres="r0l",
+           bytes_=TERM + ((0x021F72, 0xAA), (0x021F73, 0xBB)), words=TERMW,
+           regs={"er6": "H'%08X" % idx}, rregs={"er0": "H'%08X" % idx})
+
+# int_udiv: both of the original's paths -- a divisor that fits sixteen
+# bits (two DIVXU.W) and one that does not (the shift-subtract)
+for nm, a, b in (("small", 100, 7), ("small-max", 0xFFFFFFFF, 3),
+                 ("small-mid", 0x12345678, 0x1234), ("small-exact", 0x30, 0x10),
+                 ("small-lt", 5, 7), ("big", 0x80000000, 0x10000),
+                 ("big-eq", 0xFFFFFFFF, 0xFFFFFFFF), ("big-mid", 0x12345678, 0x23456),
+                 ("big-lt", 5, 0x20000), ("big-max", 0xFFFFFFFF, 0x10001)):
+    _pcase(nm, "_int_udiv", "H'20068C", result="er6", rres="er0",
+           regs={"er6": "H'%08X" % a, "er5": "H'%08X" % b},
+           rregs={"er0": "H'%08X" % a, "er1": "H'%08X" % b})
+
+# H'216938 is delay_service (H'213BA0) again at another address: the same
+# thirty bytes. It is compared against the C delay_service directly.
+for nm, units, d9 in (("3-short", 3, 0x00), ("2-long", 2, 0x02), ("0", 0, 0)):
+    _pcase(nm, "_delay_service", "H'216938", vector=True,
+           bytes_=((0xFFFED9, d9),),
+           regs={"er6": "H'%08X" % units}, rregs={"er0": "H'%08X" % units})
+    cases[-1]["name"] = "delay_service_twin/" + nm
+
+
+# ---- design_blocks_expand (H'218846) and slot_sew_check (H'219354) -----
+# The stream is the H'028800 window (page link zero, so it wraps); a record
+# is a seven-byte header -- four bytes, width, height, mode -- and width x
+# height bitmap bytes (x2 for mode H'10, x12 for H'20), which
+# stream_read_record puts at H'020D49. The expansion syncs to a mode-0
+# record and then appends one record's bitmap per block.
+def _rec(w, h, mode=0, fill=None, hdr=(0xC0, 0xC1, 0xC2, 0xC3)):
+    n = w * h * {0: 1, 0x10: 2, 0x20: 12}.get(mode, 0)
+    body = tuple(((fill if fill is not None else 0x30) + i) & 0xFF
+                 for i in range(n))
+    return tuple(hdr) + (w, h, mode) + body
+
+
+def _expand_seed(records, ptr=0x20, blocks=2, link=0):
+    s = slot_seed()
+
+    def b(a, v):
+        s["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+
+    def l(a, v):
+        for i, sh in enumerate((24, 16, 8, 0)):
+            b(a + i, (v >> sh) & 0xFF)
+    l(0x00020D06, 0)
+    l(0x00021B8A, ptr)
+    b(0x00020D05, blocks - 1)
+    for i in range(0x100):
+        b(0x00028800 + i, 0)
+    l(0x00028800 + 0xFC, link)
+    at = 0x00028800 + ptr
+    for r in records:
+        for v in r:
+            b(at, v); at += 1
+    for i in range(0x40):
+        b(0x0004D2D0 + i, 0xEE)                 # the image: poison
+    return s
+
+
+def _expand_case(nm, records, steps=8000000, **kw):
+    cases.append({
+        "name": "design_blocks_expand/" + nm, "seed": _expand_seed(records, **kw),
+        "original": {"addr": "H'218846", "result": "r6"},
+        "rebuilt": {"symbol": "_design_blocks_expand", "result": "r0"},
+        "steps": steps})
+
+
+SYNC = _rec(1, 1, fill=0x10)
+_expand_case("two-blocks", (SYNC, _rec(2, 3, fill=0x40), _rec(3, 2, fill=0x50)))
+_expand_case("one-block", (SYNC, _rec(4, 1, fill=0x40)), blocks=1)
+_expand_case("three-blocks", (SYNC, _rec(1, 2, fill=0x40), _rec(2, 2, fill=0x50),
+                              _rec(3, 1, fill=0x60)), blocks=3)
+# the sync passes over a mode-H'10 record before the first mode-0 one
+_expand_case("sync-skips", (_rec(2, 1, mode=0x10, fill=0x70), SYNC,
+                            _rec(2, 3, fill=0x40), _rec(3, 2, fill=0x50)))
+# an unknown mode where a block should be: stream_read_record answers 0,
+# the sync gives up, and the kind test fails
+_expand_case("bad-mode", (SYNC, _rec(2, 3, fill=0x40), _rec(1, 1, mode=0x30)))
+# a seek through a link that fails pointer_ok
+_expand_case("seek-fail", (SYNC, _rec(2, 3, fill=0x40)), ptr=0x1FC,
+             link=0x00E00000)
+# a zero-area block appends nothing
+_expand_case("zero-block", (SYNC, _rec(0, 5, fill=0x40), _rec(2, 1, fill=0x50)))
+
+
+def _sewcheck_case(nm, arg, count=5, cc0=0, d12=0x08, badrec=None,
+                   badptr=None, records=None, blocks=2, d06a=0,
+                   steps=8000000):
+    s, b, l = _slotcmd_seed(count, cc0)
+    folded = ((arg - 1) + cc0 * 0x1B) & 0xFFFF
+    off = (folded << 6) & 0xFFFF
+    if off & 0x8000:
+        off -= 0x10000
+    src = (off + 0x00028800) & 0xFFFFFF
+    for i in range(0x40):
+        b(src + i, 0)
+    if src != 0x00028800:
+        b(src + 0x00, 0x5A)
+    b(src + 0x01, blocks - 1)                   # -> H'020D05, the block count
+    l(src + 0x06, d06a)                         # -> H'020D0A, mode-1's source
+    b(src + 0x0E, d12)                          # -> H'020D12, the bit-3 gate
+    if badrec is not None:
+        l(src + 0x02, badrec)
+    if badptr is not None:
+        l(0x00028800 + 0x00, badptr)            # window[0] -> 021B8A
+    if records is not None:
+        ptr = 0x20
+        l(0x00028800 + 0x00, ptr)               # window[0] -> 021B8A = ptr
+        at = 0x00028800 + ptr
+        for r in records:
+            for v in r:
+                b(at, v); at += 1
+    for i in range(0x40):
+        b(0x0004D2D0 + i, 0xEE)
+    cases.append({
+        "name": "slot_sew_check/" + nm, "seed": s,
+        "original": {"addr": "H'219354", "regs": {"er6": "H'%08X" % arg},
+                     "result": "r6"},
+        "rebuilt": {"symbol": "_slot_sew_check", "regs": {"er0": "H'%08X" % arg},
+                    "result": "r0"},
+        "steps": steps})
+
+
+_sewcheck_case("just-over", arg=6)
+_sewcheck_case("bad-record", arg=3, badrec=0x00E00000)
+_sewcheck_case("bad-pointer", arg=3, badptr=0x00E00000)
+_sewcheck_case("no-bit3", arg=3, d12=0x00,
+               records=(SYNC, _rec(2, 3, fill=0x40), _rec(3, 2, fill=0x50)))
+_sewcheck_case("expand", arg=3,
+               records=(SYNC, _rec(2, 3, fill=0x40), _rec(3, 2, fill=0x50)))
+_sewcheck_case("expand-fail", arg=3,
+               records=(SYNC, _rec(2, 3, fill=0x40), _rec(1, 1, mode=0x30)))
+_sewcheck_case("stride", arg=1, cc0=1,
+               records=(SYNC, _rec(2, 3, fill=0x40), _rec(3, 2, fill=0x50)))
+# the pointer check reads the mode-0 source, the window: with a mode-1 source
+# elsewhere (H'020D0A = H'200 -> H'028A00, all zero) and a bad pointer only in
+# the window, checking the wrong source would pass
+_sewcheck_case("ptr-source", arg=3, badptr=0x00E00000, d06a=0x200)
+
 spec = {
     "_comment": [
         "The four routines screen_frame_update calls directly, and the",

@@ -355,7 +355,7 @@ void settings_bringup(void)
 
     v   = read_be32(cur + 8);
     sz  = v;
-    v   = nat_a2l(0x20068CUL, v << 2, 0x000000FCUL);
+    v   = int_udiv(v << 2, 0x000000FCUL);
     cur += v + sz;
 
     REG8(F_A5) &= (u8)~0x01;

@@ -255,6 +255,69 @@ u16 slot_run_ok(void)
     return 1;
 }
 
+/* H'218846 -- expand the slot's design blocks into the H'04D2D0 image.
+ * The stream is seeked to the slot's first pointer (H'021B8A) and synced to
+ * a kind-0 record; then, for each of the H'020D05 + 1 blocks, the next
+ * kind-0 record's byte dimensions at H'020D46/47 give a length by the
+ * block kind at H'020D48 -- their product for kind 0, doubled for H'10,
+ * twelve times for H'20 -- and that many bytes from H'020D49 are appended
+ * to the image. The length is the product's low word, sign-extended, and
+ * the append offset is checked against H'11940 before each byte, both as
+ * the original does them: a product past H'7FFF is a negative length whose
+ * copy runs to the H'8000th byte and fails the bound there. Any other kind,
+ * a failed seek or an overrun answers 0; the full expansion answers 1. */
+u16 design_blocks_expand(void)
+{
+    u32 out = 0;
+    u16 i;
+
+    if (stream_seek(REG32(0x00021B8AUL)) == 0)
+        return 0;
+    (void)stream_sync_mode(0);
+    for (i = 0; i != (u16)(REG8(0x00020D05UL) + 1); i++) {
+        u16 prod;
+        s32 len;
+        u16 k;
+
+        (void)stream_sync_mode(0);
+        prod = (u16)((u16)REG8(0x00020D46UL) * (u16)REG8(0x00020D47UL));
+        switch (REG8(0x00020D48UL)) {
+        case 0x00: len = (s32)(s16)prod;                       break;
+        case 0x10: len = (s32)(s16)(u16)(prod << 1);           break;
+        case 0x20: len = (s32)(s16)(u16)(prod * 0x000C);       break;
+        default:   return 0;
+        }
+        for (k = 0; (s32)(s16)k != len; k++) {
+            const u32 off = (u32)((s32)(s16)k);
+
+            if (off + out >= 0x00011940UL)
+                return 0;
+            REG8(0x0004D2D0UL + out + off) = REG8(0x00020D49UL + off);
+        }
+        out += (u32)len;
+    }
+    return 1;
+}
+
+/* H'219354 -- may this slot be sewn? The range, record and pointer checks
+ * of the slot-open arms (the mode-0 pointer source), then -- only for a
+ * record with H'020D12 bit 3 -- the design expanded into the image, whose
+ * answer is the answer. A record without the bit answers 0. */
+u16 slot_sew_check(u16 arg)
+{
+    const u16 idx = (u16)(arg - 1);
+
+    if (!((s16)design_count() > (s16)idx))
+        return 0;
+    if (slot_load_valid(slot_index(arg)) == 0)
+        return 0;
+    if (slot_pointers_check(0) == 0)
+        return 0;
+    if ((REG8(0x00020D12UL) & 0x08) != 0)
+        return design_blocks_expand();
+    return 0;
+}
+
 /* H'2181E4 -- pull the slot's design out of the stream into a buffer.
  * The stream is positioned at the slot's data pointer (H'021B92; the seek's
  * answer is not looked at), then copied byte by byte until the H'80 H'81

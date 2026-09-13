@@ -5514,6 +5514,27 @@ is erased but is the second card window, and `H'270000` onward holds data
 137,109 of code. Resolving that is a memory-map decision, recorded here
 rather than made here.
 
+**The decision, and the collision's footprint.** The decision taken was to
+finish the C first and fit it to the board's real flash afterwards, once
+that flash has been surveyed; so the code keeps growing past `H'250000`
+for now, and the collision has a known footprint that a full run of all
+twenty-six specs must be read against. Forty-eight cases in five specs
+fail from it, all of them either seeding the window `H'021CB4` at
+`H'250000` or scanning `CARD` directly: `dispatch` 2 (`mode-1`, `kind-1`),
+`cardleaf` 10 (`card_page_load/block-end-carries-on` and the nine
+`screen_frame_update` cases, which do not return), `geometry` 31
+(`slot_read`, `slot_write`, `slot_header_write`, `session_prepare`,
+`card_header_read` and their kin), `stream` 3 (`dma_move/zero`,
+`dma_move_copy/zero`, `region_clear/dmac`), and `card` 2
+(`card_merge/card-empty` and `card-one-marker`). The last two are the
+layout-dependent kind: `card_merge` scans `CARD` with `card_block_scan`,
+and whether a scan of machine code happens to look like an empty card
+depends on which bytes the linker put at `H'250000` that day -- they
+passed at commit 78e978a and fail now with nothing about `card_merge`
+changed. A worktree build of 78e978a run against the same five specs gives
+the same counts for the other four, which is how the footprint was
+separated from the batch that surfaced it. Every other spec is green.
+
 Two are deliberately still native, and both are `app_dispatch.c` at
 `H'2013A4`:
 
@@ -5732,7 +5753,7 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 903, with twenty-eight shown to be
+mutant set that grew from 131 to 961, with twenty-eight shown to be
 equivalent rather than missing. The catchable ones are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
@@ -5781,7 +5802,8 @@ native callees -- see that section.
 | `sew_command` | 39 | 38 | -- | 1 |
 | `sew_command`'s three leaves | 26 | 25 | 1 | -- |
 | `slot_cmd_open`'s four card leaves | 17 | 17 | -- | -- |
-| | **903** | **803** | **28** | **80** |
+| the fifteen small leaves | 58 | 58 | -- | -- |
+| | **961** | **861** | **28** | **80** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -6016,6 +6038,60 @@ terminator's parity test removed, which the odd-skip case decides. The
 `slot_cmd_open` control that dropped the `H'218944` guard was re-anchored
 on the C call and still catches.
 
+### The fifteen small leaves
+
+Everything native of under about a hundred instructions came across in one
+pass, and `check_native` counts thirty-one targets where it counted
+forty-eight. Twelve are in `app_ports.c`: `link_slots_clear` (`H'216908`),
+`bit_delay` (`H'216972`), `serial_tick_service` (`H'21689E`, the ITU
+channel 1 tick), `session_housekeeping` (`H'20823A`), `link_advance`
+(`H'210A30`, the link handshake's ten-state machine, a jump table indexed
+straight rather than in the reverse order the panel arms use),
+`link_restart_wait` (`H'21C91A`), `colour_table_load` (`H'21CC60`),
+`card_ports_init` (`H'2193AE`), `identity_copy` (`H'2116BA`),
+`design_buffer_clear` (`H'21C9AA`) and the pair `terminator_stamp` /
+`terminator_restore` (`H'21C748` / `H'21C7AC`). Two are the slot layer's:
+`design_blocks_expand` (`H'218846`), which appends each block's bitmap to
+the `H'04D2D0` image, and `slot_sew_check` (`H'219354`) over it. One is
+the compiler's unsigned divide, `int_udiv` (`H'20068C`), which is `a / b`
+-- libgcc has been linked all along for the signed wrappers -- and its two
+callers use it instead of the register thunk. And `H'216938` turned out to
+be `delay_service` (`H'213BA0`) again at another address, thirty bytes the
+same; its callers call `delay_service`, and three cases compare the
+original at `H'216938` against the C to say so.
+
+Two things the cases decided that the decompiler had wrong or hidden. In
+`session_housekeeping` the decompiler nested the two busy-byte tests and
+hung the "raise the flag again" store on the first alone; the
+`idle-rx-busy` case failed, the raw bytes show both `BNE`s reaching the
+same store, and the flag comes back up when either byte is busy. In
+`link_advance` the first cases seeded the ready sequence's step byte at 9,
+which runs its closing block, and that block clears the two link slots --
+so two controls on the slots survived until the seed moved to step 5, the
+one step that neither starts the motors nor clears anything.
+
+Seventy cases; fifty-eight controls, fifty-eight caught. One of them, the
+`int_udiv` signed-divide control, first reported as surviving because the
+scratch runner had left a stale object file in place; run by hand it fails
+three cases, and the runner now removes every object it can dirty.
+
+Three things are not measured, and are said so in the code:
+
+- `link_restart_wait` never returns in a comparison. `link_session_reset`
+  raises `H'020886` whenever it is clear and only the serial interrupt
+  handler drops it, so its two spins wait for an interrupt the harness
+  never delivers. It is transcribed from thirty instructions and checked
+  by reading. `terminator_stamp`'s argument is the register-leak kind:
+  `H'21BF30` calls it with `H'21C3DC`'s answer still in R6L, and the C
+  passes that answer explicitly.
+- `bit_delay` has no control. It writes nothing, so a comparison can only
+  show that it writes nothing; the count and the loop shape are the
+  original's.
+- `design_blocks_expand`'s `H'10` and `H'20` arms and its `H'11940` bound
+  are transcribed but unreached: the sync that precedes each block leaves a
+  mode-0 record, so the other two kinds can only arrive with a mode the
+  reader rejects, and the bound wants seventy kilobytes of image.
+
 ### 3. The arms `main_dispatch` still reaches natively
 
 Rough sizes, counting to the first `RTS`. `H'20398C`, the largest, is
@@ -6027,13 +6103,36 @@ instructions -- is `sew_command` (`app_sew.c`). **No arm of
 leaves came across after it, so what the arms drive that is still native
 is down to the small remainders below.
 
-### 4. The small remainders
+### 4. What is still native
 
-- The float library's last three: `H'20083E` (11), `H'20084A` (6),
-  `H'200B90` (6).
-- The motion engine's stitch-mode path: `H'212C74` and `H'2131DA`, reached
-  only when `H'0203D8` is set, which is why no case sets it.
-- The colour and session block under `H'219746` and `H'219888`: `H'21845A`,
-  `H'21849A`, `H'218944`, `H'2181E4`, `H'2181C2`, and `H'21CD9A` /
-  `H'21D58C` / `H'20C62C` under `H'21DC4E`.
-- `H'216908`, from `H'20B50C`.
+Thirty-one call targets, as `check_native` counts them after the small
+leaves came across (below). Nine stay on purpose: the seven boot-ROM
+callbacks in the prologue (`H'20022A`-`H'200240`, each a `JMP @@` through
+a RAM vector) and the `H'209EEE` / `H'209C02` register-leak pair described
+under section 1. The other twenty-two are the medium and large routines,
+by instruction count from the decompiler:
+
+| routine | instr. | reached from |
+|---|---|---|
+| `H'211700` | 43 | `main_dispatch`, `slot_table_init`, the session |
+| `H'210DB0` | 48 | `main_dispatch` |
+| `H'210CFA` | 49 | `main_dispatch` |
+| `H'21CD00` | 59 | the bring-up |
+| `H'20D876` | 61 | `main_dispatch` and the settings block |
+| `H'209DE4` | 72 (one block) | the screen block |
+| `H'227294` | 78 | the frame (`app_frame.c`) |
+| `H'228CEC` | 81 | the move block (`app_move.c`) |
+| `H'21C80A` | 84 | the session |
+| `H'219540` | 88 | the session, per item |
+| `H'21C3DC` | 97 | the session |
+| `H'21C05E` | 102 | the session |
+| `H'21CD9A` | 117 | the frame |
+| `H'21D58C` | 141 | the frame |
+| `H'21CF70` | 169 | the step cursor (`app_step.c`) |
+| `H'2131DA` | 186 | the motion engine (`app_motor.c`) |
+| `H'228A9C` | 193 | the move block |
+| `H'212C74` | 202 | the motion engine |
+| `H'212F68` | 226 | the card block and `main_dispatch` |
+| `H'207C1A` | 296 | `main_dispatch` |
+| `H'20D2D6` | 341 | the settings block |
+| `H'21B72A` | 391 | the transform block |

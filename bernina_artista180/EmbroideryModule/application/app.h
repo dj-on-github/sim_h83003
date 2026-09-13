@@ -304,6 +304,8 @@ u32  design_pull(u32 dst);                     /* H'2181E4 */
 u16  design_fetch(void);                       /* H'218944 */
 u16  design_crc_ok(void);                      /* H'21845A */
 u16  page_crc_ok(void);                        /* H'21849A */
+u16  design_blocks_expand(void);               /* H'218846 */
+u16  slot_sew_check(u16 arg);                  /* H'219354 */
 u16  stream_seek_ptr(void);                    /* H'2181C2 */
 u16  slot_load_seek(u16 arg, u16 mode);        /* H'219888 */
 u8   stream_pop(void);                         /* H'2181DE */
@@ -468,6 +470,18 @@ void p8_bit0_latch(void);              /* H'213A36 */
 u32  stream_remaining(void);           /* H'217274 */
 u16  pos_reached_target(void);         /* H'218548 */
 void p8_bit0_counter(void);            /* H'213A54 */
+void link_slots_clear(void);           /* H'216908 */
+void bit_delay(void);                  /* H'216972 */
+void serial_tick_service(void);        /* H'21689E */
+void session_housekeeping(void);       /* H'20823A */
+void link_advance(void);               /* H'210A30 */
+void link_restart_wait(void);          /* H'21C91A, not run: spins on the ISR */
+void colour_table_load(void);          /* H'21CC60 */
+u16  card_ports_init(void);            /* H'2193AE */
+void identity_copy(void);              /* H'2116BA */
+void design_buffer_clear(void);        /* H'21C9AA */
+void terminator_stamp(u8 index);       /* H'21C748 */
+u8   terminator_restore(u8 index);     /* H'21C7AC */
 u8   item_kind_not3(void);             /* H'20E956 */
 u32  word_scan_len(const u16 *p);      /* H'2185BC */
 void store_matrix_slot(u16 idx, u32 val); /* H'2187A0 */
@@ -501,6 +515,7 @@ u32  fp_add_sub(u32 a, u32 b);             /* H'20086C */
 u32  fp_subtract(u32 a, u32 b);            /* H'200862 */
 u32  int_sdiv(u32 a, u32 b);               /* H'20063E */
 u32  int_smod(u32 a, u32 b);               /* H'200658 */
+u32  int_udiv(u32 a, u32 b);               /* H'20068C */
 int  fp_cmp(u32 a, u32 b);                 /* H'2009AE, as -1 / 0 / 1 */
 int  fp_le(u32 a, u32 b);                  /* H'2009AE, then BLE */
 

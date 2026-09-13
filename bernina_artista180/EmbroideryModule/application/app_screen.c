@@ -119,7 +119,7 @@ void link_close(void)
 {
     if (nat_rw(0x200234UL) == 0) {
         serial0_tx_gate();
-        nat0(0x216908UL);
+        link_slots_clear();
         (void)RDR0;                             /* drain the receiver */
         REG8(0xFFFEE8UL) = 0x00;
         REG8(0xFFFEEBUL) = 0x00;
