@@ -6794,6 +6794,22 @@ still the marker at every one of their 587 calls, so the runtime hands
 it back on every path those take. The convention is not an assumption
 any more; it is what the firmware does.
 
+The checker was run for ER0 and R6 as well. ER0 pairs everywhere but the
+same boot trio and the same runtime fragments (its pushes at `H'200E5E`,
+`H'200AF6` and pops at `H'200DC2`/`H'200E40`), plus one more table
+decoded as code -- the `JMP @ER6` at `H'216D58` jumps through longwords
+whose `H'0021` high bytes read as `MOV @(H'0021:16,ERn)`. R6 is the
+module's argument and result register, so there the numbers describe the
+calling convention rather than test it: 219 routines write R6, R6L or
+R6H unsaved, which is how a result is returned, and 20 write the upper
+half E6 unsaved -- the float, integer and double routines that return a
+longword or an address in ER6 (`H'2006D0`, `H'2009CC`, `H'22F8E0` and
+their kin), and a handful of void routines (`step_length`,
+`offset_from_line`, `step_classify`, `line_intersect`, `move_output`)
+that use E6 as scratch, which no caller of theirs keeps live. The
+interrupt handlers save ER6 and write it hundreds of times each, and
+never touch ER0 or ER1.
+
 ### The fitter's subtree, sixteen routines
 
 The six routines under `curve_fit` that the previous section left as the
