@@ -98,6 +98,190 @@
 #define F_EIGHT     0x41000000UL   /* 8.0f */
 #define F_076       0x3D9BA5E3UL   /* 0.076f */
 
+/* ---- H'21B72A: the design's extent under rotation and mirror ------------
+ *
+ * Both request arms call this with the mirror byte stacked and the
+ * rotation byte in R6L, and read the size tables back afterwards. It walks
+ * the whole sewing buffer at H'028F48 -- every pair until the H'80 H'81
+ * terminator or the buffer's end at H'23A50 -- scaling each stitch by the
+ * item's two scale bytes (record H'02001C + 16 x item), mirroring x when
+ * the byte is exactly 1, and rotating it by the angle, accumulating the
+ * position and keeping the signed extremes of both axes in the work RAM at
+ * H'FFFE82-H'FFFE8E. Then each extreme is divided by a hundred times the
+ * axis's scale, the width and height go into the size tables H'028ECE and
+ * H'028F06 at the record's design index, and the midpoints into
+ * H'FFFDE4/5.
+ *
+ * THE ANGLE is five times the byte less 180 degrees -- H'24 is zero -- to
+ * radians through the double runtime, and the cosine and sine are Taylor
+ * series in single precision: cos to the eighth power, sin to the ninth,
+ * each times a hundred and truncated to a word (H'FFFE76, H'FFFE78). Every
+ * power is taken by repeated multiplication from the angle, and the
+ * original computes some of them twice over; the values are the same.
+ *
+ * THE COMMANDS. H'80 H'81 ends the walk. An H'80 with a code of 1 to H'0F
+ * other than 8 and H'0B takes the pair after it as a stitch. H'80 H'80
+ * skips the pair after it. Every other code -- zero, 8, H'0B, H'10 and up
+ * -- does nothing, and the pair after it is looked at on its own next time
+ * round. (The decompiler put the H'80 H'80 test under "code below 1" and
+ * made it dead; it is the common target of all four skips, and the
+ * code-80-80 case said so.)
+ *
+ * THE ARITHMETIC IS INTEGER PAST THE TRIG. A stitch byte times the scale
+ * byte is a 16 x 16 unsigned multiply of which the low word is kept (so a
+ * negative stitch comes out right modulo 2^16), the rotation is four
+ * 16 x 16 signed multiplies to 32 bits, and the divisions at the end are
+ * the signed long divide H'20063E (int_sdiv) with the scale as a signed
+ * word. */
+#define SEW_BUF     0x00028F48UL
+#define EXT_MAX_Y   0xFFFE82UL
+#define EXT_MIN_Y   0xFFFE86UL
+#define EXT_MAX_X   0xFFFE8AUL
+#define EXT_MIN_X   0xFFFE8EUL
+#define EXT_ACC_X   0xFFFE68UL
+#define EXT_ACC_Y   0xFFFE70UL
+
+static void extent_pair(u8 a, u8 b, u8 mirror)
+{
+    u16 dx, dy;
+    s32 c, s, x, y, ax, ay;
+
+    dx = (u16)((s16)(s8)a * (u16)REG8(0xFFFE74UL));
+    REG16(0xFFFE60UL) = dx;
+    dy = (u16)((s16)(s8)b * (u16)REG8(0xFFFE75UL));
+    REG16(0xFFFE62UL) = dy;
+    if (mirror == 0x01) {
+        dx = (u16)-dx;
+        REG16(0xFFFE60UL) = dx;
+    }
+    c = (s32)(s16)REG16(0xFFFE76UL);
+    s = (s32)(s16)REG16(0xFFFE78UL);
+    x = c * (s32)(s16)dx - s * (s32)(s16)dy;
+    y = c * (s32)(s16)dy + s * (s32)(s16)dx;
+    ax = (s32)REG32(EXT_ACC_X) + x;
+    REG32(0xFFFE64UL) = (u32)x;
+    ay = (s32)REG32(EXT_ACC_Y) + y;
+    REG32(0xFFFE6CUL) = (u32)y;
+    REG32(EXT_ACC_Y) = (u32)ay;
+    REG32(EXT_ACC_X) = (u32)ax;
+    if (ax < (s32)REG32(EXT_MIN_X))
+        REG32(EXT_MIN_X) = (u32)ax;
+    if (ax > (s32)REG32(EXT_MAX_X))
+        REG32(EXT_MAX_X) = (u32)ax;
+    if (ay < (s32)REG32(EXT_MIN_Y))
+        REG32(EXT_MIN_Y) = (u32)ay;
+    if (ay > (s32)REG32(EXT_MAX_Y))
+        REG32(EXT_MAX_Y) = (u32)ay;
+}
+
+/* the pair at `pos`, read the way the original reads it -- the pointer to
+ * each byte left in H'FFFE52 and the bytes in H'FFFE5A/5B */
+static void extent_fetch(u32 pos, u8 *a, u8 *b)
+{
+    REG32(0xFFFE52UL) = pos + SEW_BUF;
+    *a = REG8(pos + SEW_BUF);
+    REG8(0xFFFE5AUL) = *a;
+    REG32(0xFFFE52UL) = pos + SEW_BUF + 1;
+    *b = REG8(pos + SEW_BUF + 1);
+    REG8(0xFFFE5BUL) = *b;
+}
+
+void design_extent(u8 mirror, u8 rot)
+{
+    static const u32 PI180[2] = { 0x3F91DF45UL, 0xA50DE270UL };
+    const u32 item = REG8(0x00020422UL);
+    u32 t[2], r, v, p2, p3, p4, p5, p6, p7, p8, pos, sx, sy, idx, miny;
+    u8 a, b;
+
+    REG32(EXT_MAX_Y) = 0;
+    REG32(EXT_MIN_Y) = 0;
+    REG32(EXT_MAX_X) = 0;
+    REG32(EXT_MIN_X) = 0;
+    REG32(EXT_ACC_X) = 0;
+    REG32(EXT_ACC_Y) = 0;
+    REG8(0xFFFE74UL) = REG8(0x0002001CUL + item * 16);
+    REG8(0xFFFE75UL) = REG8(0x0002001DUL + item * 16);
+
+    v = fp_from_uint(rot);
+    REG32(0xFFFDFCUL) = v;
+    v = fp_add_sub(fp_multiply(v, 0x40A00000UL), 0xC3340000UL);  /* 5a - 180 */
+    d_from_float(t, v);
+    d_mul(t, PI180);
+    r = d_to_float(t);
+    REG32(0xFFFDFCUL) = r;
+
+    p2 = fp_multiply(r, r);
+    p3 = fp_multiply(p2, r);
+    p4 = fp_multiply(p3, r);
+    p5 = fp_multiply(p4, r);
+    p6 = fp_multiply(p5, r);
+    p7 = fp_multiply(p6, r);
+    p8 = fp_multiply(p7, r);
+
+    /* cos: r^8/8! + r^4/4! - r^2/2 - r^6/6! + 1, in that order */
+    v = fp_add_sub(fp_divide(p8, 0x471D8000UL), fp_divide(p4, 0x41C00000UL));
+    v = fp_subtract(v, fp_divide(p2, 0x40000000UL));
+    v = fp_subtract(v, fp_divide(p6, 0x44340000UL));
+    v = fp_add_sub(v, 0x3F800000UL);
+    REG32(0xFFFE36UL) = v;
+    v = fp_multiply(fp_multiply(v, 0x41200000UL), 0x41200000UL);
+    REG32(0xFFFDE6UL) = v;
+    REG16(0xFFFE76UL) = (u16)fp_to_int(v);
+
+    /* sin: r^9/9! + r^5/5! - r^3/3! - r^7/7! + r */
+    v = fp_add_sub(fp_divide(fp_multiply(p8, r), 0x48B13000UL),
+                   fp_divide(p5, 0x42F00000UL));
+    v = fp_subtract(v, fp_divide(p3, 0x40C00000UL));
+    v = fp_subtract(v, fp_divide(p7, 0x459D8000UL));
+    v = fp_add_sub(v, r);
+    REG32(0xFFFE3AUL) = v;
+    v = fp_multiply(fp_multiply(v, 0x41200000UL), 0x41200000UL);
+    REG32(0xFFFDE6UL) = v;
+    REG16(0xFFFE78UL) = (u16)fp_to_int(v);
+
+    pos = 0;
+    REG32(0xFFFE7EUL) = pos;
+    while (pos < 0x00023A50UL) {
+        extent_fetch(pos, &a, &b);
+        if (a != 0x80) {
+            extent_pair(a, b, mirror);
+        } else if (b == 0x81) {
+            pos = 0x00023A50UL;
+            REG32(0xFFFE7EUL) = pos;
+        } else if (b >= 0x01 && b <= 0x0F && b != 0x08 && b != 0x0B) {
+            pos += 2;
+            REG32(0xFFFE52UL) = pos + SEW_BUF;
+            a = REG8(pos + SEW_BUF);
+            REG8(0xFFFE5AUL) = a;
+            REG32(0xFFFE7EUL) = pos;
+            REG32(0xFFFE52UL) = pos + SEW_BUF + 1;
+            b = REG8(pos + SEW_BUF + 1);
+            REG8(0xFFFE5BUL) = b;
+            extent_pair(a, b, mirror);
+        } else if (b == 0x80) {
+            pos += 2;
+            REG32(0xFFFE7EUL) = pos;
+        }
+        pos += 2;
+        REG32(0xFFFE7EUL) = pos;
+    }
+
+    sx = (u32)(s32)(s16)(u16)(100 * REG8(0xFFFE74UL));
+    REG32(EXT_MAX_X) = int_sdiv(REG32(EXT_MAX_X), sx);
+    REG32(EXT_MIN_X) = int_sdiv(REG32(EXT_MIN_X), sx);
+    sy = (u32)(s32)(s16)(u16)(100 * REG8(0xFFFE75UL));
+    REG32(EXT_MAX_Y) = int_sdiv(REG32(EXT_MAX_Y), sy);
+    miny = int_sdiv(REG32(EXT_MIN_Y), sy);
+
+    idx = REG8(0x000201DCUL + item * 18);
+    REG16(0x00028ECEUL + idx * 2) = (u16)(REG16(EXT_MAX_X + 2) - REG16(EXT_MIN_X + 2));
+    REG16(0x00028F06UL + idx * 2) = (u16)(REG16(EXT_MAX_Y + 2) - (u16)miny);
+    REG32(EXT_MIN_Y) = miny;
+
+    REG8(0xFFFDE4UL) = (u8)int_sdiv(REG32(EXT_MAX_X) + REG32(EXT_MIN_X), 2);
+    REG8(0xFFFDE5UL) = (u8)int_sdiv(REG32(EXT_MAX_Y) + REG32(EXT_MIN_Y), 2);
+}
+
 /* The record byte selecting this item's design, doubled: every one of the
  * three size tables is indexed by it. */
 static u32 design2(void)
@@ -204,7 +388,7 @@ static void request_1(void)
 
     REG8(ROT)    = REG8(rec + 6);
     REG8(MIRROR) = REG8(rec + 5);
-    nat_stkw(0x21B72AUL, REG8(MIRROR), REG8(ROT));
+    design_extent(REG8(MIRROR), REG8(ROT));
 
     raw_x = REG16(SIZE_X + design2());
     out_x = (u16)fp_to_int(fp_multiply(fp_from_uint(raw_x), sx));
@@ -239,7 +423,7 @@ static void request_2(void)
     REG8(ROT)      = 0x24;
     REG32(SCALE_Y) = F_076;
     REG32(SCALE_X) = F_076;
-    nat_stkw(0x21B72AUL, 0x0000, 0x24);
+    design_extent(0x00, 0x24);
 
     sx = fp_multiply(REG32(SCALE_X), fp_from_uint(REG16(SIZE_X + design2())));
     REG32(SCALE_X) = sx;

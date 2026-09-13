@@ -78,8 +78,12 @@ def base(design=5, xs=100, ys=80, attr=0x00, kind=0x01,
     # below H'0100 and never exercise the high byte their ROT, MIRROR and REQ
     # arguments carry. The wide/* cases replace it with a bare RTS, on both
     # images, purely so that the seeded sizes survive to be scaled.
+    # H'21B72A is design_extent (app_transform.c) now, so the RTS goes over
+    # the symbol too -- a stub over the address alone covers only the
+    # original once the caller is rebuilt.
     if stub_rotmirror:
         b(0x21B72A, 0x54); b(0x21B72B, 0x70)
+        s["_design_extent"] = "H'54"; s["_design_extent+H'01"] = "H'70"
     return s
 
 def case(name, req, **kw):

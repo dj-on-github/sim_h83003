@@ -1972,6 +1972,8 @@
         "H'FFFFBC": "H'00",
         "H'21B72A": "H'54",
         "H'21B72B": "H'70",
+        "_design_extent": "H'54",
+        "_design_extent+H'01": "H'70",
         "H'0203DB": "H'01"
       },
       "original": {
@@ -2055,6 +2057,8 @@
         "H'FFFFBC": "H'00",
         "H'21B72A": "H'54",
         "H'21B72B": "H'70",
+        "_design_extent": "H'54",
+        "_design_extent+H'01": "H'70",
         "H'0203DB": "H'01"
       },
       "original": {
@@ -2138,6 +2142,8 @@
         "H'FFFFBC": "H'00",
         "H'21B72A": "H'54",
         "H'21B72B": "H'70",
+        "_design_extent": "H'54",
+        "_design_extent+H'01": "H'70",
         "H'0203DB": "H'01"
       },
       "original": {
@@ -2221,6 +2227,8 @@
         "H'FFFFBC": "H'00",
         "H'21B72A": "H'54",
         "H'21B72B": "H'70",
+        "_design_extent": "H'54",
+        "_design_extent+H'01": "H'70",
         "H'0203DB": "H'02"
       },
       "original": {

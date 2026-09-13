@@ -324,6 +324,7 @@ void link_position_request(void);              /* H'207C1A, app_sew.c */
 void stitch_direction_classify(void);          /* H'212C74, app_motor.c */
 void stitch_plan(void);                        /* H'2131DA, app_motor.c */
 void block_table_order(u8 slots);              /* H'20D2D6, app_settings.c */
+void design_extent(u8 mirror, u8 rot);         /* H'21B72A, app_transform.c */
 void item_defaults_if_invalid(void);           /* H'2094E4, app_move.c */
 u16  sew_output_step(u32 dx, u32 dy, u32 kind); /* H'21D7A0, app_move.c */
 void move_output(u16 dx, u16 dy, u16 last);    /* H'228A9C, app_move.c */

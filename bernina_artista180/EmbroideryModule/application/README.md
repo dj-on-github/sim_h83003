@@ -5778,7 +5778,7 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 1209, with thirty-four shown to be
+mutant set that grew from 131 to 1236, with thirty-four shown to be
 equivalent rather than missing. The catchable ones are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
@@ -5838,7 +5838,8 @@ native callees -- see that section.
 | the output writer, three routines | 23 | 22 | 1 | -- |
 | `stitch_plan` | 27 | 26 | 1 | -- |
 | `block_table_order` | 18 | 18 | -- | -- |
-| | **1209** | **1102** | **34** | **81** |
+| `design_extent` | 27 | 27 | -- | -- |
+| | **1236** | **1129** | **34** | **81** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -6470,6 +6471,45 @@ Sixteen cases; eighteen controls, all caught -- one only after the
 poisoned rank table to show against, since with the dump's own block count
 the pass it wrongly ran had nothing to do.
 
+### `design_extent`
+
+`H'21B72A`, the last routine of any size, is the transform block's measure
+of the design under rotation and mirror: `design_extent`
+(`app_transform.c`), called by both request arms with the mirror byte
+stacked and the rotation in R6L. It walks the whole sewing buffer at
+`H'028F48` -- every pair until the terminator or the buffer's end at
+`H'23A50` -- scaling each stitch by the item's two scale bytes, mirroring x
+when the byte is exactly 1, rotating it, accumulating the position and
+keeping the signed extremes of both axes; then divides each extreme by a
+hundred times its axis's scale, writes the width and height into the size
+tables `H'028ECE` / `H'028F06` at the record's design index, and the
+midpoints into `H'FFFDE4/5`. The angle is five times the byte less 180
+degrees (`H'24` is zero) to radians through the double runtime, and the
+cosine and sine are single-precision Taylor series -- cos to the eighth
+power, sin to the ninth -- times a hundred, truncated to a word. The
+arithmetic past the trig is integer: an unsigned 16 x 16 multiply for the
+scale of which the low word is kept, four signed 16 x 16 multiplies to 32
+bits for the rotation, and the signed long divide at the end. `H'80 H'81`
+ends the walk; an `H'80` with a code of 1 to `H'0F` other than 8 and `H'0B`
+takes the pair after it as a stitch; `H'80 H'80` skips the pair after it;
+every other code does nothing.
+
+Thirty-six cases; twenty-seven controls, all caught -- four of them only
+after the cases were made to tell a code that does nothing from one that
+takes the pair after it, which they cannot when that pair is a plain
+stitch (either way it is measured once): the `code-xx-then-end` cases put
+`H'80 H'81` after the code, which taken is a stitch of -128 and left ends
+the walk. Two cases failed the first build, both on
+`H'80 H'80`: the decompiler had put its test under "code below 1" and made
+it dead, when it is the common target of all four skips -- code 0, 8,
+`H'0B` and above `H'0F` all reach it. The `code-80-80` case said so, and
+`no-terminator` (the whole buffer, which has such pairs in it) with it.
+
+With this the transform spec's `wide/*` cases, which lay a bare RTS over
+`H'21B72A` so a seeded size survives to be scaled, lay it over the
+`_design_extent` symbol as well -- the stub would otherwise have been the
+eighth to rot.
+
 ### 3. The arms `main_dispatch` still reaches natively
 
 Rough sizes, counting to the first `RTS`. `H'20398C`, the largest, is
@@ -6483,19 +6523,15 @@ is down to the small remainders below.
 
 ### 4. What is still native
 
-Ten call targets, as `check_native` counts them after the small
-leaves, the six below them, the 78-102 tier, the frame's two sources, the
-step cursor's reader, the sewing-time estimate, the link's position
+Nine call targets, as `check_native` counts them, and every one stays on
+purpose -- **nothing of the application is native any more**. After the
+small leaves, the six below them, the 78-102 tier, the frame's two sources,
+the step cursor's reader, the sewing-time estimate, the link's position
 request, the stitch-mode direction classifier, the output writer, the
-stitch-mode planner and the block table's ranking came across. Nine stay
-on purpose: the seven
+stitch-mode planner, the block table's ranking and the design's extent came
+across, what is left is: the seven
 prologue thunks (`H'20022A`-`H'200236` are `JMP @@` through the RAM
 vectors at `H'04`-`H'18` and `H'58`; `H'200238` and `H'20023C` are the
 interrupt enable and disable stubs; `H'200240` jumps into the flash driver
 copied to RAM) and the `H'209EEE` / `H'209C02` register-leak pair
-described under section 1. The other one is the last large routine, by
-instruction count from the decompiler:
-
-| routine | instr. | reached from |
-|---|---|---|
-| `H'21B72A` | 391 | the transform block |
+described under section 1.

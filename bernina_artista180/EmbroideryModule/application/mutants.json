@@ -7192,5 +7192,167 @@
     "file": "app_settings.c",
     "from": "for (h = first; h < slots; h++)\n        for (l = first; l < slots; l++) {",
     "to": "for (h = 0; h < slots; h++)\n        for (l = first; l < slots; l++) {"
+  },
+  {
+    "name": "transform: design_extent mirror on any nonzero byte",
+    "file": "app_transform.c",
+    "from": "if (mirror == 0x01) {",
+    "to": "if (mirror != 0x00) {"
+  },
+  {
+    "name": "transform: design_extent stitch byte unsigned into the scale",
+    "file": "app_transform.c",
+    "from": "dx = (u16)((s16)(s8)a * (u16)REG8(0xFFFE74UL));",
+    "to": "dx = (u16)((u16)a * (u16)REG8(0xFFFE74UL));"
+  },
+  {
+    "name": "transform: design_extent x rotation adds",
+    "file": "app_transform.c",
+    "from": "x = c * (s32)(s16)dx - s * (s32)(s16)dy;",
+    "to": "x = c * (s32)(s16)dx + s * (s32)(s16)dy;"
+  },
+  {
+    "name": "transform: design_extent y rotation subtracts",
+    "file": "app_transform.c",
+    "from": "y = c * (s32)(s16)dy + s * (s32)(s16)dx;",
+    "to": "y = c * (s32)(s16)dy - s * (s32)(s16)dx;"
+  },
+  {
+    "name": "transform: design_extent extremes unsigned",
+    "file": "app_transform.c",
+    "from": "if (ax < (s32)REG32(EXT_MIN_X))",
+    "to": "if ((u32)ax < REG32(EXT_MIN_X))"
+  },
+  {
+    "name": "transform: design_extent max y not kept",
+    "file": "app_transform.c",
+    "from": "    if (ay > (s32)REG32(EXT_MAX_Y))\n        REG32(EXT_MAX_Y) = (u32)ay;\n",
+    "to": ""
+  },
+  {
+    "name": "transform: design_extent angle offset 175",
+    "file": "app_transform.c",
+    "from": "0xC3340000UL);  /* 5a - 180 */",
+    "to": "0xC32F0000UL);  /* 5a - 175 */"
+  },
+  {
+    "name": "transform: design_extent angle step 4",
+    "file": "app_transform.c",
+    "from": "fp_multiply(v, 0x40A00000UL)",
+    "to": "fp_multiply(v, 0x40800000UL)"
+  },
+  {
+    "name": "transform: design_extent cos without the eighth power",
+    "file": "app_transform.c",
+    "from": "v = fp_add_sub(fp_divide(p8, 0x471D8000UL), fp_divide(p4, 0x41C00000UL));",
+    "to": "v = fp_divide(p4, 0x41C00000UL);"
+  },
+  {
+    "name": "transform: design_extent cos sixth power over 5040",
+    "file": "app_transform.c",
+    "from": "fp_divide(p6, 0x44340000UL)",
+    "to": "fp_divide(p6, 0x459D8000UL)"
+  },
+  {
+    "name": "transform: design_extent sin without the ninth power",
+    "file": "app_transform.c",
+    "from": "v = fp_add_sub(fp_divide(fp_multiply(p8, r), 0x48B13000UL),\n                   fp_divide(p5, 0x42F00000UL));",
+    "to": "v = fp_divide(p5, 0x42F00000UL);"
+  },
+  {
+    "name": "transform: design_extent sin fifth power over 720",
+    "file": "app_transform.c",
+    "from": "fp_divide(p5, 0x42F00000UL)",
+    "to": "fp_divide(p5, 0x44340000UL)"
+  },
+  {
+    "name": "transform: design_extent sin not adding the angle",
+    "file": "app_transform.c",
+    "from": "    v = fp_add_sub(v, r);\n    REG32(0xFFFE3AUL) = v;",
+    "to": "    REG32(0xFFFE3AUL) = v;"
+  },
+  {
+    "name": "transform: design_extent cos scaled by ten",
+    "file": "app_transform.c",
+    "from": "v = fp_multiply(fp_multiply(v, 0x41200000UL), 0x41200000UL);\n    REG32(0xFFFDE6UL) = v;\n    REG16(0xFFFE76UL)",
+    "to": "v = fp_multiply(v, 0x41200000UL);\n    REG32(0xFFFDE6UL) = v;\n    REG16(0xFFFE76UL)"
+  },
+  {
+    "name": "transform: design_extent terminator not ending the walk",
+    "file": "app_transform.c",
+    "from": "        } else if (b == 0x81) {\n            pos = 0x00023A50UL;\n            REG32(0xFFFE7EUL) = pos;\n",
+    "to": ""
+  },
+  {
+    "name": "transform: design_extent code 8 takes a pair",
+    "file": "app_transform.c",
+    "from": "b != 0x08 && b != 0x0B",
+    "to": "b != 0x0B"
+  },
+  {
+    "name": "transform: design_extent code 0B takes a pair",
+    "file": "app_transform.c",
+    "from": "b != 0x08 && b != 0x0B",
+    "to": "b != 0x08"
+  },
+  {
+    "name": "transform: design_extent code 10 takes a pair",
+    "file": "app_transform.c",
+    "from": "b <= 0x0F && b != 0x08",
+    "to": "b <= 0x10 && b != 0x08"
+  },
+  {
+    "name": "transform: design_extent code 0 takes a pair",
+    "file": "app_transform.c",
+    "from": "b >= 0x01 && b <= 0x0F",
+    "to": "b <= 0x0F"
+  },
+  {
+    "name": "transform: design_extent 80 80 not skipping a pair",
+    "file": "app_transform.c",
+    "from": "        } else if (b == 0x80) {\n            pos += 2;\n            REG32(0xFFFE7EUL) = pos;\n",
+    "to": ""
+  },
+  {
+    "name": "transform: design_extent the code's pair read in place",
+    "file": "app_transform.c",
+    "from": "            pos += 2;\n            REG32(0xFFFE52UL) = pos + SEW_BUF;",
+    "to": "            REG32(0xFFFE52UL) = pos + SEW_BUF;"
+  },
+  {
+    "name": "transform: design_extent scale times ten",
+    "file": "app_transform.c",
+    "from": "sx = (u32)(s32)(s16)(u16)(100 * REG8(0xFFFE74UL));",
+    "to": "sx = (u32)(s32)(s16)(u16)(10 * REG8(0xFFFE74UL));"
+  },
+  {
+    "name": "transform: design_extent y extremes over the x scale",
+    "file": "app_transform.c",
+    "from": "REG32(EXT_MAX_Y) = int_sdiv(REG32(EXT_MAX_Y), sy);",
+    "to": "REG32(EXT_MAX_Y) = int_sdiv(REG32(EXT_MAX_Y), sx);"
+  },
+  {
+    "name": "transform: design_extent height from the undivided minimum",
+    "file": "app_transform.c",
+    "from": "(u16)(REG16(EXT_MAX_Y + 2) - (u16)miny)",
+    "to": "(u16)(REG16(EXT_MAX_Y + 2) - REG16(EXT_MIN_Y + 2))"
+  },
+  {
+    "name": "transform: design_extent index from a sixteen-byte record",
+    "file": "app_transform.c",
+    "from": "idx = REG8(0x000201DCUL + item * 18);",
+    "to": "idx = REG8(0x000201DCUL + item * 16);"
+  },
+  {
+    "name": "transform: design_extent midpoint x from the width",
+    "file": "app_transform.c",
+    "from": "(u8)int_sdiv(REG32(EXT_MAX_X) + REG32(EXT_MIN_X), 2)",
+    "to": "(u8)int_sdiv(REG32(EXT_MAX_X) - REG32(EXT_MIN_X), 2)"
+  },
+  {
+    "name": "transform: design_extent scale bytes from item 0",
+    "file": "app_transform.c",
+    "from": "REG8(0xFFFE74UL) = REG8(0x0002001CUL + item * 16);",
+    "to": "REG8(0xFFFE74UL) = REG8(0x0002001CUL);"
   }
 ]

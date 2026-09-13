@@ -7581,6 +7581,72 @@ T18g = list(T18); T18g[5] = 0x0100                       # repeats slot 1, befor
 _bto("first-from-2-earlier-repeat", 0x18, T18g, first=2)
 
 
+
+# ---- design_extent (H'21B72A) -------------------------------------------
+# Item 2's scale bytes and design index, the sewing buffer, and everything
+# the routine writes poisoned. The mirror byte is stacked, the rotation is
+# in R6L; H'24 is zero degrees, each step five degrees.
+def _dex(nm, design, rot=0x24, mirror=0x00, sx=1, sy=1, item=2, idx=5,
+         steps=20000000):
+    bs = tuple((0x028F48 + i, v) for i, v in enumerate(design))
+    bs += ((0x020422, item), (0x02001C + 16 * item, sx),
+           (0x02001D + 16 * item, sy), (0x0201DC + 18 * item, idx),
+           (0xFFFDE4, 0xEE), (0xFFFDE5, 0xEE))
+    ws = ((0x028ECE + 2 * idx, 0xEEEE), (0x028F06 + 2 * idx, 0xEEEE),
+          (0xFFFE76, 0xEEEE), (0xFFFE78, 0xEEEE))
+    ls = tuple((a, 0xEEEEEEEE) for a in (0xFFFE82, 0xFFFE86, 0xFFFE8A, 0xFFFE8E,
+                                         0xFFFE68, 0xFFFE70, 0xFFFE36, 0xFFFE3A))
+    c = {"name": "design_extent/" + nm,
+         "seed": _plain_seed(bytes_=bs, words=ws, longs=ls),
+         "original": {"addr": "H'21B72A", "regs": {"er6": "H'%08X" % rot},
+                      "stack": {"H'0004": "2:H'%04X" % mirror}},
+         "rebuilt": {"symbol": "_design_extent",
+                     "regs": {"er0": "H'%08X" % mirror, "er1": "H'%08X" % rot}},
+         "steps": steps}
+    cases.append(c)
+
+
+END = (0x80, 0x81)
+SQUARE = (10, 0, 0, 10, 0xF6, 0, 0, 0xF6)                  # a 10 x 10 loop
+LSHAPE = (30, 5, 0x9C, 0x14, 0x14, 0xCE)                    # 30,5 / -100,20 / 20,-50
+_dex("empty", END)
+_dex("square", SQUARE + END)
+_dex("lshape", LSHAPE + END)
+for nm, rot in (("rot-45", 0x2D), ("rot-90", 0x36), ("rot-neg-90", 0x12),
+                ("rot-neg-180", 0x00), ("rot-180", 0x48), ("rot-odd", 0x07),
+                ("rot-135", 0x3F), ("rot-max", 0xFF)):
+    _dex(nm, LSHAPE + END, rot=rot)
+_dex("mirror", LSHAPE + END, mirror=0x01)
+_dex("mirror-rot", LSHAPE + END, mirror=0x01, rot=0x2D)
+_dex("mirror-2-is-none", LSHAPE + END, mirror=0x02)
+_dex("mirror-high-byte", LSHAPE + END, mirror=0x0100)       # only the low byte
+_dex("scale-3-2", LSHAPE + END, sx=3, sy=2)
+_dex("scale-big", LSHAPE + END, sx=200, sy=255)
+_dex("scale-rot", LSHAPE + END, sx=3, sy=2, rot=0x2D)
+_dex("negative", (0x9C, 0xCE, 0x9C, 0xCE) + END)
+_dex("extremes", (0x80, 0x03, 0x7F, 0x80, 0x7F, 0x80) + END)   # 127 / -128 twice
+# commands: a code of 1..H'0F other than 8 and H'0B takes the pair after it
+_dex("colour-code", (0x80, 0x03, 30, 5) + LSHAPE + END)
+_dex("jump-code", (0x80, 0x02, 30, 5) + LSHAPE + END)
+_dex("code-0F", (0x80, 0x0F, 30, 5) + LSHAPE + END)
+_dex("code-08", (0x80, 0x08, 30, 5) + LSHAPE + END)          # nothing: 30,5 is its own pair
+_dex("code-0B", (0x80, 0x0B, 30, 5) + LSHAPE + END)
+_dex("code-10", (0x80, 0x10, 30, 5) + LSHAPE + END)
+_dex("code-00", (0x80, 0x00, 30, 5) + LSHAPE + END)
+_dex("code-80-80", (0x80, 0x80, 30, 5) + LSHAPE + END)      # the dead arm
+_dex("code-then-command", (0x80, 0x03, 0x80, 0x81, 30, 5) + END)  # takes 80 81 as a stitch
+# A code that does nothing is told from one that takes the pair after it
+# only when that pair is itself a command: taken, H'80 H'81 is a stitch of
+# -128 and the walk goes on; left, it ends the walk. With a plain pair after
+# the code the two read the same, since either way it is measured once.
+for nm, code in (("code-08-then-end", 0x08), ("code-0B-then-end", 0x0B),
+                 ("code-10-then-end", 0x10), ("code-00-then-end", 0x00)):
+    _dex(nm, (0x80, code, 0x80, 0x81, 30, 5) + END)
+_dex("item-0", LSHAPE + END, item=0, idx=0)
+_dex("item-7", LSHAPE + END, item=7, idx=0x1F)
+_dex("no-terminator", LSHAPE, steps=200000000)               # the whole buffer
+
+
 spec = {
     "_comment": [
         "The four routines screen_frame_update calls directly, and the",
