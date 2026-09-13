@@ -2728,6 +2728,14 @@ for nm, kw in (
         ("marks-start-four",  dict(marks=(1,), start=4)),
         ("marks-start-seven", dict(marks=(1, 0), start=7)),
         ("marks-spread-mix",  dict(marks=(1, 0, 1), spread=3.0)),
+        # a list whose drop into plan_sweep runs curve_fit's refinement on
+        # real geometry -- the shape under which the random-seed search saw
+        # the stitch count at H'05ED5C come out one short before the
+        # interpolation fix
+        ("sweep-drop-live",   dict(count=32, marks=(0, 0, 1, 0, 1, 0, 0, 1),
+                                   lens=(0.05, 0.5, 0.625), span_vals=(1.0, 5.0, 1.0),
+                                   spread=0.5, start=4, last=3, ta=5, tb=0,
+                                   ee36=0x3F800000, ee3a=0x447A0000, eeac=0x3F800000)),
 ):
     cases.append({
         "name": "plan_blocks/" + nm,
@@ -2817,6 +2825,29 @@ for nm, ixarg, mode, kw in (
         ("run-past-plan",  1, 0, dict(run=20, pts=line(4))),
         ("spans-live",     1, 0, dict(pts=arc(6), spans=[(s, fbits(1.0 + s))
                                                          for s in range(1, 7)])),
+        # ---- with H'04E69E set, which is how plan_arm's sweep arm really
+        # reaches this: plan_step then goes STRAIGHT ON instead of reading
+        # the two-pass table (all zero here, which ended every case above at
+        # its first step), so the refinement runs on real geometry. The
+        # random-seed search that found the interpolation reading the wrong
+        # frame slots started from these shapes.
+        ("straight-e69e",       1, 0, dict(pts=line(6), e69e=1)),
+        ("straight-e69e-mean",  1, 0, dict(pts=line(6), e69e=1, e6a2=1)),
+        ("straight-e69e-mode",  1, 1, dict(pts=line(6), e69e=1)),
+        ("straight-arc-e69e",   1, 0, dict(pts=arc(8), run=8, e69e=1)),
+        ("straight-arc-mean",   1, 0, dict(pts=arc(11), run=11, e69e=1, e6a2=1,
+                                           ecec=0x40800000, ecf0=0x40000000,
+                                           edf2=0x40800000, ee8c=0x3F000000,
+                                           eeb8=0x3F000000, spare=3)),
+        ("straight-diag-scaled", 1, 0, dict(run=10, pts=line(8, 1.0, -1.0), e69e=1,
+                                            e7da=0, ecec=0x40800000, ee8c=0x40000000,
+                                            eeb4=0x40000000, eeb8=0x3F000000, spare=1)),
+        ("straight-walk-e69e",  2, 0, dict(run=9, e69e=1, e6a2=1, spare=2,
+                                           pts=[(1, fbits(1.0), fbits(2.0)), (2, fbits(2.0), fbits(2.0)),
+                                                (3, fbits(5.0), fbits(1.0)), (4, fbits(5.0), fbits(4.0)),
+                                                (5, fbits(8.0), fbits(4.0)), (6, fbits(7.0), fbits(7.0)),
+                                                (7, fbits(9.0), fbits(9.0)), (8, fbits(12.0), fbits(9.0)),
+                                                (9, fbits(12.0), fbits(12.0))])),
 ):
     cases.append({
         "name": "curve_fit/" + nm,
@@ -2832,9 +2863,14 @@ for nm, ixarg, mode, kw in (
                     "regs": {"er0": "H'%08X" % ixarg,
                              "er1": "H'%08X" % CF_RUN,
                              "er2": "H'%08X" % CF_SPARE},
+                    # a sixteen-bit argument on GCC's stack sits in the LOW
+                    # HALF of a four-byte slot: as "2:" this put the word two
+                    # bytes short of where the C reads it, and every direct
+                    # case ran the C with mode zero -- which is why the mode
+                    # arm's controls could only be caught through group_commit
                     "stack": {"H'0004": "4:H'%08X" % CF_W14,
                               "H'0008": "4:H'%08X" % CF_FLAG,
-                              "H'000C": "2:H'%04X" % mode}},
+                              "H'000C": "4:H'0000%04X" % mode}},
         "steps": 40000000})
 
 # ---- narrow_fit (H'22C32C) --------------------------------------------

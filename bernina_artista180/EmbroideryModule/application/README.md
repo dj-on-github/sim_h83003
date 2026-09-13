@@ -5560,18 +5560,22 @@ fixed core is `dispatch` 2, `cardleaf` 10. Every name in that list is a
 routine handed the window or the card as an address; nothing else belongs
 in it.
 
-Two are deliberately still native, and both are `app_dispatch.c` at
-`H'2013A4`:
-
-**`H'209C02` answers in R6L and never touches R6H** on the path that leaves
-first, so the WORD its caller stores into `H'028E96` is half its answer and
-half whatever the previous call left in ER6 -- which there is `H'209EEE`'s
-leftover. Calling either as C breaks the chain: GCC has no reason to leave
-anything particular in ER6, and the reconstruction would store a high byte
-the machine does not. Switching them needs both routines to carry ER6
-explicitly, the way `design_fits` does for `H'2186AC`, and cases for it,
-which neither has today. This is the fourth register leak found and the
-first that runs BETWEEN two routines rather than inside one.
+Two were kept native long after both were C, and both are `app_dispatch.c`
+at `H'2013A4`: `H'209EEE` (`design_prepare`) and `H'209C02`
+(`screen_needs_redraw`). **`H'209C02` answers in R6L and never touches
+R6H** on the path that leaves first, so the WORD in ER6 after it is half
+its answer and half whatever the previous call left there -- `H'209EEE`'s
+leftover -- and it was thought the caller stored that word into
+`H'028E96`. It does not: the main-loop cases showed (below, "the word
+stored at `H'2013CA`") that what lands there is `H'212F68`'s answer, and
+the caller reads no more than R6L of `H'209C02`'s. So the leak between the
+two never reaches memory, and the pair is called as C like everything
+else. The two `req-d9` cases of the main-loop spec run the switched site;
+inverting the redraw test or answering zero fails both. (Handing
+`design_prepare` a 1 instead of the 0 the original loads does not: under
+those seeds the scan finds nothing for the mode to size. `design_prepare`'s
+own cases cover its argument.) This was the fourth register leak found and
+the first that ran BETWEEN two routines rather than inside one.
 
 ### What the switch found
 
@@ -6510,6 +6514,44 @@ With this the transform spec's `wide/*` cases, which lay a bare RTS over
 `_design_extent` symbol as well -- the stub would otherwise have been the
 eighth to rot.
 
+### A random-seed search, and what it found
+
+The eighty-one controls the ledger carries as undecided were re-measured
+against today's suite (most were measured while their callees were
+native): four of `curve_fit`'s fell at once, to the `plan_blocks` and
+`group_commit` suites that now drive it. For the rest a search was built
+-- `fuzz_gen.py` in the session's scratch, working from the generator's
+own seeders, three hundred random seeds per routine, each spec first run
+on the unmutated build so a case that fails there is a finding and not a
+control. Two findings came before any control did.
+
+**The `curve_fit` cases handed the C a mode of zero, always.** A
+sixteen-bit argument on GCC's stack sits in the LOW HALF of a four-byte
+slot (section 1 says so), and the direct cases wrote the mode word as a
+two-byte slot -- two bytes short of where the C reads it. Every direct
+case ran the rebuild with `mode` zero whatever the original was given,
+which is why "the mode gate is inverted" could only ever be caught through
+`group_commit`. The slot is four bytes now, and the twelve direct cases
+still pass with the mode arm actually reached.
+
+**`curve_fit`'s interpolation read two frame slots four bytes high.** With
+`H'04E69E` set -- which is how `plan_arm`'s sweep arm really reaches the
+fitter, and which sends `plan_step` straight on instead of into the
+two-pass table that ended every direct case at its first step -- the
+refinement ran on real geometry, and the rebuild emitted one stitch more
+than the original. The frame the comparison excludes was made visible with
+a `--frame A:B:LEN` option added to `trace_case.dart`, which snapshots each
+side's frame before every call and prints where they differ; the two
+frames parted at the interpolation. At `H'2223AA` and `H'222412` the
+original pushes the ring-slot pointer and only THEN forms the operand
+address from ER7, so `@(H'26,ER5)` and `@(H'1E,ER5)` name `L(0x22)` and
+`L(0x1A)` -- the working point -- and not `L(0x26)` and `L(0x1E)`. The C
+had the latter, and interpolated the x against the y and the y against the
+threshold. Fixed; eight new cases (`straight-*`, and `plan_blocks`'s
+`sweep-drop-live`, where the same fault showed as a stitch count one short
+at `H'05ED5C`) hold it, and the four hundred random seeds pass on both
+families.
+
 ### 3. The arms `main_dispatch` still reaches natively
 
 Rough sizes, counting to the first `RTS`. `H'20398C`, the largest, is
@@ -6523,15 +6565,21 @@ is down to the small remainders below.
 
 ### 4. What is still native
 
-Nine call targets, as `check_native` counts them, and every one stays on
-purpose -- **nothing of the application is native any more**. After the
-small leaves, the six below them, the 78-102 tier, the frame's two sources,
-the step cursor's reader, the sewing-time estimate, the link's position
-request, the stitch-mode direction classifier, the output writer, the
-stitch-mode planner, the block table's ranking and the design's extent came
-across, what is left is: the seven
-prologue thunks (`H'20022A`-`H'200236` are `JMP @@` through the RAM
-vectors at `H'04`-`H'18` and `H'58`; `H'200238` and `H'20023C` are the
-interrupt enable and disable stubs; `H'200240` jumps into the flash driver
-copied to RAM) and the `H'209EEE` / `H'209C02` register-leak pair
-described under section 1.
+Seven call targets, as `check_native` counts them, and all seven stay on
+purpose: the prologue thunks (`H'20022A`-`H'200236` are `JMP @@` through
+the RAM vectors at `H'04`-`H'18` and `H'58`; `H'200238` and `H'20023C` are
+the interrupt enable and disable stubs; `H'200240` jumps into the flash
+driver copied to RAM). The `H'209EEE` / `H'209C02` pair kept native for a
+register leak is C now -- see section 1 for why the leak never mattered.
+
+**But `check_native` does not count everything.** It sees the `nat_*`
+calls with a literal address; it does not see the six `fit_*` thunks in
+`app_native.h`, which reach the original by an inline-assembly `JSR`.
+Those are the routines under `curve_fit` that its own section lists as
+still the original's -- `H'226C12` (the fitter proper), `H'228248`,
+`H'22703E`, `H'22EA74`, `H'22A3E6` and `H'220C3A` -- and beneath them the
+original's `H'22EC58`, `H'21E59A`, `H'21F3E8`, `H'22BEDC` and `H'22D064`,
+which they call natively whether or not a C version exists elsewhere in
+the tree. So the honest count of what still runs as the original's bytes
+is those eleven, all under the segment fitter, and an earlier version of
+this section that said nothing was native was wrong.

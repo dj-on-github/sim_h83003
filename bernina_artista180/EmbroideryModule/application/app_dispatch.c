@@ -179,21 +179,13 @@ L2012D0:
         item_defaults_reset();
         REG32(0x028F44UL) = 0;
         REG8(0xFFFDB7UL) = 0;
-        /* THESE TWO STAY NATIVE, and both are rebuilt: design_prepare
-         * is H'209EEE and screen_needs_redraw is H'209C02.
-         *
-         * H'209C02 answers in R6L and never touches R6H on the path
-         * that leaves first -- so the WORD its caller stores below is
-         * half its answer and half whatever the previous call left in
-         * ER6, which here is H'209EEE's leftover. Calling either as C
-         * breaks the chain: GCC has no reason to leave anything
-         * particular in ER6, and the reconstruction would store a high
-         * byte the machine does not.
-         *
-         * Switching them needs both routines to carry ER6 explicitly,
-         * the way design_fits does for H'2186AC -- and cases for it,
-         * which neither has today. */
-        nat_a(0x209EEE, 0);
+        /* H'209EEE, the design fit-up. This and H'209C02 below were the
+         * last two calls kept native, for a register leak that ran
+         * BETWEEN them: H'209C02 answers in R6L and leaves R6H as
+         * H'209EEE left it, and it was thought the caller stored that
+         * word. It does not -- see below -- so the pair is called as C
+         * like everything else. */
+        design_prepare(0x00);
     }
 
     /* H'2013A4: the current item's screen slot.
@@ -202,11 +194,13 @@ L2012D0:
      * H'212F68 runs between that test and the two stores -- so what lands
      * in H'028E96 and H'0205A4 is whatever H'212F68 left in R6. Written as
      * `res`, which is what reading the source suggests, the pass stored the
-     * redraw flag instead; the main-loop cases caught it.
+     * redraw flag instead; the main-loop cases caught it. That is also why
+     * H'209C02's leaked high byte never reaches memory: nothing here reads
+     * more than R6L of its answer.
      */
     {
-        u16 res = nat_rw(0x209C02);
-        if ((u8)res != 0) {
+        const u8 res = screen_needs_redraw();
+        if (res != 0) {
             const u16 v = sew_time_estimate(0);   /* H'212F68; R0 leak, see it */
             base = (u32)(u16)(REG8(0x0201DCUL + item_base()) << 1);
             REG16(0x028E96UL + base) = v;

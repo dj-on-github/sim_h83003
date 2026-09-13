@@ -255,17 +255,25 @@ L222122:
         L(0x46) = 0;
     }
 
+    /* The interpolation. Two of the four frame reads here are made with a
+     * longword PUSHED -- the ring-slot pointer at H'2223AA and H'222412 --
+     * so their @(disp,ER7) is four short of the slot it names: @(H'26) and
+     * @(H'1E) are L(0x22) and L(0x1A), the working point, not L(0x26) and
+     * L(0x1E). The first version read the latter and interpolated the x
+     * against the y (and the y against the threshold), which only shows
+     * once the refinement runs on real geometry: a random-seed search found
+     * it, with H'04E69E set so plan_step goes straight on. */
     for (r2 = 1; !((s16)r2 > 2); r2 = (u16)(r2 + 1)) {
         u32 t;
         e2 = (u16)(r2 - 1);
         cur = UW(0x00);
-        t = fp_subtract(L(0x0A + 4 * e2), L(0x26 + 4 * e2));
+        t = fp_subtract(L(0x0A + 4 * e2), L(0x22 + 4 * e2));
         t = fp_multiply(t, L(0x46));
-        t = fp_add_sub(t, L(0x26 + 4 * e2));
+        t = fp_add_sub(t, L(0x22 + 4 * e2));
         L(0x7C + 8 * cur + 4 * e2) = t;
-        t = fp_subtract(L(0x12 + 4 * e2), L(0x1E + 4 * e2));
+        t = fp_subtract(L(0x12 + 4 * e2), L(0x1A + 4 * e2));
         t = fp_multiply(t, L(0x46));
-        t = fp_add_sub(t, L(0x1E + 4 * e2));
+        t = fp_add_sub(t, L(0x1A + 4 * e2));
         L(0xA4 + 8 * cur + 4 * e2) = t;
         L(0x22 + 4 * e2) = L(0x7C + 8 * cur + 4 * e2);
         L(0x1A + 4 * e2) = L(0xA4 + 8 * cur + 4 * e2);

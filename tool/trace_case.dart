@@ -83,8 +83,12 @@ bool isCall(H8Cpu cpu, int pc) {
   return b == 0x55 || b == 0x5C || b == 0x5D || b == 0x5E || b == 0x5F;
 }
 
+List<List<int>> lastSnaps = [];
+
 List<List<int>> trace(H8Cpu cpu, RoutineSide side, List<Seed> seed, int limit,
-    int maxDepth, Set<int> hidden, int watchFrom, int watchLen) {
+    int maxDepth, Set<int> hidden, int watchFrom, int watchLen,
+    [int frameFrom = 0, int frameLen = 0]) {
+  lastSnaps = [];
   for (final s in seed) {
     cpu.writeB(s.address, s.value);
   }
@@ -140,6 +144,9 @@ List<List<int>> trace(H8Cpu cpu, RoutineSide side, List<Seed> seed, int limit,
           for (var k = 0; k < watchLen; k++) {
             sum = (sum * 31 + cpu.mem.peek(watchFrom + k)) & 0x7FFFFFFF;
           }
+          lastSnaps.add([
+            for (var k = 0; k < frameLen; k++) cpu.mem.peek(frameFrom + k)
+          ]);
           calls.add([
             cpu.pc,
             cpu.er[0] & 0xFFFFFF, cpu.er[1] & 0xFFFFFF, cpu.er[2] & 0xFFFFFF,
@@ -193,6 +200,7 @@ void main(List<String> argv) {
   var maxDepth = 1;
   var showAll = false;
   var watchFrom = 0, watchLen = 0;
+  var frameA = 0, frameB = 0, frameLen = 0;
   final hideNames = <String>[];
   final rest = <String>[];
   for (var i = 0; i < args.length; i++) {
@@ -204,6 +212,14 @@ void main(List<String> argv) {
       watchLen = hex(p[1]);
     } else if (args[i] == '--all') {
       showAll = true;
+    } else if (args[i] == '--frame') {
+      // --frame A:B:LEN  snapshot LEN bytes at A on the original and at B
+      // on the rebuild before every counted call, and print where they
+      // differ: the way to see a frame the comparison window excludes.
+      final p = args[++i].split(':');
+      frameA = hex(p[0]);
+      frameB = hex(p[1]);
+      frameLen = hex(p[2]);
     } else if (args[i] == '--hide') {
       hideNames.add(args[++i]);
     } else {
@@ -263,6 +279,7 @@ void main(List<String> argv) {
   }
 
   final out = <List<List<int>>>[];
+  final snaps = <List<List<int>>>[];
   for (final path in [spec['originalImage'], spec['rebuiltImage']]) {
     final cpu = boot(path as String,
         path == spec['originalImage'] ? bootSteps : bootRebuilt);
@@ -273,7 +290,9 @@ void main(List<String> argv) {
             as Map<String, dynamic>,
         symbols);
     out.add(trace(cpu, side, seed, 40000000, maxDepth, hidden,
-        watchFrom, watchLen));
+        watchFrom, watchLen,
+        path == spec['originalImage'] ? frameA : frameB, frameLen));
+    snaps.add(lastSnaps);
   }
 
   final a = out[0], b = out[1];
@@ -312,6 +331,17 @@ void main(List<String> argv) {
       print('${same ? " " : "*"}${i.toString().padLeft(4)}  '
           '${left(i).padRight(30)}${leftArgs(i)}');
       print('       ${''.padRight(30)}${rightArgs(i)}');
+      if (frameLen != 0 && i < snaps[0].length && i < snaps[1].length) {
+        final diffs = <String>[];
+        for (var k = 0; k < frameLen; k++) {
+          final x = snaps[0][i][k], y = snaps[1][i][k];
+          if (x != y) diffs.add('+${hx(k)}:${hx(x)}/${hx(y)}');
+        }
+        if (diffs.isNotEmpty) {
+          print('       frame differs at ${diffs.length} byte(s): '
+              '${diffs.take(24).join(' ')}');
+        }
+      }
     }
     if (watchLen != 0) {
       print('(* marks a call the two sides reached with the watched range '
