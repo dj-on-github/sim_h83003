@@ -5913,6 +5913,94 @@ _sew_case("m3-run-end-01", mode=3, ph=1, s862=1, end=3,
                     0x81))
 
 
+# ---- sew_command's three leaves ------------------------------------
+# All over the record sew_seed already carries. rotation_oblique and
+# record_changed answer a byte; replace_design is void and writes the hoop
+# position at H'FFFD50/52, which sew_seed poisons -- so give it a real one.
+def _leaf_case(nm, sym, addr, result="r6l", rres="r0l", steps=60000000, **kw):
+    c = {"name": sym[1:] + "/" + nm, "seed": sew_seed(**kw),
+         "original": {"addr": addr}, "rebuilt": {"symbol": sym},
+         "steps": steps}
+    if result:
+        c["original"]["result"] = result
+        c["rebuilt"]["result"] = rres
+    cases.append(c)
+
+
+# rotation_oblique: the five cardinal angle bytes answer 0, others 1
+for nm, rot in (("cardinal-24", 0x24), ("cardinal-36", 0x36),
+                ("cardinal-48", 0x48), ("cardinal-12", 0x12),
+                ("cardinal-00", 0x00), ("oblique-45", 45), ("oblique-20", 20),
+                ("oblique-13", 0x13)):
+    _leaf_case(nm, "_rotation_oblique", "H'208B28", extent=dict(rot=rot))
+
+# record_changed: against the defaults (H'FFFEFB = 1) or the shadow
+SHADOW = {0x00020426: 50, 0x00020427: 50, 0x00020428: 0, 0x00020429: 36}
+
+
+def _rc(nm, fefb, extent=None, shadow=None):
+    ex = dict(SHADOW); ex.update(shadow or {}); ex[0x00FFFEFB] = fefb
+    _leaf_case(nm, "_record_changed", "H'209AB6", extent=extent, extra=ex)
+
+
+_rc("default-same", 1)
+_rc("default-x", 1, extent=dict(x=51))
+_rc("default-y", 1, extent=dict(y=51))
+_rc("default-mir", 1, extent=dict(mir=1))
+_rc("default-rot", 1, extent=dict(rot=45))
+_rc("shadow-same", 0)
+_rc("shadow-x", 0, shadow={0x00020426: 49})
+_rc("shadow-y", 0, shadow={0x00020427: 49})
+_rc("shadow-mir", 0, shadow={0x00020428: 1})
+_rc("shadow-rot", 0, shadow={0x00020429: 45})
+# with the one-shot up, a shadow difference alone does not count
+_rc("default-ignores-shadow", 1, shadow={0x00020426: 49})
+
+
+# replace_design: the shadow is the old record, the record the new one.
+# The hoop position sits at an offset from the origin (H'0400, H'0400).
+def _rd(nm, x=0x0420, y=0x03F0, extent=None, shadow=None, extra=None):
+    ex = dict(SHADOW); ex.update(shadow or {}); ex.update(extra or {})
+    ex[0x00FFFD50] = (x >> 8) & 0xFF; ex[0x00FFFD51] = x & 0xFF
+    ex[0x00FFFD52] = (y >> 8) & 0xFF; ex[0x00FFFD53] = y & 0xFF
+    _leaf_case(nm, "_replace_design", "H'206ADE", result=None,
+               extent=extent, extra=ex, steps=120000000)
+
+
+_rd("unchanged")
+_rd("scale-x-doubled", shadow={0x00020426: 25})
+_rd("scale-y-halved", shadow={0x00020427: 100})
+_rd("angle-changed", shadow={0x00020429: 45})
+_rd("angle-changed-neg", shadow={0x00020429: 20})
+# a mirror change turns the offset through the old angle and corrects by
+# quadrant: one case per sign pair of the turned offset (old angle 36 = 0
+# degrees, so the quadrant is the offset's own)
+_rd("mirror-pp", x=0x0420, y=0x0410, shadow={0x00020428: 1})
+_rd("mirror-nn", x=0x03E0, y=0x03F0, shadow={0x00020428: 1})
+_rd("mirror-pn", x=0x0420, y=0x03F0, shadow={0x00020428: 1})
+_rd("mirror-np", x=0x03E0, y=0x0410, shadow={0x00020428: 1})
+# a mirror change with no x offset: the quadrant step is skipped
+_rd("mirror-ax-zero", x=0x0400, y=0x0410, shadow={0x00020428: 1})
+# a mirror change with a nonzero old angle, so the turn is real
+_rd("mirror-old-angle", shadow={0x00020428: 1, 0x00020429: 45})
+# both angle and mirror changed
+_rd("angle-and-mirror", shadow={0x00020428: 1, 0x00020429: 20})
+# the result leaves the hoop: restore the sewing start
+_rd("out-x", x=0x0480, extent=dict(e8=0x10))
+_rd("out-y", y=0x0480, extent=dict(ea=0x10))
+_rd("in-tight", x=0x0408, y=0x0408, extent=dict(e8=0x10, ea=0x10))
+# a nonzero record offset moves the origin; with the identity mapping it
+# cancels out, so pair it with a scale change to make the origin show
+_rd("offset-scaled", extent=dict(v28=20, v2a=-15), shadow={0x00020426: 25})
+# sew_seed's sewing start (H'1234, H'2345) is itself out of the hoop, so
+# after an x-restore the y-test fires too and re-restores both -- masking
+# which start slot the first restore read. A start inside the hoop, with x
+# and y distinct, lets the first restore stand alone.
+_rd("out-x-start-inside", x=0x0480, extent=dict(e8=0x10),
+    extra={0x00FFFD54: 0x04, 0x00FFFD55: 0x10, 0x00FFFD56: 0x03,
+           0x00FFFD57: 0xF0})
+
+
 # the range checks (H'0206A4 bit 5), each an early zero. The third reject,
 # 0206A3 < e0, is unreachable -- passing sum >= pos already forces
 # 0206A3 >= e0 -- so it is faithful dead code with no case of its own.

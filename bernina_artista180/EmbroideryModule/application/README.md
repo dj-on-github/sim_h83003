@@ -5699,7 +5699,7 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 860, with twenty-seven shown to be
+mutant set that grew from 131 to 886, with twenty-eight shown to be
 equivalent rather than missing. The catchable ones are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
@@ -5746,7 +5746,8 @@ native callees -- see that section.
 | `link_command` | 30 | 30 | -- | -- |
 | `card_design_extract` | 18 | 18 | -- | -- |
 | `sew_command` | 39 | 38 | -- | 1 |
-| | **860** | **761** | **27** | **80** |
+| `sew_command`'s three leaves | 26 | 25 | 1 | -- |
+| | **886** | **786** | **28** | **80** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -5900,6 +5901,37 @@ constant: `delay_service` is a busy-wait that writes nothing, so halving it
 changes the step count and not a byte of memory -- invisible to this
 comparison by construction, and recorded as such rather than as caught.
 
+### `sew_command`'s three leaves
+
+The three routines it reached natively came across next, and it drives
+nothing native now. `rotation_oblique` (`H'208B28`) answers whether the
+angle byte is off one of five cardinal values -- only an oblique design
+needs the fit check. `record_changed` (`H'209AB6`) answers whether the
+record has moved off what was sewn: against the defaults when the one-shot
+`H'FFFEFB` is up, otherwise against the shadow `settings_poll` keeps at
+`H'020426..29`, field for field. `replace_design` (`H'206ADE`, ~506
+instructions, a 0x50-byte float frame) re-places the design after a record
+edit: the hoop position's offset from the record's origin is rescaled by
+new/old scale, rotated by the change in angle and -- when the mirror sense
+changed -- by the angle the rescaled offset makes after being turned
+through the old angle, quadrant-corrected through the double runtime as
+(pi/2 - atan) times plus or minus two; the result is written back, or the
+sewing start restored if it leaves the hoop. Its frame offsets were read
+off the SP annotator, not the decompiler: the quadrant-fixed angle lands in
+slot 0, and the push-bracketed cos/sin reads hit slots 0x00/0x10/0x14, not
+the 0x04/0x14/0x18 the labels say.
+
+Thirty-five cases; twenty-six controls, twenty-five caught. The one
+withdrawn is a true equivalent: `fnegative`'s `< 0` against `> 0`. The sign
+test is used symmetrically -- flipping it negates both operands of the atan
+(the same ratio) and relabels the four quadrants consistently (the same
+scale) -- so the two are indistinguishable on any input, save a negative
+zero, which the arithmetic before it does not produce. One seed gap along
+the way: with the sewing start at sew_seed's (H'1234, H'2345), itself
+outside the hoop, an x-restore made the y-test fire and re-restore both,
+masking which start slot the first restore read; a start inside the hoop
+let it stand alone.
+
 The rest of the family closes out the arms. Three are one line each: two
 read the next stream byte (`stream_pop` at `H'2181DE`, and `stream_pop_arm`
 at `H'2198CA`, which reaches it one call further out), and one reloads the
@@ -5927,9 +5959,9 @@ Rough sizes, counting to the first `RTS`. `H'20398C`, the largest, is
 helpers, `H'2096B0` is `settings_poll`, `H'20A934` is `link_command`
 (`app_link.c`), and `H'20545A` -- the last and largest, at ~1,426
 instructions -- is `sew_command` (`app_sew.c`). **No arm of
-`main_dispatch` runs as the original any more.** What it drives that is
-still native is down to `sew_command`'s three no-arg leaves (`H'208B28`,
-`H'209AB6`, `H'206ADE`) and the small remainders below.
+`main_dispatch` runs as the original any more.** `sew_command`'s three
+leaves came across after it, so what the arms drive that is still native
+is down to the small remainders below.
 
 ### 4. The small remainders
 

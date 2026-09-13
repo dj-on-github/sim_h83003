@@ -309,6 +309,9 @@ u16  slot_cmd_remove(u16 arg);                 /* H'21993E */
 u16  card_design_extract(u8 slot);             /* H'20D006 */
 void link_command(void);                       /* H'20A934 */
 void sew_command(void);                        /* H'20545A */
+u8   rotation_oblique(void);                   /* H'208B28 */
+u8   record_changed(void);                     /* H'209AB6 */
+void replace_design(void);                     /* H'206ADE */
 void hoop_nudge(void);                          /* H'203380 */
 u8   fits_x(u32 mode);                          /* H'208BDE */
 u8   fits_y(u32 mode);                          /* H'208F9A */

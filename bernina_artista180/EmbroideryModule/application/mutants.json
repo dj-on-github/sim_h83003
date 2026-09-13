@@ -5146,5 +5146,155 @@
   "file": "app_sew.c",
   "from": "        if (ph <= 0x02) {",
   "to": "        if (ph <= 0x01) {"
+ },
+ {
+  "name": "sew: rotation_oblique drops H'12",
+  "file": "app_sew.c",
+  "from": "a == 0x24 || a == 0x36 || a == 0x48 || a == 0x12 || a == 0x00",
+  "to": "a == 0x24 || a == 0x36 || a == 0x48 || a == 0x13 || a == 0x00"
+ },
+ {
+  "name": "sew: rotation_oblique zero is one",
+  "file": "app_sew.c",
+  "from": "a == 0x12 || a == 0x00)",
+  "to": "a == 0x12 || a == 0x01)"
+ },
+ {
+  "name": "sew: record_changed one-shot inverted",
+  "file": "app_sew.c",
+  "from": "if (REG8(0x00FFFEFBUL) == 0x01) {",
+  "to": "if (REG8(0x00FFFEFBUL) == 0x00) {"
+ },
+ {
+  "name": "sew: record_changed default x is 51",
+  "file": "app_sew.c",
+  "from": "if (REC(0x00) != 0x32) return 1;",
+  "to": "if (REC(0x00) != 0x33) return 1;"
+ },
+ {
+  "name": "sew: record_changed default angle is H'25",
+  "file": "app_sew.c",
+  "from": "if (REC(0x06) != 0x24) return 1;",
+  "to": "if (REC(0x06) != 0x25) return 1;"
+ },
+ {
+  "name": "sew: record_changed mirror reads the angle shadow",
+  "file": "app_sew.c",
+  "from": "if (REC(0x05) != REG8(0x00020428UL)) return 1;",
+  "to": "if (REC(0x05) != REG8(0x00020429UL)) return 1;"
+ },
+ {
+  "name": "sew: record_changed y reads the x shadow",
+  "file": "app_sew.c",
+  "from": "if (REC(0x01) != REG8(0x00020427UL)) return 1;",
+  "to": "if (REC(0x01) != REG8(0x00020426UL)) return 1;"
+ },
+ {
+  "name": "sew: replace_design x ratio inverted",
+  "file": "app_sew.c",
+  "from": "if (osx != 0) rx = fp_divide(sx, osx);",
+  "to": "if (osx != 0) rx = fp_divide(osx, sx);"
+ },
+ {
+  "name": "sew: replace_design x scaled by y ratio",
+  "file": "app_sew.c",
+  "from": "dx = fp_multiply(dx0, rx);",
+  "to": "dx = fp_multiply(dx0, ry);"
+ },
+ {
+  "name": "sew: replace_design angle change reversed",
+  "file": "app_sew.c",
+  "from": "dang = fp_subtract(angle_radians(REG8(0x00020429UL)), rnew);",
+  "to": "dang = fp_subtract(rnew, angle_radians(REG8(0x00020429UL)));"
+ },
+ {
+  "name": "sew: replace_design angle test inverted",
+  "file": "app_sew.c",
+  "from": "if (REC(0x06) != REG8(0x00020429UL)) {",
+  "to": "if (REC(0x06) == REG8(0x00020429UL)) {"
+ },
+ {
+  "name": "sew: replace_design mirror test inverted",
+  "file": "app_sew.c",
+  "from": "if (REC(0x05) != REG8(0x00020428UL)) {",
+  "to": "if (REC(0x05) == REG8(0x00020428UL)) {"
+ },
+ {
+  "name": "sew: angle_radians scales by four",
+  "file": "app_sew.c",
+  "from": "k[0] = 0x40140000UL; k[1] = 0;              /* 5.0    */",
+  "to": "k[0] = 0x40100000UL; k[1] = 0;              /* 5.0    */"
+ },
+ {
+  "name": "sew: angle_radians offsets by 200",
+  "file": "app_sew.c",
+  "from": "k[0] = 0xC0668000UL; k[1] = 0;              /* -180.0 */",
+  "to": "k[0] = 0xC0690000UL; k[1] = 0;              /* -180.0 */"
+ },
+ {
+  "name": "sew: quadrant_fix uses one not pi/2",
+  "file": "app_sew.c",
+  "from": "k[0] = 0x3FF921F9UL; k[1] = 0xF01B866EUL;   /* pi/2 */",
+  "to": "k[0] = 0x3FF00000UL; k[1] = 0;   /* pi/2 */"
+ },
+ {
+  "name": "sew: quadrant +x -y scales positive",
+  "file": "app_sew.c",
+  "from": "if (!fnegative(ax) &&  fnegative(ay)) turn = quadrant_fix(at, 0xC0000000UL);",
+  "to": "if (!fnegative(ax) &&  fnegative(ay)) turn = quadrant_fix(at, 0x40000000UL);"
+ },
+ {
+  "name": "sew: quadrant -x +y scales positive",
+  "file": "app_sew.c",
+  "from": "if ( fnegative(ax) && !fnegative(ay)) turn = quadrant_fix(at, 0xC0000000UL);",
+  "to": "if ( fnegative(ax) && !fnegative(ay)) turn = quadrant_fix(at, 0x40000000UL);"
+ },
+ {
+  "name": "sew: replace_design zero-x guard inverted",
+  "file": "app_sew.c",
+  "from": "        if (ax != 0) {",
+  "to": "        if (ax == 0) {"
+ },
+ {
+  "name": "sew: replace_design atan ratio inverted",
+  "file": "app_sew.c",
+  "from": "const u32 at  = fp_atan_signed(fp_divide(aay, aax));",
+  "to": "const u32 at  = fp_atan_signed(fp_divide(aax, aay));"
+ },
+ {
+  "name": "sew: replace_design x rotation adds",
+  "file": "app_sew.c",
+  "from": "px = fp_subtract(fp_multiply(fp_cos(t), dx), fp_multiply(fp_sin(t), dy));",
+  "to": "px = fp_add_sub(fp_multiply(fp_cos(t), dx), fp_multiply(fp_sin(t), dy));"
+ },
+ {
+  "name": "sew: replace_design y rotation subtracts",
+  "file": "app_sew.c",
+  "from": "py = fp_add_sub(fp_multiply(fp_cos(t), dy), fp_multiply(fp_sin(t), dx));",
+  "to": "py = fp_subtract(fp_multiply(fp_cos(t), dy), fp_multiply(fp_sin(t), dx));"
+ },
+ {
+  "name": "sew: replace_design x bound is or",
+  "file": "app_sew.c",
+  "from": "if (!(x <= xhi && x >= xlo)) {",
+  "to": "if (!(x <= xhi || x >= xlo)) {"
+ },
+ {
+  "name": "sew: replace_design x high bound uses y extent",
+  "file": "app_sew.c",
+  "from": "const s16 xhi = (s16)(REG16(0x000203E8UL) + REG16(0x000203E0UL));",
+  "to": "const s16 xhi = (s16)(REG16(0x000203EAUL) + REG16(0x000203E0UL));"
+ },
+ {
+  "name": "sew: replace_design restores x from y start",
+  "file": "app_sew.c",
+  "from": "            REG16(0x00FFFD50UL) = REG16(0x00FFFD54UL);\n            REG16(0x00FFFD52UL) = REG16(0x00FFFD56UL);\n        }\n        if (!((s16)REG16",
+  "to": "            REG16(0x00FFFD50UL) = REG16(0x00FFFD56UL);\n            REG16(0x00FFFD52UL) = REG16(0x00FFFD56UL);\n        }\n        if (!((s16)REG16"
+ },
+ {
+  "name": "sew: replace_design origin tens is eleven",
+  "file": "app_sew.c",
+  "from": "const u16 ox = (u16)(REG16(0x000203E0UL) - (u16)(RECW(0x0C) * 0x000A));",
+  "to": "const u16 ox = (u16)(REG16(0x000203E0UL) - (u16)(RECW(0x0C) * 0x000B));"
  }
 ]

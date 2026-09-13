@@ -117,6 +117,168 @@ static void hoop_target(const struct sew_frame *f)
     REG16(0x00FFFD52UL) = (u16)(v - (u16)fp_to_int(f->dy));
 }
 
+/* THE THREE LEAVES
+ * The routines sew_command reached natively at first, all no-arg, all over
+ * the record and its shadow.
+ */
+
+/* H'208B28 -- is the design rotated off an axis? The angle byte at +6 is
+ * one of five cardinal values (0, H'12, H'24, H'36, H'48 -- the quarter
+ * turns) or it is oblique, and only an oblique design needs the fit check. */
+u8 rotation_oblique(void)
+{
+    const u8 a = REC(0x06);
+
+    if (a == 0x24 || a == 0x36 || a == 0x48 || a == 0x12 || a == 0x00)
+        return 0;
+    return 1;
+}
+
+/* H'209AB6 -- has the record moved off what was sewn? With the one-shot
+ * H'FFFEFB set it is measured against the defaults (50, 50, unmirrored,
+ * H'24); otherwise against the shadow settings_poll keeps at H'020426..29,
+ * field for field. Answers 1 for any difference. */
+u8 record_changed(void)
+{
+    if (REG8(0x00FFFEFBUL) == 0x01) {
+        if (REC(0x00) != 0x32) return 1;
+        if (REC(0x01) != 0x32) return 1;
+        if (REC(0x05) != 0x00) return 1;
+        if (REC(0x06) != 0x24) return 1;
+        return 0;
+    }
+    if (REC(0x00) != REG8(0x00020426UL)) return 1;
+    if (REC(0x01) != REG8(0x00020427UL)) return 1;
+    if (REC(0x05) != REG8(0x00020428UL)) return 1;
+    if (REC(0x06) != REG8(0x00020429UL)) return 1;
+    return 0;
+}
+
+/* an angle byte to radians: times five, less 180, times pi/180, through the
+ * double runtime the way the original does it */
+static u32 angle_radians(u8 a)
+{
+    u32 t[2], k[2];
+
+    d_from_float(t, fp_from_uint(a));
+    k[0] = 0x40140000UL; k[1] = 0;              /* 5.0    */
+    d_mul(t, k);
+    k[0] = 0xC0668000UL; k[1] = 0;              /* -180.0 */
+    d_add_copy(t, k);
+    k[0] = 0x3F91DF45UL; k[1] = 0xA50DE270UL;   /* pi/180 */
+    d_mul(t, k);
+    return d_to_float(t);
+}
+
+/* (pi/2 - at) times `scale` (2.0 or -2.0, as a double's high word), the
+ * quadrant correction, computed into the pushed constant as the original
+ * does: d_sub_copy writes a - b into a */
+static u32 quadrant_fix(u32 at, u32 scale_hi)
+{
+    u32 t[2], k[2];
+
+    d_from_float(t, at);
+    k[0] = 0x3FF921F9UL; k[1] = 0xF01B866EUL;   /* pi/2 */
+    d_sub_copy(k, t);
+    t[0] = scale_hi; t[1] = 0;
+    d_mul(k, t);
+    return d_to_float(k);
+}
+
+/* the sign of a float, as the original tests it: the whole long as signed */
+static int fnegative(u32 x)
+{
+    return (s32)x < 0;
+}
+
+/* H'206ADE -- re-place the design after a record edit. The hoop position's
+ * offset from the record's origin is rescaled by new/old scale, then
+ * rotated: by the change in angle, and -- when the mirror sense changed --
+ * additionally by the angle the rescaled offset makes after being turned
+ * through the old angle, quadrant-corrected. The result is written back as
+ * the hoop position, or the sewing start is restored if it leaves the hoop.
+ *
+ * Frame slots are named locals; the offsets are the SP-tracked ones, not
+ * the decompiler's (the double blocks and the push-bracketed cos/sin reads
+ * displace SP, and slot 0 is where the quadrant-fixed angle lands). */
+void replace_design(void)
+{
+    const u16 ox = (u16)(REG16(0x000203E0UL) - (u16)(RECW(0x0C) * 0x000A));
+    const u16 oy = (u16)((u16)(RECW(0x0E) * 0x000A) + REG16(0x000203E2UL));
+    u32 dx0, dy0, sx, sy, osx, osy, rx = 0, ry = 0;
+    u32 dx, dy;                 /* f+14, f+10 */
+    u32 dang = 0;               /* f+0C  change of angle, old - new */
+    u32 turn = 0;               /* f+00  the extra turn from a mirror change */
+    u32 px, py;                 /* f+34, f+30 */
+    u32 t;
+
+    dx0 = fp_subtract(fp_from_int((u32)(s32)(s16)REG16(0x00FFFD50UL)),
+                      fp_from_int((u32)(s32)(s16)ox));
+    dy0 = fp_subtract(fp_from_int((u32)(s32)(s16)REG16(0x00FFFD52UL)),
+                      fp_from_int((u32)(s32)(s16)oy));
+    sx  = fp_divide(fp_multiply(fp_from_uint(REC(0x00)), 0x40000000UL), 0x42C80000UL);
+    sy  = fp_divide(fp_multiply(fp_from_uint(REC(0x01)), 0x40000000UL), 0x42C80000UL);
+    osx = fp_divide(fp_multiply(fp_from_uint(REG8(0x00020426UL)), 0x40000000UL),
+                    0x42C80000UL);
+    osy = fp_divide(fp_multiply(fp_from_uint(REG8(0x00020427UL)), 0x40000000UL),
+                    0x42C80000UL);
+    if (osx != 0) rx = fp_divide(sx, osx);
+    if (osy != 0) ry = fp_divide(sy, osy);
+    dx = fp_multiply(dx0, rx);
+    dy = fp_multiply(dy0, ry);
+
+    if (REC(0x06) != REG8(0x00020429UL)) {
+        const u32 rnew = angle_radians(REC(0x06));
+        dang = fp_subtract(angle_radians(REG8(0x00020429UL)), rnew);
+    }
+
+    if (REC(0x05) != REG8(0x00020428UL)) {
+        u32 ax, ay;
+
+        turn = angle_radians(REG8(0x00020429UL));
+        ax = fp_subtract(fp_multiply(fp_cos(turn), dx),
+                         fp_multiply(fp_sin(turn), dy));
+        ay = fp_add_sub(fp_multiply(fp_cos(turn), dy),
+                        fp_multiply(fp_sin(turn), dx));
+        if (ax != 0) {
+            const u32 aax = fnegative(ax) ? fneg(ax) : ax;
+            const u32 aay = fnegative(ay) ? fneg(ay) : ay;
+            const u32 at  = fp_atan_signed(fp_divide(aay, aax));
+
+            if (!fnegative(ax) && !fnegative(ay)) turn = quadrant_fix(at, 0x40000000UL);
+            if ( fnegative(ax) &&  fnegative(ay)) turn = quadrant_fix(at, 0x40000000UL);
+            if (!fnegative(ax) &&  fnegative(ay)) turn = quadrant_fix(at, 0xC0000000UL);
+            if ( fnegative(ax) && !fnegative(ay)) turn = quadrant_fix(at, 0xC0000000UL);
+        }
+    }
+
+    t  = fp_add_sub(dang, turn);
+    px = fp_subtract(fp_multiply(fp_cos(t), dx), fp_multiply(fp_sin(t), dy));
+    t  = fp_add_sub(dang, turn);
+    py = fp_add_sub(fp_multiply(fp_cos(t), dy), fp_multiply(fp_sin(t), dx));
+    px = fp_add_sub(fp_from_int((u32)(s32)(s16)ox), px);
+    py = fp_add_sub(fp_from_int((u32)(s32)(s16)oy), py);
+    REG16(0x00FFFD50UL) = (u16)fp_to_int(px);
+    REG16(0x00FFFD52UL) = (u16)fp_to_int(py);
+
+    {
+        const s16 xhi = (s16)(REG16(0x000203E8UL) + REG16(0x000203E0UL));
+        const s16 yhi = (s16)(REG16(0x000203E2UL) + REG16(0x000203EAUL));
+        const s16 xlo = (s16)(REG16(0x000203E0UL) - REG16(0x000203E8UL));
+        const s16 ylo = (s16)(REG16(0x000203E2UL) - REG16(0x000203EAUL));
+        const s16 x = (s16)REG16(0x00FFFD50UL);
+
+        if (!(x <= xhi && x >= xlo)) {
+            REG16(0x00FFFD50UL) = REG16(0x00FFFD54UL);
+            REG16(0x00FFFD52UL) = REG16(0x00FFFD56UL);
+        }
+        if (!((s16)REG16(0x00FFFD52UL) <= yhi && (s16)REG16(0x00FFFD52UL) >= ylo)) {
+            REG16(0x00FFFD50UL) = REG16(0x00FFFD54UL);
+            REG16(0x00FFFD52UL) = REG16(0x00FFFD56UL);
+        }
+    }
+}
+
 /* phases 1..3 of mode 1: does the placement fit? Compares the x and y
  * moves' ratio against H'0205AA both ways, H'FFFD48 = 1 when both pass. */
 static void fit_check(struct sew_frame *f)
@@ -128,7 +290,7 @@ static void fit_check(struct sew_frame *f)
     REG32(0x00020864UL) = f->dx;
     REG32(0x00020868UL) = f->dy;
     REG8(0x00FFFD48UL) = 0;
-    if (nat_r(0x00208B28UL) != 0) {
+    if (rotation_oblique() != 0) {
         if (fp_cmp(f->rx, f->ry) > 0) {
             REG32(0x00FFFD68UL) = 0x3F800000UL;
             REG32(0x00FFFD6CUL) = fp_divide(f->rx, f->ry);
@@ -345,8 +507,8 @@ void sew_command(void)
             REG8(0x00FFFEEAUL)++;
         }
         if (ph <= 0x02) {
-            if (nat_r(0x00209AB6UL) != 0)
-                nat0(0x00206ADEUL);
+            if (record_changed() != 0)
+                replace_design();
             REG8(0x00FFFEEAUL)++;
         }
         if (ph <= 0x03) {
