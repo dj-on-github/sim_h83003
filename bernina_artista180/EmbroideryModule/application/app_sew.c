@@ -525,3 +525,70 @@ void sew_command(void)
         }
     }
 }
+
+/* ---- H'207C1A: the link's position request, H'0203DC code 1 -------------
+ *
+ * A three-phase handler the main loop runs while H'0203DC holds 1, stepping
+ * H'FFFEEA. Phase 0 works out where the design's box lands in the hoop and
+ * leaves the two answers at H'0203F8/FA: the hoop's centre less the
+ * record's offsets (tens, with the H'FFFDC4/C6 corrections) and less the
+ * current position, turned through the record's angle the other way,
+ * mirrored if the record says so, divided by the two scales, added to the
+ * design's width and taken from its height, floored at zero and halved.
+ * Phases 0 and 1 then ask for link kind H'0B and a session reset once the
+ * link is quiet, stepping the phase; phase 2 waits for quiet, clears the
+ * phase and the request and pauses fifty units. */
+void link_position_request(void)
+{
+    const u8 phase = REG8(0xFFFEEAUL);
+
+    if (phase == 0x00) {
+        const u32 slot = (u32)REG8(0x000201DCUL + item_base()) * 2;
+        const s16 xoff = (s16)RECW(0x0C), yoff = (s16)RECW(0x0E);
+        const u16 width = REG16(0x00028ECEUL + slot);
+        const u16 height = REG16(0x00028F06UL + slot);
+        const u32 xscale = fp_divide(fp_multiply(fp_from_uint(REC(0)), 0x40000000UL),
+                                     0x42C80000UL);
+        const u32 yscale = fp_divide(fp_multiply(fp_from_uint(REC(1)), 0x40000000UL),
+                                     0x42C80000UL);
+        u32 ang, ax, ay, dx, dy, rx, ry, w, h;
+
+        ang = (REC(6) != 0x24) ? angle_radians(REC(6)) : 0;
+        ax = fp_subtract(fp_from_uint(REG16(0x000203E0UL)),
+                         fp_multiply(fp_from_int((u32)(s32)xoff), 0x41200000UL));
+        ay = fp_add_sub(fp_multiply(fp_from_int((u32)(s32)yoff), 0x41200000UL),
+                        fp_from_uint(REG16(0x000203E2UL)));
+        ax = fp_add_sub(ax, fp_from_int((u32)(s32)(s16)REG16(0xFFFDC4UL)));
+        ay = fp_subtract(ay, fp_from_int((u32)(s32)(s16)REG16(0xFFFDC6UL)));
+        dx = fp_subtract(ax, fp_from_int((u32)(s32)(s16)REG16(0xFFFD50UL)));
+        dy = fp_subtract(fp_from_int((u32)(s32)(s16)REG16(0xFFFD52UL)), ay);
+        ang = fneg(ang);
+        rx = fp_subtract(fp_multiply(fp_cos(ang), dx), fp_multiply(fp_sin(ang), dy));
+        ry = fp_add_sub(fp_multiply(fp_cos(ang), dy), fp_multiply(fp_sin(ang), dx));
+        if (REC(5) != 0)
+            rx = fneg(rx);
+        rx = fp_divide(rx, xscale);
+        ry = fp_divide(ry, yscale);
+        w = fp_add_sub(fp_from_uint(width), rx);
+        h = fp_subtract(fp_from_uint(height), ry);
+        if ((s32)w < 0)
+            w = 0;
+        if ((s32)h < 0)
+            h = 0;
+        REG16(0x000203F8UL) = (u16)fp_to_int(fp_divide(w, 0x40000000UL));
+        REG16(0x000203FAUL) = (u16)fp_to_int(fp_divide(h, 0x40000000UL));
+        REG8(0xFFFEEAUL) = (u8)(REG8(0xFFFEEAUL) + 1);
+    } else if (phase != 0x01) {
+        if (phase == 0x02 && REG8(0x020886UL) == 0 && REG8(0x02089EUL) == 0) {
+            REG8(0xFFFEEAUL) = 0;
+            REG8(0x000203DCUL) = 0;
+            delay_service(0x0032);
+        }
+        return;
+    }
+    if (REG8(0x020886UL) == 0 && REG8(0x02089EUL) == 0) {
+        REG8(0x020889UL) = 0x0B;
+        link_session_reset();
+        REG8(0xFFFEEAUL) = (u8)(REG8(0xFFFEEAUL) + 1);
+    }
+}

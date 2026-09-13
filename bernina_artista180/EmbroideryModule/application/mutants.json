@@ -6604,5 +6604,107 @@
   "file": "app_measure.c",
   "from": "return (u16)fp_to_int(fp_multiply(fp_divide(fp_from_uint(total),\n                                                0x476A6000UL),",
   "to": "return (u16)fp_to_int(fp_multiply(fp_divide(fp_from_uint(total),\n                                                0x45BB8000UL),"
+ },
+ {
+  "name": "sew: link_position_request phase 1 computes too",
+  "file": "app_sew.c",
+  "from": "if (phase == 0x00) {\n        const u32 slot",
+  "to": "if (phase <= 0x01) {\n        const u32 slot"
+ },
+ {
+  "name": "sew: link_position_request xoff in eights",
+  "file": "app_sew.c",
+  "from": "fp_multiply(fp_from_int((u32)(s32)xoff), 0x41200000UL));",
+  "to": "fp_multiply(fp_from_int((u32)(s32)xoff), 0x41000000UL));"
+ },
+ {
+  "name": "sew: link_position_request yoff subtracted",
+  "file": "app_sew.c",
+  "from": "ay = fp_add_sub(fp_multiply(fp_from_int((u32)(s32)yoff), 0x41200000UL),",
+  "to": "ay = fp_subtract(fp_multiply(fp_from_int((u32)(s32)yoff), 0x41200000UL),"
+ },
+ {
+  "name": "sew: link_position_request dc4 subtracted",
+  "file": "app_sew.c",
+  "from": "ax = fp_add_sub(ax, fp_from_int((u32)(s32)(s16)REG16(0xFFFDC4UL)));",
+  "to": "ax = fp_subtract(ax, fp_from_int((u32)(s32)(s16)REG16(0xFFFDC4UL)));"
+ },
+ {
+  "name": "sew: link_position_request dy the other way",
+  "file": "app_sew.c",
+  "from": "dy = fp_subtract(fp_from_int((u32)(s32)(s16)REG16(0xFFFD52UL)), ay);",
+  "to": "dy = fp_subtract(ay, fp_from_int((u32)(s32)(s16)REG16(0xFFFD52UL)));"
+ },
+ {
+  "name": "sew: link_position_request angle not negated",
+  "file": "app_sew.c",
+  "from": "ang = fneg(ang);\n        rx = fp_subtract(",
+  "to": "rx = fp_subtract("
+ },
+ {
+  "name": "sew: link_position_request rotation sign",
+  "file": "app_sew.c",
+  "from": "rx = fp_subtract(fp_multiply(fp_cos(ang), dx), fp_multiply(fp_sin(ang), dy));",
+  "to": "rx = fp_add_sub(fp_multiply(fp_cos(ang), dx), fp_multiply(fp_sin(ang), dy));"
+ },
+ {
+  "name": "sew: link_position_request mirror ignored",
+  "file": "app_sew.c",
+  "from": "if (REC(5) != 0)\n            rx = fneg(rx);",
+  "to": "if (REC(5) == 0x77)\n            rx = fneg(rx);"
+ },
+ {
+  "name": "sew: link_position_request scales swapped",
+  "file": "app_sew.c",
+  "from": "rx = fp_divide(rx, xscale);\n        ry = fp_divide(ry, yscale);",
+  "to": "rx = fp_divide(rx, yscale);\n        ry = fp_divide(ry, xscale);"
+ },
+ {
+  "name": "sew: link_position_request height added",
+  "file": "app_sew.c",
+  "from": "h = fp_subtract(fp_from_uint(height), ry);",
+  "to": "h = fp_add_sub(fp_from_uint(height), ry);"
+ },
+ {
+  "name": "sew: link_position_request width not floored",
+  "file": "app_sew.c",
+  "from": "if ((s32)w < 0)\n            w = 0;\n",
+  "to": ""
+ },
+ {
+  "name": "sew: link_position_request thirds",
+  "file": "app_sew.c",
+  "from": "REG16(0x000203F8UL) = (u16)fp_to_int(fp_divide(w, 0x40000000UL));",
+  "to": "REG16(0x000203F8UL) = (u16)fp_to_int(fp_divide(w, 0x40400000UL));"
+ },
+ {
+  "name": "sew: link_position_request reset kind 0C",
+  "file": "app_sew.c",
+  "from": "REG8(0x020889UL) = 0x0B;\n        link_session_reset();",
+  "to": "REG8(0x020889UL) = 0x0C;\n        link_session_reset();"
+ },
+ {
+  "name": "sew: link_position_request phase 2 on one idle",
+  "file": "app_sew.c",
+  "from": "if (phase == 0x02 && REG8(0x020886UL) == 0 && REG8(0x02089EUL) == 0) {",
+  "to": "if (phase == 0x02 && (REG8(0x020886UL) == 0 || REG8(0x02089EUL) == 0)) {"
+ },
+ {
+  "name": "sew: link_position_request phase 2 shorter wait",
+  "file": "app_sew.c",
+  "from": "delay_service(0x0032);",
+  "to": "delay_service(0x0031);"
+ },
+ {
+  "name": "sew: link_position_request xscale of four",
+  "file": "app_sew.c",
+  "from": "const u32 xscale = fp_divide(fp_multiply(fp_from_uint(REC(0)), 0x40000000UL),",
+  "to": "const u32 xscale = fp_divide(fp_multiply(fp_from_uint(REC(0)), 0x40800000UL),"
+ },
+ {
+  "name": "sew: link_position_request default angle 36",
+  "file": "app_sew.c",
+  "from": "ang = (REC(6) != 0x24) ? angle_radians(REC(6)) : 0;",
+  "to": "ang = (REC(6) != 0x36) ? angle_radians(REC(6)) : 0;"
  }
 ]

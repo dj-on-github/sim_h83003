@@ -239,7 +239,7 @@ L20140E:
     REG8(0xFFFDBDUL) = k;
     switch (k) {
     case 0x01:  /* H'2014CE */
-        nat0(0x207C1A);
+        link_position_request();
         break;
     case 0x02:  /* H'2014D6 */
         port_ab_all_high();

@@ -5553,10 +5553,12 @@ handed `H'250010`, a pointer into the window, and copy code bytes where
 they copied a design. So the `stream` count is between 3 and 6 by layout
 (`dma_move/zero`, `dma_move_copy/zero`, `region_clear/dmac` always;
 `hoop_chain_free/high-slot`, `stream_put_design/plain` and
-`terminator-first` as the bytes fall), `card` 0 or 2, and the fixed core
-is `dispatch` 2, `cardleaf` 10, `geometry` 31. Every name in that list is
-a routine handed the window or the card as an address; nothing else
-belongs in it.
+`terminator-first` as the bytes fall), `card` 0 or 2, `geometry` 31 or
+32 (a thirty-second window case joined with the link-position batch;
+every one of the thirty-two seeds `H'021CB4` at `H'250000`), and the
+fixed core is `dispatch` 2, `cardleaf` 10. Every name in that list is a
+routine handed the window or the card as an address; nothing else belongs
+in it.
 
 Two are deliberately still native, and both are `app_dispatch.c` at
 `H'2013A4`:
@@ -5776,7 +5778,7 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 1109, with thirty-two shown to be
+mutant set that grew from 131 to 1126, with thirty-two shown to be
 equivalent rather than missing. The catchable ones are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
@@ -5831,7 +5833,8 @@ native callees -- see that section.
 | `card_page_locate` and the frame's two sources | 28 | 26 | 1 | 1 |
 | the step cursor's reader | 20 | 20 | -- | -- |
 | `sew_time_estimate` | 15 | 14 | 1 | -- |
-| | **1109** | **1004** | **32** | **81** |
+| `link_position_request` | 17 | 17 | -- | -- |
+| | **1126** | **1021** | **32** | **81** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -6309,6 +6312,29 @@ withdrawn as a true equivalent: the curve's last entry, `table[H'46]`, is
 10888, the same as the line's constant at `H'200218`, so at the edge both
 branches give the same speed and `<=` against `<` cannot differ.
 
+### `link_position_request`
+
+`H'207C1A` (`app_sew.c`) is the `H'0203DC` = 1 arm of `main_dispatch`,
+the last of that table's arms still native: a three-phase handler that
+works out where the design's box lands in the hoop and reports it at
+`H'0203F8/FA`. Phase 0 is the geometry -- the hoop centre less the
+record's offsets in tens and the `H'FFFDC4/C6` corrections, less the
+current position, turned through the record's angle the other way,
+mirrored, divided by the two scales, added to the design's width and taken
+from its height, floored and halved -- and it is written over the helpers
+`replace_design` already had in that file: `angle_radians` for the
+`(5a - 180)` degrees through the double runtime, `fneg` for the sign flip,
+the `REC` accessors. Phases 0 and 1 then ask for link kind `H'0B` and a
+session reset once the link is quiet; phase 2 waits for quiet and clears
+the request.
+
+Seventeen cases (every phase, angle, mirror, scales, offsets and
+corrections, a position far enough to floor both answers, the link busy
+at each stage); seventeen controls, seventeen caught -- the last, the
+`H'24` "no angle" test, only after a case with the angle byte `H'36`,
+because `H'24` is exactly zero radians and the shortcut it takes cannot be
+told from computing it.
+
 ### 3. The arms `main_dispatch` still reaches natively
 
 Rough sizes, counting to the first `RTS`. `H'20398C`, the largest, is
@@ -6322,22 +6348,22 @@ is down to the small remainders below.
 
 ### 4. What is still native
 
-Fifteen call targets, as `check_native` counts them after the small
+Fourteen call targets, as `check_native` counts them after the small
 leaves, the six below them, the 78-102 tier, the frame's two sources, the
-step cursor's reader and the sewing-time estimate came across. Nine stay on purpose: the seven
+step cursor's reader, the sewing-time estimate and the link's position
+request came across. Nine stay on purpose: the seven
 prologue thunks (`H'20022A`-`H'200236` are `JMP @@` through the RAM
 vectors at `H'04`-`H'18` and `H'58`; `H'200238` and `H'20023C` are the
 interrupt enable and disable stubs; `H'200240` jumps into the flash driver
 copied to RAM) and the `H'209EEE` / `H'209C02` register-leak pair
-described under section 1. The other six are the large routines, by
+described under section 1. The other five are the large routines, by
 instruction count from the decompiler -- which stops at a computed jump,
-so the two with jump tables are larger than their counts:
+so the one with jump tables is larger than its count:
 
 | routine | instr. | reached from |
 |---|---|---|
 | `H'2131DA` | 186 (+ two 16-arm jump tables) | the motion engine (`app_motor.c`) |
 | `H'228A9C` | 193 (+ `H'21D7A0`, 290) | the move block |
 | `H'212C74` | 202 | the motion engine |
-| `H'207C1A` | 296 | `main_dispatch` |
 | `H'20D2D6` | 341 | the settings block |
 | `H'21B72A` | 391 | the transform block |

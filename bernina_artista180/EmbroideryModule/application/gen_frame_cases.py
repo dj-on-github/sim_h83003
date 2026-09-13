@@ -7216,6 +7216,48 @@ cases.append(c)
 _sos("gate-shut", arg=3, cca=0)
 _sos("stride", arg=1, cc0=1)
 
+
+# ---- link_position_request (H'207C1A) -----------------------------------
+# The H'0203DC = 1 handler, by phase H'FFFEEA. Phase 0 is the geometry: the
+# item's record (scales at +0/+1, mirror +5, angle +6, offsets +C/+E), its
+# slot's width and height in the H'028ECE / H'028F06 tables, the hoop
+# H'0203E0/E2, the corrections H'FFFDC4/C6 and the position H'FFFD50/52.
+def _lpr(nm, phase=0, item=0, slot=2, x=0x32, y=0x32, mir=0, rot=0x24,
+         xoff=0, yoff=0, width=0x0100, height=0x0200, hx=0x0400, hy=0x0500,
+         dc4=0, dc6=0, px=0x0080, py=0x0090, tx=0, rx=0, steps=20000000):
+    rec = 0x02001C + (item << 4)
+    bs = ((0xFFFEEA, phase), (0x020422, item), (0x0201DC + 0x12 * item, slot),
+          (rec, x), (rec + 1, y), (rec + 5, mir), (rec + 6, rot),
+          (0x020886, tx), (0x02089E, rx), (0x020889, 0x77), (0x0203DC, 0x01),
+          (0x0203F8, 0xEE), (0x0203F9, 0xEE), (0x0203FA, 0xEE), (0x0203FB, 0xEE))
+    ws = ((rec + 0x0C, xoff & 0xFFFF), (rec + 0x0E, yoff & 0xFFFF),
+          (0x028ECE + slot * 2, width), (0x028F06 + slot * 2, height),
+          (0x0203E0, hx), (0x0203E2, hy), (0xFFFDC4, dc4 & 0xFFFF),
+          (0xFFFDC6, dc6 & 0xFFFF), (0xFFFD50, px & 0xFFFF), (0xFFFD52, py & 0xFFFF))
+    _pcase(nm, "_link_position_request", "H'207C1A", bytes_=bs, words=ws,
+           vector=True, steps=steps)
+
+
+_lpr("phase0-plain")
+_lpr("phase0-angle", rot=20)
+_lpr("phase0-angle-45", rot=45)
+# H'24 is skipped as "no angle", and it IS zero radians (5 x 36 - 180), so
+# the skip only shows on another byte the test could mistake for it
+_lpr("phase0-angle-36", rot=0x36)
+_lpr("phase0-mirror", mir=1)
+_lpr("phase0-mirror-angle", mir=1, rot=60)
+_lpr("phase0-scales", x=0x64, y=0x19)
+_lpr("phase0-offsets", xoff=12, yoff=-7, dc4=5, dc6=-3)
+_lpr("phase0-far", px=0x0700, py=0x0800)             # both clamp to zero
+_lpr("phase0-far-x", px=0x0700)
+_lpr("phase0-busy", tx=1)                            # geometry, no reset
+_lpr("phase0-item3", item=3, slot=5, rot=30)
+_lpr("phase1-idle", phase=1)
+_lpr("phase1-busy", phase=1, rx=1)
+_lpr("phase2-idle", phase=2)
+_lpr("phase2-busy", phase=2, tx=1)
+_lpr("phase3", phase=3)
+
 spec = {
     "_comment": [
         "The four routines screen_frame_update calls directly, and the",
