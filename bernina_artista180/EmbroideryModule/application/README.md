@@ -6810,6 +6810,25 @@ that use E6 as scratch, which no caller of theirs keeps live. The
 interrupt handlers save ER6 and write it hundreds of times each, and
 never touch ER0 or ER1.
 
+And for ER2 through ER5. In the application proper every routine that
+writes one of them saves and restores it: the only flags outside the
+runtimes are main itself, which writes ER3, ER4 and ER5 as the top level
+that never returns, and two more tables decoded as code -- the `JMP @ER4`
+tables at `H'202EAC` (`stitch_step`) and `H'21A538` (`design_place`),
+whose longwords read as `ADD.W R0,E2`. The single-precision float
+runtime has the double runtime's shape: `fp_multiply`, `fp_divide` and
+`fp_add_sub` push ER2-ER5 at entry and return through the multiply's
+shared tail at `H'200764`/`H'200776`, which pops them (the add/subtract
+tail reaches it by `BRA H'20073A` and `JMP @H'200786`), so a per-routine
+pass sees the push and not the pop. What the runtime does *not* give
+back is ER5 in the routines that take their second operand there --
+`int_sdiv`, `int_udiv`, `fp_cmp` (which clears the sign bit of E5),
+`d_from_float`, `d_from_long` and the double compare `H'2010AC`: ER5 is
+the runtime's argument register, consumed like ER6, and every compiled
+caller loads it afresh before each call. The interrupt handlers save
+every one of ER2-ER5 that they write. Nothing in any of the six runs
+touches the ER1 conclusion.
+
 ### The fitter's subtree, sixteen routines
 
 The six routines under `curve_fit` that the previous section left as the
