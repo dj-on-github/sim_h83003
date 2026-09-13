@@ -47,9 +47,10 @@
  * field below -- everything else is a parameter, so the scan is written
  * once, the way app_scramble.c writes its two round variants as one helper.
  *
- * Reached from app_bringup.c. Routines that are not reconstructed yet --
- * H'20C038, H'20068C, H'20D876, H'20D2D6 and the per-turn H'20022A -- are
- * called through the app_native.h thunks, so the originals run underneath.
+ * Reached from app_bringup.c. Of the routines this once reached natively
+ * only H'20D2D6 and the per-turn boot callback H'20022A still are, called
+ * through the app_native.h thunks so the originals run underneath; the
+ * settings request runner H'20D876 is at the end of this file.
  */
 
 #include "app_native.h"
@@ -331,7 +332,7 @@ void settings_bringup(void)
 
     if ((REG8(0x0206A6UL) & 0x04) == 0) {
         REG8(0x0206AEUL) = 0x04;
-        nat0(0x20D876UL);
+        settings_request_run();
     }
     REG8(ENTRY_COUNT) = 0x00;
 
@@ -582,4 +583,36 @@ u8 design_load(u8 slot)
 
     REG8(0x000206A4UL) = (u8)(REG8(0x000206A4UL) & (u8)~0x20);
     return 1;
+}
+
+/* H'20D876.  Run the settings request byte H'0206AE and clear it: 1 scans
+ * the card's slots, 2 erases the slot H'0206A9 names, 4 probes the
+ * settings flash -- the long H'1234AC programmed at H'DF0000 through the
+ * flash driver and read back, H'0206A7 bit 0 saying whether it took --
+ * and 8 clears H'13880 bytes of the design buffer and programs those there.
+ * Any other value only clears the request. */
+void settings_request_run(void)
+{
+    const u8 req = REG8(0x000206AEUL);
+
+    if (req == 0x01) {
+        card_slot_scan();
+    } else if (req == 0x02) {
+        card_slot_erase(REG8(0x000206A9UL));
+    } else if (req == 0x04) {
+        volatile u32 probe = 0x001234ACUL;
+
+        flash_load_and_run(0x00DF0000UL, (u32)&probe);
+        if (REG32(0x00DF0000UL) == 0x001234ACUL)
+            REG8(0x000206A7UL) |= 0x01;
+        else
+            REG8(0x000206A7UL) &= (u8)~0x01;
+    } else if (req == 0x08) {
+        u32 i;
+
+        for (i = 0; i < 0x00013880UL; i++)
+            REG8(0x00028F48UL + i) = 0;
+        flash_load_and_run(0x00DF0000UL, 0x00028F48UL);
+    }
+    REG8(0x000206AEUL) = 0;
 }

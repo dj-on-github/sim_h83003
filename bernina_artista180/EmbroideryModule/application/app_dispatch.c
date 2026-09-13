@@ -258,11 +258,11 @@ L20140E:
         REG8(0x0203DCUL) = 0;
         break;
     case 0x12:  /* H'201522 */
-        nat0(0x210CFA);
+        calibrate_x();
         REG8(0x0203DCUL) = 0;
         break;
     case 0x13:  /* H'201530 */
-        nat0(0x210DB0);
+        calibrate_y();
         REG8(0x0203DCUL) = 0;
         break;
     case 0x14:  /* H'20153E */
@@ -324,7 +324,7 @@ L201672:
     REG8(0xFFFEE6UL) = 0;
 
 L201688:
-    if (REG8(0x0206AEUL) != 0) nat0(0x20D876);
+    if (REG8(0x0206AEUL) != 0) settings_request_run();
     if (REG8(0x0203DFUL) != 0) request_c0_dispatch();
     panel_switch_poll();
     link_handshake_step();
@@ -374,7 +374,7 @@ L20177A:
     if (REG8(0xFFFDB6UL) != 0)   link_teardown();
     if (REG8(0xFFFEF5UL) != 0)   slot_ident_step();
     if (REG8(0xFFFEF6UL) != 0)   slot_offset_step();
-    if (REG8(0xFFFEF7UL) != 0)   nat0(0x211700);
+    if (REG8(0xFFFEF7UL) != 0)   identity_write();
     if (!(REG8(0xFFFED9UL) & 0x10)) REG8(0xFFFDBAUL) = 0;
 
 L2017E4:

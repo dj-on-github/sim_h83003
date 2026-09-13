@@ -6215,7 +6215,11 @@ _leaf16("mid-page", "_page_crc_ok", "H'21849A", ptr=0x7C, design=_WRAP,
 # unsigned divide in app_float.c. Seeds are the frame defaults plus the
 # bytes each routine reads, with poison where it writes and a guard byte
 # just past each write so an overrun shows.
-def _plain_seed(bytes_=(), longs=(), words=(), vector=False):
+import casestub
+
+
+def _plain_seed(bytes_=(), longs=(), words=(), vector=False, stub_flash=False,
+                stub=()):
     s = dict(seeds())
 
     def b(a, v):
@@ -6235,6 +6239,18 @@ def _plain_seed(bytes_=(), longs=(), words=(), vector=False):
         # counter H'21878C the way ports_routines.json does
         l(0x000004, 0x0021878C)
         b(0x0208EC, 0)
+    if stub_flash:
+        # the recording stub over both flash drivers (casestub.py): the real
+        # drivers do not return under the harness, and the stub sums the page
+        # and the source it was handed at H'0204F4 / H'0204F8, and counts the
+        # calls at H'0204F1
+        casestub.seed_into(b)
+    for addr, sym in stub:
+        # an RTS over a routine on both images: by address in the original,
+        # by symbol in the rebuild (the harness resolves a key that starts
+        # with an underscore through app.sym)
+        b(addr, 0x54); b(addr + 1, 0x70)
+        s[sym] = "H'54"; s[sym + "+H'01"] = "H'70"
     return s
 
 
@@ -6501,6 +6517,118 @@ _sewcheck_case("stride", arg=1, cc0=1,
 # elsewhere (H'020D0A = H'200 -> H'028A00, all zero) and a bad pointer only in
 # the window, checking the wrong source would pass
 _sewcheck_case("ptr-source", arg=3, badptr=0x00E00000, d06a=0x200)
+
+
+# ---- the next six: H'209DE4, H'21CD00, H'211700, H'20D876, H'210CFA/DB0 --
+# record_shadow_take: the current item's record into the shadow
+def _shadow(nm, item):
+    rec = 0x0002001C + (item << 4)
+    bs = tuple((rec + i, 0x40 + item * 0x10 + i) for i in range(0x10))
+    bs += tuple((0x00020432 + i, 0xEE) for i in range(7)) + ((0x0002042F, 0xEE),)
+    bs += ((0x00020422, item), (0x00028245, 0x37))
+    _pcase(nm, "_record_shadow_take", "H'209DE4", bytes_=bs,
+           longs=((0x00028F40, 0x00012345), (0x0002057A, 0xEEEEEEEE)))
+
+
+_shadow("item0", 0)
+_shadow("item3", 3)
+_shadow("item27", 27)
+
+# bus_state_check: the boot ROM identity at H'000100 against the copy at
+# H'230382 (BOSV in the dump), then the two probe bytes; ASTCR seeded H'FF
+DUMP = open('../MemoryDump-EmbroideryModule-SRMV03.01-NoPCCard-2026-08-25_21-03-18.bin', 'rb').read()
+COPY = tuple(DUMP[0x230382:0x230386])
+ROM = tuple(DUMP[0x100:0x104])
+assert COPY == ROM, (COPY, ROM)
+
+
+def _bus(nm, rom=ROM, copy=COPY, p108=0x46, p2340=0x0C):
+    bs = tuple((0x000100 + i, v) for i, v in enumerate(rom))
+    bs += tuple((0x230382 + i, v) for i, v in enumerate(copy))
+    bs += ((0x000108, p108), (0x002340, p2340), (0xFFFFED, 0xFF))
+    _pcase(nm, "_bus_state_check", "H'21CD00", bytes_=bs)
+
+
+_bus("match-46")
+_bus("match-not-46", p108=0x47, p2340=0x0C)         # the 2340 probe is not asked
+_bus("differ-0c", rom=(0x42, 0x4F, 0x53, 0x57))
+_bus("differ-not-0c", rom=(0x42, 0x4F, 0x53, 0x57), p2340=0x0D)
+_bus("differ-last", rom=ROM[:3] + (0x00,), p108=0x46)  # last byte decides
+# a copy byte of H'80 or above is sign-extended and never matches the ROM's
+_bus("high-copy", rom=(0x80, 0x4F, 0x53, 0x56), copy=(0x80, 0x4F, 0x53, 0x56),
+     p108=0x46, p2340=0x0D)
+
+# identity_write: the gate, then the write through the strap's flash driver.
+# H'270000 is the identity's flash home; twenty bytes at H'028E7A go there.
+IW = ((0xFFFEF7, 0x00), (0x020886, 0), (0x02089E, 0), (0xFFFED8, 0x00),
+      (0xFFFED9, 0x00)) + tuple((0x028E7A + i, 0x50 + i) for i in range(0x14))
+_pcase("gate-ed8-bit0", "_identity_write", "H'211700",
+       bytes_=IW + ((0xFFFED8, 0x01),))
+_pcase("gate-ed8-bit1", "_identity_write", "H'211700",
+       bytes_=IW + ((0xFFFED8, 0x02),))
+_pcase("gate-ed8-bit5", "_identity_write", "H'211700",
+       bytes_=IW + ((0xFFFED8, 0x20),))
+_pcase("gate-tx-busy", "_identity_write", "H'211700",
+       bytes_=IW + ((0x020886, 1),))
+_pcase("gate-rx-busy", "_identity_write", "H'211700",
+       bytes_=IW + ((0x02089E, 1),))
+# The two flash drivers are the recording stub (casestub.py), as in every
+# other spec: run for real, the strap's driver programs nothing the
+# comparison can see over the dump's own identity and never returns over an
+# erased home, and the no-strap driver never returns at all. Stubbed, both
+# paths run, and the page and source each was handed show at H'0204F4/F8.
+_pcase("write-strap", "_identity_write", "H'211700", stub_flash=True,
+       bytes_=IW + ((0xFFFED9, 0x02), (0xFFFED8, 0xC4)), steps=60000000)
+_pcase("write-nostrap", "_identity_write", "H'211700", stub_flash=True,
+       bytes_=IW + ((0xFFFED8, 0xC4),), steps=60000000)
+
+# settings_request_run: each arm of H'0206AE but 1, which scans CARD at
+# H'250000 and so sits inside the collision footprint
+SR = ((0x000206A7, 0xFE), (0x000206A9, 0x03), (0x000206A6, 0x00))
+_pcase("req-3-nothing", "_settings_request_run", "H'20D876",
+       bytes_=SR + ((0x000206AE, 0x03),))
+_pcase("req-2-erase", "_settings_request_run", "H'20D876", stub_flash=True,
+       bytes_=SR + ((0x000206AE, 0x02),), steps=60000000)
+# The probe arm hands the driver the address of a four-byte STACK temp as
+# its source, and two stacks never agree, so the source sum H'0204F8 is
+# left out of the comparison for this case alone; the page sum and the
+# H'0206A7 answer (which, with the stub programming nothing, is "no") are
+# compared. Run for real, the driver programs a whole 64K page from that
+# temp -- the original's stack contents -- which is why it is stubbed.
+_pcase("req-4-probe", "_settings_request_run", "H'20D876", stub_flash=True,
+       bytes_=SR + ((0x000206AE, 0x04),), steps=60000000)
+cases[-1]["exclude"] = ["H'0204F8:H'04"]
+# Arm 8: H'13880 bytes cleared and handed to the driver. Run for real the
+# driver never returns from that transfer on either side; stubbed, the
+# clear and the call are compared.
+_pcase("req-8-clear", "_settings_request_run", "H'20D876", stub_flash=True,
+       bytes_=SR + ((0x000206AE, 0x08), (0x00028F48, 0x77), (0x0003C7C7, 0x77),
+                    (0x0003C7C8, 0x5A)), steps=90000000)
+
+# calibrate_x, calibrate_y and link_restart_wait each wait on an interrupt
+# handler -- the motor timers' for the first two, the serial port's for the
+# third -- and run for real neither side returns (tried, 200 million steps).
+# So the routine that arms the wait is stubbed with an RTS on both images,
+# the way dispatch_routines.json stubs motion_reset for its H'12 and H'13
+# passes: motion_reset here (by address and by symbol), and for the link
+# restart link_session_reset, which is what raises the busy byte. What the
+# cases then measure is the glue -- targets, request bytes, the clears and
+# the polls -- and not the moves or the reset, which have their own specs.
+CAL = ((0xFFFED2, 0), (0xFFFED3, 0), (0xFFFDBF, 0x11), (0xFFFEF4, 0x22),
+       (0xFFFD47, 0x77), (0xFFFD43, 0x77), (0xFFFD44, 0x77))
+CALW = ((0xFFFD50, 0x0100), (0xFFFD52, 0x0100), (0xFFFD54, 0x0100),
+        (0xFFFD56, 0x0100))
+MOTION_STUB = ((0x21187C, "_motion_reset"),)
+_pcase("run", "_calibrate_x", "H'210CFA", bytes_=CAL, words=CALW,
+       stub=MOTION_STUB)
+_pcase("run", "_calibrate_y", "H'210DB0", bytes_=CAL, words=CALW,
+       stub=MOTION_STUB)
+# with the motion busy the first wait would spin: not a case, since neither
+# side could return -- the idle seed above is the only one that can
+_pcase("run", "_link_restart_wait", "H'21C91A", vector=True,
+       bytes_=((0x020886, 0), (0x02089E, 0), (0x020889, 0x05),
+               (0x02088A, 0x00), (0xFFFED9, 0x00)),
+       stub=((0x2167F2, "_link_session_reset"),))
 
 spec = {
     "_comment": [

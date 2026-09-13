@@ -81,20 +81,20 @@ u8 screen_needs_redraw(void)
 
     if (REG8(rec) != REG8(0x00020439UL)) {
         REG8(0x00020439UL) = REG8(rec);
-        nat0(0x209DE4UL);
+        record_shadow_take();
         return 1;
     }
-    if (REG32(0x0002057AUL) + 0x32 < here)      { nat0(0x209DE4UL); return 1; }
-    if (REG32(0x0002057AUL) - 0x32 > here)      { nat0(0x209DE4UL); return 1; }
-    if (REG8(0x00028245UL) != REG8(0x0002042FUL)) { nat0(0x209DE4UL); return 1; }
+    if (REG32(0x0002057AUL) + 0x32 < here)      { record_shadow_take(); return 1; }
+    if (REG32(0x0002057AUL) - 0x32 > here)      { record_shadow_take(); return 1; }
+    if (REG8(0x00028245UL) != REG8(0x0002042FUL)) { record_shadow_take(); return 1; }
 
-    if (REG8(r + 0x00) != REG8(0x00020432UL))   { nat0(0x209DE4UL); return 1; }
-    if (REG8(r + 0x01) != REG8(0x00020433UL))   { nat0(0x209DE4UL); return 1; }
-    if (REG8(r + 0x02) != REG8(0x00020434UL))   { nat0(0x209DE4UL); return 1; }
-    if (REG8(r + 0x03) != REG8(0x00020435UL))   { nat0(0x209DE4UL); return 1; }
-    if (REG8(r + 0x04) != REG8(0x00020436UL))   { nat0(0x209DE4UL); return 1; }
-    if (REG8(r + 0x07) != REG8(0x00020437UL))   { nat0(0x209DE4UL); return 1; }
-    if (REG8(r + 0x08) != REG8(0x00020438UL))   { nat0(0x209DE4UL); return 1; }
+    if (REG8(r + 0x00) != REG8(0x00020432UL))   { record_shadow_take(); return 1; }
+    if (REG8(r + 0x01) != REG8(0x00020433UL))   { record_shadow_take(); return 1; }
+    if (REG8(r + 0x02) != REG8(0x00020434UL))   { record_shadow_take(); return 1; }
+    if (REG8(r + 0x03) != REG8(0x00020435UL))   { record_shadow_take(); return 1; }
+    if (REG8(r + 0x04) != REG8(0x00020436UL))   { record_shadow_take(); return 1; }
+    if (REG8(r + 0x07) != REG8(0x00020437UL))   { record_shadow_take(); return 1; }
+    if (REG8(r + 0x08) != REG8(0x00020438UL))   { record_shadow_take(); return 1; }
 
     return 0;
 }
@@ -138,4 +138,23 @@ void link_close(void)
         __asm__ volatile("andc #0x7f,ccr" ::: "cc", "memory");
         nat0(0x20023CUL);
     }
+}
+
+/* H'209DE4.  Take the shadow screen_needs_redraw compares against: seven
+ * of the current item's sixteen record bytes (offsets 0-4, 7 and 8) to
+ * H'020432.., the colour H'028245 to H'02042F and the design length
+ * H'028F40 to H'02057A. */
+void record_shadow_take(void)
+{
+    const u32 rec = 0x0002001CUL + ((u32)REG8(0x00020422UL) << 4);
+
+    REG8(0x00020432UL) = REG8(rec + 0x00);
+    REG8(0x00020433UL) = REG8(rec + 0x01);
+    REG8(0x00020434UL) = REG8(rec + 0x02);
+    REG8(0x00020435UL) = REG8(rec + 0x03);
+    REG8(0x00020436UL) = REG8(rec + 0x04);
+    REG8(0x00020437UL) = REG8(rec + 0x07);
+    REG8(0x00020438UL) = REG8(rec + 0x08);
+    REG8(0x0002042FUL) = REG8(0x00028245UL);
+    REG32(0x0002057AUL) = REG32(0x00028F40UL);
 }

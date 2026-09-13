@@ -652,10 +652,12 @@ void link_advance(void)
  * and a spin until both busy bytes clear; then a 100-unit wait, kind 5 with
  * parameter 2, another reset and another spin.
  *
- * NOT VERIFIED BY COMPARISON. link_session_reset raises H'020886 whenever
- * it is clear, and only the serial interrupt handler drops it again, so
- * neither side of a comparison ever returns: the routine is transcribed
- * from thirty instructions and checked by reading, not by running. */
+ * COMPARED WITH link_session_reset STUBBED. That routine raises H'020886
+ * whenever it is clear, and only the serial interrupt handler drops it
+ * again, so run for real neither side of a comparison returns (tried, 200
+ * million steps). The case puts an RTS over link_session_reset on both
+ * images, so the busy byte stays down and the spins fall through; the
+ * kinds, the parameter and the wait are what is compared. */
 void link_restart_wait(void)
 {
     REG8(0x020889UL) = 0x0C;
@@ -738,4 +740,76 @@ u8 terminator_restore(u8 index)
     REG8(at) = REG8(0x021F72UL);
     REG8(at + 1) = REG8(0x021F73UL);
     return REG8(0x021F73UL);
+}
+
+/* Wait for the motion engine: both axis states at or below 1. */
+static void motion_wait(void)
+{
+    while (REG8(0xFFFED2UL) > 0x01 || REG8(0xFFFED3UL) > 0x01)
+        ;
+}
+
+/* H'210CFA.  Calibrate the X axis, request H'12 of the main loop: the link
+ * acknowledges are cleared, and once the motion is idle the carriage is
+ * sent to x = H'18 with the home request H'FFFD47 up, waited for, then to
+ * x = H'DAC with H'FFFD47 down and H'FFFD43 up, waited for again, and the
+ * panel inputs re-read. The waits are for the motor interrupt handlers to
+ * run the moves down.
+ *
+ * COMPARED WITH motion_reset STUBBED, as is calibrate_y: the harness stops
+ * the timers, so no motor interrupt ever ends a move and run for real
+ * neither side returns (tried, 200 million steps). The cases put an RTS
+ * over motion_reset on both images -- the original's by address, this
+ * file's by symbol -- so the moves plan nothing and the waits fall
+ * through; what is compared is the targets, the request bytes and the
+ * polls around them. motion_reset has 165 cases of its own. */
+void calibrate_x(void)
+{
+    link_flags_clear();
+    motion_wait();
+    REG16(0xFFFD50UL) = 0x0000;
+    REG16(0xFFFD52UL) = 0x0000;
+    REG16(0xFFFD54UL) = 0x0018;
+    REG16(0xFFFD56UL) = 0x0000;
+    REG8(0xFFFD47UL) = 0x01;
+    motion_reset();
+    motion_start();
+    motion_wait();
+    REG16(0xFFFD50UL) = 0x0000;
+    REG16(0xFFFD52UL) = 0x0000;
+    REG16(0xFFFD54UL) = 0x0DAC;
+    REG16(0xFFFD56UL) = 0x0000;
+    REG8(0xFFFD47UL) = 0x00;
+    REG8(0xFFFD43UL) = 0x01;
+    motion_reset();
+    motion_start();
+    motion_wait();
+    panel_switch_poll();
+}
+
+/* H'210DB0.  Calibrate the Y axis, request H'13: the same shape as
+ * calibrate_x with y = H'18 and then y = H'1068, and H'FFFD44 raised for
+ * the second leg. */
+void calibrate_y(void)
+{
+    link_flags_clear();
+    motion_wait();
+    REG16(0xFFFD50UL) = 0x0000;
+    REG16(0xFFFD52UL) = 0x0000;
+    REG16(0xFFFD54UL) = 0x0000;
+    REG16(0xFFFD56UL) = 0x0018;
+    REG8(0xFFFD47UL) = 0x01;
+    motion_reset();
+    motion_start();
+    motion_wait();
+    REG16(0xFFFD50UL) = 0x0000;
+    REG16(0xFFFD52UL) = 0x0000;
+    REG16(0xFFFD54UL) = 0x0000;
+    REG16(0xFFFD56UL) = 0x1068;
+    REG8(0xFFFD47UL) = 0x00;
+    REG8(0xFFFD44UL) = 0x01;
+    motion_reset();
+    motion_start();
+    motion_wait();
+    panel_switch_poll();
 }

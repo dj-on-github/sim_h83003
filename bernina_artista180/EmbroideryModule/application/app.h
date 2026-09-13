@@ -475,13 +475,19 @@ void bit_delay(void);                  /* H'216972 */
 void serial_tick_service(void);        /* H'21689E */
 void session_housekeeping(void);       /* H'20823A */
 void link_advance(void);               /* H'210A30 */
-void link_restart_wait(void);          /* H'21C91A, not run: spins on the ISR */
+void link_restart_wait(void);          /* H'21C91A */
 void colour_table_load(void);          /* H'21CC60 */
 u16  card_ports_init(void);            /* H'2193AE */
 void identity_copy(void);              /* H'2116BA */
 void design_buffer_clear(void);        /* H'21C9AA */
 void terminator_stamp(u8 index);       /* H'21C748 */
 u8   terminator_restore(u8 index);     /* H'21C7AC */
+void calibrate_x(void);                /* H'210CFA */
+void calibrate_y(void);                /* H'210DB0 */
+void record_shadow_take(void);         /* H'209DE4, app_screen.c */
+void bus_state_check(void);            /* H'21CD00, app_bringup.c */
+void identity_write(void);             /* H'211700, app_bringup.c */
+void settings_request_run(void);       /* H'20D876, app_settings.c */
 u8   item_kind_not3(void);             /* H'20E956 */
 u32  word_scan_len(const u16 *p);      /* H'2185BC */
 void store_matrix_slot(u16 idx, u32 val); /* H'2187A0 */

@@ -134,7 +134,7 @@ void slot_ident_step(void)
         identity_copy();
         REG8(0x00028E7AUL) = a;
         REG8(0x00028E7BUL) = b;
-        nat0(0x211700UL);
+        identity_write();
         REG8(0xFFFEF5UL)++;
     } else if (REG8(0xFFFEF5UL) == 0x02) {
         if ((REG8(0xFFFED8UL) & 0x20) == 0) {
@@ -152,7 +152,7 @@ void slot_offset_step(void)
 
         identity_copy();
         REG32(0x00028E8AUL) = REG32(0x00028E8AUL) + was;
-        nat0(0x211700UL);
+        identity_write();
         REG8(0xFFFEF6UL)++;
     } else if (REG8(0xFFFEF6UL) == 0x02) {
         if ((REG8(0xFFFED8UL) & 0x20) == 0) {

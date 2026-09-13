@@ -132,12 +132,16 @@ def seeds(ee8=0x00, ed0=0x0000, ee5=0x00, ee6=0x00, eea=0x00, eeb=0x00,
     # the pass matches, not what the moves do. motor_routines.json is where
     # motion_reset is checked, in 165 cases of its own.
     #
-    # It will rot if H'210CFA is ever rebuilt: the C would call the C
-    # motion_reset and go round the stub. That has happened four times
-    # already with other stubs; there is no address below this one to move
-    # it to, because what cannot happen is an interrupt.
+    # It rotted when H'210CFA and H'210DB0 were rebuilt (calibrate_x and
+    # calibrate_y, app_ports.c): the C calls the C motion_reset and went
+    # round the stub, and the two cases hung. So the stub now covers both
+    # images: the original's H'21187C by address, and the rebuild's
+    # motion_reset by SYMBOL -- a seed key that starts with an underscore is
+    # looked up in app.sym by the harness, so the stub follows the routine
+    # wherever the linker puts it.
     if stub_motion:
         b(0x21187C, 0x54); b(0x21187D, 0x70)
+        s["_motion_reset"] = "H'54"; s["_motion_reset+H'01"] = "H'70"
 
     casestub.seed_into(b)
     return s

@@ -5535,6 +5535,18 @@ changed. A worktree build of 78e978a run against the same five specs gives
 the same counts for the other four, which is how the footprint was
 separated from the batch that surfaced it. Every other spec is green.
 
+The footprint moved once more with the six-routine batch after it: `stream`
+went to 4 with `hoop_chain_free/high-slot`, whose window is `H'250000`
+and whose erase lands on `H'25114A`-`H'2511A8`, inside the rebuilt code --
+the same layout-dependent kind as `card_merge`. So the footprint to read a
+full run against is forty-nine: `dispatch` 2, `cardleaf` 10, `geometry`
+31, `stream` 4, `card` 2. That same run also showed `dispatch` at 4, and
+those two were NOT the collision: the H'12 and H'13 passes stub the
+original's `motion_reset` by address and the freshly rebuilt `calibrate_x`
+/ `calibrate_y` went round the stub -- see the six-routine section for
+the symbol-addressed seed that fixed it. The rule stands: a failure
+outside the footprint is a regression until shown otherwise.
+
 Two are deliberately still native, and both are `app_dispatch.c` at
 `H'2013A4`:
 
@@ -5753,7 +5765,7 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 961, with twenty-eight shown to be
+mutant set that grew from 131 to 993, with thirty shown to be
 equivalent rather than missing. The catchable ones are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
@@ -5803,7 +5815,8 @@ native callees -- see that section.
 | `sew_command`'s three leaves | 26 | 25 | 1 | -- |
 | `slot_cmd_open`'s four card leaves | 17 | 17 | -- | -- |
 | the fifteen small leaves | 58 | 58 | -- | -- |
-| | **961** | **861** | **28** | **80** |
+| the six under seventy-five instructions | 32 | 30 | 2 | -- |
+| | **993** | **891** | **30** | **80** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -6077,11 +6090,14 @@ three cases, and the runner now removes every object it can dirty.
 
 Three things are not measured, and are said so in the code:
 
-- `link_restart_wait` never returns in a comparison. `link_session_reset`
-  raises `H'020886` whenever it is clear and only the serial interrupt
-  handler drops it, so its two spins wait for an interrupt the harness
-  never delivers. It is transcribed from thirty instructions and checked
-  by reading. `terminator_stamp`'s argument is the register-leak kind:
+- `link_restart_wait` never returns in a comparison run for real:
+  `link_session_reset` raises `H'020886` whenever it is clear and only the
+  serial interrupt handler drops it, so its two spins wait for an interrupt
+  the harness never delivers. It shipped transcribed and unrun; the next
+  section's stubbing (an RTS over `link_session_reset` on both images) has
+  since given it a case and three controls, two caught -- the third changes
+  the kind byte only the stubbed reset would have read.
+  `terminator_stamp`'s argument is the register-leak kind:
   `H'21BF30` calls it with `H'21C3DC`'s answer still in R6L, and the C
   passes that answer explicitly.
 - `bit_delay` has no control. It writes nothing, so a comparison can only
@@ -6091,6 +6107,65 @@ Three things are not measured, and are said so in the code:
   are transcribed but unreached: the sync that precedes each block leaves a
   mode-0 record, so the other two kinds can only arrive with a mode the
   reader rejects, and the bound wants seventy kilobytes of image.
+
+### The six under seventy-five instructions
+
+The next tier by size, and `check_native` counts twenty-five targets
+after it. `record_shadow_take` (`H'209DE4`, `app_screen.c`) is the
+redraw's shadow: seven record bytes, the colour and the length copied for
+`screen_needs_redraw` to compare against. `bus_state_check` (`H'21CD00`,
+`app_bringup.c`) clears ASTCR bit 0 by which boot ROM it finds at
+`H'000100` -- compared against the application's copy at `H'230382` with
+the original's zero-extended-against-sign-extended bytes -- and a probe
+byte for each answer. `identity_write` (`H'211700`) programs the identity
+block to `H'270000` through the strap's flash driver once the link is
+quiet, raising `H'FFFEF7` -- the dispatcher's own request byte for it --
+for the duration; the prologue thunks it calls turned out to be the
+interrupt disable and enable stubs at `H'20023C` / `H'200238`, not
+callbacks. `settings_request_run` (`H'20D876`, `app_settings.c`) runs the
+`H'0206AE` request byte's four arms and clears it. `calibrate_x` and
+`calibrate_y` (`H'210CFA` / `H'210DB0`, `app_ports.c`) are the main loop's
+requests H'12 and H'13: two hoop moves each with a wait for the motors
+between.
+
+Twenty-three cases; thirty-two controls, thirty caught, two withdrawn.
+Three of the six could not be run for real, and getting them measured
+took two things that are worth recording:
+
+**The flash drivers are stubbed here too.** Run for real, the strap's
+driver programs nothing the comparison can see over the dump's own
+identity and never returns over an erased home; the no-strap driver
+(`flash_load_alt`) never returns at all; and `settings_request_run`'s arm
+8 never comes back from its transfer. Every other spec had already met
+this and seeds `casestub.py`'s recording stub over both drivers -- it sums
+the page and the source it is handed and counts its calls -- and the frame
+spec now does the same for these cases. With it, `identity_write`'s two
+paths and all of `settings_request_run`'s arms but the first run, and a
+wrong source address shows in the source sum. The probe arm hands the
+driver a four-byte stack temp as its source, so that one case excludes the
+source sum (`H'0204F8`); the page sum and the answer are compared. Arm 1
+scans `CARD` and sits in the collision footprint.
+
+**Routines that wait on an interrupt are compared with the arming routine
+stubbed.** `calibrate_x` and `calibrate_y` wait for the motor handlers and
+`link_restart_wait` for the serial one; the harness stops the timers and
+delivers no interrupt, so run for real neither side returns (tried, 200
+million steps each). `dispatch_routines.json` had met the first two long
+ago: its H'12 and H'13 passes seed an RTS over the original's
+`motion_reset` at `H'21187C` -- and its own comment warned that the stub
+would rot the day `H'210CFA` was rebuilt, because the C would call the C
+`motion_reset` and go round it. It did, this batch: `dc-12` and `dc-13`
+hung. The fix is in the harness: a seed key that starts with an underscore
+(`"_motion_reset"`, `"_motion_reset+H'01"`) is resolved through `app.sym`,
+so a stub can name the rebuilt routine by symbol and follow it wherever
+the linker puts it. The dispatch generator stubs both images that way now,
+and the frame spec's three cases do the same -- `motion_reset` for the
+calibrations, `link_session_reset` for the link restart -- so what they
+compare is the glue around the wait: targets, request bytes, kinds,
+clears and polls. The two withdrawn controls are the cost of the stub:
+`calibrate_x`'s first target and `link_restart_wait`'s first kind are
+values only the stubbed routine would have consumed, and both are
+overwritten before the routine returns.
 
 ### 3. The arms `main_dispatch` still reaches natively
 
@@ -6105,21 +6180,17 @@ is down to the small remainders below.
 
 ### 4. What is still native
 
-Thirty-one call targets, as `check_native` counts them after the small
-leaves came across (below). Nine stay on purpose: the seven boot-ROM
-callbacks in the prologue (`H'20022A`-`H'200240`, each a `JMP @@` through
-a RAM vector) and the `H'209EEE` / `H'209C02` register-leak pair described
-under section 1. The other twenty-two are the medium and large routines,
-by instruction count from the decompiler:
+Twenty-five call targets, as `check_native` counts them after the small
+leaves and the six below them came across. Nine stay on purpose: the
+seven prologue thunks (`H'20022A`-`H'200236` are `JMP @@` through the RAM
+vectors at `H'04`-`H'18` and `H'58`; `H'200238` and `H'20023C` are the
+interrupt enable and disable stubs; `H'200240` jumps into the flash driver
+copied to RAM) and the `H'209EEE` / `H'209C02` register-leak pair described
+under section 1. The other sixteen are the medium and large routines, by
+instruction count from the decompiler:
 
 | routine | instr. | reached from |
 |---|---|---|
-| `H'211700` | 43 | `main_dispatch`, `slot_table_init`, the session |
-| `H'210DB0` | 48 | `main_dispatch` |
-| `H'210CFA` | 49 | `main_dispatch` |
-| `H'21CD00` | 59 | the bring-up |
-| `H'20D876` | 61 | `main_dispatch` and the settings block |
-| `H'209DE4` | 72 (one block) | the screen block |
 | `H'227294` | 78 | the frame (`app_frame.c`) |
 | `H'228CEC` | 81 | the move block (`app_move.c`) |
 | `H'21C80A` | 84 | the session |

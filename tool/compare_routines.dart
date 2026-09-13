@@ -370,8 +370,25 @@ void main(List<String> args) {
             ? spec['bootRebuilt'] as int
             : boot);
     final seed = <Seed>[];
+    // A seed key that starts with an underscore names a symbol from the
+    // rebuild's table, with an optional "+H'nn" offset -- "_motion_reset",
+    // "_motion_reset+H'01". It lets a case stub a rebuilt routine (an RTS
+    // over its first two bytes) without carrying an address that moves at
+    // every build. The seed goes into both images, as every seed does; in
+    // the original the bytes land in flash the original never runs.
     (c['seed'] as Map<String, dynamic>? ?? const {}).forEach((addr, value) {
-      seed.add(Seed(hex(addr), hex(value)));
+      if (addr.startsWith('_')) {
+        final plus = addr.indexOf('+');
+        final name = plus < 0 ? addr : addr.substring(0, plus);
+        final base = symbols[name];
+        if (base == null) {
+          throw FormatException('seed names a symbol not in the table: "$addr"');
+        }
+        final off = plus < 0 ? 0 : hex(addr.substring(plus + 1));
+        seed.add(Seed(base + off, hex(value)));
+      } else {
+        seed.add(Seed(hex(addr), hex(value)));
+      }
     });
     // "fill": {"ADDR:LENGTH": "VALUE"} puts a known pattern over a range
     // before the call. Without it, a routine that recomputes what the dump

@@ -55,7 +55,7 @@ void interrupt_controller_init(void)
     if (strap) {
         ABWCR = 0xFF;
         ASTCR = 0xBD;
-        nat0(0x21CD00UL);
+        bus_state_check();
     } else {
         ABWCR = 0xBD;
         ASTCR = 0xBC;
@@ -354,7 +354,7 @@ void slot_table_init(void)
                 break;
         }
 
-        nat0(0x211700UL);
+        identity_write();
     }
 }
 
@@ -417,4 +417,62 @@ void item_state_init(void)
 
     for (i = 0; i < 0xBB8UL; i++)
         REG8(0x0005F000UL + i) = 0x00;
+}
+
+/* H'21CD00.  Settle the bus access state from which boot ROM this is. The
+ * four bytes at H'000100 are compared with the application's own copy at
+ * H'230382 -- as the original does it, a zero-extended ROM byte against a
+ * sign-extended copy byte, so a copy byte of H'80 or above never matches.
+ * A matching ROM is then asked for H'46 at H'000108, a different one for
+ * H'0C at H'002340; either answer clears ASTCR bit 0.
+ *
+ * The reads below H'000200 are the boot ROM's own bytes; GCC's bounds
+ * checker takes an absolute address that small for a null-page access and
+ * warns, so the warning is turned off for this routine alone. */
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Warray-bounds"
+void bus_state_check(void)
+{
+    u8 same = 1, yes, i;
+
+    for (i = 0; i < 4; i++)
+        if (same && (u16)REG8(0x000100UL + i)
+                    != (u16)(s16)(s8)REG8(0x230382UL + i))
+            same = 0;
+    if (same)
+        yes = (REG8(0x000108UL) == 0x46) ? 1 : 0;
+    else
+        yes = (REG8(0x002340UL) == 0x0C) ? 1 : 0;
+    if (yes)
+        ASTCR &= (u8)~0x01;
+}
+#pragma GCC diagnostic pop
+
+/* H'211700.  Write the module identity block at H'028E7A to its flash home
+ * at H'270000, once the link is quiet: H'FFFED8 bits 0 and 5 clear and
+ * both busy bytes clear, then bits 1 and 5 and the busy bytes again -- the
+ * original asks twice. H'FFFEF7 is raised for the duration; it is the
+ * dispatcher's request byte for this very routine, and a closed gate
+ * leaves it up so the dispatcher asks again next pass. Around the write
+ * the boot ROM is told through the H'20023C and H'200238 callbacks, the
+ * CCR's UI bit is raised and I dropped, and both are dropped after; the
+ * flash driver is the strap's, flash_load_and_run or flash_load_alt by
+ * H'FFFED9 bit 1. */
+void identity_write(void)
+{
+    REG8(0xFFFEF7UL) = 1;
+    if ((REG8(0xFFFED8UL) & 0x21) != 0 || REG8(0x020886UL) != 0
+        || REG8(0x02089EUL) != 0 || (REG8(0xFFFED8UL) & 0x22) != 0
+        || REG8(0x020886UL) != 0 || REG8(0x02089EUL) != 0)
+        return;
+    nat0(0x20023CUL);
+    __asm__ volatile("orc #0x40,ccr\n\tandc #0x7f,ccr" ::: "cc", "memory");
+    if (REG8(0xFFFED9UL) & 0x02)
+        flash_load_and_run(0x00270000UL, 0x00028E7AUL);
+    else
+        flash_load_alt(0x00270000UL, 0x00028E7AUL);
+    nat0(0x200238UL);
+    __asm__ volatile("andc #0x3f,ccr" ::: "cc", "memory");
+    REG8(0xFFFEF7UL) = 0;
+    REG8(0xFFFED8UL) &= (u8)~0x20;
 }

@@ -5746,5 +5746,185 @@
   "file": "app_link.c",
   "from": "return design_blocks_expand();\n    return 0;\n}",
   "to": "return design_blocks_expand();\n    return 1;\n}"
+ },
+ {
+  "name": "screen: record_shadow_take offset 6 for 7",
+  "file": "app_screen.c",
+  "from": "REG8(0x00020437UL) = REG8(rec + 0x07);",
+  "to": "REG8(0x00020437UL) = REG8(rec + 0x06);"
+ },
+ {
+  "name": "screen: record_shadow_take colour from the byte before",
+  "file": "app_screen.c",
+  "from": "REG8(0x0002042FUL) = REG8(0x00028245UL);",
+  "to": "REG8(0x0002042FUL) = REG8(0x00028244UL);"
+ },
+ {
+  "name": "screen: record_shadow_take length word only",
+  "file": "app_screen.c",
+  "from": "REG32(0x0002057AUL) = REG32(0x00028F40UL);",
+  "to": "REG16(0x0002057AUL) = REG16(0x00028F42UL);"
+ },
+ {
+  "name": "screen: record_shadow_take item stride 8",
+  "file": "app_screen.c",
+  "from": "const u32 rec = 0x0002001CUL + ((u32)REG8(0x00020422UL) << 4);",
+  "to": "const u32 rec = 0x0002001CUL + ((u32)REG8(0x00020422UL) << 3);"
+ },
+ {
+  "name": "bringup: bus_state_check three bytes",
+  "file": "app_bringup.c",
+  "from": "for (i = 0; i < 4; i++)\n        if (same && (u16)REG8(0x000100UL + i)",
+  "to": "for (i = 0; i < 3; i++)\n        if (same && (u16)REG8(0x000100UL + i)"
+ },
+ {
+  "name": "bringup: bus_state_check copy zero-extended",
+  "file": "app_bringup.c",
+  "from": "!= (u16)(s16)(s8)REG8(0x230382UL + i))",
+  "to": "!= (u16)REG8(0x230382UL + i))"
+ },
+ {
+  "name": "bringup: bus_state_check probe 47",
+  "file": "app_bringup.c",
+  "from": "yes = (REG8(0x000108UL) == 0x46) ? 1 : 0;",
+  "to": "yes = (REG8(0x000108UL) == 0x47) ? 1 : 0;"
+ },
+ {
+  "name": "bringup: bus_state_check probes the same byte",
+  "file": "app_bringup.c",
+  "from": "yes = (REG8(0x002340UL) == 0x0C) ? 1 : 0;",
+  "to": "yes = (REG8(0x000108UL) == 0x0C) ? 1 : 0;"
+ },
+ {
+  "name": "bringup: bus_state_check clears bit 1",
+  "file": "app_bringup.c",
+  "from": "ASTCR &= (u8)~0x01;\n}\n#pragma GCC diagnostic pop",
+  "to": "ASTCR &= (u8)~0x02;\n}\n#pragma GCC diagnostic pop"
+ },
+ {
+  "name": "bringup: identity_write gate ignores bit 0",
+  "file": "app_bringup.c",
+  "from": "if ((REG8(0xFFFED8UL) & 0x21) != 0 || REG8(0x020886UL) != 0",
+  "to": "if ((REG8(0xFFFED8UL) & 0x20) != 0 || REG8(0x020886UL) != 0"
+ },
+ {
+  "name": "bringup: identity_write gate ignores bit 1",
+  "file": "app_bringup.c",
+  "from": "|| REG8(0x02089EUL) != 0 || (REG8(0xFFFED8UL) & 0x22) != 0",
+  "to": "|| REG8(0x02089EUL) != 0 || (REG8(0xFFFED8UL) & 0x20) != 0"
+ },
+ {
+  "name": "bringup: identity_write gate ignores the receiver",
+  "file": "app_bringup.c",
+  "from": "|| REG8(0x02089EUL) != 0 || (REG8(0xFFFED8UL) & 0x22) != 0\n        || REG8(0x020886UL) != 0 || REG8(0x02089EUL) != 0)",
+  "to": "|| (REG8(0xFFFED8UL) & 0x22) != 0\n        || REG8(0x020886UL) != 0)"
+ },
+ {
+  "name": "bringup: identity_write request left up",
+  "file": "app_bringup.c",
+  "from": "REG8(0xFFFEF7UL) = 0;\n    REG8(0xFFFED8UL) &= (u8)~0x20;",
+  "to": "REG8(0xFFFEF7UL) = 1;\n    REG8(0xFFFED8UL) &= (u8)~0x20;"
+ },
+ {
+  "name": "bringup: identity_write drops bit 6",
+  "file": "app_bringup.c",
+  "from": "REG8(0xFFFEF7UL) = 0;\n    REG8(0xFFFED8UL) &= (u8)~0x20;",
+  "to": "REG8(0xFFFEF7UL) = 0;\n    REG8(0xFFFED8UL) &= (u8)~0x40;"
+ },
+ {
+  "name": "bringup: identity_write drivers swapped",
+  "file": "app_bringup.c",
+  "from": "if (REG8(0xFFFED9UL) & 0x02)\n        flash_load_and_run(0x00270000UL, 0x00028E7AUL);\n    else\n        flash_load_alt(0x00270000UL, 0x00028E7AUL);",
+  "to": "if (REG8(0xFFFED9UL) & 0x02)\n        flash_load_alt(0x00270000UL, 0x00028E7AUL);\n    else\n        flash_load_and_run(0x00270000UL, 0x00028E7AUL);"
+ },
+ {
+  "name": "settings: settings_request_run request left",
+  "file": "app_settings.c",
+  "from": "REG8(0x000206AEUL) = 0;\n}",
+  "to": "REG8(0x000206AEUL) = req;\n}"
+ },
+ {
+  "name": "settings: settings_request_run erases the request byte's slot",
+  "file": "app_settings.c",
+  "from": "card_slot_erase(REG8(0x000206A9UL));",
+  "to": "card_slot_erase(REG8(0x000206AEUL));"
+ },
+ {
+  "name": "settings: settings_request_run probe value",
+  "file": "app_settings.c",
+  "from": "volatile u32 probe = 0x001234ACUL;",
+  "to": "volatile u32 probe = 0x001234ADUL;"
+ },
+ {
+  "name": "bringup: identity_write source off by one",
+  "file": "app_bringup.c",
+  "from": "flash_load_and_run(0x00270000UL, 0x00028E7AUL);",
+  "to": "flash_load_and_run(0x00270000UL, 0x00028E7BUL);"
+ },
+ {
+  "name": "bringup: identity_write alt source off by one",
+  "file": "app_bringup.c",
+  "from": "flash_load_alt(0x00270000UL, 0x00028E7AUL);",
+  "to": "flash_load_alt(0x00270000UL, 0x00028E7BUL);"
+ },
+ {
+  "name": "settings: settings_request_run clears one byte fewer",
+  "file": "app_settings.c",
+  "from": "for (i = 0; i < 0x00013880UL; i++)\n            REG8(0x00028F48UL + i) = 0;",
+  "to": "for (i = 0; i < 0x0001387FUL; i++)\n            REG8(0x00028F48UL + i) = 0;"
+ },
+ {
+  "name": "settings: settings_request_run arm 8 for 4",
+  "file": "app_settings.c",
+  "from": "} else if (req == 0x08) {",
+  "to": "} else if (req == 0x0C) {"
+ },
+ {
+  "name": "settings: settings_request_run arm 8 page",
+  "file": "app_settings.c",
+  "from": "flash_load_and_run(0x00DF0000UL, 0x00028F48UL);",
+  "to": "flash_load_and_run(0x00DF0001UL, 0x00028F48UL);"
+ },
+ {
+  "name": "ports: calibrate_x second leg keeps the home request",
+  "file": "app_ports.c",
+  "from": "REG8(0xFFFD47UL) = 0x00;\n    REG8(0xFFFD43UL) = 0x01;",
+  "to": "REG8(0xFFFD47UL) = 0x01;\n    REG8(0xFFFD43UL) = 0x01;"
+ },
+ {
+  "name": "ports: calibrate_x skips the panel poll",
+  "file": "app_ports.c",
+  "from": "motion_wait();\n    panel_switch_poll();\n}\n\n/* H'210DB0",
+  "to": "motion_wait();\n}\n\n/* H'210DB0"
+ },
+ {
+  "name": "ports: calibrate_y second target",
+  "file": "app_ports.c",
+  "from": "REG16(0xFFFD56UL) = 0x1068;",
+  "to": "REG16(0xFFFD56UL) = 0x1069;"
+ },
+ {
+  "name": "ports: calibrate_y raises 43 for 44",
+  "file": "app_ports.c",
+  "from": "REG8(0xFFFD47UL) = 0x00;\n    REG8(0xFFFD44UL) = 0x01;",
+  "to": "REG8(0xFFFD47UL) = 0x00;\n    REG8(0xFFFD43UL) = 0x01;"
+ },
+ {
+  "name": "ports: link_restart_wait parameter 3",
+  "file": "app_ports.c",
+  "from": "REG8(0x02088AUL) = 0x02;",
+  "to": "REG8(0x02088AUL) = 0x03;"
+ },
+ {
+  "name": "ports: link_restart_wait shorter wait",
+  "file": "app_ports.c",
+  "from": "delay_service(0x0064);\n    REG8(0x020889UL) = 0x05;",
+  "to": "delay_service(0x0063);\n    REG8(0x020889UL) = 0x05;"
+ },
+ {
+  "name": "settings: settings_request_run probe answer inverted",
+  "file": "app_settings.c",
+  "from": "if (REG32(0x00DF0000UL) == 0x001234ACUL)\n            REG8(0x000206A7UL) |= 0x01;\n        else\n            REG8(0x000206A7UL) &= (u8)~0x01;",
+  "to": "if (REG32(0x00DF0000UL) == 0x001234ACUL)\n            REG8(0x000206A7UL) &= (u8)~0x01;\n        else\n            REG8(0x000206A7UL) |= 0x01;"
  }
 ]
