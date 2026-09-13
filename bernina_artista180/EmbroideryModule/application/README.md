@@ -856,17 +856,20 @@ gets four bytes of null move inserted in front regardless.
 Past `H'14` either way on either axis and it gives up on placing the design
 at all, raising `H'FFFED4` bit 15 instead of moving it.
 
-### One path that cannot be reproduced
+### The end offset the caller left in ER1
 
 The end offset the shift counts down from is set **only** by the `H'81`
 handler, so a design that runs to the length limit without a terminator
-reaches the shift with whatever the *caller* happened to leave in `ER1`. The
-reconstruction starts it at zero. `tight-scan` is that case, and both sides
-are given `ER1 = 0` explicitly so the dependency is visible in the spec
-rather than implicit in what the harness happens to zero -- it decides
-nothing about a caller that left something else there. Nothing in the
-firmware calls it that way: every design `design_load` produces ends in
-`H'80 H'81`.
+reaches the shift with whatever the *caller* left in `ER1`: the original
+saves ER1 at entry, writes it nowhere but that handler, and reads it in
+both shifts. It is an input, and the C takes it as one -- `end_in`, the
+second argument. For a long time this section said the path could not be
+reproduced and the reconstruction started the offset at zero; what each
+caller leaves there, and the case that reaches it, are in "The end offset
+in ER1" near the end of this file. `tight-scan` still gives both sides
+zero; `tight-scan-end-8/14/60/64k`, `no-terminator-end-10` and
+`colour-eats-end` give them the same non-zero value, the last with its
+high word set, and the shift copies 65,540 bytes up on both.
 
 Three negative controls: swapping the X minimum and maximum fails 26 of the
 31 cases, halving the shift count fails 26, and dropping the colour-offset
@@ -5848,7 +5851,8 @@ native callees -- see that section.
 | the `H'209EEE`/`H'209C02` call site | 3 | 3 | -- | -- |
 | `settings_bringup`'s header count | 1 | 1 | -- | -- |
 | the fitter's subtree, sixteen routines | 87 | 86 | 1 | -- |
-| | **1330** | **1284** | **52** | **0** |
+| `design_prepare`'s end offset and its copy caller | 4 | 4 | -- | -- |
+| | **1334** | **1288** | **52** | **0** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -6230,12 +6234,13 @@ skip count mattered.
 Two things worth keeping from the way here. `design_copy_prepare`'s first
 odd-81 case put a colour code straight before the terminator, and
 `design_prepare` -- which it calls -- then ate the terminator as the code's
-step and scanned to its bound: exactly the path `app_measure.c` marks as
-irreproducible, because the shift then counts down from whatever the
+step and scanned to its bound: the path `app_measure.c` marked at the time
+as irreproducible, because the shift then counts down from whatever the
 caller left in ER1, and `H'21C80A` happens to load a table word into R1
 before the call. The comparison showed the original shifting the design
-by that word's worth of moves; the case now avoids the pattern and says
-why. And GCC takes a fourth argument from the stack in a four-byte slot,
+by that word's worth of moves; the case avoided the pattern until the
+offset became an argument -- see "The end offset in ER1" -- and it is
+`colour-eats-end` now. And GCC takes a fourth argument from the stack in a four-byte slot,
 the word in its low half -- the `marker-b` case seeded a two-byte word
 there and read back zero until it was told so.
 
@@ -6705,7 +6710,59 @@ the block shut -- and the machine ready. `req-d9-fitup` seeds those
 would run it in mode 0 and skip the size stores.
 
 The ledger's undecided column is empty: 1,330 controls, 1,284 that fail a
-case, 52 withdrawn with the argument.
+case, 52 withdrawn with the argument -- 1,334 and 1,288 with the end-offset
+section's four.
+
+### The end offset in ER1
+
+The one path `design_prepare` (`H'209EEE`) had left unreproduced: a scan
+that never sees `H'80 H'81` reaches the design edit's shift with the end
+offset as the caller left it in ER1. The routine saves ER1 at entry,
+writes it in the `H'81` handler and nowhere else, and reads it in both
+shifts (`H'20A602`, `H'20A83C`), so it is an input like any other, and the
+C now takes it as its second argument, `end_in`.
+
+**What the callers leave there.** The original calls `H'209EEE` from ten
+places: four `JSR`s and six relative `BSR`s the earlier count of four had
+missed. Nine of them chase back to the main loop -- three are in it, and
+the routines holding the other six (`H'2072DE`, `H'20A934`, `H'20E30E`
+via `H'20DBBA`, `H'20EDC2` via `H'20DBBA`, `H'20F250`) neither write ER1
+before the call nor are reached from anywhere but main; the one
+`SUBX #H'7C,R1H` the search turned up in `H'20A934` is the jump table at
+`H'20ADD2` decoded as code. Main itself never writes ER1, and every
+callee prologue read here saves what it uses, so at those nine ER1 is
+what the boot left when it entered main: the memory init at `H'2004D8`
+ends with `MOV.L #H'002303BE,ER1` for a copy whose two bounds are equal
+and which returns without touching it, then the stub at `H'2004D0` calls
+main. That is `PREPARE_END_MAIN` in `app.h`, and the nine C callers pass
+it. Reached from there, the shift would copy 2.3 Mbytes of memory up over
+the code -- which is the firmware's behaviour on a path it cannot take,
+since every design `design_load` produces ends in `H'80 H'81`; no case
+runs it, on purpose.
+
+The tenth caller is `design_copy_prepare` (`H'21C80A`), and its ER1 is
+made of two things the routine has in hand: the copy loop counts the
+bytes copied in E1, and the item's size-Y table word is loaded into R1 to
+be stored back after the call. `end_in` there is `pos << 16 | w1`, and
+that path *is* reachable: a colour code straight before the terminator
+makes the colour arm take `H'80 H'81` as its step, the scan runs to its
+bound, and the shift copies `6 << 16 | H'5678` bytes up from `H'028F48`
+-- the `colour-eats-end` case, which the frame spec used to refuse.
+
+**What the case found.** Its first run failed on three bytes of the move
+mirror tables -- and only those; the 415-kilobyte shift matched. The
+tables at `H'FFFD70/80/90/A0` are sixteen bytes apart and the count at
+`H'FFFDB0` is read back before every store, so the seventeenth inserted
+move's entry lands on the next table each, its y byte on the count, and
+the count becomes that byte plus one. The C's loop had zeroed x and y
+through `mirror()` before storing them, and with the index at sixteen the
+zero reached the count first. Each mirror byte is written once now, in
+the original's order; `far-seventeen` and `far-seventeen-y` in the
+measure spec (thirty-four full-scale stitches, seventeen full steps) hold
+the aliasing on its own, without the ER1 path. Four controls -- the end
+offset zeroed, the pre-zeroing put back, the copy site handing over the
+size-X word, and the count not shifted into the high word -- all fail
+cases.
 
 ### The fitter's subtree, sixteen routines
 

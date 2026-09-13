@@ -79,7 +79,15 @@ void work_pointer_table_init(void);    /* H'201B10 */
 void settings_bringup(void);           /* H'20B5BA */
 void card_pass_gate(u8 kind);          /* H'20B56C */
 u8   design_load(u8 slot);             /* H'20C7DA */
-void design_prepare(u8 how);           /* H'209EEE */
+void design_prepare(u8 how, u32 end_in); /* H'209EEE; end_in is ER1 at entry,
+                                         the end offset the edit's shift starts
+                                         from when the scan sees no H'81 */
+/* ER1 at every call of H'209EEE from the main loop and its request arms:
+ * main never writes ER1, its callees save what they use, and the boot's
+ * memory init (H'2004D8) leaves it at H'002303BE -- its last load, for a
+ * copy whose bounds are equal and which returns without touching it --
+ * before the JSR to main at H'2004D0. */
+#define PREPARE_END_MAIN 0x002303BEUL
 
 /* ---- session and slot leaves (app_session.c) --------------------------- */
 u8   colour_table_sync(void);          /* H'21BF82 */

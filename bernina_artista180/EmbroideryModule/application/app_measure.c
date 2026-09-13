@@ -38,12 +38,20 @@
  * over. The design is then shifted up in memory by four bytes per step and
  * the gap filled with H'80 H'04 move commands, H'7F or H'81 at a time.
  *
- * ONE PATH CANNOT BE REPRODUCED, and no case goes near it. The end offset
- * the shift counts down from is only ever set by the H'81 handler, so a
- * design that runs to the length limit without a terminator reaches the
- * shift with whatever the CALLER happened to leave in ER1. The
- * reconstruction starts it at zero. Every design design_load produces ends
- * in H'80 H'81, so the path is not reachable from the firmware either.
+ * THE END OFFSET the shift counts down from is only ever set by the H'81
+ * handler, so a design that runs to the length limit without a terminator
+ * reaches the shift with whatever the CALLER left in ER1 -- the original
+ * saves ER1 at entry, writes it nowhere but that handler, and reads it in
+ * both shifts. It is an input, and the C takes it as one: `end_in` is ER1
+ * at entry. Nine of the ten callers sit in, or are reached only from, the
+ * main loop, which never writes ER1 and whose callees all save what they
+ * use; there ER1 is what the boot left when it entered main, H'002303BE
+ * (PREPARE_END_MAIN in app.h). The tenth, design_copy_prepare (H'21C80A),
+ * has its copy count in E1 and the item's size-Y word in R1 at the call.
+ * A run to the limit with the main loop's value would copy 2.3 Mbytes of
+ * memory up over the code -- the firmware cannot reach it, since every
+ * design design_load produces ends in H'80 H'81 -- but the copy site's is
+ * reachable by a colour code straight before the terminator, and cased.
  */
 
 #include "app_native.h"
@@ -115,11 +123,11 @@ static void mirror(u8 a, u8 b, u8 x, u8 y, int both)
     REG8(MOVE_Y + REG8(MOVE_N)) = y;
 }
 
-void design_prepare(u8 how)
+void design_prepare(u8 how, u32 end_in)
 {
     const u32 rec = REC18 + item_base();
     struct box b;
-    u32 limit, at, end = 0;
+    u32 limit, at, end = end_in;
     u16 design2;
     u8  mode, shift, colour = 1;
     u8  x_full = 0, x_rest = 0, y_full = 0, y_rest = 0;
@@ -261,41 +269,42 @@ void design_prepare(u8 how)
             }
         }
 
+        /* Each mirror byte is written ONCE, in the original's order -- the
+         * code and the H'04 (H'20A708/H'20A718), then the x byte, then the
+         * y byte, then the count -- and the index is read back from
+         * H'FFFDB0 before every store. It matters: the tables are sixteen
+         * bytes apart, so the seventeenth move's entry lands on the next
+         * table each, its y byte on the count itself, and the count is then
+         * that byte plus one. A first version zeroed x and y through
+         * mirror() before storing them, and that zero reached the count
+         * first. */
         while ((u32)shift > at) {                /* H'20A6DA */
+            u8 xb, yb;
+
             REG8(DESIGN + at + 0) = 0x80;
             REG8(DESIGN + at + 1) = 0x04;
-            if (mode != 0)
-                mirror(0x80, 0x04, 0, 0, 1);
+            if (mode != 0) {
+                REG8(MOVE_A + REG8(MOVE_N)) = 0x80;
+                REG8(MOVE_B + REG8(MOVE_N)) = 0x04;
+            }
 
             if (x_full != 0) {                  /* H'20A720 */
-                if ((s8)x_full > 0) {
-                    REG8(DESIGN + at + 2) = 0x7F;
-                    x_full--;
-                    if (mode != 0) REG8(MOVE_X + REG8(MOVE_N)) = 0x7F;
-                } else {
-                    REG8(DESIGN + at + 2) = 0x81;
-                    x_full++;
-                    if (mode != 0) REG8(MOVE_X + REG8(MOVE_N)) = 0x81;
-                }
+                if ((s8)x_full > 0) { xb = 0x7F; x_full--; }
+                else                { xb = 0x81; x_full++; }
             } else {
-                REG8(DESIGN + at + 2) = 0x00;
-                if (mode != 0) REG8(MOVE_X + REG8(MOVE_N)) = 0x00;
+                xb = 0x00;
             }
+            REG8(DESIGN + at + 2) = xb;
+            if (mode != 0) REG8(MOVE_X + REG8(MOVE_N)) = xb;
 
             if (y_full != 0) {                  /* H'20A792 */
-                if ((s8)y_full > 0) {
-                    REG8(DESIGN + at + 3) = 0x7F;
-                    y_full--;
-                    if (mode != 0) REG8(MOVE_Y + REG8(MOVE_N)) = 0x7F;
-                } else {
-                    REG8(DESIGN + at + 3) = 0x81;
-                    y_full++;
-                    if (mode != 0) REG8(MOVE_Y + REG8(MOVE_N)) = 0x81;
-                }
+                if ((s8)y_full > 0) { yb = 0x7F; y_full--; }
+                else                { yb = 0x81; y_full++; }
             } else {
-                REG8(DESIGN + at + 3) = 0x00;
-                if (mode != 0) REG8(MOVE_Y + REG8(MOVE_N)) = 0x00;
+                yb = 0x00;
             }
+            REG8(DESIGN + at + 3) = yb;
+            if (mode != 0) REG8(MOVE_Y + REG8(MOVE_N)) = yb;
 
             if (mode != 0)
                 REG8(MOVE_N)++;

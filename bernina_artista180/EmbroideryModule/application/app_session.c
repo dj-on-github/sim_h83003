@@ -385,7 +385,7 @@ void request_dd_dispatch(void)
                 }
                 item_defaults_reset();                  /* H'2023D2 */
                 REG8(0xFFFDB7UL) = 0x00;
-                design_prepare(0x00);                   /* H'209EEE, R6L = 0 */
+                design_prepare(0x00, PREPARE_END_MAIN);                   /* H'209EEE, R6L = 0 */
                 REG8(0x000206A6UL) =
                     (u8)(REG8(0x000206A6UL) & (u8)~0x40);
             }
@@ -616,7 +616,10 @@ u8 design_blocks_fit(void)
  * original loads the item's two table words into R0/R1 around the call and
  * stores them back after: design_prepare saves and restores both, so the
  * store puts back what was read -- and if design_prepare wrote those
- * slots, the old values win. Reproduced. */
+ * slots, the old values win. Reproduced. ER1 at that call is the copy
+ * count (E1, bytes copied, counted in the loop) over the size-Y word (R1):
+ * the end offset design_prepare's shift starts from when the design's
+ * terminator was eaten by a colour code before it -- see app_measure.c. */
 void design_copy_prepare(void)
 {
     u16 pos = 0;
@@ -634,7 +637,7 @@ void design_copy_prepare(void)
     }
     w0 = REG16(0x00028ECEUL + item_word());
     w1 = REG16(0x00028F06UL + item_word());
-    design_prepare(2);
+    design_prepare(2, ((u32)pos << 16) | w1);
     REG16(0x00028ECEUL + item_word()) = w0;
     REG16(0x00028F06UL + item_word()) = w1;
     REG32(0x00028F44UL) = 0;

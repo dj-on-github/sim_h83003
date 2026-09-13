@@ -331,7 +331,7 @@ static void reload_design(int is_request_1)
         if (v == 0)
             (void)slot_cmd_open(REG8(REC18 + ib), (u16)REG8(REC18 + ib + 1));
         item_defaults_reset();
-        design_prepare(0x01);
+        design_prepare(0x01, PREPARE_END_MAIN);
     }
     REG8(RELOAD) = 0x00;
 }

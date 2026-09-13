@@ -7188,14 +7188,15 @@ def _dcp(nm, design, slot=2, item=0, steps=20000000):
 
 
 _dcp("short", (0x05, 0x03, 0x0A, 0xFE, 0x80, 0x81))
-# an 81 as a delta byte, and an 81 that is not the terminator's. NOT a
-# colour code straight before the terminator: design_prepare's colour arm
-# takes the pair after it as a step, so 80 03 80 81 eats the end and the
-# scan runs to its bound -- the path app_measure.c says cannot be
-# reproduced, because the shift then counts down from whatever the caller
-# left in ER1 (here, the H'028F06 table word H'21C80A loads into R1).
-# Tried, and that is exactly how it failed.
+# an 81 as a delta byte, and an 81 that is not the terminator's
 _dcp("odd-81", (0x05, 0x81, 0x80, 0x03, 0x01, 0x01, 0x80, 0x81, 0x77, 0x77))
+# a colour code straight before the terminator: design_prepare's colour arm
+# takes the pair after it as a step, so 80 03 80 81 eats the end and the
+# scan runs to its bound, and the shift then counts down from what the
+# caller left in ER1 -- H'21C80A's copy count in E1 over the H'028F06 word
+# in R1, which design_copy_prepare now hands over. The case that used to be
+# refused: 6 << 16 | H'5678 bytes copied up from H'028F48.
+_dcp("colour-eats-end", (0x05, 0x81, 0x80, 0x03, 0x80, 0x81, 0x77, 0x77), steps=60000000)
 _dcp("slot-5", (0x01, 0x01, 0x80, 0x81), slot=5, item=3)
 
 # design_stream_copy / design_put_marker / design_append: through the

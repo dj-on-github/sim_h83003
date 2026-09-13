@@ -775,7 +775,7 @@ static void exec_slot_open(void)
             if (REG8(0x000206A7UL) & 0x04) {
                 if (design_load(REG8(0x000201DCUL + item_base())) != 0) {
                     (void)card_design_extract(REG8(0x000201DCUL + item_base()));
-                    design_prepare(0x01);
+                    design_prepare(0x01, PREPARE_END_MAIN);
                 } else {
                     slot_open_trio();
                 }

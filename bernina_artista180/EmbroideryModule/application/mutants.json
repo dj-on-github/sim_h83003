@@ -7908,5 +7908,29 @@
   "file": "app_fitter.c",
   "from": "    s = start;\n    r1 = 1;",
   "to": "    s = start;\n    r1 = 0;"
+ },
+ {
+  "name": "measure: the end offset starts at zero",
+  "file": "app_measure.c",
+  "from": "    u32 limit, at, end = end_in;",
+  "to": "    u32 limit, at, end = 0;"
+ },
+ {
+  "name": "measure: the mirror's x and y are zeroed before they are filled",
+  "file": "app_measure.c",
+  "from": "            if (mode != 0) {\n                REG8(MOVE_A + REG8(MOVE_N)) = 0x80;\n                REG8(MOVE_B + REG8(MOVE_N)) = 0x04;\n            }\n",
+  "to": "            if (mode != 0) {\n                REG8(MOVE_A + REG8(MOVE_N)) = 0x80;\n                REG8(MOVE_B + REG8(MOVE_N)) = 0x04;\n                REG8(MOVE_X + REG8(MOVE_N)) = 0;\n                REG8(MOVE_Y + REG8(MOVE_N)) = 0;\n            }\n"
+ },
+ {
+  "name": "session: the copy hands the fit-up the size-X word",
+  "file": "app_session.c",
+  "from": "    design_prepare(2, ((u32)pos << 16) | w1);",
+  "to": "    design_prepare(2, ((u32)pos << 16) | w0);"
+ },
+ {
+  "name": "session: the copy count is not in the high word",
+  "file": "app_session.c",
+  "from": "    design_prepare(2, ((u32)pos << 16) | w1);",
+  "to": "    design_prepare(2, (u32)pos | w1);"
  }
 ]

@@ -101,7 +101,7 @@ void card_finish(void)
     const u32 rec = 0x000201DCUL + item_base();
     u32 attr;
 
-    design_prepare(0x00);                       /* H'209EEE with R6L = 0 */
+    design_prepare(0x00, PREPARE_END_MAIN);                       /* H'209EEE with R6L = 0 */
 
     attr = 0x000240B8UL + REG8(rec);
     REG8(attr) = 0x00;
@@ -398,7 +398,7 @@ void card_measure(void)
                 (void)slot_cmd_open(REG8(0x000201DCUL + ib),
                                     (u16)REG8(0x000201DDUL + ib));
             item_defaults_reset();              /* H'2023D2 */
-            design_prepare(0x01);               /* H'209EEE with R6L = 1 */
+            design_prepare(0x01, PREPARE_END_MAIN);               /* H'209EEE with R6L = 1 */
         }
         REG8(0xFFFDB7UL) = 0x00;
     }

@@ -128,7 +128,7 @@ void session_end_sequence(void)
         REG8(0x000201DFUL + item_base()) = 0x02;
         REG8(0xFFFDB7UL)  = 0x00;
         REG8(0x024080UL)  = 0x01;
-        design_prepare(0);
+        design_prepare(0, PREPARE_END_MAIN);
         REG32(0xFFFD64UL) = 0;
         REG32(0x028F44UL) = 0;
         REG8(0x020439UL)  = 0;

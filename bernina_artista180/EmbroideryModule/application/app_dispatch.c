@@ -161,7 +161,7 @@ L2012D0:
         screen_frame_update();
         REG8(0xFFFEDAUL) |= 0x08;
         REG8(0xFFFDB7UL) = 0x01;
-        if (!(REG8(0x028E8EUL) & 0x04)) design_prepare(0x01);
+        if (!(REG8(0x028E8EUL) & 0x04)) design_prepare(0x01, PREPARE_END_MAIN);
     }
     /* H'201320 */
     if (item_record_valid() != 0 &&
@@ -185,7 +185,7 @@ L2012D0:
          * H'209EEE left it, and it was thought the caller stored that
          * word. It does not -- see below -- so the pair is called as C
          * like everything else. */
-        design_prepare(0x00);
+        design_prepare(0x00, PREPARE_END_MAIN);
     }
 
     /* H'2013A4: the current item's screen slot.
