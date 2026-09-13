@@ -2772,9 +2772,11 @@ The largest routine under the screen block -- 1,023 instructions, a
 212-byte frame -- and the main thing `plan_sweep` still drove natively.
 `plan_sweep` hands it a run of the plan and it walks that run, fitting a
 smoothed segment through an iterative refinement, leaning on six routines
-that are still the original's: `H'226C12` (the fitter proper, ~306
-instructions), `H'228248`, `H'22703E`, `H'22EA74`, `H'22A3E6` and
-`H'220C3A`, each reached through a bespoke `fit_*` thunk in `app_native.h`.
+that were still the original's at the time: `H'226C12` (the fitter
+proper, ~306 instructions), `H'228248`, `H'22703E`, `H'22EA74`, `H'22A3E6`
+and `H'220C3A`, each reached through a bespoke `fit_*` thunk in
+`app_native.h` -- all six C since, with everything beneath them; see "The
+fitter's subtree, sixteen routines".
 The float ops, `step_angle`, `offset_from_line`, `plan_index` and
 `plan_step` it also calls are C.
 
@@ -5782,7 +5784,7 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across nine rounds the gaps went from forty-five to **four** over a
-mutant set that grew from 131 to 1243, with forty-nine shown to be
+mutant set that grew from 131 to 1330, with fifty shown to be
 equivalent rather than missing. The catchable ones are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
@@ -5845,7 +5847,8 @@ native callees -- see that section.
 | `design_extent` | 27 | 27 | -- | -- |
 | the `H'209EEE`/`H'209C02` call site | 3 | 2 | -- | 1 |
 | `settings_bringup`'s header count | 1 | 1 | -- | -- |
-| | **1243** | **1196** | **49** | **4** |
+| the fitter's subtree, sixteen routines | 87 | 86 | 1 | -- |
+| | **1330** | **1282** | **50** | **4** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -6650,6 +6653,89 @@ of the 0 the original loads (`SUB.L ER6,ER6`, verified) is not reached by
 the main-loop cases, whose `req-d9` seeds do not open the four-condition
 block it sits in.
 
+### The fitter's subtree, sixteen routines
+
+The six routines under `curve_fit` that the previous section left as the
+original's -- reached by the `fit_*` inline-assembly thunks that
+`check_native` could not see -- are C now, and so is everything beneath
+them: `app_fitter.c` holds the whole closure, sixteen routines and 3,131
+instructions, rebuilt bottom-up against the annotated listings and each
+checked at its own address before the one above it was written.
+
+The leaves first. `ring_step` (`H'22D064`) walks the six curvature scales
+at `H'05ED28` (`H'05ED24` indexed one-based by `H'05ED42`) from the
+per-step table `H'058F1A` under the two cursors `H'05ED5C`/`5E`, and steps
+the output cursor `H'05ED40` round the six. `side_point` (`H'22EC58`) puts
+a point a distance off a segment on the side away from a third point;
+`line_intersect` (`H'228794`) meets two lines given by point and heading,
+vertical within a hundredth of the literal pi/2 and 3pi/2 (not the seeded
+constants), parallel within a thousandth as doubles; `foot_point`
+(`H'2286AE`) is the perpendicular's foot through them; `rail_walk`
+(`H'21FC9E`) lays points along a segment every `H'05ED04` from a phase
+`H'05ED10`, and `emit_point` (`H'22EF06`) fills a long step with points
+every `H'021FC4` or so, offset by one of six phases at `H'020004`;
+`link_pair` (`H'21E59A`) pulls two points together or apart by a scaled
+distance, to the midpoint when they would cross (as a double).
+
+Then the layer above. `outline_emit` (`H'21F3E8`) is the outline arm's
+pair out, rails from the last pair's midpoints; `pair_emit` (`H'22BEDC`)
+the satin arm's, each point blended toward the last pair by `1 - scale`;
+`slot_emit` (`H'22A3E6`) chooses between them on `H'04E69E`/`H'05ED26`/
+`H'04E6A2` after stepping the ring; `closing_pair` (`H'22703E`) places the
+run's last pair by the ratio of the two scales, capped at two as a double;
+`spread_pair` (`H'22EA74`) pushes the working pair apart by half the
+excess of `H'05EDF2` over one; `narrow_tail` (`H'22E4AE`) interpolates the
+point tables at `H'04EAFA`/`H'050A3A` across runs of rows flagged zero at
+`H'05874C`; `gap_scales` (`H'228248`) takes the two offsets against those
+tables and scales them; `fit_open` (`H'226C12`) opens the ring with
+NOWHERE in every slot and one of three cursor moves; and `ring_settle`
+(`H'220C3A`, 613 instructions) walks back round the ring pulling each
+slot toward the one before it or pushing it toward the one behind until
+the offsets agree within a quarter of the error, then sends the ring out.
+
+Two facts of the original's ABI had to be found the hard way. `pair_emit`
+takes R4 as an input it never sets: the slot number handed to
+`emit_point` starts as the caller left it, and its only caller
+`slot_emit` leaves the kind there -- the direct cases seed R4 to the
+kind, and the C takes it from `kind`. And the C `side_point` takes its
+six point arguments by value where the original takes eight pointers, so
+every C caller derefs; the cases build the two stacks differently. The
+routines that end in `move_to_target` get `movetgt_stub.py`'s recorder
+over it on both images (the original's ABI over `H'22A29A`, the
+rebuild's over the `_move_to_target` symbol), since past a few steps the
+real planner ends in the boot ROM's serial service on either.
+
+`fitter_routines.json` (`gen_fitter_cases.py`, run from the application
+directory) has 193 cases, pointer targets in scratch at `H'05EF40`..
+and the two ring tables at `H'05EFA0`/`H'05EFC8`. The first run of the
+nine upper routines passed 181 of 184; the three failures were
+`pair_emit` with the `emit_point` path and a non-zero kind -- the R4
+input above -- and were a gap in the cases, not the code. With that, the
+`fit_*` thunks are deleted from `app_native.h`, `curve_fit` and
+`narrow_fit` call the C directly, and the frame spec's 2,449 cases --
+`curve_fit` and `narrow_fit` among them, now running through the C
+subtree -- pass as before, with the footprint unchanged.
+
+Eighty-seven controls, eighty-six caught, one withdrawn. Nine survived
+the first run and each said something about the cases rather than the
+code: the `narrow_tail` seeds were linear in the row, so an interpolation
+reproduced them exactly and two controls on it were invisible (the seeds
+are quadratic now, and the "run at the end" cases had their run before
+the end); the `ring_step` case helper seeded eight longwords from
+`H'05ED24`, the last of which landed on the output cursor `H'05ED40` and
+the scale cursor `H'05ED42` and overwrote what the cases meant to set
+(seven now, and two controls on those cursors are caught); a
+`ring_settle` seed had scale slot one already at 1.0, which is what a
+kind-0 `ring_step` resets it to; and four wanted a boundary case each --
+a rest under a hundredth with a gap smaller still, a shortfall phase
+brought up from below zero, a ring slot whose two columns lie on opposite
+sides of the working pair, the output cursor landing on six with a
+fraction there. The one withdrawn: "a fresh start leaves slot zero" in
+`pair_emit` sets the slot to 1 where the C could set 0, but that slot is
+only ever handed to `emit_point` on the kind-3 tail, and `emit_point` on
+a fresh start (`H'021FCE` just raised) records the point without reading
+it; the slot dies with the call.
+
 ### 3. The arms `main_dispatch` still reaches natively
 
 Rough sizes, counting to the first `RTS`. `H'20398C`, the largest, is
@@ -6670,14 +6756,16 @@ the interrupt enable and disable stubs; `H'200240` jumps into the flash
 driver copied to RAM). The `H'209EEE` / `H'209C02` pair kept native for a
 register leak is C now -- see section 1 for why the leak never mattered.
 
-**But `check_native` does not count everything.** It sees the `nat_*`
-calls with a literal address; it does not see the six `fit_*` thunks in
-`app_native.h`, which reach the original by an inline-assembly `JSR`.
-Those are the routines under `curve_fit` that its own section lists as
-still the original's -- `H'226C12` (the fitter proper), `H'228248`,
-`H'22703E`, `H'22EA74`, `H'22A3E6` and `H'220C3A` -- and beneath them the
-original's `H'22EC58`, `H'21E59A`, `H'21F3E8`, `H'22BEDC` and `H'22D064`,
-which they call natively whether or not a C version exists elsewhere in
-the tree. So the honest count of what still runs as the original's bytes
-is those eleven, all under the segment fitter, and an earlier version of
-this section that said nothing was native was wrong.
+`check_native` sees the `nat_*` calls with a literal address, and for a
+while that was not everything: six `fit_*` thunks in `app_native.h`
+reached the original by an inline-assembly `JSR` it could not see, and
+an earlier version of this section that said nothing was native was
+wrong for them and the five originals beneath them. Those thunks are
+gone -- the eleven are C in `app_fitter.c`, see "The fitter's subtree,
+sixteen routines" -- so nothing under the segment fitter runs as the
+original's bytes any more. One literal address of that kind is left in
+`app_native.h`: `H'2010AC`, the double-precision comparison, which the
+`nat_dcmp_*` helpers reach by an inline-assembly `JSR` because it answers
+only in the CCR. It is the original's, below the image, `check_native`
+does not count it, and it is the whole of what runs natively beyond the
+seven targets above.

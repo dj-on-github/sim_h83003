@@ -6,9 +6,8 @@
  * table at H'058F1A and the flag table at H'05874C, sets the curl-direction
  * flags H'059EBE / H'059EC0, writes a reason code through *w12 (3/2/1/FFFF)
  * and a step index through *w04, and leaves the running length in EE72
- * (H'05EE72).  The one routine it still shares with the original is
- * H'22E4AE, reached through fit_22E4AE in app_native.h; step_length,
- * step_angle and the float ops are C.
+ * (H'05EE72).  Its tail, H'22E4AE, is narrow_tail in app_fitter.c;
+ * step_length, step_angle and the float ops are C.
  *
  * The tables it indexes are globals, so the routine is largely direct; the
  * 0x3A-byte local frame is modelled as a byte buffer `fr` for a handful of
@@ -278,9 +277,7 @@ L22CF5C:
     /* hand the run to H'22E4AE and set the curl-direction flag --------- */
 L22CFE8:
     {
-        const u32 a[4] = { (u32)UW(0x0C), (u32)e1,
-                           (u32)REG16(count_ptr), AP(0x38) };
-        fit_22E4AE(REG16(w10_ptr), a);
+        narrow_tail(REG16(w10_ptr), UW(0x0C), e1, REG16(count_ptr), AP(0x38));
     }
     if (e1 == UW(0x26))
         REG16(0x00059EBEUL) = 1;

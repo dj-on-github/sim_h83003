@@ -15,8 +15,9 @@
  * There are no stubs left. Every routine this application defines has a real
  * body, and every slot of the entry table at H'200000 -- the entry point,
  * the two ITU stepper interrupts and the three SCI0 interrupts -- points at
- * one. What is not reconstructed is reached at its original address through
- * the app_native.h thunks, so the original runs rather than something
+ * one. What is not reconstructed -- the boot ROM's prologue thunks and the
+ * flash driver copied to RAM -- is reached at its original address through
+ * the app_native.h nat_* calls, so the original runs rather than something
  * pretending to.
  */
 #ifndef APP_H
@@ -325,6 +326,34 @@ void stitch_direction_classify(void);          /* H'212C74, app_motor.c */
 void stitch_plan(void);                        /* H'2131DA, app_motor.c */
 void block_table_order(u8 slots);              /* H'20D2D6, app_settings.c */
 void design_extent(u8 mirror, u8 rot);         /* H'21B72A, app_transform.c */
+
+/* ---- the segment fitter's subtree, app_fitter.c ------------------------ */
+void ring_step(u16 kind);                                   /* H'22D064 */
+void side_point(u32 dist, u32 ax, u32 ay, u32 bx, u32 by, u32 px, u32 py,
+                u32 ox_at, u32 oy_at);                      /* H'22EC58 */
+void line_intersect(u32 x1, u32 y1, u32 ang1, u32 x2, u32 y2, u32 ang2,
+                    u32 ox_at, u32 oy_at);                  /* H'228794 */
+void foot_point(u32 px, u32 py, u32 ax, u32 ay, u32 bx, u32 by,
+                u32 ox_at, u32 oy_at);                      /* H'2286AE */
+void rail_walk(u32 px_at, u32 py_at, u32 ax_at, u32 ay_at, u32 bx_at,
+               u32 by_at, u32 offset);                      /* H'21FC9E */
+void emit_point(u32 x, u32 y, u16 slot);                    /* H'22EF06 */
+void link_pair(u32 x1_at, u32 y1_at, u32 x2_at, u32 y2_at, u32 scale,
+               u16 w1, u16 w2);                             /* H'21E59A */
+void outline_emit(u16 kind, u32 x1_at, u32 y1_at, u32 x2_at, u32 y2_at);   /* H'21F3E8 */
+void pair_emit(u16 kind, u32 x_at, u32 y_at, u32 ux, u32 uy);              /* H'22BEDC */
+void slot_emit(u16 kind, u32 x1_at, u32 y1_at, u32 x2_at, u32 y2_at);      /* H'22A3E6 */
+void closing_pair(u32 out1_at, u32 out2_at, u16 i, u16 e1, u32 tab_a, u32 tab_b,
+                  u32 p22_at, u32 p1a_at, u32 p0a_at, u32 p12_at);        /* H'22703E */
+void spread_pair(u32 k, u32 v4a, u32 v64, u32 v68, u32 tab_a, u32 tab_b, u16 i,
+                 u32 p0a_at, u32 p12_at);                                  /* H'22EA74 */
+void narrow_tail(u16 w10, u16 uw0c, u16 e1, u16 count, u32 out_at);      /* H'22E4AE */
+void gap_scales(u32 p3c_at, u32 p36_at, u32 ang_at, u32 v84_at, u32 vac_at,
+                u32 o4e_at, u32 o4a_at, u32 o2a_at, u32 o64_at);           /* H'228248 */
+void fit_open(u32 step_at, u32 w1a_at, u32 tab_x, u32 tab_y, u16 i, u32 o5c_at,
+              u32 p3c_at, u32 p36_at, u32 flag_at);                        /* H'226C12 */
+void ring_settle(u16 mode, u32 p00_at, u32 p2a_at, u32 p22_at, u32 p1a_at,
+                 u32 p02_at, u32 tab_x, u32 tab_y);                        /* H'220C3A */
 void item_defaults_if_invalid(void);           /* H'2094E4, app_move.c */
 u16  sew_output_step(u32 dx, u32 dy, u32 kind); /* H'21D7A0, app_move.c */
 void move_output(u16 dx, u16 dy, u16 last);    /* H'228A9C, app_move.c */
@@ -363,7 +392,8 @@ void offset_from_step(u32 x0, u32 y0, u32 x1, u32 y1, u32 x2, u32 y2,
 
 /* ---- the hub's fourth arm (app_arm.c) ----------------------------------
  * H'220BB0 picks between the sweep and H'21EE46 on H'04E69E. H'22180A and
- * H'22C32C, the two routines the sweep drives, are still the original's.
+ * H'22C32C, the two routines the sweep drives, are curve_fit (app_fit.c)
+ * and narrow_fit (app_curl.c), over the fitter's subtree in app_fitter.c.
  */
 void plan_sweep(u16 start, u32 count_at, u32 spare_at, u32 flag_at);
                                             /* H'22B854 */

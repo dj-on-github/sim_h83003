@@ -2,10 +2,11 @@
  *
  * The largest routine under the screen block: plan_sweep and H'21EDxx hand
  * it a run of the plan and it fits a smoothed segment, leaning on six
- * routines that are still the original's -- H'226C12, H'228248, H'22703E,
- * H'22EA74, H'22A3E6 and H'220C3A -- reached through the fit_* thunks in
- * app_native.h. The float ops, step_angle, offset_from_line, plan_index and
- * plan_step it also calls are C.
+ * routines of its own -- fit_open (H'226C12), gap_scales (H'228248),
+ * closing_pair (H'22703E), spread_pair (H'22EA74), slot_emit (H'22A3E6)
+ * and ring_settle (H'220C3A) -- which are C in app_fitter.c with the rest
+ * of the fitter's subtree. The float ops, step_angle, offset_from_line,
+ * plan_index and plan_step it also calls are C.
  *
  * Deliberately literal: the original's 212-byte frame is a byte buffer `fr`
  * and every @(disp,ER7) access is translated by the offset the SP-tracker
@@ -69,11 +70,8 @@ void curve_fit(u16 ix, u32 run_end_ptr, u32 spare_ptr, u32 w14_ptr,
     REG16(0x0005BE06UL) = UW(0x7C);
     REG16(0x0005BE08UL) = (u16)(REG16(spare_ptr) - 1);
 
-    {
-        const u32 a[8] = { run_end_ptr, AP(0x84), AP(0xAC), (u32)UW(0x00),
-                           AP(0x5C), AP(0x3C), AP(0x36), flag_ptr };
-        fit_226C12(AP(0x5A), a);
-    }
+    fit_open(AP(0x5A), run_end_ptr, AP(0x84), AP(0xAC), UW(0x00), AP(0x5C),
+             AP(0x3C), AP(0x36), flag_ptr);
 
     if (!((s16)REG16(run_end_ptr) > (s16)ix)) {
         REG16(flag_ptr) = 0xFFFF;
@@ -110,19 +108,12 @@ L221B58:
         if (!((s16)REG16(flag_ptr) >= 0)) {
             if (r2 == 2) {
                 REG16(0x0005ED60UL) = 1;
-                {
-                    const u32 a[9] = { AP(0x4A), (u32)UW(0x00), (u32)e1,
-                                       AP(0x84), AP(0xAC), AP(0x22),
-                                       AP(0x1A), AP(0x0A), AP(0x12) };
-                    fit_22703E(AP(0x4E), a);
-                }
+                closing_pair(AP(0x4E), AP(0x4A), UW(0x00), e1, AP(0x84), AP(0xAC),
+                             AP(0x22), AP(0x1A), AP(0x0A), AP(0x12));
                 if ((s32)REG32(0x0005EDF2UL) > (s32)0x3F800000L &&
-                    fp_cmp(L(0x64), L(0x68)) < 0) {
-                    const u32 a[8] = { L(0x4A), L(0x64), L(0x68), AP(0x84),
-                                       AP(0xAC), (u32)UW(0x00), AP(0x0A),
-                                       AP(0x12) };
-                    fit_22EA74(L(0x4E), a);
-                }
+                    fp_cmp(L(0x64), L(0x68)) < 0)
+                    spread_pair(L(0x4E), L(0x4A), L(0x64), L(0x68), AP(0x84), AP(0xAC),
+                                UW(0x00), AP(0x0A), AP(0x12));
                 goto L221F8E;
             }
             goto L222568;
@@ -150,11 +141,8 @@ L221B58:
         if (REG16(0x0005ED62UL) != 0)
             REG16(0x0005ED62UL) = 0;
     }
-    {
-        const u32 a[8] = { AP(0x36), AP(0x56), AP(0x84), AP(0xAC), AP(0x4E),
-                           AP(0x4A), AP(0x2A), AP(0x64) };
-        fit_228248(AP(0x3C), a);
-    }
+    gap_scales(AP(0x3C), AP(0x36), AP(0x56), AP(0x84), AP(0xAC), AP(0x4E), AP(0x4A),
+               AP(0x2A), AP(0x64));
 
     if (mode != 0) {
         u32 t;
@@ -194,11 +182,9 @@ L221F8E:
 
     if (mode == 0) {
         cur = UW(0x00);
-        if ((s32)L(0x7C + 8 * cur) < (s32)NOWHERE) {
-            const u32 a[4] = { AP(0x7C + 8 * cur), AP(0xA4 + 8 * cur),
-                               AP(0x80 + 8 * cur), AP(0xA8 + 8 * cur) };
-            fit_22A3E6(a);
-        }
+        if ((s32)L(0x7C + 8 * cur) < (s32)NOWHERE)
+            slot_emit(0, AP(0x7C + 8 * cur), AP(0xA4 + 8 * cur),
+                      AP(0x80 + 8 * cur), AP(0xA8 + 8 * cur));
     }
 
     for (r2 = 1; !((s16)r2 > 2); r2 = (u16)(r2 + 1)) {
@@ -239,11 +225,9 @@ L222122:
 
     if (mode == 0) {
         cur = UW(0x00);
-        if ((s32)L(0x7C + 8 * cur) < (s32)NOWHERE) {
-            const u32 a[4] = { AP(0x7C + 8 * cur), AP(0xA4 + 8 * cur),
-                               AP(0x80 + 8 * cur), AP(0xA8 + 8 * cur) };
-            fit_22A3E6(a);
-        }
+        if ((s32)L(0x7C + 8 * cur) < (s32)NOWHERE)
+            slot_emit(0, AP(0x7C + 8 * cur), AP(0xA4 + 8 * cur),
+                      AP(0x80 + 8 * cur), AP(0xA8 + 8 * cur));
     }
 
     L(0x6C) = fp_subtract(L(0x52), L(0x42));
@@ -294,11 +278,9 @@ L2224E8:
         goto L221B58;
 
 L222568:
-    if (mode == 0) {
-        const u32 a[7] = { AP(0x00), AP(0x2A), AP(0x22), AP(0x1A), AP(0x02),
-                           AP(0x84), AP(0xAC) };
-        fit_220C3A((u32)REG16(0x0005ED60UL), a);
-    }
+    if (mode == 0)
+        ring_settle(REG16(0x0005ED60UL), AP(0x00), AP(0x2A), AP(0x22), AP(0x1A),
+                    AP(0x02), AP(0x84), AP(0xAC));
 
 out:
     REG16(spare_ptr) = 0;
