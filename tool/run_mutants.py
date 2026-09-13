@@ -15,7 +15,7 @@ def worker_spec(i):
     return p
 
 SRC = ('app_angle.c', 'app_geom.c', 'app_float.c', 'app_place.c', 'app_arm.c', 'app_move.c',
-       'app_outline.c', 'app_hub.c', 'app_fit.c', 'app_curl.c', 'app_group.c', 'app_join.c', 'app_pass.c', 'app_trig.c', 'app_curve.c', 'app_extent.c', 'app_poll.c', 'app_link.c', 'app_frame.c')
+       'app_outline.c', 'app_hub.c', 'app_fit.c', 'app_curl.c', 'app_group.c', 'app_join.c', 'app_pass.c', 'app_trig.c', 'app_curve.c', 'app_extent.c', 'app_poll.c', 'app_link.c', 'app_sew.c', 'app_frame.c')
 
 
 def build(i):

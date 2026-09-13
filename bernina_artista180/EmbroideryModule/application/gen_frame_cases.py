@@ -5789,6 +5789,130 @@ _cde_case("gate-fed9", fed9=0x00, design=False)
 _cde_case("gate-445f", f445f=0x01, design=False)
 _cde_case("gate-df",   dfitem=0x01, design=False)
 _cde_case("gate-a3",   a3=0x00, design=False)
+# ---- sew_command (H'20545A) ------------------------------------------
+# A void state machine over the mode byte H'0203D6 and the phase H'FFFEEA.
+# It stands on extent_seed's record -- the same fields it reads -- plus the
+# motion flags, the hoop origin, the fit limit, and for mode 3 a stitch
+# buffer. Poison what it writes so the writes show. link-shaped: memory is
+# the whole comparison.
+def sew_seed(mode=1, ph=0, ed2=0, ed3=0, ed9=0x00, dba=0, ed6=1, e0=0x0400,
+             e2=0x0400, lim=0x40000000, s862=0, end=0, stitches=(),
+             extent=None, extra=None):
+    s = extent_seed(**(extent or {}))
+
+    def b(a, v):
+        s["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+
+    def w(a, v):
+        b(a, (v >> 8) & 0xFF); b(a + 1, v & 0xFF)
+
+    def l(a, v):
+        for i, sh in enumerate((24, 16, 8, 0)):
+            b(a + i, (v >> sh) & 0xFF)
+    b(0x000203D6, mode); b(0x00FFFEEA, ph)
+    b(0x00FFFED2, ed2); b(0x00FFFED3, ed3)
+    b(0x00FFFED9, ed9); b(0x00FFFDBA, dba); b(0x00FFFED6, ed6)
+    b(0x000203D5, 0x5A)
+    w(0x000203E0, e0); w(0x000203E2, e2)
+    l(0x00020864, 0); l(0x00020868, 0)
+    l(0x000205AA, lim)
+    for a in (0x00FFFD50, 0x00FFFD52):           # the hoop target, poisoned
+        w(a, 0x5A5A)
+    w(0x00FFFD54, 0x1234); w(0x00FFFD56, 0x2345)   # the sew-end fallback
+    b(0x00FFFD48, 0x5A); l(0x00FFFD64, 0x5A5A5A5A)
+    l(0x00FFFD68, 0x5A5A5A5A); l(0x00FFFD6C, 0x5A5A5A5A)
+    w(0x00FFFED4, 0x0000); b(0x00FFFEDD, 0x00)
+    b(0x00020862, s862)
+    l(0x0002076C, end)
+    for i, v in enumerate(stitches):
+        b(0x00028F48 + i, v)
+    for a, v in (extra or {}).items():
+        b(a, v)
+    return s
+
+
+def _sew_case(nm, steps=300000000, **kw):
+    cases.append({
+        "name": "sew_command/" + nm, "seed": sew_seed(**kw),
+        "original": {"addr": "H'20545A"},
+        "rebuilt": {"symbol": "_sew_command"},
+        "steps": steps})
+
+
+# the three early returns before any mode runs
+_sew_case("early-dba",   mode=1, ed9=0x10, dba=0)
+_sew_case("early-ed6",   mode=1, ed6=0)
+_sew_case("early-extent", mode=1, extent=dict(v28=40, e8=200))
+# mode 1: the four placement phases, and the motion gate closed
+for ph in range(4):
+    _sew_case("m1-ph%d" % ph, mode=1, ph=ph)
+    _sew_case("m1-ph%d-mir" % ph, mode=1, ph=ph, extent=dict(mir=1))
+_sew_case("m1-busy", mode=1, ph=1, ed2=2)
+# mode 2: go to the record's position, then idle
+_sew_case("m2-ph0", mode=2, ph=0)
+_sew_case("m2-ph1", mode=2, ph=1)
+_sew_case("m2-busy", mode=2, ph=0, ed2=2)
+# mode 3: sew. A buffer of one delta, a code-01 pair, a code-02 pair, then
+# the end marker; H'02076C names the last byte so the end trips.
+STITCHES = (0x05, 0x03, 0x80, 0x01, 0x02, 0xFE, 0x80, 0x02, 0xFC, 0x04,
+            0x80, 0x81)
+_sew_case("m3-ph0", mode=3, ph=0, stitches=STITCHES, end=len(STITCHES) - 1)
+_sew_case("m3-ph1", mode=3, ph=1, s862=1, stitches=STITCHES,
+          end=len(STITCHES) - 1)
+_sew_case("m3-ph1-short", mode=3, ph=1, s862=1, stitches=STITCHES, end=3)
+_sew_case("m3-ph1-idle", mode=3, ph=1, s862=0, stitches=STITCHES,
+          end=len(STITCHES) - 1)
+_sew_case("m3-ph2", mode=3, ph=2)
+_sew_case("m3-ph3", mode=3, ph=3)
+_sew_case("m3-ph3-busy", mode=3, ph=3, ed2=2)
+_sew_case("m3-ph4", mode=3, ph=4)
+# an unknown mode does nothing
+_sew_case("m5", mode=5, ph=0)
+# a plain delta closes the pass after one pair, so to reach the table the
+# buffer must LEAD with a code that keeps the run going (02 -> H'206966):
+# two of those, then a code that stops it (01 -> H'2068F8), then a delta.
+RUN = (0x80, 0x02, 0x03, 0xFD, 0x80, 0x02, 0x02, 0x01, 0x80, 0x01, 0x04,
+       0xFC, 0x05, 0x03, 0x80, 0x81)
+_sew_case("m3-run", mode=3, ph=1, s862=1, stitches=RUN, end=len(RUN) - 1)
+# the end named at the last byte of the first pair, so it trips exactly
+_sew_case("m3-run-end", mode=3, ph=1, s862=1, stitches=RUN, end=3)
+# and one byte short of it, so it does not
+_sew_case("m3-run-end1", mode=3, ph=1, s862=1, stitches=RUN, end=2)
+# a code not in the table (0B) stops the run like 81 does
+_sew_case("m3-run-unk", mode=3, ph=1, s862=1,
+          stitches=(0x80, 0x02, 0x01, 0x01, 0x80, 0x0B, 0x05, 0x03), end=7)
+# a motion flag at exactly one is still idle
+_sew_case("m1-ph1-ed2one", mode=1, ph=1, ed2=1, ed3=1)
+# the record offset nonzero, so the tens in the hoop target show
+_sew_case("m1-ph0-offset", mode=1, ph=0, extent=dict(v28=20, v2a=-15))
+_sew_case("m2-ph0-offset", mode=2, ph=0, extent=dict(v28=20, v2a=-15))
+# a nonzero angle, so the degrees-to-radians arithmetic shows
+_sew_case("m1-ph0-rot45", mode=1, ph=0, extent=dict(rot=45))
+_sew_case("m1-ph1-rot45", mode=1, ph=1, extent=dict(rot=45))
+# a nonzero card slot, so the scale-table index shows
+_sew_case("m1-ph0-slot1", mode=1, ph=0, extent=dict(tbl=1))
+# a fit limit between the two ratios (1.0 and 1.25), so only one passes
+_sew_case("m1-ph1-limit", mode=1, ph=1, lim=0x3F900000)
+# a previous x position that differs from the y one, so the |move| that
+# the fit measures reads the right slot
+_sew_case("m1-ph1-prev", mode=1, ph=1,
+          extra={0x00020864: 0x42, 0x00020865: 0x48, 0x00020866: 0,
+                 0x00020867: 0})
+# H'208B28 answers 0 when the angle byte is H'24 -- extent_seed's default 36
+# -- so the fit block is skipped in every case above. At rot=20 it opens,
+# and the phase-1 rotation lands |x| > |y| with a ratio inside the limit, so
+# the unit ratio and the fit flag are both written.
+_sew_case("m1-ph1-rot20", mode=1, ph=1, extent=dict(rot=20))
+_sew_case("m1-ph1-rot20-prev", mode=1, ph=1, extent=dict(rot=20),
+          extra={0x00020864: 0x42, 0x00020865: 0x48, 0x00020866: 0,
+                 0x00020867: 0})
+# the end at pair 2, where pair 2 is a code that STOPS the run: tripping a
+# pair early leaves the run flag up, tripping on time takes it down
+_sew_case("m3-run-end-01", mode=3, ph=1, s862=1, end=3,
+          stitches=(0x80, 0x02, 0x03, 0xFD, 0x80, 0x01, 0x02, 0x01, 0x80,
+                    0x81))
+
+
 # the range checks (H'0206A4 bit 5), each an early zero. The third reject,
 # 0206A3 < e0, is unreachable -- passing sum >= pos already forces
 # 0206A3 >= e0 -- so it is faithful dead code with no case of its own.

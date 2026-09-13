@@ -4912,5 +4912,239 @@
   "file": "app_link.c",
   "from": "REG8(0x00024483UL) = 0x3E;\n    REG8(0x00024481UL) = 0x00;",
   "to": "REG8(0x00024483UL) = 0x3D;\n    REG8(0x00024481UL) = 0x00;"
+ },
+ {
+  "name": "sew: sew_command fneg flips the wrong bit",
+  "file": "app_sew.c",
+  "from": "return (x & 0xFFFF0000UL) ? (x ^ 0x80000000UL) : x;",
+  "to": "return (x & 0xFFFF0000UL) ? (x ^ 0x00008000UL) : x;"
+ },
+ {
+  "name": "sew: sew_command motion_idle excludes one",
+  "file": "app_sew.c",
+  "from": "return REG8(0x00FFFED2UL) <= 0x01 && REG8(0x00FFFED3UL) <= 0x01;",
+  "to": "return REG8(0x00FFFED2UL) < 0x01 && REG8(0x00FFFED3UL) <= 0x01;"
+ },
+ {
+  "name": "sew: sew_command slot index shifts by two",
+  "file": "app_sew.c",
+  "from": "((u16)REG8(0x000201DCUL + item_base()) << 1)",
+  "to": "((u16)REG8(0x000201DCUL + item_base()) << 2)"
+ },
+ {
+  "name": "sew: sew_command x scale reads the y table",
+  "file": "app_sew.c",
+  "from": "f->a = fp_multiply(f->a, fp_from_uint(REG16(0x00028ECEUL + i)));",
+  "to": "f->a = fp_multiply(f->a, fp_from_uint(REG16(0x00028F06UL + i)));"
+ },
+ {
+  "name": "sew: sew_command atan guard inverted",
+  "file": "app_sew.c",
+  "from": "    if (f->a != 0)\n        f->at = fp_atan_signed",
+  "to": "    if (f->a == 0)\n        f->at = fp_atan_signed"
+ },
+ {
+  "name": "sew: sew_command hypotenuse squares y twice",
+  "file": "app_sew.c",
+  "from": "f->hyp = fp_sqrt(fp_add_sub(t, fp_multiply(f->a, f->a)));",
+  "to": "f->hyp = fp_sqrt(fp_add_sub(t, fp_multiply(f->b, f->b)));"
+ },
+ {
+  "name": "sew: sew_command rotate negated operand order",
+  "file": "app_sew.c",
+  "from": "const u32 d = neg_in ? fp_subtract(fneg(f->ang), f->at)",
+  "to": "const u32 d = neg_in ? fp_subtract(f->at, fneg(f->ang))"
+ },
+ {
+  "name": "sew: sew_command rotate skips the sine negation",
+  "file": "app_sew.c",
+  "from": "        f->c = fneg(f->c);\n        f->s = fneg(f->s);",
+  "to": "        f->c = fneg(f->c);\n        f->s = f->s;"
+ },
+ {
+  "name": "sew: sew_command hoop target tens is eleven",
+  "file": "app_sew.c",
+  "from": "v = (u16)(REG16(0x000203E0UL) - (u16)(RECW(0x0C) * 0x000A));",
+  "to": "v = (u16)(REG16(0x000203E0UL) - (u16)(RECW(0x0C) * 0x000B));"
+ },
+ {
+  "name": "sew: sew_command hoop target adds the x move",
+  "file": "app_sew.c",
+  "from": "REG16(0x00FFFD50UL) = (u16)(v - (u16)fp_to_int(f->dx));",
+  "to": "REG16(0x00FFFD50UL) = (u16)(v + (u16)fp_to_int(f->dx));"
+ },
+ {
+  "name": "sew: sew_command hoop target y reads the x offset",
+  "file": "app_sew.c",
+  "from": "v = (u16)((u16)(RECW(0x0E) * 0x000A) + REG16(0x000203E2UL));",
+  "to": "v = (u16)((u16)(RECW(0x0C) * 0x000A) + REG16(0x000203E2UL));"
+ },
+ {
+  "name": "sew: sew_command fit x move reads the y slot",
+  "file": "app_sew.c",
+  "from": "(u16)fp_to_int(fp_subtract(f->dx, REG32(0x00020864UL)))));",
+  "to": "(u16)fp_to_int(fp_subtract(f->dx, REG32(0x00020868UL)))));"
+ },
+ {
+  "name": "sew: sew_command fit ratio compare inverted",
+  "file": "app_sew.c",
+  "from": "if (fp_cmp(f->rx, f->ry) > 0) {",
+  "to": "if (fp_cmp(f->rx, f->ry) < 0) {"
+ },
+ {
+  "name": "sew: sew_command fit unit ratio is two",
+  "file": "app_sew.c",
+  "from": "REG32(0x00FFFD68UL) = 0x3F800000UL;\n            REG32(0x00FFFD6CUL) = fp_divide(f->rx, f->ry);",
+  "to": "REG32(0x00FFFD68UL) = 0x40000000UL;\n            REG32(0x00FFFD6CUL) = fp_divide(f->rx, f->ry);"
+ },
+ {
+  "name": "sew: sew_command fit needs only one ratio",
+  "file": "app_sew.c",
+  "from": "if (fp_le(REG32(0x00FFFD68UL), REG32(0x000205AAUL)) &&",
+  "to": "if (fp_le(REG32(0x00FFFD68UL), REG32(0x000205AAUL)) ||"
+ },
+ {
+  "name": "sew: sew_command fit flag is two",
+  "file": "app_sew.c",
+  "from": "REG8(0x00FFFD48UL) = 0x01;",
+  "to": "REG8(0x00FFFD48UL) = 0x02;"
+ },
+ {
+  "name": "sew: sew_command fit gate inverted",
+  "file": "app_sew.c",
+  "from": "if (nat_r(0x00208B28UL) != 0) {",
+  "to": "if (nat_r(0x00208B28UL) == 0) {"
+ },
+ {
+  "name": "sew: sew_command phase 1 delay halved",
+  "file": "app_sew.c",
+  "from": "place_step(&f, 0x03E8, 1, 1);",
+  "to": "place_step(&f, 0x01F4, 1, 1);"
+ },
+ {
+  "name": "sew: sew_command phase 2 takes phase 3's pattern",
+  "file": "app_sew.c",
+  "from": "place_step(&f, 0x01F4, 0, 1);",
+  "to": "place_step(&f, 0x01F4, 1, 0);"
+ },
+ {
+  "name": "sew: sew_command phase 0 pattern swapped",
+  "file": "app_sew.c",
+  "from": "if (REC(0x05) == 0) rotate(&f, 0, 0);\n                else                rotate(&f, 1, 1);",
+  "to": "if (REC(0x05) == 0) rotate(&f, 1, 1);\n                else                rotate(&f, 0, 0);"
+ },
+ {
+  "name": "sew: sew_command phase 0 reads the wrong sense field",
+  "file": "app_sew.c",
+  "from": "if (REC(0x05) == 0) rotate(&f, 0, 0);",
+  "to": "if (REC(0x04) == 0) rotate(&f, 0, 0);"
+ },
+ {
+  "name": "sew: sew_command angle scale is four",
+  "file": "app_sew.c",
+  "from": "fp_multiply(f.ang, 0x40A00000UL)",
+  "to": "fp_multiply(f.ang, 0x40800000UL)"
+ },
+ {
+  "name": "sew: sew_command angle offset is minus 200",
+  "file": "app_sew.c",
+  "from": "                                 0xC3340000UL));",
+  "to": "                                 0xC3480000UL));"
+ },
+ {
+  "name": "sew: sew_command angle reads the next byte",
+  "file": "app_sew.c",
+  "from": "f.ang = fp_from_uint(REC(0x06));",
+  "to": "f.ang = fp_from_uint(REC(0x07));"
+ },
+ {
+  "name": "sew: sew_command panel state is three",
+  "file": "app_sew.c",
+  "from": "REG8(0x000203D5UL) = 0x02;",
+  "to": "REG8(0x000203D5UL) = 0x03;"
+ },
+ {
+  "name": "sew: sew_command early return tests the wrong bit",
+  "file": "app_sew.c",
+  "from": "(REG8(0x00FFFED9UL) & 0x10)",
+  "to": "(REG8(0x00FFFED9UL) & 0x20)"
+ },
+ {
+  "name": "sew: sew_command extent fail sets the wrong bit",
+  "file": "app_sew.c",
+  "from": "REG16(0x00FFFED4UL) |= 0x0100;",
+  "to": "REG16(0x00FFFED4UL) |= 0x0200;"
+ },
+ {
+  "name": "sew: sew_command delta counts three",
+  "file": "app_sew.c",
+  "from": "                REG32(0x00FFFD64UL) += 2;",
+  "to": "                REG32(0x00FFFD64UL) += 3;"
+ },
+ {
+  "name": "sew: sew_command delta shifts by two",
+  "file": "app_sew.c",
+  "from": "REG16(0x00FFFD50UL) -= (u16)((s16)(s8)lo << 1);\n                REG16(0x00FFFD52UL) += (u16)((s16)(s8)hi << 1);\n                REG32(0x00FFFD64UL) += 2;",
+  "to": "REG16(0x00FFFD50UL) -= (u16)((s16)(s8)lo << 2);\n                REG16(0x00FFFD52UL) += (u16)((s16)(s8)hi << 1);\n                REG32(0x00FFFD64UL) += 2;"
+ },
+ {
+  "name": "sew: sew_command code never keeps the run going",
+  "file": "app_sew.c",
+  "from": "                            ? 0x01 : 0x00;",
+  "to": "                            ? 0x00 : 0x00;"
+ },
+ {
+  "name": "sew: sew_command code pair counts two",
+  "file": "app_sew.c",
+  "from": "REG32(0x00FFFD64UL) += 4;",
+  "to": "REG32(0x00FFFD64UL) += 2;"
+ },
+ {
+  "name": "sew: sew_command end trips on equal",
+  "file": "app_sew.c",
+  "from": "if (REG32(0x0002076CUL) + 0x00028F48UL < p) {",
+  "to": "if (REG32(0x0002076CUL) + 0x00028F48UL <= p) {"
+ },
+ {
+  "name": "sew: sew_command end sets the wrong flag",
+  "file": "app_sew.c",
+  "from": "REG16(0x00FFFED4UL) |= 0x0020;",
+  "to": "REG16(0x00FFFED4UL) |= 0x0010;"
+ },
+ {
+  "name": "sew: sew_command end restores x from y",
+  "file": "app_sew.c",
+  "from": "REG16(0x00FFFD50UL) = REG16(0x00FFFD54UL);",
+  "to": "REG16(0x00FFFD50UL) = REG16(0x00FFFD56UL);"
+ },
+ {
+  "name": "sew: sew_command sew phase 0 leaves the run down",
+  "file": "app_sew.c",
+  "from": "REG8(0x00020862UL) = 0x01;\n            REG8(0x00FFFEEAUL)++;",
+  "to": "REG8(0x00020862UL) = 0x00;\n            REG8(0x00FFFEEAUL)++;"
+ },
+ {
+  "name": "sew: sew_command mode 2 idle keeps phase one",
+  "file": "app_sew.c",
+  "from": "            REG8(0x000203D6UL) = 0;\n            REG8(0x00FFFEEAUL) = 0;\n        }\n        return;",
+  "to": "            REG8(0x000203D6UL) = 0;\n            REG8(0x00FFFEEAUL) = 1;\n        }\n        return;"
+ },
+ {
+  "name": "sew: sew_command sew confirm gate inverted",
+  "file": "app_sew.c",
+  "from": "if (nat_r(0x00209AB6UL) != 0)",
+  "to": "if (nat_r(0x00209AB6UL) == 0)"
+ },
+ {
+  "name": "sew: sew_command phase 4 test is five",
+  "file": "app_sew.c",
+  "from": "if (ph == 0x04 && motion_idle()) {",
+  "to": "if (ph == 0x05 && motion_idle()) {"
+ },
+ {
+  "name": "sew: sew_command confirm phase gate is one",
+  "file": "app_sew.c",
+  "from": "        if (ph <= 0x02) {",
+  "to": "        if (ph <= 0x01) {"
  }
 ]

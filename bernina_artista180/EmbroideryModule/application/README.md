@@ -5699,7 +5699,7 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 821, with twenty-seven shown to be
+mutant set that grew from 131 to 860, with twenty-seven shown to be
 equivalent rather than missing. The catchable ones are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
@@ -5745,7 +5745,8 @@ native callees -- see that section.
 | `slot_cmd_remove` + alias arms | 9 | 9 | -- | -- |
 | `link_command` | 30 | 30 | -- | -- |
 | `card_design_extract` | 18 | 18 | -- | -- |
-| | **821** | **723** | **27** | **79** |
+| `sew_command` | 39 | 38 | -- | 1 |
+| | **860** | **761** | **27** | **80** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -5856,6 +5857,49 @@ control. Eighteen controls -- the four gate checks, the position stride,
 the two reachable range rejects, the window branch, the scan and copy
 terminators, the scan-fail, and the armed buffers -- all caught.
 
+### The sewing arm (`sew_command`, `H'20545A`)
+
+The last arm of `main_dispatch`, and the largest routine rebuilt: ~1,426
+instructions with a 0x2E-byte float frame, one exit, and one jump table.
+It turns the current design record into motion, as a state machine over a
+mode byte `H'0203D6` and a phase `H'FFFEEA` run once per tick. Mode 1
+places the design in four phases, each working the record's scale,
+position and angle through the float library -- `atan` of the scale
+ratio, a hypotenuse, `cos`/`sin` of the rotation, the angle byte turned to
+radians through the double runtime with a pi/180 constant -- into a hoop
+target at `H'FFFD50/52`, then starting the motion engine; phases 1..3 wait
+a delay first and check the placement fits. Mode 2 returns to the record's
+position. Mode 3 sews: it walks the stitch buffer at `H'028F48`, where an
+`H'80` byte opens a command whose code the table at `H'2068AC` dispatches
+(fifteen codes onto four handlers, indexed in reverse like `link_command`'s)
+and anything else is a stitch delta, until the end at `H'02076C`. Every
+phase is gated on both motion flags being at most 1. Three leaves stay
+native for now -- the fit check `H'208B28`, the sew confirm `H'209AB6` and
+its follow-up `H'206ADE` -- all no-arg, reached at their addresses.
+
+Two things the harness caught that the decompiler could not. Its frame
+labels are relative to the *current* SP, so two slots read or written
+while SP was displaced were mislabelled: the second operand of the
+hypotenuse is slot 0 (so it is sqrt(a^2 + b^2), not sqrt(b^2 + b^2)), and
+the radians result -- stored while SP sat sixteen lower for the double
+temporaries -- lands in slot 0x0C, the angle, not 0x1C. The first cases
+showed both at once, as `dx = 100.0, dy = 80.0`: the original's unrotated
+scale, exactly. And in the stitch loop the command code was being
+overwritten by the delta's second byte before deciding whether to keep the
+run going, which only showed once a case led with a keep-running code --
+a plain delta closes the pass after one pair, so the first buffers never
+reached the table at all.
+
+Forty-one cases cover the early returns, all four placement phases with
+and without mirror, both modes' phases, the stitch run with its end
+tripping exactly, one byte short, and on a stopping code, a code not in
+the table, and the fit block -- which `H'208B28` closes whenever the angle
+byte is `H'24`, extent_seed's default, so it needed its own angle. Thirty-
+nine controls; thirty-eight caught. The one undecided is the phase-1 delay
+constant: `delay_service` is a busy-wait that writes nothing, so halving it
+changes the step count and not a byte of memory -- invisible to this
+comparison by construction, and recorded as such rather than as caught.
+
 The rest of the family closes out the arms. Three are one line each: two
 read the next stream byte (`stream_pop` at `H'2181DE`, and `stream_pop_arm`
 at `H'2198CA`, which reaches it one call further out), and one reloads the
@@ -5880,12 +5924,12 @@ thing between the reconstruction and the design data itself.
 
 Rough sizes, counting to the first `RTS`. `H'20398C`, the largest, is
 `hoop_place` (`app_extent.c`) now, `H'203380` is `hoop_nudge` with the same
-helpers, `H'2096B0` is `settings_poll`, and `H'20A934` is `link_command`
-(`app_link.c`) -- so one arm is left:
-
-| | | |
-| --- | --- | --- |
-| `H'20545A` | ~1,426 | dispatches through a table, so its closure is unmeasured |
+helpers, `H'2096B0` is `settings_poll`, `H'20A934` is `link_command`
+(`app_link.c`), and `H'20545A` -- the last and largest, at ~1,426
+instructions -- is `sew_command` (`app_sew.c`). **No arm of
+`main_dispatch` runs as the original any more.** What it drives that is
+still native is down to `sew_command`'s three no-arg leaves (`H'208B28`,
+`H'209AB6`, `H'206ADE`) and the small remainders below.
 
 ### 4. The small remainders
 
