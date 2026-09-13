@@ -5728,6 +5728,76 @@ _linkcmd_case("dcflag-hi", fed1=0x09, fedb=0x4C, extra={0x000208EC: 0x0F})
 _linkcmd_case("dcflag-lo", fed1=0x09, fedb=0x04, extra={0x000208EC: 0x02})
 
 
+# ---- card_design_extract (H'20D006) ----------------------------------
+# The last native leaf under link_command. It positions the item across the
+# card, picks a page, scans it for the H'80 H'81 that ends the design
+# before, and copies the design that follows into H'02452E. Seed a runnable
+# item and, for the success paths, a card window with a boundary and a short
+# design AA BB 80 81 after it.
+def _cde_case(nm, slot=5, fed9=0x02, f445f=0, dfitem=0, a2=1, a3=10, cc0=0,
+              a7=0x00, limit=0x100, page=0, design=True, extra=None,
+              steps=80000000):
+    s = dict(seeds())
+
+    def b(a, v):
+        s["H'%06X" % a] = "H'%02X" % (v & 0xFF)
+
+    def l(a, v):
+        for i, sh in enumerate((24, 16, 8, 0)):
+            b(a + i, (v >> sh) & 0xFF)
+    b(0x00020422, 0)                        # item 0
+    b(0x00FFFED9, fed9)
+    b(0x0002445F, f445f)
+    b(0x000201DF, dfitem)                   # item 0's H'0201DF
+    b(0x000206A3, a3); b(0x000206A2, a2)
+    b(0x000206A7, a7)
+    b(0x00021CC0, (cc0 >> 8) & 0xFF); b(0x00021CC1, cc0 & 0xFF)
+    l(0x00020768, limit)
+    for i in range(0x40):                   # the page tables
+        b(0x000206B7 + i, page)
+        b(0x000206CF + i, page)
+    for i in range(0x40):                   # poison the stitch buffer
+        b(0x0002452E + i, 0x5A)
+    for i in range(0x10):                   # and the work-buffer bytes
+        b(0x000240B8 + i, 0x5A)
+    b(0x00024481, 0x5A); b(0x00024482, 0x5A); b(0x00024483, 0x5A)
+    b(0x000206AD, 0x5A); b(0x000206A4, 0x00)
+    if design:
+        window = 0x00C00000 if (a7 & 0x01) else 0x00280000
+        src = window + (page << 16) + 4
+        # a boundary, then a short design ending in its own terminator
+        for i, v in enumerate((0x80, 0x81, 0xAA, 0xBB, 0x80, 0x81)):
+            b(src + i, v)
+    for a, v in (extra or {}).items():
+        b(a, v)
+    cases.append({
+        "name": "card_design_extract/" + nm, "seed": s,
+        "original": {"addr": "H'20D006", "regs": {"er6": "H'%08X" % slot},
+                     "result": "r6l"},
+        "rebuilt": {"symbol": "_card_design_extract",
+                    "regs": {"er0": "H'%08X" % slot}, "result": "r0l"},
+        "steps": steps})
+
+
+# success down both card windows
+_cde_case("win2", a7=0x00)
+_cde_case("winc", a7=0x01)
+# a nonzero card stride, so H'021CC0 x H'1B in the position shows
+_cde_case("stride", cc0=1, a3=0x20)
+# the gate checks, each an early zero
+_cde_case("gate-fed9", fed9=0x00, design=False)
+_cde_case("gate-445f", f445f=0x01, design=False)
+_cde_case("gate-df",   dfitem=0x01, design=False)
+_cde_case("gate-a3",   a3=0x00, design=False)
+# the range checks (H'0206A4 bit 5), each an early zero. The third reject,
+# 0206A3 < e0, is unreachable -- passing sum >= pos already forces
+# 0206A3 >= e0 -- so it is faithful dead code with no case of its own.
+_cde_case("rng-sum",   slot=0x50, a2=1, a3=1, design=False)      # sum < pos
+_cde_case("rng-e0",    slot=1, a2=1, design=False)              # e0 <= 0
+# a page with no boundary within the limit -> H'0206A4 bit 2
+_cde_case("scan-fail", limit=0x20, design=False)
+
+
 # ---- slot_cmd_open (H'219746) ----------------------------------------
 # The fullest arm. On top of the slot-command seed it needs the slot-run
 # gate (H'021CCA selected, H'021DD6 region state) and the record's H'020D12

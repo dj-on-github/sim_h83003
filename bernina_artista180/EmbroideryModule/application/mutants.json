@@ -4804,5 +4804,113 @@
   "file": "app_link.c",
   "from": "if (REG8(0x000206A7UL) & 0x04) ok = card_design_store();",
   "to": "if (REG8(0x000206A7UL) & 0x08) ok = card_design_store();"
+ },
+ {
+  "name": "link: card_design_extract fed9 bit",
+  "file": "app_link.c",
+  "from": "if (!(REG8(0x00FFFED9UL) & 0x02)) {",
+  "to": "if (!(REG8(0x00FFFED9UL) & 0x04)) {"
+ },
+ {
+  "name": "link: card_design_extract fed9 errbit",
+  "file": "app_link.c",
+  "from": "REG8(0x000206A4UL) |= 0x10;",
+  "to": "REG8(0x000206A4UL) |= 0x20;"
+ },
+ {
+  "name": "link: card_design_extract 445f",
+  "file": "app_link.c",
+  "from": "if (REG8(0x0002445FUL) != 0)                 return 0;",
+  "to": "if (REG8(0x0002445FUL) == 0)                 return 0;"
+ },
+ {
+  "name": "link: card_design_extract df",
+  "file": "app_link.c",
+  "from": "if (REG8(0x000201DFUL + item_base()) != 0)   return 0;",
+  "to": "if (REG8(0x000201DFUL + item_base()) == 0)   return 0;"
+ },
+ {
+  "name": "link: card_design_extract a3",
+  "file": "app_link.c",
+  "from": "if (REG8(0x000206A3UL) == 0)                 return 0;",
+  "to": "if (REG8(0x000206A3UL) != 0)                 return 0;"
+ },
+ {
+  "name": "link: card_design_extract stride",
+  "file": "app_link.c",
+  "from": "REG16(0x00021CC0UL) * 0x1B + slot",
+  "to": "REG16(0x00021CC0UL) * 0x1A + slot"
+ },
+ {
+  "name": "link: card_design_extract sum errbit",
+  "file": "app_link.c",
+  "from": "if ((s16)(u16)(u8)(REG8(0x000206A2UL) + REG8(0x000206A3UL)) < (s16)pos) {\n        REG8(0x000206A4UL) |= 0x20;",
+  "to": "if ((s16)(u16)(u8)(REG8(0x000206A2UL) + REG8(0x000206A3UL)) < (s16)pos) {\n        REG8(0x000206A4UL) |= 0x10;"
+ },
+ {
+  "name": "link: card_design_extract e0 test",
+  "file": "app_link.c",
+  "from": "if (e0 <= 0) {",
+  "to": "if (e0 < 0) {"
+ },
+ {
+  "name": "link: card_design_extract scan 80",
+  "file": "app_link.c",
+  "from": "if (REG8(src) == 0x80) {",
+  "to": "if (REG8(src) == 0x81) {"
+ },
+ {
+  "name": "link: card_design_extract scan 81",
+  "file": "app_link.c",
+  "from": "if (REG8(src) == 0x81) { i++; src++; break; }",
+  "to": "if (REG8(src) == 0x82) { i++; src++; break; }"
+ },
+ {
+  "name": "link: card_design_extract copy 80",
+  "file": "app_link.c",
+  "from": "if (b == 0x80) {",
+  "to": "if (b == 0x82) {"
+ },
+ {
+  "name": "link: card_design_extract copy 81",
+  "file": "app_link.c",
+  "from": "if (b == 0x81) break;",
+  "to": "if (b == 0x82) break;"
+ },
+ {
+  "name": "link: card_design_extract scanfail bit",
+  "file": "app_link.c",
+  "from": "REG8(0x000206A4UL) |= 0x04;",
+  "to": "REG8(0x000206A4UL) |= 0x08;"
+ },
+ {
+  "name": "link: card_design_extract armbuf 86",
+  "file": "app_link.c",
+  "from": "REG8(0x000240B8UL + slot) = 0x86;",
+  "to": "REG8(0x000240B8UL + slot) = 0x84;"
+ },
+ {
+  "name": "link: card_design_extract bit5 clear",
+  "file": "app_link.c",
+  "from": "REG8(0x000206A4UL) &= (u8)~0x20;",
+  "to": "REG8(0x000206A4UL) |= (u8)0x20;"
+ },
+ {
+  "name": "link: card_design_extract window branch",
+  "file": "app_link.c",
+  "from": "if (REG8(0x000206A7UL) & 0x01)\n        return card_extract(slot, e0, 0x000206CFUL, 0x00C00000UL);",
+  "to": "if (REG8(0x000206A7UL) & 0x02)\n        return card_extract(slot, e0, 0x000206CFUL, 0x00C00000UL);"
+ },
+ {
+  "name": "link: card_design_extract hdr 82",
+  "file": "app_link.c",
+  "from": "REG8(0x00024482UL) = 0x09;\n    REG8(0x00024483UL) = 0x3E;\n    REG8(0x00024481UL) = 0x00;",
+  "to": "REG8(0x00024482UL) = 0x08;\n    REG8(0x00024483UL) = 0x3E;\n    REG8(0x00024481UL) = 0x00;"
+ },
+ {
+  "name": "link: card_design_extract hdr 83",
+  "file": "app_link.c",
+  "from": "REG8(0x00024483UL) = 0x3E;\n    REG8(0x00024481UL) = 0x00;",
+  "to": "REG8(0x00024483UL) = 0x3D;\n    REG8(0x00024481UL) = 0x00;"
  }
 ]

@@ -306,6 +306,7 @@ u8   stream_pop(void);                         /* H'2181DE */
 u8   stream_pop_arm(void);                      /* H'2198CA */
 u16  region_defaults_arm(void);                /* H'219994 */
 u16  slot_cmd_remove(u16 arg);                 /* H'21993E */
+u16  card_design_extract(u8 slot);             /* H'20D006 */
 void link_command(void);                       /* H'20A934 */
 void hoop_nudge(void);                          /* H'203380 */
 u8   fits_x(u32 mode);                          /* H'208BDE */

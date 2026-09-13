@@ -5699,7 +5699,7 @@ fourth arm drives nothing native, `frame_hub` reaches nothing native
 native under the screen block at all.
 
 Across eight rounds the gaps went from forty-five to **twenty** over a
-mutant set that grew from 131 to 803, with twenty-seven shown to be
+mutant set that grew from 131 to 821, with twenty-seven shown to be
 equivalent rather than missing. The catchable ones are in
 `EmbroideryModule/application/mutants.json`. The hub's fourth arm
 brought twenty-six new undecided ones, and they are mostly behind its four
@@ -5744,7 +5744,8 @@ native callees -- see that section.
 | `slot_load_seek` | 4 | 4 | -- | -- |
 | `slot_cmd_remove` + alias arms | 9 | 9 | -- | -- |
 | `link_command` | 30 | 30 | -- | -- |
-| | **803** | **705** | **27** | **79** |
+| `card_design_extract` | 18 | 18 | -- | -- |
+| | **821** | **723** | **27** | **79** |
 
 The first three rows and the last two were measured against 1,028 cases
 and `fp_tan`'s against 1,081. The difference does not move them: the
@@ -5839,6 +5840,21 @@ heavy store/load/erase paths -- 43 in all. The page divisor wanted a slot
 exactly at the page boundary to show, and the card-scan branch a region to
 clear so the two sides' writes diverged; with those, all thirty controls
 are caught, none undecided.
+
+And with `card_design_extract` (`H'20D006`) across, `link_command` drives
+nothing native at all -- it was the last leaf under the whole subtree. It
+copies the item's design off the card: it positions the item across the
+card's H'1B-record pages, picks a page from the H'0206CF or H'0206B7 table
+by card window, scans that page for the H'80 H'81 that ends the design
+before this one, and copies the design that follows -- up to H'22E bytes,
+terminator included -- into the stitch buffer at H'02452E, arming the card
+work buffers. The scan/copy body is identical for either window, so it is
+one helper parameterised by table and card base. Its third range reject,
+`0206A3 < e0`, is faithful dead code: passing the earlier `sum >= pos`
+already forces `0206A3 >= e0`, so no input reaches it and it carries no
+control. Eighteen controls -- the four gate checks, the position stride,
+the two reachable range rejects, the window branch, the scan and copy
+terminators, the scan-fail, and the armed buffers -- all caught.
 
 The rest of the family closes out the arms. Three are one line each: two
 read the next stream byte (`stream_pop` at `H'2181DE`, and `stream_pop_arm`

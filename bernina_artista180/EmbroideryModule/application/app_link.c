@@ -3,8 +3,9 @@
  * H'20A934 is one of main_dispatch's arms: it takes a command from the host
  * link and drives the card and design machinery in two stages -- a
  * validation pass that checks the command against the session state, then an
- * execution pass that carries it out. It is being taken apart from the
- * bottom up, its native helpers first.
+ * execution pass that carries it out. It was taken apart from the bottom up,
+ * its helpers first and the dispatcher (link_command) last; the whole
+ * subtree is C now, and drives nothing native.
  *
  * THE FINALISE TRIO
  * H'2020C4, H'202152 and H'2021E4 run one after another when a transfer
@@ -369,6 +370,95 @@ u16 slot_cmd_remove(u16 arg)
     return 1;
 }
 
+/* H'20D006 -- copy the item's design off the card into the stitch buffer.
+ * The scan/copy body is the same for either card window, so it is factored
+ * out: `table` is the page table (H'0206CF or H'0206B7) and `window` the
+ * card base (H'C00000 or H'280000). The item's position across the card
+ * (index `e0`) picks a page byte from the table; that page is scanned for
+ * the H'80 H'81 that ends the design before this one, and the design that
+ * follows is copied -- up to H'22E bytes, terminator included -- into
+ * H'02452E, after which the card work buffers are armed. */
+static u16 card_extract(u8 slot, s16 e0, u32 table, u32 window)
+{
+    const u32 limit = REG32(0x00020768UL);
+    const u32 page = REG8(table + (u32)(s32)e0);
+    u32 src = window + ((u32)page << 16) + 4;
+    u32 dst = 0x0002452EUL;
+    u32 i = 0;
+
+    while (i < limit) {                     /* find the design boundary */
+        if (REG8(src) == 0x80) {
+            i++; src++;
+            if (REG8(src) == 0x81) { i++; src++; break; }
+            i++; src++;
+        } else {
+            i++; src++;
+        }
+    }
+    if (i >= limit) {                       /* no boundary within the limit */
+        REG8(0x000206A4UL) |= 0x04;
+        return 0;
+    }
+    for (i = 0; i < 0x0000022EUL; ) {        /* copy the design that follows */
+        u8 b = REG8(src);
+        REG8(dst) = b;
+        if (b == 0x80) {
+            i++; dst++; src++;
+            b = REG8(src);
+            REG8(dst) = b;
+            if (b == 0x81) break;
+            i++; dst++; src++;
+        } else {
+            i++; dst++; src++;
+        }
+    }
+    REG8(0x000240B8UL + slot) = 0x00;       /* arm the slot's work buffer */
+    REG8(0x000240B8UL + slot) = 0x02;
+    REG8(0x000240B8UL + slot) = 0x06;
+    REG8(0x000240B8UL + slot) = 0x86;
+    REG8(0x00024482UL) = 0x09;
+    REG8(0x00024483UL) = 0x3E;
+    REG8(0x00024481UL) = 0x00;
+    REG8(0x000206A4UL) &= (u8)~0x20;
+    return 1;
+}
+
+u16 card_design_extract(u8 slot)
+{
+    u16 pos;
+    s16 e0;
+
+    card_pass_gate(0x09);                        /* H'20B56C */
+    REG8(0x000206A4UL) |= 0x20;
+    if (!(REG8(0x00FFFED9UL) & 0x02)) {
+        REG8(0x000206A4UL) |= 0x10;
+        return 0;
+    }
+    if (REG8(0x0002445FUL) != 0)                 return 0;
+    if (REG8(0x000201DFUL + item_base()) != 0)   return 0;
+    if (REG8(0x000206A3UL) == 0)                 return 0;
+
+    pos = (u16)(REG16(0x00021CC0UL) * 0x1B + slot);
+    REG8(0x000206ADUL) = (u8)pos;
+    if ((s16)(u16)(u8)(REG8(0x000206A2UL) + REG8(0x000206A3UL)) < (s16)pos) {
+        REG8(0x000206A4UL) |= 0x20;
+        return 0;
+    }
+    e0 = (s16)(u16)(pos - REG8(0x000206A2UL));
+    if (e0 <= 0) {
+        REG8(0x000206A4UL) |= 0x20;
+        return 0;
+    }
+    if ((s16)(u16)REG8(0x000206A3UL) < e0) {
+        REG8(0x000206A4UL) |= 0x20;
+        return 0;
+    }
+
+    if (REG8(0x000206A7UL) & 0x01)
+        return card_extract(slot, e0, 0x000206CFUL, 0x00C00000UL);
+    return card_extract(slot, e0, 0x000206B7UL, 0x00280000UL);
+}
+
 /* THE DISPATCHER ITSELF -- H'20A934
  *
  * One of main_dispatch's arms, run once per tick. It is a state machine over
@@ -557,7 +647,7 @@ static void exec_slot_open(void)
             }
             if (REG8(0x000206A7UL) & 0x04) {
                 if (design_load(REG8(0x000201DCUL + item_base())) != 0) {
-                    nat_a(0x0020D006UL, REG8(0x000201DCUL + item_base()));
+                    (void)card_design_extract(REG8(0x000201DCUL + item_base()));
                     design_prepare(0x01);
                 } else {
                     slot_open_trio();
