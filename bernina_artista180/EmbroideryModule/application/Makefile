@@ -78,7 +78,8 @@ $(ORIG_DISASM): $(DUMP)
 
 check-callee-save: $(ORIG_DISASM) check_callee_save.py check_callee_save.baseline
 	@for r in $(SAVED_REGS); do \
-	  python3 check_callee_save.py $(ORIG_DISASM) $$r --baseline check_callee_save.baseline | tail -1 || exit 1; \
+	  out=$$(python3 check_callee_save.py $(ORIG_DISASM) $$r --baseline check_callee_save.baseline); st=$$?; \
+	  echo "$$out" | tail -1; [ $$st -eq 0 ] || exit 1; \
 	done
 
 clean: ; rm -f *.o app.elf app.bin app_low.bin app_code.bin app.sym mergeapp
