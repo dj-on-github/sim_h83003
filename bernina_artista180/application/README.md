@@ -313,6 +313,14 @@ byte argument that lands on the stack occupies a four-byte slot, with the
 value in the last of them. So `routines.json` says where each side's
 arguments belong and the harness places them.
 
+`routines.json` itself is not in the repository any more: at 40 MB it was
+past what GitHub takes comfortably. `make routines.json` builds it from
+`hand_cases.json` -- the 4,834 hand-written cases, factored and compact,
+4.2 MB, the only copy of those -- and the 1,979 cases `tool/gen_cases.py`
+makes (eight minutes), through `tool/build_routines.py`. The result is case
+for case what the committed file held when the split was made. Edits to
+hand-written cases go in `hand_cases.json`.
+
 Two things it compares:
 
 * **the result**, named by register and width — `r6l` is a byte, `r6` a word,
@@ -5624,7 +5632,8 @@ only copy of the thing that can rebuild `routines.json`.
 |---|---|
 | `tool/gen_cases.py` | builds every generated case; writes `/tmp/newcases.json` |
 | `tool/lzwlib.py` | the LZW model the packed-picture cases encode with |
-| `tool/merge_cases.py` | folds those cases into `routines.json` |
+| `tool/build_routines.py` | puts `hand_cases.json` and those together as `routines.json` (`make routines.json`) |
+| `tool/merge_cases.py` | folded those cases into an existing `routines.json`; superseded by the above |
 | `tool/subspec.py` | cuts the suite down to one routine's cases by name |
 | `tool/spec_fills.py` | shares the fills out, and puts them back together |
 | `tool/compare_routines.dart` | runs the cases |

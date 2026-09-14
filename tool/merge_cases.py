@@ -1,5 +1,8 @@
 """Folds the generated cases into routines.json.
 
+SUPERSEDED: routines.json is built by tool/build_routines.py from
+hand_cases.json now (see there); this stays for the record.
+
 Run from the repository root, after tool/gen_cases.py:
 
     python3 tool/merge_cases.py

@@ -49,5 +49,13 @@ HOSTCFLAGS = -std=c99 -Wall -Wextra -pedantic -O2
 mergeapp: mergeapp.c
 	$(HOSTCC) $(HOSTCFLAGS) $< -o $@
 
+# The comparison spec is not committed (40 MB, and one past version was 60).
+# It is 4,834 hand-written cases, kept in hand_cases.json, plus 1,979 that
+# tool/gen_cases.py makes -- eight minutes' work, so this is not part of
+# `all`. Run it once after a fresh checkout, and again after editing
+# hand_cases.json or gen_cases.py.
+routines.json: hand_cases.json ../../tool/gen_cases.py ../../tool/build_routines.py
+	cd ../.. && python3 tool/gen_cases.py && python3 tool/build_routines.py
+
 clean: ; rm -f *.o app.elf app.bin app.sym mergeapp
 .PHONY: all clean
