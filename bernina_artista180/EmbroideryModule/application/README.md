@@ -1392,6 +1392,12 @@ memory, and compares **every byte each side changed**.
 | `settings_routines.json` | 30 |
 | `scramble_routines.json` | 8 |
 
+`frame_routines.json` is the one spec not in the repository: at 88 MB of
+generated cases it outgrew GitHub's file limit, so `make` writes it from
+`gen_frame_cases.py` (a second's work) whenever the generator or a stub it
+seeds changes, and a fresh checkout has it after the first build. The
+other specs are small and stay committed.
+
 **3,471 cases, all passing**, plus `harness_selftest.json`'s 10 and the boot
 ROM's 9 slot cases and its 19-of-19 protocol replay next door.
 

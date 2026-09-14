@@ -22,7 +22,7 @@ SRCS = app_boot.c app_bringup.c app_settings.c app_scramble.c app_float.c \
 
 OBJS = vectors.o prologue.o $(SRCS:.c=.o)
 
-all: app_low.bin app_code.bin app.sym mergeapp check-native check-callee-save
+all: app_low.bin app_code.bin app.sym mergeapp check-native check-callee-save frame_routines.json
 
 %.o: %.S ; $(CC) $(CFLAGS) -c $< -o $@
 %.o: %.c app.h app_native.h ../bootrom/h8_3003.h ; $(CC) $(CFLAGS) -c $< -o $@
@@ -81,6 +81,14 @@ check-callee-save: $(ORIG_DISASM) check_callee_save.py check_callee_save.baselin
 	  out=$$(python3 check_callee_save.py $(ORIG_DISASM) $$r --baseline check_callee_save.baseline); st=$$?; \
 	  echo "$$out" | tail -1; [ $$st -eq 0 ] || exit 1; \
 	done
+
+# The frame spec is 88 MB of generated cases and is not committed: it is
+# written here from its generator whenever that, or a stub it seeds, changes.
+# The other specs are small and stay in the tree. Run the comparison from
+# bernina_artista180 as before:
+#   dart run ../tool/compare_routines.dart EmbroideryModule/application/frame_routines.json
+frame_routines.json: gen_frame_cases.py movestub.py casestub.py
+	python3 gen_frame_cases.py
 
 clean: ; rm -f *.o app.elf app.bin app_low.bin app_code.bin app.sym mergeapp
 .PHONY: all clean check-native check-callee-save
