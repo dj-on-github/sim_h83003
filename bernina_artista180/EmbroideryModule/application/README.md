@@ -6829,6 +6829,13 @@ caller loads it afresh before each call. The interrupt handlers save
 every one of ER2-ER5 that they write. Nothing in any of the six runs
 touches the ER1 conclusion.
 
+The check runs on every build: `make` disassembles the dump once into
+`orig_disasm.txt` (not committed) and runs `check_callee_save.py` for
+ER0-ER5 against `check_callee_save.baseline`, the list of routines known
+to write each register unsaved -- every one of them named and explained
+above. A routine that is not in the baseline fails the build; one that
+drops out of it is reported, not failed.
+
 ### The fitter's subtree, sixteen routines
 
 The six routines under `curve_fit` that the previous section left as the

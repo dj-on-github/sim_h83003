@@ -2,7 +2,15 @@
 """Does every routine of the original that writes a register save it first
 and restore it before returning?
 
-    python3 check_callee_save.py <disasm.txt> [ER1]
+    python3 check_callee_save.py <disasm.txt> [REG] [--baseline FILE [--update]]
+
+With --baseline, the unpaired routines (and any interrupt handler that
+fails) are compared with the register's line in FILE -- one line per
+register, the routine start addresses that are known and explained -- and
+the exit status is 1 if a routine appears that the line does not have.
+--update rewrites that line instead. The build runs it this way for
+ER0-ER5 (make check-callee-save); R6 is the result register and is not
+checked, since writing it unsaved is how a value comes back.
 
 <disasm.txt> is tool/disasm.dart's listing of the whole dump (the one this
 was written against was made with --start 0 and kept at /tmp/orig_disasm.txt).
@@ -25,8 +33,11 @@ prints the original's ER1 at every call -- settles them dynamically.
 """
 import re, sys
 
-path = sys.argv[1] if len(sys.argv) > 1 else '/tmp/orig_disasm.txt'
-REG = (sys.argv[2] if len(sys.argv) > 2 else 'ER1').upper()
+args = [a for a in sys.argv[1:] if not a.startswith('--')]
+path = args[0] if args else '/tmp/orig_disasm.txt'
+REG = (args[1] if len(args) > 1 else 'ER1').upper()
+baseline = sys.argv[sys.argv.index('--baseline') + 1] if '--baseline' in sys.argv else None
+update = '--update' in sys.argv
 n = REG[-1]
 HALVES = {'ER' + n: ['ER' + n, 'R' + n, 'E' + n, 'R' + n + 'L', 'R' + n + 'H']}
 FAMILY = HALVES['ER' + n]
@@ -97,6 +108,7 @@ for st, en, bad in unpaired:
 
 # the interrupt handlers: the routine ending at each RTE
 print("interrupt handlers (by RTE):")
+bad_isrs = []
 for j, (a, s) in enumerate(rows):
     if s != 'RTE' or not (APP_LO <= a < APP_HI):
         continue
@@ -107,3 +119,38 @@ for j, (a, s) in enumerate(rows):
     nw, bad = check(body)
     pushes = ",".join(t.split()[1] for _, t in body if t.startswith('PUSH')) or "-"
     print("  H'%06X-H'%06X  pushes %s  writes %d%s" % (rows[k + 1][0], a, pushes, nw, "" if not bad else "  UNPAIRED"))
+    if bad:
+        bad_isrs.append(rows[k + 1][0])
+
+if baseline:
+    found = sorted({st for st, _, _ in unpaired} | set(bad_isrs))
+    lines = {}
+    try:
+        for l in open(baseline):
+            if l.strip() and not l.startswith('#'):
+                r, *rest = l.split()
+                lines[r.upper()] = rest
+    except FileNotFoundError:
+        pass
+    if update:
+        lines[REG] = ["%06X" % a for a in found]
+        with open(baseline, 'w') as fh:
+            fh.write("# check_callee_save.py: the routines known to write each register without\n"
+                     "# saving it, by start address -- the boot's memory init, main, the float\n"
+                     "# and double runtimes' shared-exit fragments, and jump tables the\n"
+                     "# disassembler decodes as code. Each is explained in the README under\n"
+                     "# 'The end offset in ER1'. A new one fails the build.\n")
+            for r in sorted(lines):
+                fh.write("%s %s\n" % (r, " ".join(lines[r])))
+        print("baseline %s: %s written with %d routines" % (baseline, REG, len(found)))
+    else:
+        known = {int(x, 16) for x in lines.get(REG, [])}
+        new = [a for a in found if a not in known]
+        gone = sorted(known - set(found))
+        if gone:
+            print("%s: %d baseline routine(s) no longer unpaired: %s" % (REG, len(gone), ", ".join("H'%06X" % a for a in gone)))
+        if new:
+            print("%s: %d routine(s) write it unsaved and are not in the baseline: %s"
+                  % (REG, len(new), ", ".join("H'%06X" % a for a in new)))
+            sys.exit(1)
+        print("%s: every unpaired routine is in the baseline (%d)" % (REG, len(found)))

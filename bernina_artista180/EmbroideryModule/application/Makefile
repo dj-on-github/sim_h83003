@@ -22,7 +22,7 @@ SRCS = app_boot.c app_bringup.c app_settings.c app_scramble.c app_float.c \
 
 OBJS = vectors.o prologue.o $(SRCS:.c=.o)
 
-all: app_low.bin app_code.bin app.sym mergeapp check-native
+all: app_low.bin app_code.bin app.sym mergeapp check-native check-callee-save
 
 %.o: %.S ; $(CC) $(CFLAGS) -c $< -o $@
 %.o: %.c app.h app_native.h ../bootrom/h8_3003.h ; $(CC) $(CFLAGS) -c $< -o $@
@@ -60,5 +60,26 @@ mergeapp: mergeapp.c
 # rebuilt code instead of the original and fail silently, so the build checks.
 check-native: app_code.bin ; @python3 check_native.py app_code.bin $(SRCS) app_native.h
 
+# The reconstruction hands design_prepare the end offset the original's
+# callers leave in ER1 -- the boot's value, which holds only because every
+# routine between main's entry and the call saves the registers it writes.
+# check_callee_save.py checks that over the original's whole application,
+# routine by routine, for ER0-ER5, against the baseline of routines known to
+# write one unsaved (the boot's memory init, main, the float and double
+# runtimes' shared-exit fragments, jump tables decoded as code). A routine
+# not in the baseline fails the build. The listing it reads is the original
+# disassembled from the dump, made here once and kept.
+DUMP        = ../MemoryDump-EmbroideryModule-SRMV03.01-NoPCCard-2026-08-25_21-03-18.bin
+ORIG_DISASM = orig_disasm.txt
+SAVED_REGS  = ER0 ER1 ER2 ER3 ER4 ER5
+
+$(ORIG_DISASM): $(DUMP)
+	dart run ../../../tool/disasm.dart $(DUMP) --start 200000 --end 22FFFF --no-bytes --out $@
+
+check-callee-save: $(ORIG_DISASM) check_callee_save.py check_callee_save.baseline
+	@for r in $(SAVED_REGS); do \
+	  python3 check_callee_save.py $(ORIG_DISASM) $$r --baseline check_callee_save.baseline | tail -1 || exit 1; \
+	done
+
 clean: ; rm -f *.o app.elf app.bin app_low.bin app_code.bin app.sym mergeapp
-.PHONY: all clean check-native
+.PHONY: all clean check-native check-callee-save
