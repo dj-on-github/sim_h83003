@@ -1381,7 +1381,6 @@ void module_scale_show(u16 across, u16 down);
 void module_grid_draw(void);
 void module_hoop_pictures(void);
 void module_hoop_outline(void);
-u8 module_run_fetch(u16 which);
 void module_hoop_marks(void);
 void module_block_draw(const u8 *rec, u8 colour, u8 mode);
 void module_stitches_walk(u8 which, u8 colour, u8 mode, u8 skip);

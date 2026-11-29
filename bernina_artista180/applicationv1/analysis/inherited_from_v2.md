@@ -370,9 +370,11 @@ that are built on these are V2's twelve- and thirteen-step walks:
     bail to the settings screen or say nothing is in the way. Done -- see
     the routine's own comment.
 
-  * `module_run_fetch` -- V2 H'240A3E, 461 instructions on H'11A349. V1's
-    `module_sew_screen` does not call it at all: where V2 calls sew_step then
-    run_fetch, V1 calls sew_step and then puts H'01 in H'110CA8. Not done.
+  * `module_run_fetch` -- V2 H'240A3E, 461 instructions on H'11A349, the
+    worst stale address in the tree. V1's `module_sew_screen` does not call
+    it at either of V2's two sites, and the third caller, inside
+    `module_reply_buffer`, is a routine V1 has not placed. Removed with its
+    29 cases, which were calling `module_sew_step`. Done.
 
   * `module_run_control` -- V2 H'241B36, 235 instructions on H'11F32B,
     H'11F32C and H'11F32D, none of which V1 mentions. Called from one
@@ -389,6 +391,27 @@ slot off. module_sew_step got H'231560, which is `module_colour_check`;
 module_run_fetch got H'231636, which is the real module_sew_step. Both sets
 of cases went with the addresses, so 22 cases called colour_check and 29
 called sew_step, under the names of routines they were not testing.
+
+### Absent, or merely untranslated? Ask a routine that exists in both
+
+Deleting a routine on the strength of "V1 never mentions its state byte" has
+a hole in it: the byte might be the right variable under V2's address, in
+which case the routine exists and the port simply left the address behind --
+which is kind 4, not kind 6, and the fix is a rename, not a deletion.
+
+The way to tell them apart is to find a routine that exists in BOTH builds
+and reads the byte in question, then read what V1 reads in its place.
+`module_busy` is that routine for both step counters: 63% aligned, and its
+states H'08 and H'09 are where V2 asks whether either machine has finished.
+V1's arms are two tests each -- H'110C8E bit 5 and H'110CBA -- against V2's
+six and five. No H'104078, no H'11A349, no H'11A346, no H'114D30. There is
+nothing for either counter to have been translated into.
+
+The same reading paired H'114D71, the third worst stale address, to
+H'110CBA at four independent positions, and showed in the same breath why it
+cannot be applied as a blanket rename: at states 02 and 03 V1 reads
+H'110CDB there instead. See analysis/module_busy.md for the arm-by-arm
+table and the four states still wrong in it.
 
 ### The rest of that cluster, read but not done
 
