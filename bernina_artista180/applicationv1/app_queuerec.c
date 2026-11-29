@@ -275,12 +275,17 @@ u8 queue_add_entry(u16 number, u16 offset)
     queue_put_byte10((u16)(at + 1), (u8)offset);
     REG16(0x001158D2UL) = (u16)(REG16(0x001158D2UL) + 1);
     queue_number_bump();
-    /* H'222758. The last thing V1 does. V2 goes on to draw the picker range
-     * and step it forward, and then returns one; V1 has neither call and
-     * never loads a result, so it returns whatever queue_record_fill left
-     * behind. The cases see H'05 where the C said H'01. */
-    queue_record_fill((u16)(at + 1));
-    return 0x01;
+    /* H'222758. queue_number_bump is the last thing V1 does -- a call with
+     * no argument, which is how it can be told from queue_record_fill. V2
+     * goes on to fill the record, draw the picker range and step it
+     * forward, and then returns one.
+     *
+     * And V1 never loads a result. queue_number_bump pops R6 back before
+     * it returns, so what comes out of queue_add_entry is what the bump
+     * above left in R6: the new value of H'1158D2. That is the H'05 and
+     * H'E8 the cases were asking for. */
+    queue_number_bump();
+    return (u8)REG16(0x001158D2UL);
 }
 
 /* ---- taking an entry out again -----------------------------------------

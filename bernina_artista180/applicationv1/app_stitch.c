@@ -90,14 +90,20 @@ u8 stitch_param_4(u16 n, u8 use_working)
     }
 }
 
-/* H'202C70. Leaves the pattern number behind at H'11A37E, which the
- * original does whether or not it goes on to use it. */
+/* V2's H'202C70 leaves the pattern number behind at H'11A37E whether or not
+ * it goes on to use it. V1 does not: the routine has no counterpart in the
+ * code map at all, V1 never names H'11A37E anywhere -- V2 names it twice --
+ * and every queue_add_entry case had the original leaving that word alone
+ * while the rebuild wrote it.
+ *
+ * app_service.c still reads H'11A37E for the service screen. That read is
+ * V2's address too and is just as wrong, but it is in diag_screen's
+ * neighbourhood, which does not align at all and wants its own pass. */
 u8 stitch_param_5(u16 n, u8 use_working)
 {
     u8 kind;
 
     kind = (u8)(REG8(stitch_work(n)) & 0x3F);
-    REG16(0x0011A37EUL) = n;
     if (kind == 0 || use_working == 0) kind = REG8(stitch_record(n) + 0x16);
 
     switch (kind) {
