@@ -528,7 +528,7 @@ u8 screen_leave_check(u16 *out, u8 forced)
 u8 link_claim(u8 owner)
 {
     if (REG8(0x00114D71UL) != 0 && REG8(0x00114D71UL) != owner) {
-        REG8(0x0011F334UL) = owner;
+        REG8(0x00110CBAUL) = owner;
         return 0x00;
     }
     REG8(0x00114D71UL) = owner;

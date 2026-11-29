@@ -575,7 +575,7 @@ void module_pause_toggle(void)
 
     if (module_running() == 0) { link_claim(0x03); return; }
 
-    if (REG8(0x00114D72UL) != 0) return;
+    if (REG8(0x00110CB1UL) != 0) return;
 
     if (REG8(0x0011F10CUL) == 0x00) {
         if ((REG8(0x00110C8EUL) & 0x21) != 0) return;
@@ -980,7 +980,7 @@ void module_colour_bitmap(u8 index)
     y0 = (u16)(py - vy + 0x008B);
 
     region_copy(0x0026, 0x002C, 0x00EA, 0x00EA, 0x002C,
-                0x000F1610UL, LCD_FRAME_A);
+                0x000ED600UL, LCD_FRAME_A);
 
     for (row = 0; row < h; row++) {
         u16 xbit = 0;
@@ -1922,7 +1922,7 @@ u8 module_settings_screen(void)
 #define MOD_NUMBERS     0x000FFFF2UL         /* +1 for entry one */
 #define MOD_WIDTHS      0x000FFFA5UL
 #define MOD_PAGE        REG8(0x00110CE2UL)   /* the first thumbnail shown */
-#define MOD_SAVE        0x000F1610UL
+#define MOD_SAVE        0x000ED600UL
 
 /* How many patterns the design in the current slot has. */
 static u8 module_thumb_total(void)
@@ -2748,10 +2748,10 @@ u8 module_slot_is_plain(void)
 {
     const u32 e = (u32)(long)(short)(u16)((u16)((u16)REG8(0x00115C6EUL) << 4));
 
-    if (REG8(0x00119F66UL + e) != 0x32) return 0x00;
-    if (REG8(0x00119F67UL + e) != 0x32) return 0x00;
-    if (REG8(0x00119F6BUL + e) != 0x00) return 0x00;
-    if (REG8(0x00119F6CUL + e) != 0x24) return 0x00;
+    if (REG8(0x001158FEUL + e) != 0x32) return 0x00;
+    if (REG8(0x001158FFUL + e) != 0x32) return 0x00;
+    if (REG8(0x00115903UL + e) != 0x00) return 0x00;
+    if (REG8(0x00115904UL + e) != 0x24) return 0x00;
     return 0x01;
 }
 
@@ -3078,13 +3078,13 @@ void module_slots_clear(void)
 
         REG16(0x00119F72UL + e) = 0x0000;
         REG16(0x00119F74UL + e) = 0x0000;
-        REG8(0x00119F66UL + e) = 0x32;
-        REG8(0x00119F67UL + e) = 0x32;
+        REG8(0x001158FEUL + e) = 0x32;
+        REG8(0x001158FFUL + e) = 0x32;
         REG8(0x00119F68UL + e) = 0x32;
         REG8(0x00119F69UL + e) = 0x32;
         REG8(0x00119F6AUL + e) = 0x5F;
-        REG8(0x00119F6BUL + e) = 0x00;
-        REG8(0x00119F6CUL + e) = 0x24;
+        REG8(0x00115903UL + e) = 0x00;
+        REG8(0x00115904UL + e) = 0x24;
         REG8(0x00119F6DUL + e) = 0x32;
         REG8(0x00119F6EUL + e) = 0x32;
         /* H'23F82C. The last three go to H'01, H'5A and H'02 here, where V3
@@ -3333,8 +3333,8 @@ void module_size_show(u16 across, u16 down)
 {
     const u32 e = (u32)(long)(short)(u16)((u16)((u16)REG8(0x00115C6EUL) << 4));
 
-    int_to_decimal((short)(u16)((u16)REG8(0x00119F67UL + e) +
-                               (u16)REG8(0x00119F66UL + e)),
+    int_to_decimal((short)(u16)((u16)REG8(0x001158FFUL + e) +
+                               (u16)REG8(0x001158FEUL + e)),
                    (char *)0x0011EEF4UL);
     REG8(0x0011EEB2UL) = 0x25;
     REG8(0x0011EEB3UL) = 0x00;
@@ -3358,14 +3358,14 @@ void module_scale_show(u16 across, u16 down)
 {
     const u32 e = (u32)(long)(short)(u16)((u16)((u16)REG8(0x00115C6EUL) << 4));
 
-    int_to_decimal((short)(u16)((u16)REG8(0x00119F66UL + e) << 1),
+    int_to_decimal((short)(u16)((u16)REG8(0x001158FEUL + e) << 1),
                    (char *)0x0011EEF4UL);
     REG8(0x0011EEB2UL) = 0x25;
     REG8(0x0011EEB3UL) = 0x00;
     str_append((char *)0x0011EEF4UL, (const char *)0x0011EEB2UL);
     module_label_mid_top((const char *)0x0011EEF4UL);
 
-    int_to_decimal((short)(u16)((u16)REG8(0x00119F67UL + e) << 1),
+    int_to_decimal((short)(u16)((u16)REG8(0x001158FFUL + e) << 1),
                    (char *)0x0011EEF4UL);
     REG8(0x0011EEB2UL) = 0x25;
     REG8(0x0011EEB3UL) = 0x00;
@@ -3459,9 +3459,9 @@ void module_hoop_pictures(void)
         (u16)((u16)REG8(0x00115C6EUL) << 4));
 
     const float across = (float)(u32)REG16(0x00100BEEUL + i2) * 2.0f *
-                         (float)(u32)REG8(0x00119F66UL + s16) / 100.0f;
+                         (float)(u32)REG8(0x001158FEUL + s16) / 100.0f;
     const float down   = (float)(u32)REG16(0x00100C26UL + i2) * 2.0f *
-                         (float)(u32)REG8(0x00119F67UL + s16) / 100.0f;
+                         (float)(u32)REG8(0x001158FFUL + s16) / 100.0f;
 
     if ((short)(long)across > 0x060E || (short)(long)down > 0x07D0) {
         module_step_picture(0x01, 0x00);
@@ -3847,13 +3847,13 @@ void module_design_corners(void)
     short x1, y1, x2, y2, x3, y3, x4, y4;
     short ax, ay, bx, by, cx2, cy2;
 
-    ang = ((float)(u32)REG8(0x00119F6CUL + s16) * 5.0f + -180.0f) *
+    ang = ((float)(u32)REG8(0x00115904UL + s16) * 5.0f + -180.0f) *
           0.0174532775f;
     cs = float_cos(float_flip(ang));
     sn = float_sin(float_flip(ang));
 
-    sx = (float)(u32)REG8(0x00119F66UL + s16) * 2.0f / 100.0f * 0.0759999976f;
-    sy = (float)(u32)REG8(0x00119F67UL + s16) * 2.0f / 100.0f * 0.0759999976f;
+    sx = (float)(u32)REG8(0x001158FEUL + s16) * 2.0f / 100.0f * 0.0759999976f;
+    sy = (float)(u32)REG8(0x001158FFUL + s16) * 2.0f / 100.0f * 0.0759999976f;
     w = (short)(long)(sx * (float)(u32)REG16(0x00100BEEUL + idx));
     h = (short)(long)(sy * (float)(u32)REG16(0x00100C26UL + idx));
 
@@ -3874,7 +3874,7 @@ void module_design_corners(void)
     module_turn_point((float)(long)(short)((short)-w / (short)2),
                       (float)(long)h2, cs, sn, ox, oy, &x4, &y4);
 
-    if (REG8(0x00119F6BUL + s16) == 0) {
+    if (REG8(0x00115903UL + s16) == 0) {
         module_turn_point((float)(long)(short)(w2 + 2),
                           (float)(long)(short)(h2 - 2),
                           cs, sn, ox, oy, &ax, &ay);
@@ -3920,7 +3920,7 @@ void module_design_corners(void)
     REG16(0x0011EF1AUL) = (u16)by;
     REG16(0x0011EF1CUL) = (u16)cx2;
     REG16(0x0011EF1EUL) = (u16)cy2;
-    REG16(0x0011EF0AUL) = (u16)REG8(0x00119F6CUL + s16);
+    REG16(0x0011EF0AUL) = (u16)REG8(0x00115904UL + s16);
 }
 
 /* H'234FA2. The design's outline drawn where H'23E93A says it is.
@@ -4262,7 +4262,7 @@ void module_screen_tick(void)
 
     case 0x08:
         if (REG8(0x00110CBAUL) != 0) return;
-        module_box4_press(REG8(0x00119F6BUL + s16));
+        module_box4_press(REG8(0x00115903UL + s16));
         module_hoop_pictures();
         module_stitches_draw();
         if (REG8(0x00110CBCUL) != 0) {
@@ -5114,7 +5114,7 @@ void module_turn_screen(void)
         if (module_machine_running() == 0) return;
         if (module_link_quiet() == 0) return;
 
-        REG8(0x00114D6DUL) = (u8)(REG8(0x00114D6DUL) + 1);
+        REG8(0x0011EEC3UL) = (u8)(REG8(0x0011EEC3UL) + 1);
         REG8(0x00115C4CUL) = (u8)(REG8(0x00114D6EUL) != 0 ? 0x0A : 0x01);
         REG8(0x0011EEC3UL) = 0x03;
         REG8(0x00115C4EUL) = 0x01;
@@ -5129,7 +5129,7 @@ void module_turn_screen(void)
         if (module_machine_running() == 0) return;
         if (module_link_quiet() == 0) return;
 
-        REG8(0x00114D6DUL) = (u8)(REG8(0x00114D6DUL) + 1);
+        REG8(0x0011EEC3UL) = (u8)(REG8(0x0011EEC3UL) + 1);
         REG8(0x00115C4CUL) = (u8)(REG8(0x00114D6EUL) != 0 ? 0x0A : 0x01);
         REG8(0x0011EEC3UL) = 0x03;
         REG8(0x00115C4EUL) = 0x01;
@@ -5441,16 +5441,16 @@ void module_size_shrink(void)
 {
     const u32 e = (u32)(long)(short)(u16)((u16)((u16)REG8(0x00115C6EUL) << 4));
 
-    if (REG8(0x00119F66UL + e) >= REG8(0x0011EF29UL) &&
-        REG8(0x00119F67UL + e) >= REG8(0x0011EF2AUL)) {
+    if (REG8(0x001158FEUL + e) >= REG8(0x0011EF29UL) &&
+        REG8(0x001158FFUL + e) >= REG8(0x0011EF2AUL)) {
         return;
     }
     if (REG16(0x00119F72UL + e) == 0x0000) return;
 
     REG8(0x00115C49UL) = 0x0A;
     REG8(0x0011EEC4UL) &= (u8)~0x08;
-    REG8(0x0011EF29UL) = REG8(0x00119F66UL + e);
-    REG8(0x0011EF2AUL) = REG8(0x00119F67UL + e);
+    REG8(0x0011EF29UL) = REG8(0x001158FEUL + e);
+    REG8(0x0011EF2AUL) = REG8(0x001158FFUL + e);
 }
 
 /* The five bytes H'233E56 keeps its copy of, taken from the slot in hand. */
@@ -5459,10 +5459,10 @@ static void module_slot_snapshot(void)
     const u8  s = REG8(0x00115C6EUL);
     const u32 e = (u32)(long)(short)(u16)((u16)((u16)s << 4));
 
-    REG8(0x0011EF36UL) = REG8(0x00119F66UL + e);
-    REG8(0x0011EF22UL) = REG8(0x00119F67UL + e);
-    REG8(0x0011EF23UL) = REG8(0x00119F6BUL + e);
-    REG8(0x0011EF24UL) = REG8(0x00119F6CUL + e);
+    REG8(0x0011EF36UL) = REG8(0x001158FEUL + e);
+    REG8(0x0011EF22UL) = REG8(0x001158FFUL + e);
+    REG8(0x0011EF23UL) = REG8(0x00115903UL + e);
+    REG8(0x0011EF24UL) = REG8(0x00115904UL + e);
     REG8(0x0011EF25UL) = s;
 }
 
@@ -5705,13 +5705,13 @@ void module_sizes_screen(void)
     if (module_sizes_key_ready() == 0) return;
 
     switch (value) {
-    case 0x0002: module_pct_down(0x00119F66UL, 0x00); break;
-    case 0x0003: module_pct_middle(0x00119F66UL, 0x0011EEB7UL, 0x00); break;
-    case 0x0004: module_pct_up(0x00119F66UL, 0x00); break;
+    case 0x0002: module_pct_down(0x001158FEUL, 0x00); break;
+    case 0x0003: module_pct_middle(0x001158FEUL, 0x0011EEB7UL, 0x00); break;
+    case 0x0004: module_pct_up(0x001158FEUL, 0x00); break;
 
-    case 0x0005: module_pct_down(0x00119F67UL, 0x01); break;
-    case 0x0006: module_pct_middle(0x00119F67UL, 0x0011EEB8UL, 0x01); break;
-    case 0x0007: module_pct_up(0x00119F67UL, 0x01); break;
+    case 0x0005: module_pct_down(0x001158FFUL, 0x01); break;
+    case 0x0006: module_pct_middle(0x001158FFUL, 0x0011EEB8UL, 0x01); break;
+    case 0x0007: module_pct_up(0x001158FFUL, 0x01); break;
 
     case 0x0009: module_pair_down(0x00119F68UL, 0x00119F69UL, 0x02); break;
     case 0x000A: module_pair_middle(0x00119F68UL, 0x00119F69UL, 0x02); break;
@@ -5774,19 +5774,19 @@ u8 module_slot_changed(void)
         return 0x01;
     }
 
-    if (REG8(0x00119F66UL + e) != REG8(0x0011EF36UL)) {
+    if (REG8(0x001158FEUL + e) != REG8(0x0011EF36UL)) {
         module_slot_snapshot();
         return 0x01;
     }
-    if (REG8(0x00119F67UL + e) != REG8(0x0011EF22UL)) {
+    if (REG8(0x001158FFUL + e) != REG8(0x0011EF22UL)) {
         module_slot_snapshot();
         return 0x01;
     }
-    if (REG8(0x00119F6BUL + e) != REG8(0x0011EF23UL)) {
+    if (REG8(0x00115903UL + e) != REG8(0x0011EF23UL)) {
         module_slot_snapshot();
         return 0x01;
     }
-    if (REG8(0x00119F6CUL + e) != REG8(0x0011EF24UL)) {
+    if (REG8(0x00115904UL + e) != REG8(0x0011EF24UL)) {
         module_slot_snapshot();
         return 0x01;
     }
@@ -5822,8 +5822,8 @@ static void module_size_percent_label(void)
 {
     const u32 slot = module_slot16();
 
-    int_to_decimal((short)(u16)((u16)REG8(0x00119F67UL + slot) +
-                                (u16)REG8(0x00119F66UL + slot)),
+    int_to_decimal((short)(u16)((u16)REG8(0x001158FFUL + slot) +
+                                (u16)REG8(0x001158FEUL + slot)),
                    (char *)0x0011EEF4UL);
     REG8(0x0011EEB2UL) = 0x25;              /* '%' */
     REG8(0x0011EEB3UL) = 0x00;
@@ -5842,8 +5842,8 @@ static void module_size_touched(void)
 static void module_size_step(u8 up)
 {
     const u32 slot = module_slot16();
-    const u32 a = 0x00119F66UL + slot;
-    const u32 b = 0x00119F67UL + slot;
+    const u32 a = 0x001158FEUL + slot;
+    const u32 b = 0x001158FFUL + slot;
 
     if (up) {
         if (REG8(a) >= 0x64 || REG8(b) >= 0x64) return;
@@ -5864,8 +5864,8 @@ static void module_size_step(u8 up)
 static void module_size_middle(void)
 {
     const u32 slot = module_slot16();
-    const u32 a = 0x00119F66UL + slot;
-    const u32 b = 0x00119F67UL + slot;
+    const u32 a = 0x001158FEUL + slot;
+    const u32 b = 0x001158FFUL + slot;
 
     if (module_link_quiet() == 0) return;
 
@@ -5966,7 +5966,7 @@ void module_hoop_screen(void)
         if (module_sizes_ready(0x00, 0x01) == 0) return;
         if (module_link_quiet() == 0) return;
         {
-            const u32 a = 0x00119F6BUL + module_slot16();
+            const u32 a = 0x00115903UL + module_slot16();
 
             REG8(a) = (u8)(REG8(a) == 0x01 ? 0x00 : 0x01);
             module_box4_press(REG8(a));
@@ -6074,7 +6074,7 @@ void module_hoop_screen(void)
         REG8(0x00110C93UL) = 0x01;
         REG8(0x00115C46UL) = 0x01;
         REG8(0x00115C48UL) = 0x01;
-        REG8(0x00114D72UL) = 0x00;
+        REG8(0x00110CB1UL) = 0x00;
         return;
 
     case 0x0060:                            /* H'225D62, V3's H'0C */
@@ -6114,7 +6114,7 @@ void module_hoop_screen(void)
         if (module_link_quiet() == 0) return;
         if (module_turn_fits(0x01) == 0) return;
         {
-            const u32 a = 0x00119F6CUL + module_slot16();
+            const u32 a = 0x00115904UL + module_slot16();
             short deg;
 
             REG8(a) = (u8)(REG8(a) - 0x06);
@@ -6183,9 +6183,9 @@ u8 module_turn_fits(u8 turn)
     const u32 idx = (u32)(long)(short)(u16)(
         (u16)((u16)REG8(0x00115A4EUL + (u32)(long)(short)(u16)(
             0x0012 * (u16)REG8(0x00115C6EUL))) << 1));
-    const float w = (float)(u32)REG8(0x00119F66UL + s16) * 2.0f / 100.0f
+    const float w = (float)(u32)REG8(0x001158FEUL + s16) * 2.0f / 100.0f
                     * (float)(u32)REG16(0x00100BEEUL + idx);
-    const float h = (float)(u32)REG8(0x00119F67UL + s16) * 2.0f / 100.0f
+    const float h = (float)(u32)REG8(0x001158FFUL + s16) * 2.0f / 100.0f
                     * (float)(u32)REG16(0x00100C26UL + idx);
     const float diag = float_sqrt(h * h + w * w);
     float corner = 0.0f, ang = 0.0f, t, x, y;
@@ -6196,13 +6196,13 @@ u8 module_turn_fits(u8 turn)
      * has six callers between them; this build has the step built in at
      * -6.0f and exactly one caller, the rotate key on screen H'16. */
     if (turn == 0x01) {
-        ang = (float)(u32)REG8(0x00119F6CUL + s16) - 6.0f;
+        ang = (float)(u32)REG8(0x00115904UL + s16) - 6.0f;
     } else if (turn == 0x00) {
-        ang = (float)(u32)REG8(0x00119F6CUL + s16);
+        ang = (float)(u32)REG8(0x00115904UL + s16);
     }
 
     ang = (ang * 5.0f + -180.0f) * 0.017453277f;
-    if (REG8(0x00119F6BUL + s16) == 0x01) ang = float_flip(ang);
+    if (REG8(0x00115903UL + s16) == 0x01) ang = float_flip(ang);
 
     t = corner + ang;
     x = float_cos(t) * diag;

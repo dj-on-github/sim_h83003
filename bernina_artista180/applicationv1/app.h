@@ -361,7 +361,7 @@
  * does not lose either.
  */
 #define STITCH_TABLE    REG32(0x00110D1EUL)   /* -> the 24-byte descriptors */
-#define STITCH_WORKING  0x0E4010UL          /* 16 bytes a pattern */
+#define STITCH_WORKING  0x00115DAEUL          /* 16 bytes a pattern */
 #define STITCH_ALT_MODE (REG8(0x00115D95UL) & 0x40)
 #define STITCH_SET      REG8(0x57FF80UL)    /* which of the two data sets */
 
@@ -541,7 +541,7 @@ typedef struct {
  * slot * H'12. Both indices are worked out afresh for every single field
  * in the original, which is written out here as it stands.
  */
-#define PAT_A(off) (0x00119F66UL \
+#define PAT_A(off) (0x001158FEUL \
     + (u32)(long)(short)(u16)((u16)REG8(0x00115C6EUL) << 4) + (u32)(off))
 #define PAT_B(off) (0x00115A4EUL \
     + (u32)(long)(short)(u16)(0x12 * (u16)REG8(0x00115C6EUL)) + (u32)(off))

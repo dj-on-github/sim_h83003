@@ -321,7 +321,7 @@ void sew_params_publish(void)
 {
     REG8(0xFFFEE2UL) = REG8(0x00115D94UL);
     REG8(0xFFFEE3UL) = REG8(0x00115D95UL);
-    REG8(0x0011A3ABUL) = REG8(0x00115D97UL);
+    REG8(0x00115D97UL) = REG8(0x00115D97UL);
     REG8(0xFFFEE6UL) = REG8(0x00115D98UL);
     REG8(0x0011A3ADUL) = REG8(0x00115D99UL);
     REG8(0xFFFEE9UL) = REG8(0x00115C86UL);
@@ -338,7 +338,7 @@ void sew_params_save(void)
     REG8(0x0011A3AEUL) = REG8(0xFFFEEAUL);
     REG8(0x0011A3AFUL) = REG8(0x00115C84UL);
     REG8(0x0011A3B0UL) = REG8(0x00119DB3UL);
-    REG8(0x0011A3B1UL) = REG8(0x0011A3ABUL);
+    REG8(0x0011A3B1UL) = REG8(0x00115D97UL);
     REG8(0x0011A3B2UL) = REG8(0xFFFEE6UL);
     REG8(0x0011A3B3UL) = REG8(0x00FFFEE7UL);
     REG8(0x0011A3B4UL) = REG8(0x00119DB4UL);
@@ -357,7 +357,7 @@ void sew_params_restore(void)
     v = REG8(0x0011A3B0UL);
     REG8(0x00119DB3UL) = v;
     REG8(0x00119DB3UL) = v;
-    REG8(0x0011A3ABUL) = REG8(0x0011A3B1UL);
+    REG8(0x00115D97UL) = REG8(0x0011A3B1UL);
     REG8(0xFFFEE6UL) = REG8(0x0011A3B2UL);
     REG8(0x00FFFEE7UL) = REG8(0x0011A3B3UL);
     v = REG8(0x0011A3B4UL);
@@ -567,7 +567,7 @@ void sew_display_scale(u8 v)
         a = (u8)((short)((short)(u16)((u16)(0x12 * (u16)v) + 5) / (short)10));
         if (a > top) a = top;
 
-        b = (u8)((short)((short)(u16)((u16)(0x12 * (u16)REG8(0x0011A3ABUL)) + 5)
+        b = (u8)((short)((short)(u16)((u16)(0x12 * (u16)REG8(0x00115D97UL)) + 5)
                          / (short)10));
         if (b > top) b = top;
 
@@ -576,7 +576,7 @@ void sew_display_scale(u8 v)
     } else {
         REG8(0xFFFEE4UL) = REG8(0x00115C84UL);
         REG8(0xFFFEE5UL) = (u8)((REG8(0xFFFEE5UL) & 0x80) |
-                                REG8(0x0011A3ABUL));
+                                REG8(0x00115D97UL));
     }
 }
 

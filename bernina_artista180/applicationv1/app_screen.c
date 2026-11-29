@@ -785,7 +785,7 @@ void dialog_backdrop_save(u8 force)
     if (REG8(0x0011588FUL) == 0 && force == 0) return;
 
     region_copy(0x0030, 0x00A0, 0x00E7, 0x00C0, 0x00A0,
-                LCD_FRAME_A, 0x000F1610UL);
+                LCD_FRAME_A, 0x000ED600UL);
 
     if (force == 0) REG8(0x0011588FUL) = 0;
 }

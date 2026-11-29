@@ -200,7 +200,7 @@ u8 module_run_control(u8 what)
         REG8(0x0011F32BUL) = 0x00;
         REG8(0x0011F32DUL) = 0x00;
         REG8(0x0011F32CUL) = 0x00;
-        REG8(0x0011F32EUL) = 0x01;
+        REG8(0x0011EF53UL) = 0x01;
         return 0x01;
     }
 
@@ -221,8 +221,8 @@ u8 module_run_control(u8 what)
                 REG8(0x0011EEC4UL) |= 0x08;
                 link_send_start();
             }
-            v = (u8)(REG8(0x0011F32EUL) + 1);
-            REG8(0x0011F32EUL) = v;
+            v = (u8)(REG8(0x0011EF53UL) + 1);
+            REG8(0x0011EF53UL) = v;
             if (v <= 0x64) label_percent_left(v);
         }
 
@@ -467,7 +467,7 @@ void module_restart(void)
     REG8(0x00FFFEC4UL) |= 0x20;
     REG8(0x00110CACUL) = 0x03;
     REG8(0x00110CD0UL) = 0x00;
-    REG8(0x00114D72UL) = 0x01;
+    REG8(0x00110CB1UL) = 0x01;
     REG8(0x00114D73UL) = 0x00;
     module_talk_end();
 }
@@ -529,7 +529,7 @@ void screen_store(u8 slot, u8 out)
 
     switch (slot) {
     case 0x01: at = 0x000E8B00UL; break;
-    case 0x02: at = 0x000F1610UL; break;
+    case 0x02: at = 0x000ED600UL; break;
     case 0x03: at = 0x000F2100UL; break;
     case 0x04: at = 0x000F6C00UL; break;
     default: return;

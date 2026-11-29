@@ -3,16 +3,12 @@ analog_scan
 bar_width 60->40
 beep_defaults_write
 beep_settings_screen
-bitmap_draw_mirrored
 cold_start
 demo_screen_step
 dialog_backdrop_save
 dialog_show
 display_init -- the whole of sub_2105C4
 display_refresh_tick
-embroidery_panel_save H'11F4E6=00
-embroidery_panel_save H'11F4E6=01
-embroidery_panel_save H'11F4E6=FF
 feed_demand_apply
 feed_position_set
 first_item_of_category
@@ -23,6 +19,7 @@ foot_pressure_screen
 foot_ramp
 foot_test_step state=00
 foot_test_step state=08
+goto_number_screen
 hall_step_settle count=0B
 hall_target_save
 handwheel_track
@@ -96,19 +93,10 @@ isr_sci0_txi msg=05 sub=02 i=01
 isr_sci0_txi msg=05 sub=04 i=01
 isr_sci0_txi msg=05 sub=04 i=09
 isr_sci0_txi msg=05 sub=0C i=00
-isr_sci0_txi msg=05 sub=0E i=00
-isr_sci0_txi msg=05 sub=0E i=01
-isr_sci0_txi msg=05 sub=0E i=02
-isr_sci0_txi msg=05 sub=0E i=03
-isr_sci0_txi msg=05 sub=0E i=09
 isr_sci0_txi msg=07 i=00
 isr_sci0_txi msg=0C i=00
 isr_sci0_txi msg=0C i=10
 isr_sci0_txi msg=0E i=01
-isr_sci0_txi msg=0F i=00
-isr_sci0_txi msg=0F i=03
-isr_sci0_txi msg=0F i=05
-isr_sci0_txi msg=0F i=09
 isr_sci0_txi state=06
 item_flags_clear
 item_preview cat=01
@@ -116,9 +104,6 @@ item_preview cat=04
 item_preview cat=05
 item_preview cat=0F
 item_preview cat=10
-item_preview cat=11
-item_preview cat=12
-item_preview cat=20
 item_preview_stitch
 itu1_borrow
 key_and_diag
@@ -182,15 +167,13 @@ menu_six_categories
 menu_ten_categories
 menu_three_lists
 menu_twelve_choice
-message_hold_done
 message_show
-module_area_restore
-module_area_save
 module_box4_press
 module_buffers_clear want=00 slot=03
 module_buffers_clear want=04 slot=00
 module_buffers_clear want=11 slot=07
 module_busy
+module_colour_back
 module_colour_bitmap
 module_colour_bitmap index=00 first
 module_colour_bitmap index=00 hoop moved
@@ -198,6 +181,8 @@ module_colour_bitmap index=01 second
 module_colour_bitmap index=02 third, moved
 module_colour_bitmap index=03 fourth
 module_colour_check
+module_colour_run
+module_colour_step_service
 module_colours_show
 module_design_outline
 module_edge_service H'FFFEF7=02
@@ -222,6 +207,7 @@ module_hoop_up
 module_hoop_up_left
 module_hoop_up_right
 module_key
+module_kind_screen
 module_letter_box
 module_lid_check
 module_link_lost
@@ -231,12 +217,18 @@ module_list_insert
 module_list_remove_draw
 module_measure_first
 module_measure_second
+module_page_back
+module_page_on
 module_park
 module_pattern_add
 module_pattern_screen
 module_pause_toggle
+module_pick_row
+module_pick_screen
+module_pick_screen_b
 module_ready
 module_reset_wait
+module_reset_walk
 module_restart answer, state 0
 module_restart answer, state 4
 module_restart answer, state 6
@@ -252,12 +244,17 @@ module_running H'FFFEC0=07
 module_running H'FFFEC0=FF
 module_scale_show
 module_send_step
+module_settings_screen
+module_sew_screen
 module_sew_step
 module_size_labels
+module_sizes_screen
+module_slot_changed
 module_state_clear slot=00
 module_state_clear slot=01
 module_state_clear slot=09
 module_state_machine
+module_stitch_marks_clear
 module_switches_ask_12
 module_switches_ask_13
 module_switches_show
@@ -266,6 +263,7 @@ module_switches_toggle
 module_talk_end state=04
 module_talk_end state=06
 module_talk_end state=07
+module_turn_screen
 module_unpark
 motor_1_step
 motor_1_step_home
@@ -429,6 +427,7 @@ screen_body_03
 screen_body_05
 screen_body_06
 screen_body_08
+screen_body_09
 screen_body_0A
 screen_body_0B
 screen_body_0C
@@ -436,6 +435,12 @@ screen_body_0D
 screen_body_0E
 screen_body_0F
 screen_body_10
+screen_body_11
+screen_body_12
+screen_body_13
+screen_body_14
+screen_body_15
+screen_body_16
 screen_body_17
 screen_body_18
 screen_body_19
@@ -448,6 +453,8 @@ screen_body_1F
 screen_body_20
 screen_body_21
 screen_body_22
+screen_body_23
+screen_body_24
 screen_body_25
 screen_body_26
 screen_body_27
@@ -466,6 +473,7 @@ screen_body_33
 screen_body_34
 screen_body_35
 screen_body_36
+screen_body_37
 screen_body_38
 screen_body_39
 screen_body_3A
@@ -487,16 +495,11 @@ screen_body_4D
 screen_dispatch
 screen_hand_over
 screen_leave_check
-screen_put_away slot=01 both
-screen_put_away slot=01 fetch
-screen_put_away slot=01 put away
 screen_put_away slot=02 both
 screen_put_away slot=02 fetch
 screen_put_away slot=02 put away
 screen_request
 screen_state_park
-screen_store slot=01 out=00
-screen_store slot=01 out=01
 screen_store slot=02 out=00
 screen_store slot=02 out=01
 screen_touch
@@ -540,6 +543,7 @@ stitch_fetch_next
 stitch_length_choose
 stitch_length_screen
 stitch_length_shown
+stitch_number_screen
 stitch_reset_current slot=00 attr=00
 stitch_reset_current slot=00 attr=08
 stitch_reset_current slot=01 attr=00

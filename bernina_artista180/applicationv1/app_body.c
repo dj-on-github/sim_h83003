@@ -163,7 +163,7 @@ void list_arrows(u16 index, u16 span, u16 back_box, u16 fwd_box, u8 fresh)
 void picker_strip_restore(void)
 {
     region_copy(0x0030, 0x00A0, 0x00E7, 0x00C0, 0x00A0,
-                0x000F1610UL, LCD_FRAME_A);
+                0x000ED600UL, LCD_FRAME_A);
     dialog_number_draw(REG16(0x001158CEUL));
     REG8(0x0011588FUL) = 0x01;
 }
@@ -1074,7 +1074,7 @@ void status_bar_refresh(u8 redraw_all)
     if (redraw_all != 0) {
         REG16(0x0011AF18UL) = 0xFFFF;
         REG16(0x0011AF16UL) = 0xFFFF;
-        REG16(0x0011B0F2UL) = 0xFFFF;
+        REG16(0x0011AF1AUL) = 0xFFFF;
         REG16(0x0011AF1AUL) = 0xFFFF;
         REG16(0x0011AF1CUL) = 0xFFFF;
         REG16(0x0011AF1EUL) = 0xFFFF;
@@ -1133,7 +1133,7 @@ void status_bar_refresh(u8 redraw_all)
         REG16(0x0011AF1EUL) = STATUS_FA_3;
     }
 
-    if (STATUS_FA_7 != REG16(0x0011B0F2UL)) {
+    if (STATUS_FA_7 != REG16(0x0011AF1AUL)) {
         if (REG8(0x00FFFEFAUL) & 0x80) {
             status_mark_clear();
             bitmap_draw(0x0032, 0x001E, 0x0046, 0x0025,
@@ -1141,7 +1141,7 @@ void status_bar_refresh(u8 redraw_all)
         } else if (!(REG8(0x00FFFEF7UL) & 0x08)) {
             status_mark_clear();
         }
-        REG16(0x0011B0F2UL) = STATUS_FA_7;
+        REG16(0x0011AF1AUL) = STATUS_FA_7;
     }
 
     if (STATUS_F7_3 != REG16(0x0011AF1AUL)) {
@@ -3438,9 +3438,9 @@ void screen_body_30(void)
 
         /* Still inside the lay-out: the "queue is full" message, which
          * H'210F24 raises and only this screen puts up. */
-        if (REG8(0x00115883UL) == 0x44 && REG8(0x00119E9AUL) != 0) {
+        if (REG8(0x00115883UL) == 0x44 && REG8(0x0011A662UL) != 0) {
             message_show(0x0015);
-            REG8(0x00119E9AUL) = 0x00;
+            REG8(0x0011A662UL) = 0x00;
         }
     }
 
@@ -4296,12 +4296,12 @@ u8 needle_position_screen(u8 fresh)
             const u8 v = queue_get_low6(REG16(0x00FFFEFEUL));
 
             REG8(0x00FFFEECUL) = v;
-            REG8(0x0011B183UL) = v;
+            REG8(0x0011AF95UL) = v;
         } else {
             const u8 v = REG8(0x00FFFEECUL);
 
             REG8(0x00FFFEECUL) = v;
-            REG8(0x0011B183UL) = v;
+            REG8(0x0011AF95UL) = v;
         }
 
         bar_needle((u16)REG8(0x00FFFEECUL), (u16)limit, 0x01,
@@ -4369,13 +4369,13 @@ u8 needle_position_screen(u8 fresh)
     screen_stack_pop();
 
     if (REG8(0x00FFFEE2UL) != 0) {
-        queue_put_low6(REG16(0x00FFFEFEUL), REG8(0x0011B183UL));
+        queue_put_low6(REG16(0x00FFFEFEUL), REG8(0x0011AF95UL));
         screen_from_slot(0x01);
         REG8(0x0011A662UL) = 0x01;
         return 0x00;
     }
 
-    REG8(0x00FFFEECUL) = REG8(0x0011B183UL);
+    REG8(0x00FFFEECUL) = REG8(0x0011AF95UL);
 
     if (screen_stack_depth() != 0) {
         screen_switch(screen_stack_at(screen_stack_depth()), 0x01, 0x00);

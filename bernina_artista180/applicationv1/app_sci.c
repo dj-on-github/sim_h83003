@@ -302,7 +302,7 @@ static void tx_msg_02(void)
         REG8(0x0011EEC5UL) = REG8(0x00115C6EUL);
         link_gap_100();
     } else {
-        const u32 at = 0x00119F66UL
+        const u32 at = 0x001158FEUL
                      + (u32)(long)(short)(u16)((u16)REG8(0x00115C6EUL) << 4)
                      + (u32)(u16)(i - 2);
 
@@ -550,7 +550,7 @@ static void tx_blk_sub4(void)
         link_gap_100();
         return;
     case 0x0001: {
-        u16 left = (u16)(REG16(0x0011F0CCUL) - tx_block_offset());
+        u16 left = (u16)(REG16(0x0011EEE2UL) - tx_block_offset());
 
         REG16(0x0011EECAUL) = left;
         if (left > 0x0200) {
@@ -563,7 +563,7 @@ static void tx_blk_sub4(void)
     }
     case 0x0002: REG8(0x0011EEC5UL) = REG8(0x0011EECBUL); link_gap_100(); return;
     case 0x0003: REG8(0x0011EEC5UL) = REG8(0x0011EED6UL); link_gap_100(); return;
-    case 0x0004: REG8(0x0011EEC5UL) = REG8(0x0011F0CCUL); link_gap_100(); return;
+    case 0x0004: REG8(0x0011EEC5UL) = REG8(0x0011EEE2UL); link_gap_100(); return;
     case 0x0005: REG8(0x0011EEC5UL) = REG8(0x0011F0CDUL); link_gap_100(); return;
     case 0x0006: REG8(0x0011EEC5UL) = REG8(0x000FFFFCUL); link_gap_100(); return;
     case 0x0007: REG8(0x0011EEC5UL) = REG8(0x000FFFFDUL); link_gap_100(); return;
@@ -1077,7 +1077,7 @@ static void rx_blk_sub4_arrived(void)
 {
     REG8(0x0011EED8UL) = 0x04;
     REG8(0x00110C8EUL) = REG8(0x000FFFFEUL);
-    REG16(0x0011F0CAUL) = (u16)(REG16(0x0011F0CAUL) + REG16(0x0011F0CCUL));
+    REG16(0x0011F0CAUL) = (u16)(REG16(0x0011F0CAUL) + REG16(0x0011EEE2UL));
 }
 
 static void rx_blk_sub4(void)
@@ -1097,10 +1097,10 @@ static void rx_blk_sub4(void)
         REG8(0x0011F0C9UL) = REG8(0x0011EEDDUL);
         if (REG8(0x0011EEDDUL) == 0) REG16(0x0011F0CAUL) = 0x0000;
         return;
-    case 0x0004: REG16(0x0011F0CCUL) = (u16)((u16)REG8(0x0011EEDDUL) << 8); return;
+    case 0x0004: REG16(0x0011EEE2UL) = (u16)((u16)REG8(0x0011EEDDUL) << 8); return;
     case 0x0005:
-        REG16(0x0011F0CCUL) =
-            (u16)(REG16(0x0011F0CCUL) | (u16)REG8(0x0011EEDDUL));
+        REG16(0x0011EEE2UL) =
+            (u16)(REG16(0x0011EEE2UL) | (u16)REG8(0x0011EEDDUL));
         return;
     case 0x0006: REG8(0x000FFFFCUL) = REG8(0x0011EEDDUL); return;
     case 0x0007: REG8(0x000FFFFDUL) = REG8(0x0011EEDDUL); return;
@@ -1347,7 +1347,7 @@ static void rx_msg_02(void)
         REG8(0x00115C6EUL) = REG8(0x0011EEDDUL);
         if (REG8(0x0011EEDDUL) >= 0x1C) REG8(0x00115C6EUL) = 0x1B;
     } else {
-        const u32 at = 0x00119F66UL +
+        const u32 at = 0x001158FEUL +
             (u32)(long)(short)(u16)((u16)REG8(0x00115C6EUL) << 4) +
             (u32)(u16)(i - 2);
 

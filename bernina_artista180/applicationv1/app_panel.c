@@ -1685,10 +1685,10 @@ void panel_strip_box(u8 key, u16 box, u8 fresh)
         REG16(0x0011AEF8UL) = 0xFFFF;
         REG16(0x0011AEFAUL) = 0xFFFF;
         REG16(0x0011AF02UL) = 0xFFFF;
-        REG16(0x0011B0E2UL) = 0xFFFF;
-        REG16(0x0011B0E4UL) = 0xFFFF;
-        REG16(0x0011B0E6UL) = 0xFFFF;
-        REG16(0x0011B0E8UL) = 0xFFFF;
+        REG16(0x0011AEFEUL) = 0xFFFF;
+        REG16(0x0011AF00UL) = 0xFFFF;
+        REG16(0x0011AF02UL) = 0xFFFF;
+        REG16(0x0011AF04UL) = 0xFFFF;
         REG16(0x0011AF0EUL) = 0xFFFF;
         return;            /* the fresh path branches past the tail below */
     }
@@ -1719,9 +1719,9 @@ void panel_strip_box(u8 key, u16 box, u8 fresh)
                    (u16)(REG8(0x00FFFEF6UL) & 0x40)); break;
     case 0x06: strip_light(box, 0x0011AEFAUL,
                    (u16)(REG8(0x00FFFEF6UL) & 0x80)); break;
-    case 0x09: strip_light(box, 0x0011B0E2UL,
+    case 0x09: strip_light(box, 0x0011AEFEUL,
                    (u16)(REG8(0x00FFFEF5UL) & 0x08)); break;
-    case 0x0A: strip_light(box, 0x0011B0E4UL,
+    case 0x0A: strip_light(box, 0x0011AF00UL,
                    (u16)(REG8(0x00FFFEF5UL) & 0x80)); break;
 
     case 0x04: strip_picture(box, entry, 0x0011AEF2UL,
@@ -1733,15 +1733,15 @@ void panel_strip_box(u8 key, u16 box, u8 fresh)
                    (u16)(REG8(0x00FFFEF6UL) & 0x0F), 0x00111342UL); break;
     case 0x0C: strip_picture(box, entry, 0x0011AEECUL,
                    (u16)(REG8(0x00FFFEF5UL) & 0x03), 0x00111332UL); break;
-    case 0x46: strip_picture(box, entry, 0x0011B0E8UL,
+    case 0x46: strip_picture(box, entry, 0x0011AF04UL,
                    (u16)REG8(0x00FFFEFDUL), 0x001113AEUL); break;
 
     case 0x44: {
         const u16 v = (u16)(REG8(0x00FFFEF5UL) & 0x04);
 
-        if (REG16(0x0011B0E6UL) != v) {
+        if (REG16(0x0011AF02UL) != v) {
             strip_patch(box, entry, v != 0 ? 0x003B0691UL : 0x003B0722UL);
-            REG16(0x0011B0E6UL) = v;
+            REG16(0x0011AF02UL) = v;
         }
         break;
     }
@@ -2351,8 +2351,8 @@ u8 stitch_length_screen(u8 fresh)
     if (fresh != 0) {
         screen_stack_push();
 
-        REG16(0x0011B124UL) = (u16)((u16)bus_byte_11() - 2);
-        int_to_decimal((short)REG16(0x0011B124UL), shown);
+        REG16(0x0011AF3EUL) = (u16)((u16)bus_byte_11() - 2);
+        int_to_decimal((short)REG16(0x0011AF3EUL), shown);
         str_append(shown, (const char *)0x0024E696UL);
         text_draw(shown, 0x006B, 0x008D, 0x008A, 0x0096,
                   0x0001, 0x00, (const u8 *)0x00115180UL);
@@ -2370,7 +2370,7 @@ u8 stitch_length_screen(u8 fresh)
     at = (short)(int)((float)(long)(short)(u16)REG8(0x0011A6B9UL) *
                       u2f(0x3E8A3D71UL) + u2f(0x40200000UL));
 
-    if (at > (short)REG16(0x0011B124UL)) {
+    if (at > (short)REG16(0x0011AF3EUL)) {
         at = (short)REG16(0x0011AF3EUL);
         REG8(0x0011A6B9UL) = REG8(0x0011A6B9UL);
     } else {

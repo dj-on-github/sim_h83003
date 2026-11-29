@@ -130,7 +130,7 @@ void sew_params_from_pattern(void)
 
     n = queue_pattern(QUEUE_POS);
     REG8(0x00115D97UL) = stitch_param_1(n, 0);
-    REG8(0x0011A3ABUL) = REG8(0x00115D97UL);
+    REG8(0x00115D97UL) = REG8(0x00115D97UL);
 
     REG8(0xFFFEE6UL) = REG8(0x00115D98UL);
     REG8(0x00FFFEE7UL) = REG8(0x00115DA1UL);
@@ -678,7 +678,7 @@ void stitch_fetch_next(void)
     u8  c;
     u16 t;
 
-    REG8(0x0011A3BCUL) = REG8(0x00115DA0UL);
+    REG8(0x00115C9BUL) = REG8(0x00115DA0UL);
     REG8(0x0011A3BDUL) = REG8(0x00115DA1UL);
     REG8(0x00115C9CUL) = REG8(0x00115DA1UL);
     REG8(0x00115C9DUL) = REG8(0x00115DA2UL);
@@ -832,7 +832,7 @@ void stitch_begin(void)
     u16 count, near, far;
     u32 base;
 
-    REG8(0x0011A3BCUL) = REG8(0x00115DA0UL);
+    REG8(0x00115C9BUL) = REG8(0x00115DA0UL);
     REG8(0x0011A3BDUL) = REG8(0x00115DA1UL);
     REG8(0x00115C9CUL) = REG8(0x00115DA1UL);
     REG8(0x00115C9DUL) = REG8(0x00115DA2UL);
@@ -1013,7 +1013,7 @@ void pattern_defaults_load(u16 n, u8 mark)
     else                         v = REG8(0x57B6D7UL + off);
     REG8(0x00115D99UL) = v;
 
-    REG8(0x0011A3ABUL) = REG8(0x00115D97UL);
+    REG8(0x00115D97UL) = REG8(0x00115D97UL);
     REG8(0x0011A3ADUL) = v;
 
     REG8(0x00115D9BUL) = (u8)(REG8(0x00115D9BUL) & 0xF0);
@@ -1370,7 +1370,7 @@ void pattern_make_current(void)
             } else {
                 REG8(0xFFFEF5UL) |= 0x04;
                 REG8(0x00FFFEF5UL) |= 0x04;
-                REG8(0x0E4020UL) = (u8)(REG8(0x0E4020UL) & 0x80);
+                REG8(0x00115DBEUL) = (u8)(REG8(0x00115DBEUL) & 0x80);
             }
         } else {
             if (!(REG8(0x00115C82UL) & 0x02)) stitch_chunk_first();

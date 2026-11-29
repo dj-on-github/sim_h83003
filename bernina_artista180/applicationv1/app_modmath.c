@@ -235,7 +235,7 @@ u8 pattern_record_at(u8 *rec, u8 index)
 void pattern_half_extent(u16 *half_w, u16 *half_h, u8 slot)
 {
     u8 rec[0x18];
-    const u32 base = 0x00119F66UL + (u32)(long)(short)(u16)((u16)slot << 4);
+    const u32 base = 0x001158FEUL + (u32)(long)(short)(u16)((u16)slot << 4);
     const float sx = (float)(u32)REG8(base - 0x10) * 2.0f / 100.0f;
     const float sy = (float)(u32)REG8(base - 0x0F) * 2.0f / 100.0f;
     float hw, hh, angle, theta = 0.0f, r;
@@ -390,7 +390,7 @@ void module_fetch_step(u8 *step)
 
             REG8(0x0011F375UL) = slot;
             REG8(0x00115C6EUL) = slot;
-            to   = 0x00119F66UL + (u32)(long)(short)(u16)((u16)slot << 4);
+            to   = 0x001158FEUL + (u32)(long)(short)(u16)((u16)slot << 4);
             from = 0x0011F114UL + (u32)(long)(short)(u16)((u16)slot << 4);
             for (k = 0; k < 4; k++) REG32(to + (u32)k * 4) = REG32(from + (u32)k * 4);
 
@@ -446,9 +446,9 @@ void module_fetch_step(u8 *step)
                            (char *)0x0011EEF4UL);
             REG8(0x0011EEF6UL) = 0x00;
             text_top_102((const char *)0x0011EEF4UL);
-            label_percent_left(REG8(0x0011F32EUL));
+            label_percent_left(REG8(0x0011EF53UL));
         } else if (REG8(0x00110CC2UL) == 0x07) {
-            label_percent_left(REG8(0x0011F32EUL));
+            label_percent_left(REG8(0x0011EF53UL));
             module_speed_show(0x0000, 0x0001);
         }
         REG8(0x0011A349UL) = (u8)(REG8(0x0011A349UL) + 1);
@@ -456,7 +456,7 @@ void module_fetch_step(u8 *step)
 
     case 0x04:
         if (module_link_quiet()) {
-            if (REG16(0x00110C8AUL) & 0x0002) REG8(0x0011F333UL) = 0x0E;
+            if (REG16(0x00110C8AUL) & 0x0002) REG8(0x00110C98UL) = 0x0E;
             module_run_control(0x00);
             REG8(0x0011A349UL) = (u8)(REG8(0x0011A349UL) + 1);
 
@@ -478,7 +478,7 @@ void module_fetch_step(u8 *step)
             float pct;
 
             REG8(0x00110C8DUL) &= (u8)~0x04;
-            REG8(0x0011F32EUL) = 0x01;
+            REG8(0x0011EF53UL) = 0x01;
             REG8(0x0011F375UL) = v;
 
             pct = (float)(long)(short)(signed char)v * 100.0f
@@ -497,7 +497,7 @@ void module_fetch_step(u8 *step)
             }
         }
         {
-            float done = ((float)(u32)REG8(0x0011F32EUL)
+            float done = ((float)(u32)REG8(0x0011EF53UL)
                           + (float)(long)(short)(signed char)REG8(0x0011F375UL)
                             * 100.0f)
                        / (float)(u32)REG8(0x0011A34CUL);
@@ -565,7 +565,7 @@ void module_fetch_step(u8 *step)
  * ordinary C comparison does the same thing. */
 u8 module_hoop_fits(void)
 {
-    const u32 a16 = 0x00119F66UL
+    const u32 a16 = 0x001158FEUL
                   + (u32)(long)(short)(u16)((u16)REG8(0x00115C6EUL) << 4);
     const u32 b18 = 0x00115A4EUL
                   + (u32)(long)(short)(u16)(0x12 * (u16)REG8(0x00115C6EUL));
@@ -639,7 +639,7 @@ void module_run_step(u8 *step)
     u8 n;
 
     if (REG8(0x00110CB1UL) == 0) {
-        if (REG8(0x00114D72UL) != 0) REG8(0x00110CB1UL) = 0x0A;
+        if (REG8(0x00110CB1UL) != 0) REG8(0x00110CB1UL) = 0x0A;
         else                         REG8(0x00110CB1UL) = 0x01;
 
         if (REG8(0x00110C8CUL) == 0) REG8(0x00110CB1UL) = 0x0A;
@@ -683,10 +683,10 @@ void module_run_step(u8 *step)
             module_fixed_box(0x01);
             REG8(0x0011EF54UL) = 0x01;
         }
-        if (REG8(0x0011F32EUL) > 0x32) {
-            while (REG8(0x0011F32EUL) <= 0x64) {
-                label_percent_left(REG8(0x0011F32EUL));
-                REG8(0x0011F32EUL) = (u8)(REG8(0x0011F32EUL) + 1);
+        if (REG8(0x0011EF53UL) > 0x32) {
+            while (REG8(0x0011EF53UL) <= 0x64) {
+                label_percent_left(REG8(0x0011EF53UL));
+                REG8(0x0011EF53UL) = (u8)(REG8(0x0011EF53UL) + 1);
             }
         }
         REG8(0x00110CB1UL) = (u8)(REG8(0x00110CB1UL) + 1);
@@ -713,18 +713,18 @@ void module_run_step(u8 *step)
                     REG8(0x0011EEC3UL) = 0x03;
                     REG8(0x00115C47UL) = 0x02;
                     link_send_start();
-                    REG8(0x00114D72UL) = 0x01;
+                    REG8(0x00110CB1UL) = 0x01;
                     REG8(0x00114D73UL) = 0x05;
                     REG8(0x00110CB1UL) = (u8)(REG8(0x00110CB1UL) + 1);
                 }
                 return;
             }
 
-            if (REG8(0x00114D72UL) != 0) {
+            if (REG8(0x00110CB1UL) != 0) {
                 if (module_can_talk() != 0) {
                     REG8(0x0011EEC3UL) = 0x03;
                     REG8(0x00115C48UL) = 0x03;
-                    REG8(0x00114D72UL) = 0x00;
+                    REG8(0x00110CB1UL) = 0x00;
                     link_send_start();
                     REG8(0x00110CB1UL) = (u8)(REG8(0x00110CB1UL) + 1);
                 }
@@ -734,7 +734,7 @@ void module_run_step(u8 *step)
             if (module_running() != 0) {
                 REG8(0x0011EEC3UL) = 0x03;
                 REG8(0x00115C48UL) = 0x03;
-                REG8(0x00114D72UL) = 0x00;
+                REG8(0x00110CB1UL) = 0x00;
                 link_send_start();
                 REG8(0x00110CB1UL) = (u8)(REG8(0x00110CB1UL) + 1);
             } else {
@@ -747,7 +747,7 @@ void module_run_step(u8 *step)
             REG8(0x0011EEC3UL) = 0x03;
             REG8(0x00115C47UL) = 0x02;
             link_send_start();
-            REG8(0x00114D72UL) = 0x01;
+            REG8(0x00110CB1UL) = 0x01;
             REG8(0x00110C8DUL) |= 0x01;
             if (REG8(0x00114D73UL) == 0x01) REG8(0x00114D73UL) = 0x05;
             REG8(0x00110CB1UL) = (u8)(REG8(0x00110CB1UL) + 1);
@@ -797,10 +797,10 @@ void module_run_step(u8 *step)
             module_fixed_box(0x01);
             REG8(0x0011EF54UL) = 0x01;
         }
-        if (REG8(0x0011F32EUL) > 0x32) {
-            while (REG8(0x0011F32EUL) <= 0x64) {
-                label_percent_left(REG8(0x0011F32EUL));
-                REG8(0x0011F32EUL) = (u8)(REG8(0x0011F32EUL) + 1);
+        if (REG8(0x0011EF53UL) > 0x32) {
+            while (REG8(0x0011EF53UL) <= 0x64) {
+                label_percent_left(REG8(0x0011EF53UL));
+                REG8(0x0011EF53UL) = (u8)(REG8(0x0011EF53UL) + 1);
             }
         }
         return;
@@ -831,19 +831,19 @@ void module_run_step(u8 *step)
                 REG8(0x0011EEC3UL) = 0x03;
                 REG8(0x00115C47UL) = 0x02;
                 link_send_start();
-                REG8(0x00114D72UL) = 0x01;
+                REG8(0x00110CB1UL) = 0x01;
                 REG8(0x00114D73UL) = 0x05;
             } else {
                 REG8(0x0011EEC3UL) = 0x03;
                 REG8(0x00115C48UL) = 0x03;
                 link_send_start();
-                REG8(0x00114D72UL) = 0x00;
+                REG8(0x00110CB1UL) = 0x00;
             }
         } else {
             REG8(0x0011EEC3UL) = 0x03;
             REG8(0x00115C47UL) = 0x02;
             link_send_start();
-            REG8(0x00114D72UL) = 0x01;
+            REG8(0x00110CB1UL) = 0x01;
             REG8(0x00110C8DUL) |= 0x01;
         }
         REG8(0x00110CB1UL) = (u8)(REG8(0x00110CB1UL) + 1);
@@ -1354,7 +1354,7 @@ void module_state_machine(void)
             module_fixed_box(0x01);
             return;
         }
-        link_claim(REG8(0x0011F333UL));
+        link_claim(REG8(0x00110C98UL));
         module_panel_blink(0x00);
         REG8(0x00110C98UL) = (u8)(REG8(0x00110C98UL) + 1);
         return;
@@ -1390,7 +1390,7 @@ void module_state_machine(void)
         if ((REG8(0x00110C8EUL) & 0x21) == 0 &&
             REG8(0x0011EEC0UL) == 0 && REG8(0x0011EED8UL) == 0 &&
             REG8(0x00110CAFUL) == 0 && REG8(0x00110C8CUL) != 0 &&
-            REG8(0x00114D72UL) == 0 && REG8(0x00114D71UL) == 0) {
+            REG8(0x00110CB1UL) == 0 && REG8(0x00114D71UL) == 0) {
             if ((REG8(0x00FFFEC1UL) & 0x08) && REG8(0x0011F10CUL) == 0) {
                 REG8(0x00110C98UL) = 0x0B;
                 REG8(0x0011EF39UL) = 0x00;
