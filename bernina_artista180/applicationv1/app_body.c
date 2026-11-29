@@ -4046,7 +4046,7 @@ static void number_field_draw(void)
 
 /* H'21D856. Screens H'46 and H'47: the keypad.
  *
- * Thirteen boxes. H'1B to H'24 are the digits -- the value carried is the
+ * Thirteen boxes. Nought to 9 are the digits -- the value carried is the
  * digit plus H'15, which is its ASCII code less H'15 again -- H'0E rubs one
  * out, H'1A leaves, and H'19 is what acts on what was typed. Four digits at
  * most, and a leading zero is refused because a zero can only be appended
@@ -4071,7 +4071,14 @@ void number_keypad_screen(u8 fresh)
     for (k = 0; k < 6; k++) scratch[k] = (char)REG8(0x0023C5FCUL + k);
 
     if (fresh != 0) {
-        screen_stack_push();
+        /* H'21D88C. V2 pushes the screen stack here -- BSR H'21D0FC -- and
+         * V1 goes straight to the byte. V1 appears to have no screen stack
+         * at all: screen_stack_push, _pop, _depth, _at, _clear and
+         * screen_leave_stacks all have no counterpart in the code map, and
+         * the two bytes they work through, H'119E9B and H'119E8C, are named
+         * eleven and six times in V2 and never in V1. That is a bigger
+         * change than this routine and is not made here; what is certain is
+         * that this call is not in V1's version of it. */
         REG8(0x0011AFDAUL) = REG8(0x00FFFEFDUL);
         REG8(0x00FFFEFDUL) = 0x00;
         REG16(0x001158C0UL) = 0x0000;
@@ -4079,26 +4086,32 @@ void number_keypad_screen(u8 fresh)
         return;
     }
 
-    cursor_blink(0x00AB, 0x002E);
-
+    /* H'21D8C4. V2 blinks a cursor here first; V1 goes straight to the hit
+     * test, which is why every non-fresh case had the rebuild writing
+     * H'11B119 and the original leaving it alone. */
     if (touch_hit(0x0001, 0x000D, &value, &index) != 0x03) return;
     message_show_held(index);
 
     length = (u16)str_length((const char *)0x001158C2UL);
 
-    if (value == 0x001B) {
+    /* H'21D90C and H'21D972. The box values are V2's less H'1B: the zero key
+     * is nought here against V2's H'1B, the digits are 1 to 9 against H'1C
+     * to H'24, and the offset to ASCII is H'30 rather than H'15. The two
+     * agree on the sum -- H'1B + H'15 is H'30 -- which is the whole of the
+     * difference. */
+    if (value == 0x0000) {
         /* A zero, which only goes on the end of something. */
         if (length == 0 || (short)length >= 4) return;
-        scratch[0] = (char)(value + 0x15);
+        scratch[0] = (char)(value + 0x30);
         scratch[1] = 0;
         (void)str_append((char *)0x001158C2UL, scratch);
         number_field_draw();
         return;
     }
 
-    if ((short)value >= 0x001C && (short)value <= 0x0024) {
+    if ((short)value >= 0x0001 && (short)value <= 0x0009) {
         if ((short)length >= 4) return;
-        scratch[0] = (char)(value + 0x15);
+        scratch[0] = (char)(value + 0x30);
         scratch[1] = 0;
         (void)str_append((char *)0x001158C2UL, scratch);
         number_field_draw();
@@ -4117,23 +4130,28 @@ void number_keypad_screen(u8 fresh)
 
     if (value == 0x001A) {
         /* The way out, which is not the same one on the two screens. */
+        /* H'21DA64. Neither arm pops a screen stack -- V1 has none -- and
+         * the second has no second thought about where to go: V2 tests
+         * H'115891 and heads for screen H'44, and V1 always takes the
+         * screen in H'11A65F. That test is what had the rebuild writing
+         * H'44 where the original wrote H'02.
+         *
+         * The first arm differs too: V1 parses the typed string again
+         * rather than reading a number someone else left in RAM. */
         if (REG8(0x00115883UL) == 0x47) {
             dialog_backdrop_save(0x01);
-            screen_stack_pop();
             if (REG16(0x001158C0UL) != 0) {
-                (void)goto_pattern_number(REG16(0x00119ECCUL));
+                const char *tail = 0;
+
+                (void)goto_pattern_number((u16)str_to_long(
+                    (const char *)0x001158C2UL, &tail, 0x000A));
             } else {
                 screen_switch(REG8(0x0011A65FUL), 0x01, 0x00);
                 REG16(0x0011A6C0UL) = REG16(0x0011A6D0UL);
             }
         } else {
-            screen_stack_pop();
-            if (REG8(0x00115891UL) != 0) {
-                screen_switch(0x44, 0x01, 0x00);
-            } else {
-                screen_switch(REG8(0x0011A65FUL), 0x01, 0x00);
-                REG16(0x0011A6C0UL) = REG16(0x0011A6D0UL);
-            }
+            screen_switch(REG8(0x0011A65FUL), 0x01, 0x00);
+            REG16(0x0011A6C0UL) = REG16(0x0011A6D0UL);
         }
         REG8(0x00FFFEFDUL) = REG8(0x0011AFDAUL);
         return;
@@ -4152,13 +4170,16 @@ void number_keypad_screen(u8 fresh)
         REG16(0x001158C0UL) = at;
         if (at == 0) return;
 
-        REG16(0x00119ECCUL) = number;
-        REG8(0x0011AFDAUL) = 0x00;
-
+        /* V2 also remembers the number in H'119ECC and puts H'11AFDA down
+         * here. V1 does neither -- both were showing up as writes the
+         * original never made. */
         pattern = REG16(list + (u32)(long)(short)(u16)((u16)(at << 1)));
         REG16(0x00FFFEE0UL) = pattern;
 
-        if (REG8(item_entry(pattern) + ITEM_CATEGORY) != 0x04 &&
+        /* H'21DB80. Category three is the one refused here; V2 refuses
+         * four. The two item numbers either side of it, H'16 and H'17, are
+         * the same in both. */
+        if (REG8(item_entry(pattern) + ITEM_CATEGORY) != 0x03 &&
             REG16(item_entry(pattern) + 0x14) != 0x0016 &&
             REG16(item_entry(pattern) + 0x14) != 0x0017) {
             (void)queue_add_entry(pattern, 0x0000);
@@ -4166,32 +4187,10 @@ void number_keypad_screen(u8 fresh)
         return;
     }
 
-    if (REG8(0x00115891UL) != 0 &&
-        REG8(0x00115883UL) != 0x44 && REG8(0x00115883UL) != 0x30) {
-        u16 at = list_holding(number, &list);
-        u8 category;
-
-        REG16(0x001158C0UL) = at;
-        category = REG8(item_entry(REG16(list +
-            (u32)(long)(short)(u16)((u16)(at << 1)))) + ITEM_CATEGORY);
-
-        if (category == 0x11 || category == 0x10) {
-            message_show(0x000A);
-            return;
-        }
-
-        if (REG16(0x001158C0UL) == 0) return;
-
-        REG16(0x00FFFEE0UL) = REG16(list +
-            (u32)(long)(short)(u16)((u16)(REG16(0x001158C0UL) << 1)));
-        screen_stack_pop();
-        queue_make_room(REG16(0x00FFFEE0UL));
-        screen_switch(0x44, 0x01, 0x00);
-        return;
-    }
-
-    if (goto_pattern_number(number) != 0) screen_stack_pop();
-    return;
+    /* H'21DBEE. Every other screen goes straight to the pattern. V2 has a
+     * whole second arm here, gated on H'115891 and the screen being neither
+     * H'44 nor H'30, that sorts patterns by category first. */
+    (void)goto_pattern_number(number);
 }
 
 /* H'21712C. Screen H'18's press, which is nothing of its own: the common
