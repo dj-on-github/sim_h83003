@@ -476,12 +476,18 @@ void needle_span_set(void)
  * parks everything at H'FF. */
 void sew_pass(void)
 {
+    /* H'205AD2. V2 calls sew_service second; V1 does not call it here at
+     * all -- stitch_state_init runs it instead -- and puts two routines
+     * after sew_offset_set that V2 has not got, at H'204FBE and H'205A7E.
+     * Neither is placed, so neither is written.
+     *
+     * The gate is bit 7 of H'110D0A, not the whole byte: H'205AEC is
+     * BTST #7 where V2 tests H'11A376 for non-zero. */
     panel_service();
-    sew_service();
     needle_stop_service();
     sew_offset_set();
 
-    if (REG8(0x00110D0AUL) != 0) return;
+    if (REG8(0x00110D0AUL) & 0x80) return;
 
     needle_span_set();
     feed_position_set();
@@ -1110,169 +1116,59 @@ void main_motor_service(void)
 /* Puts a message up. The front end of the display subsystem, and its own
  * part -- see the README. */
 
-/* H'205E70. The whole of "make the machine agree with what is selected",
- * called once a pass from the main loop and once from the bring-up.
+/* H'205E70. The whole of "make the machine agree with what is selected".
  *
- * The first half decides whether the selection has moved far enough to be
- * worth rebuilding for, and calls pattern_make_current if it has. H'110D0A
- * is raised when the rebuild is under way, and everything downstream that
- * would use half-built state looks at it.
+ * THIRTY-FOUR instructions. V2's is 243 and 31 of V1's line up, so the
+ * pairing is right and the C was carrying 209 instructions this build has
+ * not got: `H'110D0A = 0`, both of the big `H'110D08 & H'02` blocks, and
+ * with them sew_params_capture, sew_width_limit_set, sew_limits_apply and
+ * sew_params_clamp -- four routines V2 calls from nowhere else, so V1 never
+ * reaches any of them. sew_params_capture alone held five of the collapsed
+ * stores halftrans.py reports.
  *
- * The second half moves the parameters between the live set and the
- * pattern's own, in whichever direction H'FFFEE2 says, and then runs the
- * sewing pass.
+ * It matters out of proportion to its size: plot_pixel and mem_fill call
+ * service_hook, service_hook calls service_tick and service_tick calls
+ * this, so every drawing operation in the application ran all 243
+ * instructions of V2's version and scattered RAM before putting a pixel
+ * down. See analysis/service_tick_chain.md.
+ *
+ * Two things V1 does that are not written yet, both marked below:
+ *
+ *   H'205AD6  a routine at H'201ED2 in sew_pass's second slot -- V1 hoists
+ *             sew_service out of sew_pass into here and puts that there
+ *             instead.
+ *   H'205ED6  a routine at H'205DFA, called only when H'115CB2 is non-zero:
+ *             it walks back through the pattern records while byte H'17 is
+ *             H'01, then loads either sixteen records or the one at
+ *             H'115CB2 through H'204860. Neither is placed.
+ *
+ * V1 asks the two H'FFFEF7 bits together and clears both in one arm; V2 and
+ * the C ask them separately and show H'09 for one and H'1C for the other.
  */
 void stitch_state_init(void)
 {
-    u16 sel;
-    u16 keyed;
-    u8  v;
-
     sew_running_flags();
     sew_params_scale_for_mode();
-    sew_mode_arbitrate();
-    REG8(0x00110D0AUL) = 0;
-
-    if ((REG8(0x00110D08UL) & 0x02) && QUEUE_POS != 0xFFFF) {
-        int fresh = 1;
-
-        sel = (u16)(queue_entry_ref(QUEUE_POS) & 0x03FF);
-
-        if (QUEUE_POS != QUEUE_GROUP) {
-            if ((queue_entry_ref(QUEUE_POS) & 0x03FF) != QUEUE_END &&
-                QUEUE_POS == REG16(0x0011A508UL)) {
-                fresh = 0;
-            }
-        }
-        if (fresh) {
-            REG16(0x0011A508UL) = QUEUE_POS;
-            queue_group_start();
-            REG8(0x00110D0AUL) = 0x01;
-        }
-
-        if (QUEUE_LAST == QUEUE_FIRST) REG8(0x00110D0AUL) = 0x01;
-
-        REG16(0x0011A50AUL) = queue_entry_ref(0);
-
-        if ((short)REG16(0x0011A50AUL) > (short)REG16(0x0011A378UL)) {
-            if (QUEUE_POS != QUEUE_FIRST) {
-                if (sel == 0x03FE || sel == 0x03FF) {
-                    REG16(0x00115CB2UL) = sel;
-                    REG16(0x00115CB2UL) = sel;
-                } else {
-                    keyed = (u16)(REG16(0xFFFEE0UL) + (u16)REG8(0xFFFEFDUL));
-                    REG16(0x00115CB2UL) = keyed;
-                    REG16(0x00115CB2UL) = keyed;
-                }
-                REG8(0x00110D08UL) |= 0x80;
-                REG8(0x00110D0BUL) &= (u8)~0x08;
-                REG8(0x00110D07UL) |= 0x01;
-                REG8(0x00110D07UL) |= 0x04;
-                pattern_make_current();
-            }
-        } else {
-            keyed = (u16)(REG16(0xFFFEE0UL) + (u16)REG8(0xFFFEFDUL));
-            if (keyed != REG16(0x0011A50CUL)) {
-                REG16(0x00115CB2UL) = keyed;
-                REG16(0x00115CB2UL) = keyed;
-                REG8(0x00115C82UL) |= 0x01;
-                REG8(0x00110D0BUL) &= (u8)~0x08;
-                pattern_make_current();
-            }
-        }
-
-        REG16(0x0011A378UL) = REG16(0x0011A50AUL);
-    }
-
-    if ((REG8(0x00110D08UL) & 0x02) && QUEUE_POS != 0xFFFF) {
-        if (REG8(0x00110D07UL) & 0x04) {
-            if (REG8(0x00FFFEE2UL) == 0x01) {
-                v = REG8(0x00110D05UL);
-                if (!(v & 0x01)) {
-                    REG8(0x00110D05UL) = (u8)(v | 0x01);
-                    sew_params_save();
-                    queue_entry_unpack();
-                    sew_params_from_pattern();
-                }
-                sew_params_clamp(REG8(0x00FFFEE6UL), REG8(0x0011A4F0UL));
-            } else {
-                v = REG8(0x00110D05UL);
-                if (v & 0x01) {
-                    REG8(0x00110D05UL) = (u8)(v & ~0x01);
-                    sew_params_restore();
-                } else {
-                    sew_params_capture();
-                    queue_entry_unpack();
-                }
-                sew_width_limit_set(0);
-                sew_limits_apply();
-            }
-        } else {
-            sew_flag_copy_6();
-        }
-    } else {
-        sew_params_capture();
-        sew_width_limit_set(0);
-        sew_params_clamp(REG8(0x0011A37CUL), REG8(0x0011A37DUL));
-        sew_limits_apply();
-    }
 
     if (REG8(0xFFFEC4UL) & 0x01) {
         sew_mechanism_service();
     } else {
-        if (!(REG8(0xFFFEC4UL) & 0x80)) {
-            REG8(0x0011A385UL) = 0;
-            REG8(0x0011A384UL) = 0;
-
-            if (REG8(0xFFFEF7UL) & 0x02) {
-                if (REG8(0x00110D04UL) & 0x80) {
-                    REG8(0xFFFEC7UL) |= 0x40;
-                } else {
-                    message_show(0x0009);
-                    REG8(0xFFFEF7UL) &= (u8)~0x02;
-                }
-            }
-            if (REG8(0xFFFEF7UL) & 0x04) {
-                if (!(REG8(0x00110D04UL) & 0x80)) {
-                    message_show(0x001C);
-                    REG8(0xFFFEF7UL) &= (u8)~0x04;
-                }
+        if ((REG8(0xFFFEF7UL) & 0x02) || (REG8(0xFFFEF7UL) & 0x04)) {
+            if (REG8(0x00110D04UL) & 0x80) {
+                REG8(0xFFFEC7UL) |= 0x40;
+            } else {
+                message_show(0x0009);
+                REG8(0xFFFEF7UL) &= (u8)~0x02;
+                REG8(0xFFFEF7UL) &= (u8)~0x04;
             }
         }
         sew_pass();
+        sew_service();
     }
 
-    display_refresh_tick();
+    /* H'205ED6. if (REG16(H'115CB2) != 0) <H'205DFA>(); -- not written. */
+
+    sew_mode_arbitrate();
     sew_counters_service();
-
-    if (REG8(0xFFFEC4UL) & 0x01) {
-        sew_params_writeback(0x03FD);
-    } else {
-        keyed = (u16)(REG16(0xFFFEE0UL) + (u16)REG8(0xFFFEFDUL));
-        if ((u8)keyed != 0 && REG16(0x00115CB2UL) != 0) {
-            if (REG8(0x00110D08UL) & 0x02) {
-                if (QUEUE_POS != 0xFFFF) {
-                    if (!(REG8(0x00110D05UL) & 0x01) &&
-                        (REG8(0x00110D07UL) & 0x04)) {
-                        if (REG8(stitch_record(REG16(0xFFFEE0UL)) + 0x17)
-                            != 0x04) {
-                            keyed = (u16)(REG16(0xFFFEE0UL) +
-                                          (u16)REG8(0xFFFEFDUL));
-                            if (!(keyed >= 0x0016 && keyed <= 0x0019)) {
-                                sew_params_writeback(
-                                    (u16)(REG16(0xFFFEE0UL) +
-                                          (u16)REG8(0xFFFEFDUL)));
-                            }
-                        }
-                    }
-                }
-            } else {
-                sew_params_writeback((u16)(REG16(0xFFFEE0UL) +
-                                           (u16)REG8(0xFFFEFDUL)));
-            }
-        }
-    }
-
     display_params_publish();
-    REG16(0x0011A50CUL) = (u16)(REG16(0xFFFEE0UL) + (u16)REG8(0xFFFEFDUL));
 }

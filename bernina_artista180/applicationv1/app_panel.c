@@ -1781,8 +1781,9 @@ tail:
 void panel_strip_draw(u16 first, u16 last, u8 fresh)
 {
     if (fresh != 0) {
+        /* H'20FD84. The call and nothing else: V2 raises H'11588E after it
+         * and V1 does not. */
         panel_strip_box(0x00, 0x0000, 0x01);
-        REG8(0x0011588EUL) = 0x01;
     } else {
         short i;
 
@@ -1840,9 +1841,13 @@ static void strip_switch(u16 first, u16 last, u32 list)
     REG16(0x0011A6C4UL) = 0x0001;
 }
 
-/* The list H'57EEF8 wants six panel bits put back as well, and zeroes the
- * whole of H'FFFEF9 -- written in the original as "and with H'0F, then and
- * with H'F0", which can only give nothing. */
+/* H'21A790. This list wants TWO panel bits put back, not six: H'21A7FA and
+ * H'21A7FE clear bits 7 and 6 of H'FFFEF6 and that is all. V2 clears four
+ * more -- three of them in H'FFFEF5, which V1 does not write here at all --
+ * and the C had all six, which is what category H'03 was failing on.
+ *
+ * It also zeroes the whole of H'FFFEF9, written in the original as "and with
+ * H'0F, then and with H'F0", which can only give nothing. */
 static void strip_switch_eef8(void)
 {
     hitbox_fill_from_list(0x0010, 0x0015, 0x0001, 0x0057B024UL);
@@ -1851,10 +1856,6 @@ static void strip_switch_eef8(void)
     REG8(0x00FFFEF9UL) = (u8)((u8)(REG8(0x00FFFEF9UL) & 0x0F) & 0xF0);
     REG8(0x00FFFEF6UL) &= (u8)~0x80;
     REG8(0x00FFFEF6UL) &= (u8)~0x40;
-    REG8(0x00FFFEF5UL) &= (u8)~0x10;
-    REG8(0x00FFFEF6UL) &= (u8)~0x10;
-    REG8(0x00FFFEF5UL) &= (u8)~0x08;
-    REG8(0x00FFFEF5UL) &= (u8)~0x80;
     REG16(0x0011A6C4UL) = 0x0001;
 }
 
@@ -2189,25 +2190,23 @@ void stitch_size_screen(u8 fresh)
     u16 index = 0, value = 0;
     u8 answer;
 
+    /* H'2189E4. V1 asks bit 2 of H'FFFEE2, SETS H'1158BA from the answer,
+     * and keeps its copies in H'11AF96 and H'11AF97. The C asked whether
+     * H'FFFEE2 was non-zero, read H'1158BA as if something else had set it,
+     * and stored to H'11B184 and H'11B185, which are V2's -- the port put
+     * each of those on the line above its own source, which is the doubled
+     * store halftrans.py reports. There is no screen_stack_push and neither
+     * arm reads the queue: both take H'FFFEFC and H'FFFEFB as they stand. */
     if (fresh != 0) {
-        screen_stack_push();
-
-        if (REG8(0x00FFFEE2UL) != 0) {
-            REG8(0x00FFFEFCUL) = queue_get_byte6(REG16(0x00FFFEFEUL));
-            REG8(0x0011B184UL) = REG8(0x00FFFEFCUL);
-            REG8(0x00FFFEFBUL) = queue_get_byte5(REG16(0x00FFFEFEUL));
-            REG8(0x0011B185UL) = REG8(0x00FFFEFBUL);
-        } else {
-            REG8(0x00FFFEFCUL) = REG8(0x00FFFEFCUL);
-            REG8(0x0011B184UL) = REG8(0x00FFFEFCUL);
-            REG8(0x00FFFEFBUL) = REG8(0x00FFFEFBUL);
-            REG8(0x0011B185UL) = REG8(0x00FFFEFBUL);
-        }
-
-        if (REG8(0x001158BAUL) != 0) {
+        if (REG8(0x00FFFEE2UL) & 0x04) {
+            REG8(0x001158BAUL) = 0x01;
+            REG8(0x0011AF96UL) = REG8(0x00FFFEFCUL);
+            REG8(0x0011AF97UL) = REG8(0x00FFFEFBUL);
             offset_number_draw(REG8(0x00FFFEFCUL), 0x01);
             offset_number_draw(REG8(0x00FFFEFBUL), 0x02);
         } else {
+            REG8(0x001158BAUL) = 0x00;
+            REG8(0x0011AF96UL) = REG8(0x00FFFEFCUL);
             offset_number_draw(REG8(0x00FFFEFCUL), 0x03);
         }
     }

@@ -2985,37 +2985,41 @@ void module_go_settings(void)
 
 /* H'2315A2. The colour strip: fifteen boxes, one for each colour the pattern
  * has, each painted for whether it is inside the count. The one the module
- * is on is left alone. Under it, the percentage done and the bar beside it,
- * which never go backwards -- H'114D14 is what the module last said and the
- * larger of the two is the one drawn. */
+ * is on is left alone. Under it, the percentage done and the bar beside it.
+ *
+ * The count is H'0FFFF4, read straight. V2 picks between H'0FFFF4 and
+ * H'0FFFF5 off H'104071 and turns back first when H'114D71 is set -- both
+ * V2's, and H'114D71 and H'104071 are addresses V1 never mentions.
+ *
+ * The percentage is out of FIVE, not fifteen, and it is capped by asking
+ * whether the count is over five rather than over H'0F. It is also an
+ * UNSIGNED divide here (DIVXU at H'231616) where every other percentage in
+ * this file is signed.
+ *
+ * Nothing compares it against H'114D14, and there is no arm on H'110C8F:
+ * the two draws happen either way, label_percent_left first. */
 void module_colours_show(void)
 {
-    u8 count, pct;
+    u8 pct;
     u16 box;
-
-    if (REG8(0x00114D71UL) != 0) return;
-
-    count = (REG8(0x00104071UL) == 0x01) ? REG8(0x000FFFF4UL)
-                                         : REG8(0x000FFFF5UL);
 
     for (box = 0x0005; box <= 0x0013; box++) {
         if ((u16)(box - 4) == (u16)REG8(0x000FFFF6UL)) continue;
-        if ((short)(u16)(box - 4) > (short)(u16)count) hitbox_paint(box, 0x00);
-        else                                           hitbox_paint(box, 0x01);
+        if ((short)(u16)(box - 4) > (short)(u16)REG8(0x000FFFF4UL)) {
+            hitbox_paint(box, 0x00);
+        } else {
+            hitbox_paint(box, 0x01);
+        }
     }
 
-    if (count > 0x0F) pct = 0x64;
-    else pct = (u8)((u16)((u16)(0x0064 * (u16)count) / 0x000F));
-
-    if ((REG8(0x00110C8FUL) & 0x02) || (REG8(0x00110C8FUL) & 0x01)) {
-        label_percent_left(REG8(0x00114D14UL) <= pct ? pct
-                                                     : REG8(0x00114D14UL));
-        module_progress_bar(REG8(0x00114D14UL) <= pct
-                                ? (u16)pct : (u16)REG8(0x00114D14UL));
+    if (REG8(0x000FFFF4UL) > 0x05) {
+        pct = 0x64;
     } else {
-        label_percent_left(0x00);
-        module_progress_bar(0x0000);
+        pct = (u8)((u16)((u16)(0x0064 * (u16)REG8(0x000FFFF4UL)) / 0x0005));
     }
+
+    label_percent_left(pct);
+    module_progress_bar((u16)pct);
 }
 
 /* H'2448F8. What to do about a fault, by the state in H'110CC2 and the code
@@ -4246,45 +4250,40 @@ u8 module_sew_step(void)
     return 0x00;
 }
 
-/* H'231786. The run through one colour, seven steps of it.
+/* H'231786. The run through one colour, five steps of it.
  *
  * H'0FFFF8 says which step, and the whole walk is one call: each step ends
- * by servicing the host and blinking the panel, and then, while the step
- * number is still under seven, the walk goes round again. Only the eighth
- * step ends the call the ordinary way -- every other way out is a turn
- * back near the top, so those are the ways the cases can reach.
+ * by servicing the host, and then, while the step number is still under
+ * five, the walk goes round again.
  *
- * Steps three to six carry a counter of their own, E3 in the original,
- * which step two puts to nought. It marks the hitbox for the colour in
- * hand at ten and unmarks it at twenty, so the box winks while the wait
- * goes on. A call that starts at step three or later finds the counter
- * holding whatever the caller left in the register; nothing reaches those
- * steps without going through step two first.
+ * V2 has seven steps in 343 instructions; V1 has five in 184, and 164 of
+ * them line up. The two V2 has on top are its steps 4 and 5, both of them
+ * module_start_step, so V2's step 6 is V1's step 4 and everything after the
+ * insert was landing one or two steps out.
  *
- * Two things step six does cannot be seen from outside it. The bar and
- * the percentage are drawn and then painted over by the slots being
- * cleared and the colours shown again, so the sum that works the
- * percentage out is only pinned down where H'231A0A draws it last. And
- * the store into H'100039 is dead: the colour check on the next line
- * writes the same byte itself.
+ * The head is two tests: H'110C8F bit 0, and H'0FFFF4 under five. V2 asks
+ * neither -- it copies one of H'0FFFF4/H'0FFFF5 over H'0FFFF4 off H'104071
+ * first, which is where one of this file's `H'0FFFF4 = H'0FFFF4`
+ * self-assignments came from.
+ *
+ * The box winks on a counter the original keeps in E3, and the thresholds
+ * are H'0BB8 and H'1770 -- three thousand turns of the loop and six --
+ * where V2 uses H'0A and H'14. At V2's numbers the box would flash far too
+ * fast to see, which is a good check on having read the right constants.
+ *
+ * Step three sends message H'03 sub-code H'07 and nothing else: V2 also
+ * writes H'110CDB from H'104071 beforehand, three arms of it. Step four
+ * bumps H'0FFFF4 once, divides by five rather than by H'0F, and does not
+ * take the larger of the answer and H'114D14. Neither step calls
+ * module_panel_blink, and the walk's exit puts H'01 in H'110CCC instead of
+ * V2's H'0FFFF7 work.
  */
 void module_colour_run(void)
 {
     u16 tick = 0;                    /* E3, put to nought by step two */
 
-    if (REG8(0x00110C8FUL) & 0x02) {
-        REG8(0x000FFFF4UL) = (REG8(0x00104071UL) == 0x01)
-                                 ? REG8(0x000FFFF4UL)
-                                 : REG8(0x000FFFF5UL);
-    } else {
-        REG8(0x000FFFF4UL) = REG8(0x000FFFF4UL);
-        if (!(REG8(0x00110C8FUL) & 0x01)) return;
-    }
-
-    /* V3 has fifteen more instructions before the walk starts, none of them
-     * here: it turns back when bit 2 of H'110C8D is up and H'104071 is 4,
-     * claiming the link as it goes, and again when H'115A4E is nought. This
-     * build goes straight to the step. */
+    if (!(REG8(0x00110C8FUL) & 0x01)) return;
+    if (REG8(0x000FFFF4UL) >= 0x05) return;
 
     for (;;) {
         const u8 st = REG8(0x000FFFF8UL);
@@ -4303,15 +4302,6 @@ void module_colour_run(void)
                 link_delay(0x0032);
                 if (REG16(0x00110C8AUL) & 0x4000) {
                     REG8(0x000FFFF8UL) = 0x00;
-                    module_panel_blink(0x00);
-                    return;
-                }
-                if (REG8(0x00114D14UL) == 0x64 ||
-                    REG8(0x000FFFF4UL) >= 0x0F) {
-                    REG8(0x000FFFF8UL) = 0x00;
-                    module_panel_blink(0x00);
-                    (void)link_claim(
-                        (u8)(REG8(0x00104071UL) == 0x01 ? 0x11 : 0x1F));
                     return;
                 }
                 REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
@@ -4325,162 +4315,94 @@ void module_colour_run(void)
                 tick = 0x0000;
             }
         } else if (st == 0x03) {
-            if (tick == 0x000A)
+            if (tick == 0x0BB8)
                 hitbox_paint((u16)(REG8(0x000FFFF4UL) + 0x0005), 0x01);
-            if (tick == 0x0014)
+            if (tick == 0x1770)
                 hitbox_paint((u16)(REG8(0x000FFFF4UL) + 0x0005), 0x00);
-            if (tick == 0x0014) tick = 0x0000;
+            if (tick == 0x1770) tick = 0x0000;
             tick = (u16)(tick + 1);
 
             if (module_link_quiet()) {
-                const u8 which = REG8(0x00104071UL);
-
-                if (which == 0x01) {
-                    REG8(0x00110CDBUL) |= 0x04;
-                    REG8(0x00110CDBUL) &= (u8)~0x08;
-                } else if (which == 0x04) {
-                    REG8(0x00110CDBUL) &= (u8)~0x04;
-                    REG8(0x00110CDBUL) |= 0x08;
-                } else {
-                    REG8(0x00110CDBUL) &= (u8)~0x08;
-                    REG8(0x00110CDBUL) &= (u8)~0x04;
-                }
                 REG8(0x0011EEC3UL) = 0x03;
                 REG8(0x00115C4FUL) = 0x07;
                 link_send_start();
                 REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
             }
         } else if (st == 0x04) {
-            /* V3 puts H'11F534 down and clears bit 6 of H'110CC7 on the way
-             * into this step. Neither is here. */
-            if (tick == 0x000A)
+            if (tick == 0x0BB8)
                 hitbox_paint((u16)(REG8(0x000FFFF4UL) + 0x0005), 0x01);
-            if (tick == 0x0014)
+            if (tick == 0x1770)
                 hitbox_paint((u16)(REG8(0x000FFFF4UL) + 0x0005), 0x00);
-            if (tick == 0x0014) tick = 0x0000;
-            tick = (u16)(tick + 1);
-
-            if (module_link_quiet()) {
-                module_start_step(0x0A);
-                REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
-            }
-        } else if (st == 0x05) {
-            if (tick == 0x000A)
-                hitbox_paint((u16)(REG8(0x000FFFF4UL) + 0x0005), 0x01);
-            if (tick == 0x0014)
-                hitbox_paint((u16)(REG8(0x000FFFF4UL) + 0x0005), 0x00);
-            if (tick == 0x0014) tick = 0x0000;
-            tick = (u16)(tick + 1);
-
-            /* No wait on the link here: the colour's own walk is asked to
-             * step on for as long as it has anywhere to go. */
-            if (REG8(0x000FFFF8UL) != 0x00) module_start_step(0x05);
-            else REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
-        } else if (st == 0x06) {
-            if (tick == 0x000A)
-                hitbox_paint((u16)(REG8(0x000FFFF4UL) + 0x0005), 0x01);
-            if (tick == 0x0014)
-                hitbox_paint((u16)(REG8(0x000FFFF4UL) + 0x0005), 0x00);
-            if (tick == 0x0014) tick = 0x0000;
+            if (tick == 0x1770) tick = 0x0000;
             tick = (u16)(tick + 1);
 
             if (module_link_quiet()) {
                 u8 pct;
 
-                if (REG8(0x00110C8FUL) & 0x02) {
-                    if (REG8(0x00104071UL) == 0x01)
-                        REG8(0x000FFFF4UL) = (u8)(REG8(0x000FFFF4UL) + 1);
-                    else
-                        REG8(0x000FFFF5UL) = (u8)(REG8(0x000FFFF5UL) + 1);
-                } else {
-                    REG8(0x000FFFF4UL) = (u8)(REG8(0x000FFFF4UL) + 1);
-                }
                 REG8(0x000FFFF4UL) = (u8)(REG8(0x000FFFF4UL) + 1);
                 module_colours_show();
 
-                /* Fifteen colours make the whole of it, so the count is
-                 * turned into a percentage the same way the bar wants it.
-                 * The multiply is a byte one and the divide a signed word
-                 * one, which is why the product is read back as a word. */
                 pct = (u8)(short)((long)(short)(u16)
                           ((u16)REG8(0x000FFFF4UL) * (u16)0x0064) /
-                          (short)0x000F);
-
-                module_progress_bar(
-                    (u16)(REG8(0x00114D14UL) > pct ? REG8(0x00114D14UL)
-                                                   : pct));
-                label_percent_left(
-                    (u8)(REG8(0x00114D14UL) > pct ? REG8(0x00114D14UL)
-                                                  : pct));
+                          (short)0x0005);
+                module_progress_bar((u16)pct);
+                label_percent_left(pct);
 
                 REG8(0x000FFFF6UL) = 0x00;
-                /* V3 clears H'100035 here, then empties the slots, presses
-                 * the strip back to the colour it keeps in H'100039 and
-                 * shows the colours again -- eight instructions and five
-                 * calls. This build reads the same byte instead of clearing
-                 * it and only raises H'11F102 when it is set. */
-                if (REG8(0x00104075UL) != 0x00) REG8(0x0011F102UL) = 0x01;
-                REG8(0x0011F332UL) = 0x00;
                 REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
             }
-        } else {
-            /* H'2319D6. V3 steps the walk on here; this build does not, so
-             * a step past six stays where it is. */
-            (void)st;
         }
 
         rom_host_service();
-        module_panel_blink(0x01);
-        if (REG8(0x000FFFF8UL) < 0x07) continue;
+        if (REG8(0x000FFFF8UL) < 0x05) continue;
 
-        if (REG8(0x000FFFF7UL) == 0x01) {
-            if (module_slot_is_plain() == 0x00) REG8(0x000FFFF7UL) = 0x08;
-        } else {
-            REG8(0x000FFFF7UL) = 0x08;
-        }
-        module_panel_blink(0x00);
         REG8(0x000FFFF8UL) = 0x00;
         link_line_release();
+        REG8(0x00110CCCUL) = 0x01;
         return;
     }
 }
 
 /* H'231A0A. The colour taken back again, and the two walks that do it.
  *
- * H'110CDD picks between them. With it up the whole run is given up: nine
- * steps that put the counts, the boxes and the bar back to nothing and then
- * drop the flag. With it down only the last colour is taken back, and that
- * is eleven steps -- the same opening, then a walk down the row of boxes
- * unlighting them one at a time, with a count of H'7530 turns of the loop
- * between one box and the next so the row unwinds at a pace the eye can
- * follow.
+ * H'110CDD picks between them: with it up the whole run is given up, with it
+ * down only the last colour. V2's walks are nine steps and eleven; V1's are
+ * SIX and SEVEN, and the three V2 inserts in the middle of each are the same
+ * three both times:
  *
- * The short walk is the one no case can run through: its own step sends a
- * message and the step after it waits for the reply, which only the link's
- * own interrupt brings. The steps that can be reached are the turns back
- * near the top and the runs that reach the last step without sending.
+ *     module_fault_report(H'83)              -- a routine V1 has not got
+ *     the H'110CC2/H'115890/H'11F330 arm     -- H'11F330 is V2's
+ *     the module_screen_tick arm on H'11F102 -- H'11F102 is V2's
  *
- * The counter the walk unwinds on is ER3 in the original, put to nought by
- * the step before it; a call that starts at the walk itself finds whatever
- * the caller left there.
+ * So V2's steps 2, 3 and 4 do not exist here, and the steps after them
+ * renumber: V2's 5, 6, 7 are V1's 2, 3, 4. Everything was landing on the
+ * wrong step, which is why a routine 88% aligned on the V1 side failed
+ * seventeen of its cases.
+ *
+ * The head is one test. V2 asks H'110C8F bit 1 first and copies one of
+ * H'0FFFF4/H'0FFFF5 over H'0FFFF4 off H'104071 -- fifteen instructions with
+ * nothing opposite them in V1, and where both of this file's
+ * `H'0FFFF4 = H'0FFFF4` self-assignments came from.
+ *
+ * The percentage divides by five, not by H'0F, and neither walk takes the
+ * larger of it and H'114D14. Neither calls module_panel_blink. The short
+ * walk's last step does not put H'04 in H'0FFFF7 -- the long walk's exit
+ * moves H'01 to H'02 there instead, and the short walk does that at the top.
+ *
+ * The counter the box walk unwinds on is ER3 in the original, put to nought
+ * by the step before it; a call that starts at the walk itself finds
+ * whatever the caller left there.
  */
 void module_colour_back(void)
 {
-    u32 spin = 0;                    /* ER3, put to nought by step five */
+    u32 spin = 0;                    /* ER3, put to nought by step two */
     u8  box;                         /* R4L */
     u8  pct;                         /* R4H */
 
-    if (REG8(0x00110C8FUL) & 0x02) {
-        REG8(0x000FFFF4UL) = (REG8(0x00104071UL) == 0x01)
-                                 ? REG8(0x000FFFF4UL)
-                                 : REG8(0x000FFFF5UL);
-    } else {
-        REG8(0x000FFFF4UL) = REG8(0x000FFFF4UL);
-        if (!(REG8(0x00110C8FUL) & 0x01)) return;
-    }
+    if (!(REG8(0x00110C8FUL) & 0x01)) return;
 
     if (REG8(0x00110CDDUL) != 0x00) {
-        /* The whole run given up. */
+        /* The whole run given up: six steps. */
         for (;;) {
             const u8 st = REG8(0x000FFFF8UL);
 
@@ -4505,89 +4427,48 @@ void module_colour_back(void)
                     REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
                 }
             } else if (st == 0x02) {
-                if (module_fault_report(0x83) == 0x00) {
-                    REG8(0x000FFFF8UL) = 0x00;
-                    REG8(0x00110CB8UL) = 0x00;
-                    REG8(0x00110CDDUL) = 0x00;
-                    return;
-                }
-                REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
-            } else if (st == 0x03) {
-                if (REG8(0x00110CC2UL) == 0x07 && REG8(0x00115890UL) == 0x00) {
-                    if (REG8(0x0011F330UL) == 0x00) {
-                        REG8(0x000FFFF8UL) = 0x00;
-                        REG8(0x00110CB8UL) = 0x00;
-                        REG8(0x00110CDDUL) = 0x00;
-                        return;
-                    }
-                    REG8(0x0011F102UL) = 0x01;
-                    REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
-                }
-                key_and_diag();
-                screen_dispatch();
-                service_tick();
-            } else if (st == 0x04) {
-                module_screen_tick();
-                key_and_diag();
-                screen_dispatch();
-                service_tick();
-                if (REG8(0x0011F102UL) == 0x00)
-                    REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
-            } else if (st == 0x05) {
                 if (REG8(0x0011EEC0UL) == 0x00 && REG8(0x0011EED8UL) == 0x00) {
                     REG8(0x0011EEC3UL) = 0x03;
                     REG8(0x00115C4FUL) = 0x01;
                     link_send_start();
                     REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
                 }
-            } else if (st == 0x06) {
+            } else if (st == 0x03) {
                 if (REG8(0x0011EEC0UL) == 0x00 && REG8(0x0011EED8UL) == 0x00) {
-                    REG8(0x00100039UL) = 0x00;
                     for (box = 0x05; box <= 0x13; box = (u8)(box + 1))
                         hitbox_paint((u16)box, 0x00);
                     REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
-
-                    if (REG8(0x00110C8FUL) & 0x02) {
-                        if (REG8(0x00104071UL) == 0x01)
-                            REG8(0x000FFFF4UL) = 0x00;
-                        else
-                            REG8(0x000FFFF5UL) = 0x00;
-                    } else {
-                        REG8(0x000FFFF4UL) = 0x00;
-                    }
                     REG8(0x000FFFF4UL) = 0x00;
                     REG8(0x000FFFF6UL) = 0x00;
                 }
-            } else if (st == 0x07) {
+            } else if (st == 0x04) {
                 if (module_link_quiet()) {
                     pct = (u8)(short)((long)(short)(u16)
                               ((u16)REG8(0x000FFFF4UL) * (u16)0x0064) /
-                              (short)0x000F);
+                              (short)0x0005);
                     module_progress_bar((u16)pct);
                     label_percent_left(pct);
-                    if (REG8(0x00104075UL) != 0x00) REG8(0x0011F102UL) = 0x01;
                     REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
                 }
             }
 
-            module_panel_blink(0x01);
             rom_host_service();
-            if (REG8(0x000FFFF8UL) < 0x08) continue;
+            if (REG8(0x000FFFF8UL) < 0x05) continue;
 
             REG8(0x000FFFF8UL) = 0x00;
-            module_panel_blink(0x00);
             REG8(0x00110CB8UL) = 0x00;
             REG8(0x00110CDDUL) = 0x00;
             link_line_release();
-            REG8(0x000FFFF7UL) = 0x04;
+            if (REG8(0x000FFFF7UL) == 0x01) REG8(0x000FFFF7UL) = 0x02;
             return;
         }
     }
 
-    /* Only the last colour taken back. */
+    /* Only the last colour taken back: seven steps. */
     if (REG8(0x000FFFF4UL) == 0x00) return;
     if (REG8(0x000FFFF6UL) == 0x00) return;
     if (REG8(0x000FFFF6UL) > REG8(0x000FFFF4UL)) return;
+    if (REG8(0x000FFFF7UL) == 0x01) REG8(0x000FFFF7UL) = 0x02;
 
     for (;;) {
         const u8 st = REG8(0x000FFFF8UL);
@@ -4611,31 +4492,6 @@ void module_colour_back(void)
                 REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
             }
         } else if (st == 0x02) {
-            if (module_fault_report(0x83) == 0x00) {
-                REG8(0x000FFFF8UL) = 0x00;
-                return;
-            }
-            REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
-        } else if (st == 0x03) {
-            if (REG8(0x00110CC2UL) == 0x07 && REG8(0x00115890UL) == 0x00) {
-                if (REG8(0x0011F330UL) == 0x00) {
-                    REG8(0x000FFFF8UL) = 0x00;
-                    return;
-                }
-                REG8(0x0011F102UL) = 0x01;
-                REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
-            }
-            key_and_diag();
-            screen_dispatch();
-            service_tick();
-        } else if (st == 0x04) {
-            module_screen_tick();
-            key_and_diag();
-            screen_dispatch();
-            service_tick();
-            if (REG8(0x0011F102UL) == 0x00)
-                REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
-        } else if (st == 0x05) {
             if (REG8(0x0011EEC0UL) == 0x00 && REG8(0x0011EED8UL) == 0x00) {
                 REG8(0x0011EEC3UL) = 0x05;
                 REG8(0x0011EEC4UL) = 0x0C;
@@ -4643,7 +4499,7 @@ void module_colour_back(void)
                 REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
                 spin = 0;
             }
-        } else if (st == 0x06) {
+        } else if (st == 0x03) {
             if (REG8(0x0011EEC0UL) == 0x00 && REG8(0x0011EED8UL) == 0x00) {
                 box = (u8)(REG8(0x000FFFF6UL) + 0x04);
                 for (;;) {
@@ -4669,56 +4525,31 @@ void module_colour_back(void)
                 }
 
                 REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
-                if (REG8(0x00110C8FUL) & 0x02) {
-                    if (REG8(0x00104071UL) == 0x01)
-                        REG8(0x000FFFF4UL) = (u8)(REG8(0x000FFFF4UL) - 1);
-                    else
-                        REG8(0x000FFFF5UL) = (u8)(REG8(0x000FFFF5UL) - 1);
-                } else {
-                    REG8(0x000FFFF4UL) = (u8)(REG8(0x000FFFF4UL) - 1);
-                }
                 REG8(0x000FFFF4UL) = (u8)(REG8(0x000FFFF4UL) - 1);
                 REG8(0x000FFFF6UL) = 0x00;
             }
-        } else if (st == 0x07) {
+        } else if (st == 0x04) {
             if (REG8(0x0011EEC0UL) == 0x00 && REG8(0x0011EED8UL) == 0x00) {
                 REG8(0x0011EEC3UL) = 0x03;
                 REG8(0x00115C4FUL) = 0x02;
                 link_send_start();
                 REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
             }
-        } else if (st == 0x08) {
-            if (module_link_quiet()) {
-                REG8(0x00100039UL) = 0x00;
-                module_start_step(0x0A);
-                REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
-            }
-        } else if (st == 0x09) {
-            if (REG8(0x000FFFF8UL) != 0x00) module_start_step(0x05);
-            else REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
-        } else if (st == 0x0A) {
+        } else if (st == 0x05) {
             if (module_link_quiet()) {
                 pct = (u8)(short)((long)(short)(u16)
                           ((u16)REG8(0x000FFFF4UL) * (u16)0x0064) /
-                          (short)0x000F);
-                module_progress_bar(
-                    (u16)(REG8(0x00114D14UL) > pct ? REG8(0x00114D14UL)
-                                                   : pct));
-                label_percent_left(
-                    (u8)(REG8(0x00114D14UL) > pct ? REG8(0x00114D14UL)
-                                                  : pct));
-                REG8(0x000FFFF7UL) = 0x04;
-                if (REG8(0x00104075UL) != 0x00) REG8(0x0011F102UL) = 0x01;
+                          (short)0x0005);
+                module_progress_bar((u16)pct);
+                label_percent_left(pct);
                 REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
             }
         }
 
         rom_host_service();
-        module_panel_blink(0x01);
-        if (REG8(0x000FFFF8UL) < 0x0B) continue;
+        if (REG8(0x000FFFF8UL) < 0x06) continue;
 
         REG8(0x000FFFF8UL) = 0x00;
-        module_panel_blink(0x00);
         link_line_release();
         return;
     }
@@ -6090,17 +5921,11 @@ void module_pick_row(u8 row, u16 first, u16 count, u16 from_ram)
                   + (u32)(u16)((u16)first * (u16)0x022E);
     const u16 y0 = (u16)((u16)((u16)row << 2)
                          + (u16)((u16)0x003E * (u16)row) + 0x0029);
-    const u8 gap = 0x06;
     u16 c;
 
     for (c = 0; c < 0x0003; c++) {
         const u16 x0 = (u16)((u16)(0x0008 + (u16)(0x004C * c))
                              + (c < 0x0002 ? 0x0000 : 0x0002));
-        const u8 n = (u8)((u8)((u8)c + 0x01) + (u8)(0x03 * row)
-                          + REG8(0x00110CBFUL));
-        u8 shown = n;
-        u16 mark = 0x0000;
-
         module_box_clear((u16)(x0 + 1), y0,
                          (u16)(x0 + 0x47), (u16)(y0 + 0x3D));
 
@@ -6128,22 +5953,11 @@ void module_pick_row(u8 row, u16 first, u16 count, u16 from_ram)
             }
         }
 
-        if (REG8(0x00110C8FUL) & 0x02) {
-            const u8 extra = (u8)(REG8(0x000FBDF0UL) - REG8(0x000FC1C5UL));
-
-            REG8(0x00114D74UL) = extra;
-            REG8(0x00114D75UL) = REG8(0x000FBDF0UL);
-
-            if ((short)(u16)((u16)REG8(0x000FBDF0UL)
-                             - (u16)REG8(0x000FC1C5UL)) < (short)(u16)n &&
-                REG8(0x00115A51UL + module_slot12()) == 0) {
-                shown = (u8)(n - extra);
-                mark = 0x0001;
-            }
-        }
-
-        module_number_label((short)(u16)shown, (u16)(x0 - gap + 0x0044), y0,
-                            (u16)(x0 + 0x0046), (u16)(y0 + gap), mark);
+        /* H'22EF86. The cell ends with the pixels. V2 draws the pattern's
+         * number beside it, and the mark after the number when the module
+         * has more patterns than the machine knows about -- the H'110C8F
+         * bit 1 arm, H'114D74 and H'114D75, and module_number_label. None
+         * of that is in V1, and H'114D74 and H'114D75 are V2's. */
     }
 }
 

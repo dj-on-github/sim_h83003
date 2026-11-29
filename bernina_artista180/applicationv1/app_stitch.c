@@ -311,17 +311,18 @@ u8 stitch_length_shown(void)
     return (u8)(bus_byte_10() + (u8)((short)scaled / 100));
 }
 
+/* H'204824. Seventeen instructions: scale, store, and raise two bits. V2
+ * takes bus_byte_10 off the argument first and raises two more bits
+ * afterwards -- H'FFFEF7 bit 3 down and H'FFFEF5 bit 6 up -- and the C had
+ * all of it. H'20482C multiplies the argument as it stands. */
 void stitch_length_choose(u8 shown)
 {
-    const u8 raw = (u8)(shown - bus_byte_10());
-    const short scaled = (short)((short)(0x64 * (u16)raw) + 0x0007);
+    const short scaled = (short)((short)(0x64 * (u16)shown) + 0x0007);
 
     REG8(0x00115D88UL) = (u8)((u8)((short)scaled / 15) + 0xFE);
 
     REG8(0x00110D04UL) |= 0x08;
     REG8(0x00FFFEFAUL) |= 0x80;
-    REG8(0x00FFFEF7UL) &= (u8)~0x08;
-    REG8(0x00FFFEF5UL) |= 0x40;
 }
 
 /* H'200F62. The pattern's working parameters out to the live ones.

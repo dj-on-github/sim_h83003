@@ -4268,123 +4268,60 @@ u8 sew_settings_screen(u8 fresh)
     return 0x00;
 }
 
-/* H'2185CC. The needle-position screen: a number from H'00 to H'28 with a
- * bar beside it, taken either from the queue entry the machine is on or from
- * the live setting, depending on whether the queue dialog is up.
+/* H'2185CC. The needle-position screen: a number from H'00 to H'28, four
+ * boxes to set it with.
  *
- * The limit the mark sits at comes from the pattern itself when the queue is
- * showing and from H'FFFEED otherwise. H'FFFEEC is the value being edited and
- * H'11B183 what it was on the way in, so that H'1A can put it back.
+ * SIXTY-NINE instructions against V2's 221, and 63 of them line up. There is
+ * no bar: V1 draws nothing at all here, where V2 calls bar_needle twice and
+ * works out the mark's limit from the pattern or from H'FFFEED first. There
+ * is no queue arm either -- no H'FFFEE2 test anywhere in the routine -- so
+ * H'FFFEEC is the only value it edits, and H'11AF95 keeps what it was on the
+ * way in.
+ *
+ * The box numbers are not V2's: the restore is H'84 and it puts H'11AF95
+ * back, where V2's H'7F sets the value to the limit. There is no H'1A arm at
+ * all, and the H'19 arm does not ask H'110D04 or touch the screen stack --
+ * it switches, copies H'11A6C8 into H'11A6C0 and raises H'115890 if the
+ * pedal is down.
+ *
+ * The touch range is H'01 to H'04, not H'05.
+ *
+ * Both of the C's `H'FFFEEC = H'FFFEEC` self-assignments were in here: V2
+ * writes the queue in those arms and the port put the store back on its own
+ * source.
  */
 u8 needle_position_screen(u8 fresh)
 {
     u16 value = 0, index = 0;
-    u8 limit;
 
-    if (REG8(0x00FFFEE2UL) != 0) {
-        limit = stitch_param_5(
-            (u16)(queue_entry_number(REG16(0x00FFFEFEUL)) +
-                  queue_entry_offset(REG16(0x00FFFEFEUL))), 0x00);
-    } else {
-        limit = (u8)(REG8(0x00FFFEEDUL) & 0x7F);
-    }
+    if (fresh != 0) REG8(0x0011AF95UL) = REG8(0x00FFFEECUL);
 
-    if (fresh != 0) {
-        screen_stack_push();
-
-        if (REG8(0x00FFFEE2UL) != 0) {
-            const u8 v = queue_get_low6(REG16(0x00FFFEFEUL));
-
-            REG8(0x00FFFEECUL) = v;
-            REG8(0x0011AF95UL) = v;
-        } else {
-            const u8 v = REG8(0x00FFFEECUL);
-
-            REG8(0x00FFFEECUL) = v;
-            REG8(0x0011AF95UL) = v;
-        }
-
-        bar_needle((u16)REG8(0x00FFFEECUL), (u16)limit, 0x01,
-                   LCD_FRAME_A, 0x02);
-    }
-
-    bar_needle((u16)REG8(0x00FFFEECUL), (u16)limit, 0x00, LCD_FRAME_A, 0x02);
-
-    if (touch_hit(0x0001, 0x0005, &value, &index) != 0x03) return 0x00;
+    if (touch_hit(0x0001, 0x0004, &value, &index) != 0x03) return 0x00;
     message_show_held(index);
 
     if (value == 0x0017) {
         if (REG8(0x00FFFEECUL) >= 0x28) return 0x00;
         REG8(0x00FFFEECUL) = (u8)(REG8(0x00FFFEECUL) + 1);
-        if (REG8(0x00FFFEE2UL) != 0) {
-            queue_put_low6(REG16(0x00FFFEFEUL), REG8(0x00FFFEECUL));
-        } else {
-            REG8(0x00FFFEECUL) = REG8(0x00FFFEECUL);
-        }
         return 0x00;
     }
 
     if (value == 0x0018) {
         if (REG8(0x00FFFEECUL) == 0) return 0x00;
         REG8(0x00FFFEECUL) = (u8)(REG8(0x00FFFEECUL) - 1);
-        if (REG8(0x00FFFEE2UL) != 0) {
-            queue_put_low6(REG16(0x00FFFEFEUL), REG8(0x00FFFEECUL));
-        } else {
-            REG8(0x00FFFEECUL) = REG8(0x00FFFEECUL);
-        }
         return 0x00;
     }
 
-    if (value == 0x007F) {
-        REG8(0x00FFFEECUL) = limit;
-        if (REG8(0x00FFFEE2UL) != 0) {
-            queue_put_low6(REG16(0x00FFFEFEUL), limit);
-        } else {
-            REG8(0x00FFFEECUL) = limit;
-        }
+    if (value == 0x0084) {
+        REG8(0x00FFFEECUL) = REG8(0x0011AF95UL);
         return 0x00;
     }
 
     if (value == 0x0019) {
-        if (REG8(0x00110D04UL) & 0x80) return 0x00;
-
-        if (REG8(0x00FFFEE2UL) != 0) {
-            screen_stack_pop();
-            REG8(0x001158DEUL) = 0x01;
-            screen_from_slot(0x01);
-            REG8(0x0011A662UL) = 0x01;
-            return 0x00;
-        }
-
-        screen_stack_clear();
         screen_switch(REG8(0x00115882UL), 0x01, 0x00);
         REG16(0x0011A6C0UL) = REG16(0x0011A6C8UL);
         if (REG8(0x00FFFEC4UL) & 0x01) REG8(0x00115890UL) = 0x01;
-        return 0x00;
     }
 
-    if (value != 0x001A) return 0x00;
-    if (REG8(0x00110D04UL) & 0x80) return 0x00;
-
-    screen_stack_pop();
-
-    if (REG8(0x00FFFEE2UL) != 0) {
-        queue_put_low6(REG16(0x00FFFEFEUL), REG8(0x0011AF95UL));
-        screen_from_slot(0x01);
-        REG8(0x0011A662UL) = 0x01;
-        return 0x00;
-    }
-
-    REG8(0x00FFFEECUL) = REG8(0x0011AF95UL);
-
-    if (screen_stack_depth() != 0) {
-        screen_switch(screen_stack_at(screen_stack_depth()), 0x01, 0x00);
-        return 0x00;
-    }
-
-    screen_switch(REG8(0x00115882UL), 0x01, 0x00);
-    REG16(0x0011A6C0UL) = REG16(0x0011A6C8UL);
-    if (REG8(0x00FFFEC4UL) & 0x01) REG8(0x00115890UL) = 0x01;
     return 0x00;
 }
 
@@ -4806,53 +4743,47 @@ void screen_body_11(void)
  *
  * The typed digits live as a string at H'1158A4. Box value H'0E rubs the
  * last one out, H'1A leaves without changing anything, H'19 takes what has
- * been typed -- anything from four up to the ceiling H'11B11C holds -- and
- * everything else is a digit, which is the box value plus H'15. A leading
- * nought is refused and so is a third digit.
+ * been typed, H'14 goes to screen H'0A and puts the string back to its
+ * starting text, and everything else is a digit, which is the box value plus
+ * H'15. A leading nought is refused and so is a third digit.
  *
- * The two buffers copied out of H'23C5F0 and H'23C5F0 at the top are both
- * written over before they are read; they are the compiler's, not the
- * screen's. The two bytes after the first of them are the one-character
- * string a digit is appended through, which is why the second is set to
- * nought before anything else happens.
+ * The ceiling is the constant H'1D. V2 keeps it in H'11B11C, works it out
+ * from bus_byte_11 as the screen is laid out and draws it beside the field;
+ * none of that is here, and H'11B11C is V2's.
+ *
+ * The screen stack is not touched: V2 pushes on arrival and pops on both
+ * ways out. The laid-out arm draws the length as it stands --
+ * int_to_decimal of stitch_length_shown into H'1158A4 -- and that is all;
+ * V2 draws the ceiling instead and only draws the length when H'FFFEF7 bit 3
+ * is up. There is no cursor_blink.
+ *
+ * ONE buffer is copied out of H'23C5F0 at the top, not two, and it is the
+ * compiler's: it is written over before it is read. The two bytes after it
+ * are the one-character string a digit is appended through, which is why the
+ * second is set to nought before anything else happens.
+ *
+ * The touch range is H'01 to H'0E.
  */
 void stitch_number_screen(u8 arrived)
 {
-    char shown[8];
     char scratch[8];
     char one[2];
     u16 value = 0, index = 0;
     u16 len;
     u8 i;
 
-    for (i = 0; i < 6; i++) scratch[i] = (char)REG8(0x0023C5E4UL + (u32)i);
-    for (i = 0; i < 6; i++) shown[i]   = (char)REG8(0x0023C5EAUL + (u32)i);
+    for (i = 0; i < 6; i++) scratch[i] = (char)REG8(0x0023C5F0UL + (u32)i);
     one[1] = 0;
 
     if (arrived != 0) {
-        const u16 ceiling = (u16)bus_byte_11();
-
-        screen_stack_push();
         str_copy((char *)0x001158A4UL, (const char *)0x0023C961UL);
-
-        REG16(0x0011B11CUL) = ceiling;
-        int_to_decimal((short)ceiling, shown);
-        str_append(shown, (const char *)0x0023C962UL);
-        text_draw(shown, 0x0022, 0x0036, 0x0049, 0x003F,
-                  0x0001, 0x01, (const u8 *)0x00114E04UL);
-
-        if (REG8(0x00FFFEF7UL) & 0x08) {
-            const u16 now = (u16)stitch_length_shown();
-
-            int_to_decimal((short)now, (char *)0x001158A4UL);
-            text_draw((const char *)0x001158A4UL, 0x0063, 0x0033, 0x0099,
-                      0x0043, 0x0002, 0x00, (const u8 *)0x00114A88UL);
-        }
+        int_to_decimal((short)(u16)stitch_length_shown(),
+                       (char *)0x001158A4UL);
+        text_draw((const char *)0x001158A4UL, 0x0063, 0x0033, 0x0099, 0x0043,
+                  0x0002, 0x00, (const u8 *)0x00114A88UL);
     }
 
-    cursor_blink(0x009F, 0x002E);
-
-    if (touch_hit(0x0001, 0x000D, &value, &index) != 0x03) return;
+    if (touch_hit(0x0001, 0x000E, &value, &index) != 0x03) return;
 
     message_show_held(index);
     len = (u16)str_length((const char *)0x001158A4UL);
@@ -4871,7 +4802,6 @@ void stitch_number_screen(u8 arrived)
     if (value == 0x001A) {
         screen_from_slot(0x01);
         REG8(0x0011A662UL) = 0x01;
-        screen_stack_pop();
         return;
     }
 
@@ -4880,12 +4810,17 @@ void stitch_number_screen(u8 arrived)
         const short typed = (short)str_to_long((const char *)0x001158A4UL,
                                                &end, 0x000A);
 
-        if (typed >= 0x0004 && typed <= (short)REG16(0x0011B11CUL)) {
+        if (typed >= 0x0004 && typed <= 0x001D) {
             stitch_length_choose((u8)typed);
             screen_from_slot(0x01);
             REG8(0x0011A662UL) = 0x01;
-            screen_stack_pop();
         }
+        return;
+    }
+
+    if (value == 0x0014) {
+        screen_switch(0x0A, 0x01, 0x00);
+        str_copy((char *)0x001158A4UL, (const char *)0x0023C961UL);
         return;
     }
 

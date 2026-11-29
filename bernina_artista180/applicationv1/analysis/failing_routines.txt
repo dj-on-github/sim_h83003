@@ -86,7 +86,6 @@ module_buffers_clear want=00 slot=03
 module_buffers_clear want=04 slot=00
 module_buffers_clear want=11 slot=07
 module_busy
-module_colour_back
 module_colour_bitmap
 module_colour_bitmap index=00 first
 module_colour_bitmap index=00 hoop moved
@@ -94,8 +93,6 @@ module_colour_bitmap index=01 second
 module_colour_bitmap index=02 third, moved
 module_colour_bitmap index=03 fourth
 module_colour_check
-module_colour_run
-module_colours_show
 module_design_outline
 module_edge_service H'FFFEF7=02
 module_edge_service H'FFFEF7=04
@@ -162,7 +159,6 @@ ms_counters_tick
 needle_choice_screen
 needle_demand_apply
 needle_position_apply
-needle_position_screen
 needle_stop_service
 number_keypad_screen
 panel_field_update
@@ -170,8 +166,6 @@ panel_marks_screen
 panel_selection_check
 panel_service
 panel_service_idle
-panel_strip_choose
-panel_strip_draw
 panel_strips_add_45
 panel_strips_drop_45
 pattern_defaults_load
@@ -326,7 +320,6 @@ setting_toggle_C7
 settings_menu_screen
 settings_save clear=0
 settings_save clear=1
-sew_display_scale
 sew_edge_off_b
 sew_lamp_service
 sew_latch_7D4_7

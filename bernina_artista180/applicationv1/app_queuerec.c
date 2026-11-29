@@ -726,18 +726,25 @@ u16 hitbox_run_scroll(u16 first, u16 last)
     kind = REG8(REG32(tail + 0x0C) +
                 (u32)(long)(short)(u16)((u16)(value << 1)) + 1);
 
-    if (kind == 0x04 ||
-        (kind >= 0x07 && kind < 0x09) ||
-        (kind >= 0x0B && kind < 0x0D) ||
-        kind == 0x44 || kind == 0x46) {
+    /* H'20F8EE. Three arms, and not V2's list of nine kinds: anything under
+     * H'0D and H'4D itself is drawn unlit; H'12 and H'14 are drawn in state
+     * five, and only while bit 0 of H'FFFEF8 is up; everything else asks
+     * panel_switch. V2 names H'04, H'07, H'08, H'0B, H'0C, H'44 and H'46
+     * for the unlit arm and has no state-five arm at all.
+     *
+     * It does not raise H'11588E on the way out either. */
+    if (kind < 0x0D || kind == 0x4D) {
         hitbox_set_state(last, last, 0x00, 0);
+    } else if (kind == 0x12 || kind == 0x14) {
+        if (REG8(0x00FFFEF8UL) & 0x01) {
+            hitbox_set_state(last, last, 0x05, 0);
+        }
     } else {
         const u16 on = panel_switch(kind, last, 0);
         hitbox_set_state(last, last, (u8)(((short)on > 0) ? 0x01 : 0x00), 0);
     }
 
     hitbox_redraw_run(first, last);
-    REG8(0x0011588EUL) = 0x01;
     return REG16(head + 0x08);
 }
 
