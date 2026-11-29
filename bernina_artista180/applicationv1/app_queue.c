@@ -1950,7 +1950,7 @@ void sew_param_b_put(u8 v)
 void pattern_settings_write(u16 n)
 {
     const u32 entry = ITEM_TABLE + (u32)((u16)(n * ITEM_STRIDE));
-    const u32 copy  = 0x000E4010UL + (u32)((u16)(n << 4));
+    const u32 copy  = 0x00115DAEUL + (u32)((u16)(n << 4));
     u8 mark = REG8(entry + 0x16);
     u8 k;
 

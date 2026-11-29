@@ -35,7 +35,7 @@ from collections import Counter, defaultdict
 # Where things live, so an operand can be told from a constant.
 CODE_LO, CODE_HI = 0x200000, 0x251000
 RAM_RANGES = [
-    (0x000F0000, 0x00120000),   # the board's RAM, where the variables are
+    (0x000E0000, 0x00120000),   # the board's RAM: it starts at H'0E0000, not H'0F0000
     (0x00FFD000, 0x01000000),   # on-chip RAM and the register file
 ]
 

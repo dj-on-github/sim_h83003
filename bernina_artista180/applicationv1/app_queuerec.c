@@ -368,7 +368,7 @@ void pattern_params_publish(u16 n)
  * the catalogue instead. */
 void pattern_take_up(u16 n)
 {
-    const u32 flag = 0x000E4010UL + (u32)(u16)((u16)(n << 4));
+    const u32 flag = 0x00115DAEUL + (u32)(u16)((u16)(n << 4));
 
     REG8(flag) = (u8)(REG8(flag) & 0x80);
 
@@ -406,7 +406,7 @@ void pattern_flags_clear_all(void)
     u16 i;
 
     for (i = 0; i < 0x03FF; i++) {
-        const u32 flag = 0x000E4010UL + (u32)(u16)((u16)(i << 4));
+        const u32 flag = 0x00115DAEUL + (u32)(u16)((u16)(i << 4));
 
         REG8(flag) = (u8)(REG8(flag) & 0x80);
     }
@@ -593,7 +593,7 @@ void pattern_state_reset(void)
 void stitch_working_load(u16 n, u8 announce)
 {
     const u32 src  = 0x0057C6D6UL + (u32)(u16)(10 * n);
-    const u32 work = 0x000E4010UL + (u32)(u16)((u16)(n << 4));
+    const u32 work = 0x00115DAEUL + (u32)(u16)((u16)(n << 4));
 
     REG8(work + 0x01) = REG8(src + 1);
     REG8(work + 0x02) = REG8(src + 2);
@@ -641,7 +641,7 @@ void stitch_working_load(u16 n, u8 announce)
 void stitch_working_save(u16 n)
 {
     const u32 dst  = 0x0057C6D6UL + (u32)(u16)(10 * n);
-    const u32 work = 0x000E4010UL + (u32)(u16)((u16)(n << 4));
+    const u32 work = 0x00115DAEUL + (u32)(u16)((u16)(n << 4));
     u8 one = 0x01;
 
     FLASH_BUSY |= 0x20;
@@ -2069,7 +2069,7 @@ void queue_record_set(u8 mark, u16 slot,
                       u8 set_d, u8 d, u8 set_e, u8 e, u8 set_f, u8 f,
                       u8 set_g, u8 g)
 {
-    const u32 rec = 0x000E4010UL + (u32)(u16)((u16)slot << 4);
+    const u32 rec = 0x00115DAEUL + (u32)(u16)((u16)slot << 4);
     u8 kind = (u8)(REG8(rec) & 0x3F);
 
     if (kind == 0x00) kind = 0x01;

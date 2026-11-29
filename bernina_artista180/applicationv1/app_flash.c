@@ -287,7 +287,7 @@ void item_flags_clear(void)
         const u32 field = ITEM_TABLE + (u32)ITEM_STRIDE * (u32)i + 0x16;
         u8 b;
 
-        REG8(0x000E4010UL + ((u32)(u16)(i << 4))) = 0x00;
+        REG8(0x00115DAEUL + ((u32)(u16)(i << 4))) = 0x00;
 
         b = (u8)(REG8(field) & ~0x80);
         rom_flash_write(&b, field, 1);

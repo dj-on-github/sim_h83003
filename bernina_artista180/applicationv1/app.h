@@ -51,11 +51,11 @@
 #define LCD_BUFFER_BYTES    0x4B00
 #define LCD_FRAME_A         0x00040000UL
 #define LCD_FRAME_B         0x00044B00UL
-#define LCD_FRAME_C         0x000E8010UL
+#define LCD_FRAME_C         0x000E4000UL
 
 /* The third display buffer, used as scratch by the mirroring and the
  * splash. Defined here because splash_and_config needs it. */
-#define LCD_SCRATCH  0x000E8010UL
+#define LCD_SCRATCH  0x000E4000UL
 
 /* ---- tables the display works from -------------------------------------
  * H'21098E and its neighbours: each returns the address of one table. They
@@ -459,7 +459,11 @@ typedef struct {
 #define PREVIEW_PANEL_Y0  0x0006
 #define PREVIEW_PANEL_X1  0x00C8
 #define PREVIEW_PANEL_Y1  0x0023
-#define PREVIEW_SCRATCH   0x000E8010UL
+/* H'0E8010 in V2, H'0E4000 here -- 100 sightings in the alignment, and the
+ * most-referenced H'0Exxxx address in each build (148 against 130). The
+ * H'0E401x record block moved further, out of the buffer area and into RAM
+ * proper at H'115DAE: see analysis/ram_0E.md. */
+#define PREVIEW_SCRATCH   0x000E4000UL
 
 /* ---- the two bars ------------------------------------------------------
  * H'20CE80 and H'20D3FC, with twenty callers each: the width bar down the
@@ -1119,7 +1123,6 @@ void queue_panel_draw(u16 which);
 u8 pattern_is_16(u16 n);
 void item_preview_stitch(u16 item);
 void item_preview_pattern(u16 item);
-void item_preview_plain(u16 item);
 void item_preview(u16 item);
 void bar_width(u16 value, u8 fresh, u32 buffer, u8 colour);
 void bar_length(u16 value, u8 fresh, u32 buffer, u8 colour);

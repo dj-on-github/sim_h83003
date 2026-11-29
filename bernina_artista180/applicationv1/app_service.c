@@ -123,13 +123,13 @@ void diag_screen(u16 a, u8 b, u8 c)
 
     /* Four bytes out of the H'10-byte record the current speed indexes. */
     slot = (u32)(u16)(REG16(0xFFFEE0UL) << 4);
-    number_draw(REG8(0x000E4015UL + slot), 0x00F0, 0x0053);
+    number_draw(REG8(0x00115DB3UL + slot), 0x00F0, 0x0053);
     slot = (u32)(u16)(REG16(0xFFFEE0UL) << 4);
-    number_draw(REG8(0x000E4025UL + slot), 0x00F0, 0x005D);
+    number_draw(REG8(0x00115DC3UL + slot), 0x00F0, 0x005D);
     slot = (u32)(u16)(REG16(0xFFFEE0UL) << 4);
-    number_draw(REG8(0x000E4035UL + slot), 0x00F0, 0x0067);
+    number_draw(REG8(0x00115DD3UL + slot), 0x00F0, 0x0067);
     slot = (u32)(u16)(REG16(0xFFFEE0UL) << 4);
-    number_draw(REG8(0x000E4045UL + slot), 0x00F0, 0x0071);
+    number_draw(REG8(0x00115DE3UL + slot), 0x00F0, 0x0071);
 
     number_draw(d9,                        0x00F0, 0x0082);
     number_draw(d1,                        0x00F0, 0x008C);
@@ -138,13 +138,13 @@ void diag_screen(u16 a, u8 b, u8 c)
     number_draw(REG8(0x00110CF8UL),          0x00F0, 0x00AA);
 
     slot = (u32)(u16)(REG16(0xFFFEE0UL) << 4);
-    number_draw(REG8(0x000E4011UL + slot), 0x0100, 0x0053);
+    number_draw(REG8(0x00115DAFUL + slot), 0x0100, 0x0053);
     slot = (u32)(u16)(REG16(0xFFFEE0UL) << 4);
-    number_draw(REG8(0x000E4021UL + slot), 0x0100, 0x005D);
+    number_draw(REG8(0x00115DBFUL + slot), 0x0100, 0x005D);
     slot = (u32)(u16)(REG16(0xFFFEE0UL) << 4);
-    number_draw(REG8(0x000E4031UL + slot), 0x0100, 0x0067);
+    number_draw(REG8(0x00115DCFUL + slot), 0x0100, 0x0067);
     slot = (u32)(u16)(REG16(0xFFFEE0UL) << 4);
-    number_draw(REG8(0x000E4041UL + slot), 0x0100, 0x0071);
+    number_draw(REG8(0x00115DDFUL + slot), 0x0100, 0x0071);
 
     number_draw(REG8(0xFFFED1UL),          0x0114, 0x0028);
     number_draw(REG8(0xFFFED3UL),          0x0114, 0x0032);

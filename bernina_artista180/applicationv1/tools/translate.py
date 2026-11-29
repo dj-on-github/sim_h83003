@@ -77,7 +77,7 @@ class Model:
 
 
 def looks_like_data(v):
-    return 0x000F0000 <= v < 0x00120000 or 0x00FFD000 <= v < 0x01000000
+    return 0x000E0000 <= v < 0x00120000 or 0x00FFD000 <= v < 0x01000000
 
 
 def main():

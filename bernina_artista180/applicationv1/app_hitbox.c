@@ -70,22 +70,6 @@ void item_preview_pattern(u16 item)
     }
 }
 
-/* H'212A44. Anything else: the picture is blitted straight into the panel,
- * centred on H'9A, H'14 from the width and height in its own header. */
-void item_preview_plain(u16 item)
-{
-    const u32 desc = item_descriptor(item);
-    const u32 src  = REG32(desc + 0x0C);
-    const u16 w    = header_word_0((const u8 *)src);
-    const u16 h    = header_word_1((const u8 *)src);
-    const u16 x0   = (u16)(0x009A - (u16)((short)w / 2));
-    const u16 y0   = (u16)(0x0014 - (u16)((short)h / 2));
-
-    item_preview_clear();
-    bitmap_draw(x0, y0, (u16)(w + x0), (u16)(h + y0),
-                (const u8 *)src, LCD_FRAME_A);
-    item_preview_number(item);
-}
 
 /* H'20EF36. Which of the three, by category. Screen H'18 has no panel. */
 void item_preview(u16 item)
@@ -95,9 +79,13 @@ void item_preview(u16 item)
     if (REG8(0x00115883UL) == 0x18) return;
 
     cat = REG8(item_descriptor(item) + 0x17);
-    if (cat >= 0x05 && cat <= 0x0F) item_preview_plain(item);
-    else if (cat >= 0x12)           item_preview_pattern(item);
-    else                            item_preview_stitch(item);
+    /* H'20EF90. CMP.B #H'11 and a BCC, and that is the whole test: two
+     * styles here where V2 has three. V2 inserted the plain picture for
+     * categories 5 to H'0F and moved the pattern threshold from H'11 to
+     * H'12 along with its category numbering, which runs one higher than
+     * this build's. There is no plain preview in V1 at all. */
+    if (cat >= 0x11) item_preview_pattern(item);
+    else             item_preview_stitch(item);
 }
 
 /* The width bar runs up from H'95, so a bigger number is a smaller y. */

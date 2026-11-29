@@ -842,60 +842,10 @@ static void tx_msg_05(void)
     case 0x0B: tx_blk_sub11(); break;
     case 0x0C: tx_blk_short(0x0004, 0x000FFFF4UL, 1); break;
     case 0x0D: tx_blk_sub13(); break;
-    case 0x0E: tx_blk_short(0x0010, 0x0011A35BUL, 0); break;
     default:   break;   /* including H'0A, which sends the header only */
     }
 }
 
-/* ---- message 15 -------------------------------------------------------
- * H'23233E. Eight bytes about the pattern being stitched, and only when the
- * sub-code is 1. Everything past index 7 sends the same last byte over and
- * over, which is what ends it. */
-static u32 tx_pattern_record(void)
-{
-    return 0x00115A4EUL +
-           (u32)(long)(short)(u16)(0x12 * (u16)REG8(0x00115C6EUL));
-}
-
-static u8 tx_pattern_index(void)
-{
-    return REG8(tx_pattern_record());
-}
-
-static void tx_msg_0F(void)
-{
-    if (REG8(0x0011EEC4UL) != 0x01) return;
-
-    switch (REG16(0x0011EEC8UL)) {
-    case 0x0000: tx_head_byte(); break;
-    case 0x0001: REG8(0x0011EEC5UL) = REG8(0x0011A34EUL); break;
-    case 0x0002: REG8(0x0011EEC5UL) = REG8(0x0011A34CUL); break;
-    case 0x0003:
-        REG8(0x0011EEC5UL) = REG8(0x000FBE0CUL + (u32)tx_pattern_index());
-        break;
-    case 0x0004:
-        REG8(0x0011EEC5UL) = REG8(0x000FBE28UL + (u32)tx_pattern_index());
-        break;
-    case 0x0005:
-        REG8(0x0011EEC5UL) = REG8(0x00100BEEUL +
-            (u32)(long)(short)(u16)((u16)tx_pattern_index() << 1));
-        break;
-    case 0x0006:
-        REG8(0x0011EEC5UL) = REG8(0x00100BEFUL +
-            (u32)(long)(short)(u16)((u16)tx_pattern_index() << 1));
-        break;
-    case 0x0007:
-        REG8(0x0011EEC5UL) = REG8(0x00100C26UL +
-            (u32)(long)(short)(u16)((u16)tx_pattern_index() << 1));
-        break;
-    default:
-        REG8(0x0011EEC5UL) = REG8(0x00100C27UL +
-            (u32)(long)(short)(u16)((u16)tx_pattern_index() << 1));
-        REG8(0x0011EEC0UL) = 0x02;
-        break;
-    }
-    link_gap_100();
-}
 
 /* ---- the transmit interrupt itself ------------------------------------- */
 void isr_sci0_txi_body(void)
@@ -990,8 +940,14 @@ void isr_sci0_txi_body(void)
     if (REG8(0x0011EEC0UL) == 0x01) {
         const u8 msg = REG8(0x0011EEC3UL);
 
-        if ((u8)(msg - 1) <= 0x0E) {
+        if ((u8)(msg - 1) <= 0x0D) {
             switch (msg) {
+            /* H'229128 and H'22A648. Fourteen messages here against V2's
+             * fifteen: both dispatch tables bound the number at H'0D.
+             * Message H'0F is V2's -- eight bytes about the pattern being
+             * stitched -- and nothing in this build answers to it. Message
+             * 5's sub-code H'0E goes the same way, for the same reason.
+             * analysis/link_protocol.md has the tables. */
             case 0x01: tx_msg_01(); break;
             case 0x02: tx_msg_02(); break;
             case 0x03: tx_msg_03(); break;
@@ -1006,7 +962,6 @@ void isr_sci0_txi_body(void)
             case 0x0C: tx_msg_0C(); break;
             case 0x0D: tx_msg_0D(); break;
             case 0x0E: if (!tx_msg_0E()) return; break;
-            case 0x0F: tx_msg_0F(); break;
             default: break;
             }
         }
@@ -1311,72 +1266,10 @@ static void rx_msg_05(void)
             }
         }
         break;
-    case 0x0E:
-        if (REG16(0x0011EEE0UL) == 0x0000) REG16(0x0011EEE2UL) = 0x0010;
-        else rx_store(0x0011A35BUL + REG16(0x0011EEE0UL));
-        break;
     default: break;   /* H'0A, which is the header alone */
     }
 }
 
-/* Message 15. H'2335C6. Eight values about the pattern, and every one of
- * them is only kept when the pattern's record says H'1C -- which is the one
- * kind of pattern the module can send back. */
-static u8 rx_pattern_index(void)
-{
-    return REG8(0x00115A4EUL +
-                (u32)(long)(short)(u16)(0x12 * (u16)REG8(0x00115C6EUL)));
-}
-
-static void rx_msg_0F(void)
-{
-    if (REG8(0x0011EEDCUL) != 0x01) return;
-
-    switch (REG16(0x0011EEE0UL)) {
-    case 0x0000: break;
-    case 0x0001: REG8(0x0011A34EUL) = REG8(0x0011EEDDUL); break;
-    case 0x0002: REG8(0x0011A34CUL) = REG8(0x0011EEDDUL); break;
-    case 0x0003:
-        if (rx_pattern_index() == 0x1C) {
-            REG8(0x000FBE0CUL + (u32)rx_pattern_index()) = REG8(0x0011EEDDUL);
-        }
-        break;
-    case 0x0004:
-        if (rx_pattern_index() == 0x1C) {
-            REG8(0x000FBE28UL + (u32)rx_pattern_index()) = REG8(0x0011EEDDUL);
-        }
-        break;
-    case 0x0005:
-        if (rx_pattern_index() == 0x1C) {
-            REG16(0x00100BEEUL +
-                  (u32)(long)(short)(u16)((u16)rx_pattern_index() << 1)) =
-                (u16)((u16)REG8(0x0011EEDDUL) << 8);
-        }
-        break;
-    case 0x0006:
-        if (rx_pattern_index() == 0x1C) {
-            const u32 at = 0x00100BEEUL +
-                (u32)(long)(short)(u16)((u16)rx_pattern_index() << 1);
-            REG16(at) = (u16)(REG16(at) | (u16)REG8(0x0011EEDDUL));
-        }
-        break;
-    case 0x0007:
-        if (rx_pattern_index() == 0x1C) {
-            REG16(0x00100C26UL +
-                  (u32)(long)(short)(u16)((u16)rx_pattern_index() << 1)) =
-                (u16)((u16)REG8(0x0011EEDDUL) << 8);
-        }
-        break;
-    default:
-        if (rx_pattern_index() == 0x1C) {
-            const u32 at = 0x00100C26UL +
-                (u32)(long)(short)(u16)((u16)rx_pattern_index() << 1);
-            REG16(at) = (u16)(REG16(at) | (u16)REG8(0x0011EEDDUL));
-        }
-        REG8(0x0011EED8UL) = 0x04;
-        break;
-    }
-}
 
 /* ---- what happens when the checksum arrives ---------------------------
  * Receive states 2 and 4. The byte that just came in is the module's sum;
@@ -1696,7 +1589,7 @@ void isr_sci0_rxi_body(void)
     }
 
     msg = REG8(0x0011EEDBUL);
-    if ((u8)(msg - 1) <= 0x0E) {
+    if ((u8)(msg - 1) <= 0x0D) {
         switch (msg) {
         case 0x01: rx_msg_01(); break;
         case 0x02: rx_msg_02(); break;
@@ -1712,7 +1605,6 @@ void isr_sci0_rxi_body(void)
         case 0x0C: rx_msg_0C(); break;
         case 0x0D: rx_msg_0D(); break;
         case 0x0E: if (!rx_msg_0E()) return; break;
-        case 0x0F: rx_msg_0F(); break;
         default: break;
         }
     }

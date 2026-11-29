@@ -2847,7 +2847,7 @@ void module_area_restore(void)
      * down it raises bit 4 of H'110CC6, puts H'11F4E6 up and copies nothing.
      * This build copies whatever the byte says. */
     region_copy(0x0026, 0x0053, 0x00C1, 0x00EA, 0x0053,
-                0x000ECB10UL, LCD_FRAME_A);
+                0x000E8B00UL, LCD_FRAME_A);
 }
 
 /* H'2138F2. Box four lit or put back, and lit again from scratch when it was
@@ -2927,7 +2927,7 @@ void module_area_save(void)
     /* H'228118. V3 does nothing unless H'11F4E6 is up; this build always
      * copies. */
     region_copy(0x0026, 0x0053, 0x00C1, 0x00EA, 0x0053,
-                LCD_FRAME_A, 0x000ECB10UL);
+                LCD_FRAME_A, 0x000E8B00UL);
 }
 
 /* H'22867A. The way out to the settings menu. The module is told the screen
@@ -6360,7 +6360,7 @@ void module_pattern_send(void)
  * out twice, once for each way of reaching it. */
 void module_pick_row(u8 row, u16 first, u16 count, u16 from_ram)
 {
-    const u32 src = ((from_ram & 0xFF) == 0x01 ? 0x000E0200UL : 0x000FC29EUL)
+    const u32 src = ((from_ram & 0xFF) == 0x01 ? 0x000E0100UL : 0x000FC29EUL)
                   + (u32)(u16)((u16)first * (u16)0x022E);
     const u16 y0 = (u16)((u16)((u16)row << 2)
                          + (u16)((u16)0x003E * (u16)row) + 0x0029);

@@ -353,14 +353,14 @@ void embroidery_panel_save(void)
 {
     /* No test on H'11EF36 here, where V3 has one. */
     region_copy(0x0026, 0x0053, 0x00C1, 0x00EA, 0x0053,
-                LCD_FRAME_A, 0x000ECB10UL);
+                LCD_FRAME_A, 0x000E8B00UL);
 }
 
 void embroidery_panel_save_b(void)
 {
     /* Nor here. */
     region_copy(0x0026, 0x0053, 0x00C1, 0x00EA, 0x0053,
-                LCD_FRAME_A, 0x000ECB10UL);
+                LCD_FRAME_A, 0x000E8B00UL);
 }
 
 /* H'22CF0C. The module's cursor rubbed out: a twenty-five pixel box around
@@ -528,7 +528,7 @@ void screen_store(u8 slot, u8 out)
     u32 at;
 
     switch (slot) {
-    case 0x01: at = 0x000ECB10UL; break;
+    case 0x01: at = 0x000E8B00UL; break;
     case 0x02: at = 0x000F1610UL; break;
     case 0x03: at = 0x000F2100UL; break;
     case 0x04: at = 0x000F6C00UL; break;

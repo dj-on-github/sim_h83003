@@ -1,5 +1,11 @@
 #!/bin/sh
 # Rebuild and run the cases, all of them or just one routine's.
+#
+# --cap-steps 20000000 is here because this tree is early: a case whose
+# routine does not return burns its whole step limit, 348 of them carry
+# 400,000,000 from the V2 spec, and uncapped a full run takes over two hours.
+# The cap costs a few false "did not return" verdicts. Take it off before
+# quoting a figure as final.
 #   tools/check.sh                 everything, with a tally
 #   tools/check.sh touch_hit       one routine, in full
 set -e
@@ -12,12 +18,12 @@ cd ../..
 if [ -n "$1" ]; then
     dart run tool/compare_routines.dart \
         bernina_artista180/applicationv1/routines.json \
-        --rebuilt /tmp/appv1_merged.bin --only "$1"
+        --rebuilt /tmp/appv1_merged.bin --cap-steps 20000000 --only "$1"
 else
     out=$(mktemp)
     dart run tool/compare_routines.dart \
         bernina_artista180/applicationv1/routines.json \
-        --rebuilt /tmp/appv1_merged.bin > "$out" 2>&1 || true
+        --rebuilt /tmp/appv1_merged.bin --cap-steps 20000000 > "$out" 2>&1 || true
     p=$(grep -c '^  pass' "$out" || true)
     f=$(grep -c '^  FAIL' "$out" || true)
     echo "pass $p   FAIL $f   of $((p+f))"

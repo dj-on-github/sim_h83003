@@ -1,0 +1,587 @@
+analog_input_init
+analog_scan
+bar_width 60->40
+beep_defaults_write
+beep_settings_screen
+bitmap_draw_mirrored
+cold_start
+demo_screen_step
+dialog_backdrop_save
+dialog_show
+display_init -- the whole of sub_2105C4
+display_refresh_tick
+embroidery_panel_save H'11F4E6=00
+embroidery_panel_save H'11F4E6=01
+embroidery_panel_save H'11F4E6=FF
+feed_demand_apply
+feed_position_set
+first_item_of_category
+foot_demand_hold
+foot_demand_restore
+foot_offset_apply
+foot_pressure_screen
+foot_ramp
+foot_test_step state=00
+foot_test_step state=08
+hall_step_settle count=0B
+hall_target_save
+handwheel_track
+handwheel_track was=00 pins=00/10
+handwheel_track was=00 pins=02/00
+handwheel_track was=00 pins=02/10
+handwheel_track was=01 pins=00/00
+handwheel_track was=01 pins=00/10
+handwheel_track was=01 pins=02/10
+handwheel_track was=02 pins=00/00
+handwheel_track was=02 pins=02/00
+handwheel_track was=02 pins=02/10
+handwheel_track was=03 pins=00/00
+handwheel_track was=03 pins=00/10
+handwheel_track was=03 pins=02/00
+help_page_draw
+hitbox_fill_from_list value=02
+hitbox_fill_from_list value=04
+hitbox_list_scroll_back
+hitbox_list_scroll_on
+hitbox_redraw_run
+hitbox_run_scroll
+hitbox_select_current preview numbers differ
+hitbox_select_current screen H'44 second half
+hitbox_select_current with the preview
+hitbox_set_state what=03 style=04 was=05
+hitbox_set_state what=04 style=03 was=05
+home_state_b
+hook_pos_apply
+hoop_move_screen
+hoop_nudge_screen
+hoop_offsets_draw
+image_load
+input_state_init
+isr_millisecond
+isr_motors_12 feed state=00 target=20
+isr_motors_12 feed state=01 target=20
+isr_motors_12 feed state=01 target=21
+isr_motors_12 feed state=01 target=23
+isr_motors_12 feed state=01 target=3E
+isr_motors_12 feed state=01 target=42
+isr_motors_12 feed state=01 target=60
+isr_motors_12 feed state=01 target=FC
+isr_motors_12 feed state=01 target=FD
+isr_motors_12 feed state=01 target=FF
+isr_motors_12 feed state=02 target=20
+isr_motors_12 feed state=03 target=20
+isr_motors_12 feed state=05 target=20
+isr_motors_12 feed state=06 target=20
+isr_motors_12 feed state=08 target=20
+isr_motors_12 feed state=09 target=20
+isr_motors_12 needle state=00 target=20
+isr_motors_12 needle state=01 target=20
+isr_motors_12 needle state=01 target=3E
+isr_motors_12 needle state=01 target=3F
+isr_motors_12 needle state=01 target=41
+isr_motors_12 needle state=01 target=42
+isr_motors_12 needle state=01 target=60
+isr_motors_12 needle state=01 target=FC
+isr_motors_12 needle state=01 target=FD
+isr_motors_12 needle state=01 target=FF
+isr_motors_12 needle state=02 target=20
+isr_motors_12 needle state=03 target=20
+isr_motors_12 needle state=04 target=20
+isr_motors_12 needle state=05 target=20
+isr_motors_12 needle state=06 target=20
+isr_sci0_txi msg=02 i=00
+isr_sci0_txi msg=02 i=02
+isr_sci0_txi msg=02 i=10
+isr_sci0_txi msg=05 sub=02 i=01
+isr_sci0_txi msg=05 sub=04 i=01
+isr_sci0_txi msg=05 sub=04 i=09
+isr_sci0_txi msg=05 sub=0C i=00
+isr_sci0_txi msg=05 sub=0E i=00
+isr_sci0_txi msg=05 sub=0E i=01
+isr_sci0_txi msg=05 sub=0E i=02
+isr_sci0_txi msg=05 sub=0E i=03
+isr_sci0_txi msg=05 sub=0E i=09
+isr_sci0_txi msg=07 i=00
+isr_sci0_txi msg=0C i=00
+isr_sci0_txi msg=0C i=10
+isr_sci0_txi msg=0E i=01
+isr_sci0_txi msg=0F i=00
+isr_sci0_txi msg=0F i=03
+isr_sci0_txi msg=0F i=05
+isr_sci0_txi msg=0F i=09
+isr_sci0_txi state=06
+item_flags_clear
+item_preview cat=01
+item_preview cat=04
+item_preview cat=05
+item_preview cat=0F
+item_preview cat=10
+item_preview cat=11
+item_preview cat=12
+item_preview cat=20
+item_preview_stitch
+itu1_borrow
+key_and_diag
+key_scan FFFEC1 -> 7B
+key_scan FFFEDB -> 71
+key_scan FFFEDB -> 77
+key_scan FFFEDB -> 7A
+key_scan FFFEDB -> 7C
+key_scan FFFEDB -> 7D
+key_scan FFFEDC -> 6D
+key_scan FFFEDC -> 70
+key_scan FFFEDC -> 73
+key_scan FFFEDC -> 78
+key_scan FFFEDC -> 7E
+key_scan FFFEDC -> 81
+key_scan FFFEDD -> 6E
+key_scan FFFEDD -> 6F
+key_scan FFFEDD -> 72
+key_scan FFFEDD -> 74
+key_scan FFFEDD -> 76
+key_scan FFFEDD -> 79
+key_scan all down
+key_scan pair 0 and 1
+key_scan pair 1 and 2
+key_scan pair 10 and 11
+key_scan pair 11 and 12
+key_scan pair 12 and 13
+key_scan pair 13 and 14
+key_scan pair 14 and 15
+key_scan pair 15 and 16
+key_scan pair 16 and 17
+key_scan pair 17 and 18
+key_scan pair 2 and 3
+key_scan pair 3 and 4
+key_scan pair 4 and 5
+key_scan pair 5 and 6
+key_scan pair 6 and 7
+key_scan pair 7 and 8
+key_scan pair 8 and 9
+key_scan pair 9 and 10
+key_scan start key, module busy
+key_scan start key, module ready
+key_scan start key, no module
+label_colours_picture
+label_minutes 0000
+link_claim owner=07 held=00
+link_claim owner=07 held=03
+link_claim owner=07 held=07
+link_wait_idle
+list_delete
+list_holding
+list_insert
+main_menu_screen
+max_speed_screen
+menu_category
+menu_five_categories
+menu_four_screens
+menu_four_ways
+menu_repick
+menu_six_categories
+menu_ten_categories
+menu_three_lists
+menu_twelve_choice
+message_hold_done
+message_show
+module_area_restore
+module_area_save
+module_box4_press
+module_buffers_clear want=00 slot=03
+module_buffers_clear want=04 slot=00
+module_buffers_clear want=11 slot=07
+module_busy
+module_colour_bitmap
+module_colour_bitmap index=00 first
+module_colour_bitmap index=00 hoop moved
+module_colour_bitmap index=01 second
+module_colour_bitmap index=02 third, moved
+module_colour_bitmap index=03 fourth
+module_colour_check
+module_colours_show
+module_design_outline
+module_edge_service H'FFFEF7=02
+module_edge_service H'FFFEF7=04
+module_edge_service H'FFFEF7=06
+module_edge_service H'FFFEF7=07
+module_edge_service H'FFFEF7=FF
+module_flash_step
+module_grid_draw
+module_home_request asked, at five, latch set
+module_home_request asked, at rest
+module_hoop_check
+module_hoop_down
+module_hoop_down_left
+module_hoop_down_right
+module_hoop_home
+module_hoop_leave
+module_hoop_left
+module_hoop_marks
+module_hoop_right
+module_hoop_up
+module_hoop_up_left
+module_hoop_up_right
+module_key
+module_letter_box
+module_lid_check
+module_link_lost
+module_list_back
+module_list_delete
+module_list_insert
+module_list_remove_draw
+module_measure_first
+module_measure_second
+module_park
+module_pattern_add
+module_pattern_screen
+module_pause_toggle
+module_ready
+module_reset_wait
+module_restart answer, state 0
+module_restart answer, state 4
+module_restart answer, state 6
+module_restart no answer
+module_run_control
+module_run_fetch
+module_running H'FFFEC0=00
+module_running H'FFFEC0=03
+module_running H'FFFEC0=04
+module_running H'FFFEC0=05
+module_running H'FFFEC0=06
+module_running H'FFFEC0=07
+module_running H'FFFEC0=FF
+module_scale_show
+module_send_step
+module_sew_step
+module_size_labels
+module_state_clear slot=00
+module_state_clear slot=01
+module_state_clear slot=09
+module_state_machine
+module_switches_ask_12
+module_switches_ask_13
+module_switches_show
+module_switches_stop
+module_switches_toggle
+module_talk_end state=04
+module_talk_end state=06
+module_talk_end state=07
+module_unpark
+motor_1_step
+motor_1_step_home
+motor_2_step
+motor_2_step_home
+motor_3_step
+motor_3_step_home
+motor_4_step
+motor_4_step_home
+motor_a_init
+motor_b_init
+motor_c_init
+motor_d_init
+motor_preset step=7
+ms_counters_tick
+needle_choice_screen
+needle_demand_apply
+needle_number_draw
+needle_pos_screen
+needle_position_apply
+needle_position_screen
+needle_stop_service
+number_keypad_screen
+panel_field_update
+panel_marks_match
+panel_marks_screen
+panel_selection_check
+panel_service
+panel_service_idle
+panel_service_running
+panel_strip_box
+panel_strip_choose
+panel_strip_draw
+panel_strips_add_45
+panel_strips_drop_45
+panel_switch
+pattern_defaults_load
+pattern_flags_clear_all
+pattern_list_screen
+pattern_make_current
+pattern_reset_current
+pattern_state_reset
+pattern_store_clear
+pattern_strip_restore
+pedal_scan
+pedal_service
+pedal_test_screen
+pick_screen_1
+picker_back
+picker_draw_range
+picker_forward
+picker_goto
+picker_preview
+picker_range_close
+picker_rebuild
+picker_strip_restore
+picker_strip_screen
+picture_choice_screen
+plot_pixel x=0 y=0 colour=3
+plot_pixel x=0 y=1 colour=2
+plot_pixel x=0 y=334 colour=3
+plot_pixel x=1 y=0 colour=2
+plot_pixel x=13F y=EF colour=3
+plot_pixel x=2 y=0 colour=1
+plot_pixel x=3 y=0 colour=3
+plot_pixel x=4 y=0 colour=3
+plot_pixel x=7 y=0 colour=1
+plot_pixel x=8 y=0 colour=3
+queue_add_entry
+queue_advance
+queue_clear_to_flash
+queue_delete_entry
+queue_edit_press
+queue_edit_screen
+queue_entry_unpack
+queue_flags_group_end
+queue_flags_reset
+queue_get_bit7
+queue_get_high4
+queue_get_low6
+queue_group_count
+queue_group_restart
+queue_group_start
+queue_items_renumber
+queue_put_params
+queue_record_fill
+queue_reload
+queue_remove_record
+queue_row_back
+queue_save_ranges
+queue_settings_track
+queue_step_flags_first
+queue_step_next
+queue_step_or_stop
+queue_strip_back
+queue_strip_forward
+queue_strip_run_draw
+queue_strip_screen
+queue_strip_scroll_down
+queue_strip_scroll_up
+redraw_after_edit
+redraw_full
+redraw_pattern
+redraw_running
+scan_items
+sci0_module_init
+screen_action screen=02 value=0
+screen_action screen=02 value=107
+screen_action screen=02 value=127
+screen_action screen=02 value=128
+screen_action screen=02 value=130
+screen_action screen=02 value=131
+screen_action screen=02 value=22
+screen_action screen=02 value=64
+screen_action screen=02 value=65
+screen_action screen=02 value=68
+screen_action screen=02 value=69
+screen_action screen=02 value=70
+screen_action screen=02 value=71
+screen_action screen=02 value=72
+screen_action screen=02 value=73
+screen_action screen=02 value=74
+screen_action screen=02 value=75
+screen_action screen=02 value=76
+screen_action screen=02 value=77
+screen_action screen=02 value=8
+screen_action screen=15 value=0E
+screen_action screen=15 value=10
+screen_action screen=20 value=1 second=0
+screen_action screen=20 value=2 second=0
+screen_action screen=20 value=3FE second=0
+screen_action screen=23 value=07
+screen_action screen=25 value=01
+screen_action screen=25 value=04
+screen_action screen=35 value=107
+screen_action screen=36 value=107
+screen_action screen=37 value=03
+screen_action screen=37 value=04
+screen_action screen=41 value=0E
+screen_action screen=41 value=1 second=0
+screen_action screen=41 value=17
+screen_action screen=41 value=18
+screen_action screen=41 value=19
+screen_action screen=41 value=1A
+screen_action screen=41 value=2 second=0
+screen_action screen=41 value=3 second=0
+screen_action screen=41 value=3FE second=0
+screen_action screen=41 value=40
+screen_action screen=41 value=41
+screen_action screen=41 value=99
+screen_action value=68 cfg=AA
+screen_action value=68 cfg=B4
+screen_action value=77 cfg=AA
+screen_action value=77 cfg=B4
+screen_action value=8 cfg=AA
+screen_back_one
+screen_back_out
+screen_body_00
+screen_body_01
+screen_body_03
+screen_body_05
+screen_body_06
+screen_body_08
+screen_body_0A
+screen_body_0B
+screen_body_0C
+screen_body_0D
+screen_body_0E
+screen_body_0F
+screen_body_10
+screen_body_17
+screen_body_18
+screen_body_19
+screen_body_1A
+screen_body_1B
+screen_body_1C
+screen_body_1D
+screen_body_1E
+screen_body_1F
+screen_body_20
+screen_body_21
+screen_body_22
+screen_body_25
+screen_body_26
+screen_body_27
+screen_body_28
+screen_body_29
+screen_body_2A
+screen_body_2B
+screen_body_2C
+screen_body_2D
+screen_body_2E
+screen_body_2F
+screen_body_30
+screen_body_31
+screen_body_32
+screen_body_33
+screen_body_34
+screen_body_35
+screen_body_36
+screen_body_38
+screen_body_39
+screen_body_3A
+screen_body_3B
+screen_body_3C
+screen_body_3D
+screen_body_3E
+screen_body_3F
+screen_body_41
+screen_body_42
+screen_body_43
+screen_body_46
+screen_body_48
+screen_body_49
+screen_body_4A
+screen_body_4B
+screen_body_4C
+screen_body_4D
+screen_dispatch
+screen_hand_over
+screen_leave_check
+screen_put_away slot=01 both
+screen_put_away slot=01 fetch
+screen_put_away slot=01 put away
+screen_put_away slot=02 both
+screen_put_away slot=02 fetch
+screen_put_away slot=02 put away
+screen_request
+screen_state_park
+screen_store slot=01 out=00
+screen_store slot=01 out=01
+screen_store slot=02 out=00
+screen_store slot=02 out=01
+screen_touch
+service_exit
+service_pass
+service_readings
+service_tick
+setting_toggle_C6
+setting_toggle_C7
+settings_menu_screen
+settings_save clear=0
+settings_save clear=1
+sew_counters_service
+sew_display_scale
+sew_edge_off_b
+sew_lamp_service
+sew_latch_7D4_7
+sew_limit_6BB
+sew_limit_overshoot
+sew_limits_apply
+sew_mechanism_service
+sew_mode_arbitrate
+sew_param_a_set
+sew_param_b_set
+sew_params_scale_for_mode
+sew_params_writeback
+sew_picture_box
+sew_position_sense
+sew_running_flags
+sew_settings_screen
+sew_stop_flags_clear
+sew_variant_load
+sew_watch_7DE
+speed_control_init
+speed_number_draw
+status_bar_refresh
+stitch_advance
+stitch_begin
+stitch_database_open
+stitch_fetch_next
+stitch_length_choose
+stitch_length_screen
+stitch_length_shown
+stitch_reset_current slot=00 attr=00
+stitch_reset_current slot=00 attr=08
+stitch_reset_current slot=01 attr=00
+stitch_reset_current slot=01 attr=08
+stitch_reset_current slot=02 attr=00
+stitch_reset_current slot=02 attr=08
+stitch_reset_current slot=0A attr=00
+stitch_reset_current slot=0A attr=08
+stitch_reset_current slot=3F attr=00
+stitch_reset_current slot=3F attr=08
+stitch_restart
+stitch_size_screen
+stitch_state_init
+stitch_tick
+stitch_variants_build
+stop_countdown_set
+stop_step_a
+stop_step_b
+str_append
+str_copy
+str_to_long
+stroke_pick_screen_a
+stroke_pick_screen_b
+thread_demand_apply
+tick_all
+tick_slice_1
+touch_allowed run=80 pend=00 code=0083
+touch_allowed run=80 pend=00 code=008E
+touch_cal_screen
+touch_hit
+touch_hit at 10,30
+touch_hit at 20,20
+touch_hit at 20,30
+touch_hit at 20,40
+touch_hit at 30,30
+touch_hit at 50,30
+touch_hit on screen 10
+touch_hit on screen 30
+touch_hit on screen 44
+trim_to_eeprom
+variant_advance
+variant_screen
+variant_step
+version_screen
+version_text_draw

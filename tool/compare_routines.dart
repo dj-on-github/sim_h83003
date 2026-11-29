@@ -340,6 +340,15 @@ void main(List<String> args) {
   final rebuiltPath = opt('--rebuilt') ?? spec['rebuiltImage'] as String;
   final symbols = loadSymbols(opt('--symbols') ?? spec['symbols'] as String);
   final only = opt('--only');
+  // --cap-steps N puts a ceiling on every case's step limit. A case whose
+  // routine does not return burns its whole limit, and a spec with hundreds
+  // of cases at four hundred million makes a full run take hours -- the
+  // wrong trade early in a port, when most of them do not return because
+  // most of the code is still wrong. Capping trades a few false "did not
+  // return" verdicts for a run that finishes, and the cap comes off before
+  // any number is quoted as final. Absent, nothing is capped and every
+  // existing spec behaves exactly as before.
+  final capSteps = int.tryParse(opt('--cap-steps') ?? '');
   bootCache = !args.contains('--no-boot-cache');
   verifyRestore = args.contains('--verify-restore');
   final fills = spec['fills'] as Map<String, dynamic>? ?? const {};
@@ -448,7 +457,8 @@ void main(List<String> args) {
     // "steps": N raises the step limit for one case. The delays the module
     // link waits out are longer than anything else in the application, and
     // the default limit stops in the middle of one.
-    final stepLimit = (c['steps'] as int?) ?? 8000000;
+    var stepLimit = (c['steps'] as int?) ?? 8000000;
+    if (capSteps != null && stepLimit > capSteps) stepLimit = capSteps;
     final comparer =
         RoutineComparer(excluded: excluded, stepLimit: stepLimit);
 
