@@ -1,0 +1,95 @@
+# The three ways a case fails, and the week one of them spent hidden
+
+`compare_routines` boots both images, calls the routine on each, and
+compares the return register and every changed byte. A case that does not
+pass did not necessarily disagree. There are three outcomes, and for a week
+this tree's tally added two of them together and got the work list wrong.
+
+## mismatch -- 1362 cases
+
+Both images returned and the bytes differ. The ordinary failure, and the
+only one worth reading a diff for.
+
+## "the rebuild did not return" -- 70 cases, 29 routines
+
+The C hangs where the original returned. It never reaches its `rts`, so the
+case has no verdict at all, only a step budget spent. This is the worst kind
+of failure in the tree: a mismatch tells you which byte is wrong, a hang
+tells you nothing except that control never came back.
+
+Where they are:
+
+      22  module_sew_step          every case, all of them
+       5  screen_body_03
+       4  module_colour_run
+       3  first_item_of_category, screen_body_10
+       2  demo_screen_step, help_page_draw, screen_body_0E, screen_body_19,
+          screen_body_33, screen_body_35, screen_body_39, screen_body_42,
+          screen_body_46
+       1  module_colour_back, module_measure_second, module_pick_screen,
+          module_pick_screen_b, module_sew_screen, pattern_reset_current,
+          screen_body_09, screen_body_11, screen_body_17, screen_body_18,
+          screen_body_29, screen_body_2E, screen_body_34, screen_body_36,
+          screen_body_3D
+
+`module_sew_step` is the whole of it: 22 cases, no passes, no mismatches,
+nothing but hangs. It was being quoted as one of the four worst-looking
+routines in the tree *and* excluded from the work list, both for the same
+wrong reason.
+
+A further 19 cases hang in BOTH images -- module_sew_screen 10,
+screen_body_30 4, module_colour_run 2, screen_body_41 2, display_init 1.
+Those are counted with the group below, because a C that loops where the
+original loops may well be right; there is no way to tell from a case whose
+original never returns either.
+
+## "the original did not return" -- 166 cases, 14 routines of their own
+
+The ORIGINAL image's routine does not come back inside the case's own step
+budget. The case cannot pass whatever the C does, so it is not work. 131 of
+the 166 are in fourteen routines that fail this way and no other, which are
+the ones to leave off the list:
+
+      49  module_sizes_screen
+      32  module_run_control
+      29  module_run_fetch
+       5  link_wait_idle
+       3  sew_mode_arbitrate, module_measure_first
+       2  display_refresh_tick, queue_items_renumber
+       1  display_init, queue_entry_unpack, module_switches_toggle,
+          module_switches_stop, module_switches_ask_12, module_switches_ask_13
+
+The other 35 are scattered through routines that have real failures too --
+module_sew_screen 13, hoop_move_screen 3, module_colour_back 2,
+module_colour_run 2 and so on -- and those routines stay on the list for
+their mismatches.
+
+These are screen and run loops that only leave through a touch or a link
+reply the case never supplies. Fixing them means fixing the case setup --
+giving the loop its exit -- not the C. Until then those three large ones,
+110 cases between them, are measuring nothing.
+
+## How they got confused
+
+The two "did not return" messages differ by one word. The tally matched the
+shared tail, `did not return`, and filed both under "the step cap", a label
+that says there is nothing to fix. So 70 hanging-C cases were reported as
+cap artefacts, and `module_sew_step` was kept off the work list for a week.
+`tools/tally.py` now matches each message whole.
+
+## And the cap was never the cause
+
+The cap had its own story, which was also wrong. It was described as costing
+159 cases across eighteen routines. Measured against an uncapped run:
+
+                            CAP=10M      no cap
+      pass                     3742        3745
+      original never returned   169         166
+
+Three cases in 5343. The 348 cases carrying 400,000,000 steps from the V2
+spec do not need them; the ones that run out of budget run out of the
+*spec's* budget, not the cap's. The cap stays on because it is nearly free
+and saves two hours, but nothing in this tree is cap-blocked.
+
+Both mistakes have the same shape: a figure restated from memory often
+enough to sound measured. The arithmetic was never done until it was.

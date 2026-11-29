@@ -8,6 +8,7 @@ demo_screen_step
 dialog_show
 feed_demand_apply
 feed_position_set
+first_item_of_category
 foot_demand_hold
 foot_demand_restore
 foot_offset_apply
@@ -124,6 +125,7 @@ module_list_back
 module_list_delete
 module_list_insert
 module_list_remove_draw
+module_measure_second
 module_page_back
 module_page_on
 module_pattern_add
@@ -145,6 +147,7 @@ module_running H'FFFEC0=FF
 module_scale_show
 module_send_step
 module_sew_screen
+module_sew_step
 module_slot_changed
 module_state_clear slot=00
 module_state_clear slot=01
