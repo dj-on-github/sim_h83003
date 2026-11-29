@@ -234,7 +234,7 @@ void queue_make_room(u16 at)
     }
 
     list_insert((u16 *)0x0011A6D2UL, (u16)(REG16(0x0011A6D2UL) + 1), at);
-    REG16(0x00119E96UL) = REG16(0x0011A6D2UL);
+    REG16(0x0011A6C0UL) = REG16(0x0011A6D2UL);
 
     for (i = 1; i <= (short)run; i++) {
         list_insert((u16 *)0x0011AEF6UL, (u16)(REG16(0x0011AEF6UL) + 1),
@@ -422,10 +422,10 @@ void pattern_flags_clear_all(void)
  * asked for it. */
 void screen_hand_over(u8 screen)
 {
-    REG8(0x0011AE28UL) = screen;
+    REG8(0x0011588EUL) = screen;
 
     if (REG8(0x001158DEUL) != 0) {
-        if (REG8(0x0011AE28UL) == 0x41) {
+        if (REG8(0x0011588EUL) == 0x41) {
             dialog_backdrop_save(0x01);
             screen_remember(0x01);
             screen_put_away();
@@ -434,17 +434,17 @@ void screen_hand_over(u8 screen)
         return;
     }
 
-    if (REG8(0x0011AE28UL) == 0x41) {
+    if (REG8(0x0011588EUL) == 0x41) {
         dialog_backdrop_save(0x01);
         screen_remember(0x01);
-        screen_switch(REG8(0x0011AE28UL), 0x01, 0x00);
-    } else if (REG8(0x0011AE28UL) == 0x12) {
+        screen_switch(REG8(0x0011588EUL), 0x01, 0x00);
+    } else if (REG8(0x0011588EUL) == 0x12) {
         drawing_reset();
-        REG8(0x00115883UL) = REG8(0x0011AE28UL);
-        screen_switch(REG8(0x0011AE28UL), 0x01, 0x00);
+        REG8(0x00115883UL) = REG8(0x0011588EUL);
+        screen_switch(REG8(0x0011588EUL), 0x01, 0x00);
     } else {
         drawing_reset();
-        REG8(0x00115883UL) = REG8(0x0011AE28UL);
+        REG8(0x00115883UL) = REG8(0x0011588EUL);
     }
 }
 
@@ -702,7 +702,7 @@ u16 hitbox_run_scroll(u16 first, u16 last)
         kind == 0x44 || kind == 0x46) {
         hitbox_set_state(last, last, 0x00, 0);
     } else {
-        const u16 on = panel_switch(kind, last, 0, 0);
+        const u16 on = panel_switch(kind, last, 0);
         hitbox_set_state(last, last, (u8)(((short)on > 0) ? 0x01 : 0x00), 0);
     }
 
@@ -1067,7 +1067,7 @@ u8 screen_touch(void)
         case 0x07: case 0x08: case 0x09: case 0x0A: case 0x0C: case 0x44:
         case 0x46: case 0x47: case 0x49: case 0x6E: case 0x6F: case 0x76:
         case 0x7B:
-            panel_switch((u8)value, index, 0x01, 0x00);
+            panel_switch((u8)value, index, 0x01);
             return 0;
 
         /* ---- the pattern strip ---------------------------------------- */
@@ -1541,15 +1541,15 @@ u16 queue_entry_delete(void)
     short at;
     short i;
 
-    if ((short)REG16(0x00119E96UL) <= 0x0001) return 0x0000;
+    if ((short)REG16(0x0011A6C0UL) <= 0x0001) return 0x0000;
 
     run = queue_run_length(REG16(ITEM_LIST_OUT +
-        (u32)(long)(short)(u16)((u16)(REG16(0x00119E96UL) << 1))));
+        (u32)(long)(short)(u16)((u16)(REG16(0x0011A6C0UL) << 1))));
 
-    at = (short)(REG16(0x00119E96UL) +
-                 queue_run_extra(0x0001, (u16)(REG16(0x00119E96UL) - 1)));
+    at = (short)(REG16(0x0011A6C0UL) +
+                 queue_run_extra(0x0001, (u16)(REG16(0x0011A6C0UL) - 1)));
 
-    list_delete((u16 *)ITEM_LIST_OUT, REG16(0x00119E96UL));
+    list_delete((u16 *)ITEM_LIST_OUT, REG16(0x0011A6C0UL));
 
     for (i = 1; i <= (short)run; i++) {
         list_delete((u16 *)ITEM_LIST_IN, (u16)at);
@@ -1563,7 +1563,7 @@ u16 queue_entry_delete(void)
             (u16)(REG16(ITEM_LIST_DISPLAY + o) - run);
     }
 
-    return REG16(0x00119E96UL);
+    return REG16(0x0011A6C0UL);
 }
 
 /* H'223E6C. The three live settings watched while the queue's editing panel
@@ -1907,7 +1907,7 @@ void picker_strip_screen(u16 mode)
         REG8(0x0011EE8DUL) = 0x01;
         hitbox_blit(0x0010, LCD_FRAME_A, 0x003B053FUL);
         REG16(0x001158ECUL) = 0x0001;
-        REG16(0x0011B1D2UL) = REG16(0x001158CEUL);
+        REG16(0x001158E4UL) = REG16(0x001158CEUL);
         REG8(0x001158DFUL) = 0x01;
 
         REG16(0x001158EAUL) = 0x0001;

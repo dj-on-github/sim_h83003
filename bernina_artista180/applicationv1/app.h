@@ -1593,7 +1593,7 @@ void dialog_show(u16 which);
 u8 settings_menu_screen(u8 first_pass);
 void module_letter_box(u32 picture);
 void panel_field_update(u16 which, u8 fresh);
-u16 panel_switch(u8 key, u16 box, u8 step, u8 clear);
+u16 panel_switch(u8 key, u16 box, u8 step);
 u16 list_position(const u16 *list, u16 value);
 void panel_strips_add_45(void);
 void panel_strips_drop_45(void);

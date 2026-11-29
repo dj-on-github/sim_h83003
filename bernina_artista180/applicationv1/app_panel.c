@@ -1302,12 +1302,26 @@ void panel_field_update(u16 which, u8 fresh)
  * index to key H'47, which asks whether the box is greyed before it does
  * anything.
  */
-static u16 panel_bit(u32 port, u8 mask, u8 step, u8 clear)
+/* H'211212. The panel's twenty switch keys, read or stepped.
+ *
+ * V1 takes three arguments where V2 takes four: both read the box at
+ * @(H'0014,ER7) and the step flag at @(H'0017,ER7), and V2 reads a fourth,
+ * a clear flag, at @(H'0019,ER7). V1 never reads it, and none of the arms
+ * has a clear path -- so a caller that wanted one is doing something else
+ * here. Three of them did: see the note at the call sites.
+ *
+ * The key set differs too. Twenty each, and only H'01 to H'0A agree:
+ *
+ *     V2  01 02 03 04 05 06 07 08 09 0A    0C 14 44 46 47 49 6E 6F 76 7B
+ *     V1  01 02 03 04 05 06 07 08 09 0A 0B 0C 14 4D 50 52 73 74 7B 80
+ *
+ * V1 has an H'0B V2 has not; the high four moved up by five (V2's 6E, 6F,
+ * 76, 7B are V1's 73, 74, 7B, 80, by the code map); and V2's H'44, H'46,
+ * H'47, H'49 became H'4D, H'50, H'52. H'7B is in both lists and means
+ * different things. analysis/panel_switch.md has the tables.
+ */
+static u16 panel_bit(u32 port, u8 mask, u8 step)
 {
-    if (clear != 0) {
-        REG8(port) &= (u8)~mask;
-        return 0x0000;
-    }
     if (step != 0) {
         REG8(port) ^= mask;
         hold_start(0x0064);
@@ -1316,202 +1330,139 @@ static u16 panel_bit(u32 port, u8 mask, u8 step, u8 clear)
     return (u16)(REG8(port) & mask);
 }
 
-u16 panel_switch(u8 key, u16 box, u8 step, u8 clear)
+/* A nibble that steps round a ring and is read back on its own. The three
+ * arms built this way differ only in which nibble, where it wraps, and what
+ * it wraps to. */
+static u16 panel_nibble(u32 port, u8 high, u16 top, u16 wrap, u16 box, u8 step)
+{
+    const u8 keep = (u8)(high ? 0x0F : 0xF0);
+    u16 v;
+
+    if (step == 0) {
+        v = (u16)REG8(port);
+        return (u16)(high ? ((u16)(v >> 4) & 0x0F) : (v & 0x0F));
+    }
+    message_show_held(box);
+    v = (u16)REG8(port);
+    v = (u16)(high ? ((u16)(v >> 4) & 0x0F) : (v & 0x0F));
+    if      (v == top)  v = 0x0000;
+    else if (v < wrap)  v = wrap;
+    else                v = (u16)(v + 1);
+    REG8(port) = (u8)((u8)(REG8(port) & keep) |
+                      (u8)(high ? (u8)(v << 4) : (u8)v));
+    return 0x0000;
+}
+
+u16 panel_switch(u8 key, u16 box, u8 step)
 {
     switch (key) {
-    case 0x01:
-        if (step != 0) {
-            REG8(0x00FFFEF5UL) ^= 0x40;
-            hold_start(0x0064);
-        }
+    /* H'2112A4. V2 singles this one out -- it xors the bit, starts the
+     * hold and returns nought rather than the bit. V1 treats it like every
+     * other bit key, which is what "key 01 read" wanting H'0040 back
+     * was saying. */
+    case 0x01: return panel_bit(0x00FFFEF5UL, 0x40, step);
+    case 0x02: return panel_bit(0x00FFFEF6UL, 0x10, step);
+    case 0x03: return panel_bit(0x00FFFEF5UL, 0x10, step);
+    case 0x05: return panel_bit(0x00FFFEF6UL, 0x40, step);
+    case 0x06: return panel_bit(0x00FFFEF6UL, 0x80, step);
+    case 0x09: return panel_bit(0x00FFFEF5UL, 0x08, step);
+    case 0x0A: return panel_bit(0x00FFFEF5UL, 0x80, step);
+    case 0x4D: return panel_bit(0x00FFFEF5UL, 0x04, step);
+
+    /* H'2112CE. Nought to nine and round again, no floor. */
+    case 0x04: return panel_nibble(0x00FFFEF9UL, 0, 0x0009, 0x0000, box, step);
+    /* H'211402. Five wraps to nought, and nought steps to two. */
+    case 0x07: return panel_nibble(0x00FFFEF9UL, 1, 0x0005, 0x0002, box, step);
+    /* H'21146C. Eight wraps to nought, anything under two becomes two. */
+    case 0x08: return panel_nibble(0x00FFFEF6UL, 0, 0x0008, 0x0002, box, step);
+
+    /* H'2115B0. Only the message. */
+    case 0x0B:
+        message_show_held(box);
         return 0x0000;
 
-    case 0x02: return panel_bit(0x00FFFEF6UL, 0x10, step, clear);
-    case 0x03: return panel_bit(0x00FFFEF5UL, 0x10, step, clear);
-    case 0x05: return panel_bit(0x00FFFEF6UL, 0x40, step, clear);
-    case 0x06: return panel_bit(0x00FFFEF6UL, 0x80, step, clear);
-    case 0x09: return panel_bit(0x00FFFEF5UL, 0x08, step, clear);
-    case 0x0A: return panel_bit(0x00FFFEF5UL, 0x80, step, clear);
-
-    case 0x04:
-        if (clear != 0) {
-            REG8(0x00FFFEF9UL) &= 0xF0;
-            return 0x0000;
-        }
-        if (step != 0) {
-            u16 v;
-
-            message_show_held(box);
-            v = (u16)(REG8(0x00FFFEF9UL) & 0x0F);
-            v = (u16)((v == 0x0009) ? 0x0000 : (u16)(v + 1));
-            REG8(0x00FFFEF9UL) =
-                (u8)((REG8(0x00FFFEF9UL) & 0xF0) | (u8)v);
-            return 0x0000;
-        }
-        return (u16)(REG8(0x00FFFEF9UL) & 0x0F);
-
-    case 0x07:
-        if (clear != 0) {
-            REG8(0x00FFFEF9UL) &= 0x0F;
-            return 0x0000;
-        }
-        if (step != 0) {
-            u16 v;
-
-            message_show_held(box);
-            v = (u16)((u8)(REG8(0x00FFFEF9UL) >> 4) & 0x0F);
-            if      (v == 0x0005) v = 0x0000;
-            else if (v == 0x0000) v = 0x0002;
-            else                  v = (u16)(v + 1);
-            REG8(0x00FFFEF9UL) =
-                (u8)((u8)((u8)v << 4) | (u8)(REG8(0x00FFFEF9UL) & 0x0F));
-            return 0x0000;
-        }
-        return (u16)((u8)(REG8(0x00FFFEF9UL) >> 4) & 0x0F);
-
-    case 0x08:
-        if (clear != 0) {
-            REG8(0x00FFFEF6UL) &= 0xF0;
-            return 0x0000;
-        }
-        if (step != 0) {
-            u16 v;
-
-            message_show_held(box);
-            v = (u16)(REG8(0x00FFFEF6UL) & 0x0F);
-            if      (v == 0x0008 && CONFIG_BLOCK == 0xB4) v = 0x0000;
-            else if (v == 0x0005 && CONFIG_BLOCK == 0xAA) v = 0x0000;
-            else if ((short)v >= 0x0002)                  v = (u16)(v + 1);
-            else                                          v = 0x0002;
-            REG8(0x00FFFEF6UL) =
-                (u8)((REG8(0x00FFFEF6UL) & 0xF0) | (u8)v);
-            return 0x0000;
-        }
-        if ((u8)(REG8(0x00FFFEF6UL) & 0x0F) < 0x02) return 0x0000;
-        return (u16)(REG8(0x00FFFEF6UL) & 0x0F);
-
+    /* H'211392. The bottom two bits of H'FFFEF5, nought to three. */
     case 0x0C:
-        if (clear != 0) {
-            REG8(0x00FFFEF5UL) &= 0xFC;
-            return 0x0000;
-        }
-        if (step != 0) {
-            u16 v;
+        if (step == 0) return (u16)(REG8(0x00FFFEF5UL) & 0x03);
+        message_show_held(box);
+        {
+            u16 v = (u16)(REG8(0x00FFFEF5UL) & 0x03);
 
-            message_show_held(box);
-            v = (u16)(REG8(0x00FFFEF5UL) & 0x03);
             v = (u16)((v == 0x0003) ? 0x0000 : (u16)(v + 1));
             REG8(0x00FFFEF5UL) =
-                (u8)((REG8(0x00FFFEF5UL) & 0xFC) | (u8)v);
-            return 0x0000;
-        }
-        return (u16)(REG8(0x00FFFEF5UL) & 0x03);
-
-    case 0x49:
-        if (clear != 0) {
-            REG8(0x00FFFEF6UL) &= 0xF0;
-            return 0x0000;
-        }
-        if (step != 0) {
-            if ((u8)(REG8(0x00FFFEF6UL) & 0x0F) == 0x01) {
-                REG8(0x00FFFEF6UL) &= 0xF0;
-            } else {
-                REG8(0x00FFFEF6UL) =
-                    (u8)((REG8(0x00FFFEF6UL) & 0xF0) | 0x01);
-            }
-            hold_start(0x0064);
-            return 0x0000;
-        }
-        return (u16)(((u8)(REG8(0x00FFFEF6UL) & 0x0F) == 0x01) ? 1 : 0);
-
-    case 0x47:
-        if (clear != 0) {
-            REG8(0x00FFFEF8UL) &= (u8)~0x01;
-            return 0x0000;
-        }
-        if (step != 0) {
-            if (hitbox_kind(box) == 0x05) return 0x0000;
-            if (REG8(0x00110D04UL) & 0x80) return 0x0000;
-            REG8(0x00FFFEF8UL) ^= 0x01;
-            REG8(0x00FFFEFDUL) = (u8)(REG8(0x00FFFEF8UL) & 0x01);
-            hold_start(0x0064);
-            return 0x0000;
-        }
-        return (u16)(REG8(0x00FFFEF8UL) & 0x01);
-
-    case 0x44:
-        if (clear != 0) {
-            REG8(0x00FFFEF5UL) |= 0x04;      /* set, where the rest clear */
-            return 0x0000;
-        }
-        if (step != 0) {
-            REG8(0x00FFFEF5UL) ^= 0x04;
-            hold_start(0x0064);
-            return 0x0000;
-        }
-        return (u16)((REG8(0x00FFFEF5UL) & 0x04) ? 0 : 1);
-
-    case 0x46:
-        if (clear != 0) {
-            REG8(0x00FFFEFDUL) = 0x01;   /* H'215500; V3 writes nought */
-            return 0x0000;
-        }
-        if (step != 0) {
-            if (REG8(0x00FFFEFDUL) == 0x02) REG8(0x00FFFEFDUL) = 0x00;
-            else REG8(0x00FFFEFDUL) = (u8)(REG8(0x00FFFEFDUL) + 1);
-            return 0x0000;
-        }
-        return (u16)((REG8(0x00FFFEFDUL) == 0x01) ? 0 : 1);
-
-    case 0x6E:
-        if (step != 0) {
-            if (REG8(0x00FFFEEAUL) != 0) {
-                REG8(0x00FFFEEAUL) = (u8)(REG8(0x00FFFEEAUL) - 1);
-            }
-            return 0x0000;
-        }
-        return (u16)REG8(0x00FFFEEAUL);
-
-    case 0x6F:
-        if (step != 0) {
-            if (REG8(0x00FFFEEAUL) < 0x0A) {
-                REG8(0x00FFFEEAUL) = (u8)(REG8(0x00FFFEEAUL) + 1);
-            }
-            return 0x0000;
-        }
-        return (u16)REG8(0x00FFFEEAUL);
-
-    case 0x76:
-        if (step != 0) {
-            REG8(0x00FFFEF6UL) ^= 0x20;
-            if (REG8(0x00115883UL) != 0x18) {
-                u8 k = (u8)(REG8(0x00FFFEF6UL) & 0x20);
-                u8 i;
-
-                for (i = 0; i < 3; i++) k = (u8)((u8)(k << 1) | (u8)(k >> 7));
-                k = (u8)(k & 0x07);
-
-                bitmap_draw(0x002C, 0x000B, 0x0030, 0x0019,
-                            (const u8 *)REG32(0x001113A6UL +
-                                (u32)(long)(short)(u16)((u16)(k << 2))),
-                            LCD_FRAME_A);
-            }
-            hold_start(0x0064);
-            return 0x0000;
-        }
-        return (u16)(REG8(0x00FFFEF6UL) & 0x20);
-
-    case 0x7B:
-        if (step != 0 && !(REG8(0x00FFFEF8UL) & 0x80)) {
-            REG8(0x00FFFEF8UL) |= 0x80;
+                (u8)((u8)(REG8(0x00FFFEF5UL) & 0xFC) | (u8)v);
         }
         return 0x0000;
 
-    case 0x14:                  /* a key that exists and answers "no key" */
+    /* H'21153E. Held off entirely while the box is kind five, and the bit
+     * it toggles is mirrored into H'FFFEFD. */
+    case 0x50:
+        if (hitbox_kind(box) == 0x05) return 0x0000;
+        if (step == 0) return (u16)(REG8(0x00FFFEF8UL) & 0x01);
+        REG8(0x00FFFEF8UL) ^= 0x01;
+        REG8(0x00FFFEFDUL) = (u8)(REG8(0x00FFFEF8UL) & 0x01);
+        hold_start(0x0064);
+        return 0x0000;
+
+    /* H'2114BE. A nibble used as a flag: one or nought, and read back as
+     * one or nought rather than as the nibble. */
+    case 0x52:
+        if (step == 0) {
+            return (u16)(((REG8(0x00FFFEF6UL) & 0x0F) == 0x01) ? 0x0001
+                                                               : 0x0000);
+        }
+        if ((REG8(0x00FFFEF6UL) & 0x0F) == 0x01) {
+            REG8(0x00FFFEF6UL) &= 0xF0;
+        } else {
+            REG8(0x00FFFEF6UL) = (u8)((REG8(0x00FFFEF6UL) & 0xF0) | 0x01);
+        }
+        hold_start(0x0064);
+        return 0x0000;
+
+    /* H'2115E6 and H'21160C. A counter in H'FFFEEA, down and up, floored at
+     * nought and capped at H'0A. */
+    case 0x73:
+        if (step == 0) return (u16)REG8(0x00FFFEEAUL);
+        if (REG8(0x00FFFEEAUL) != 0) {
+            REG8(0x00FFFEEAUL) = (u8)(REG8(0x00FFFEEAUL) - 1);
+        }
+        return 0x0000;
+
+    case 0x74:
+        if (step == 0) return (u16)REG8(0x00FFFEEAUL);
+        if (REG8(0x00FFFEEAUL) < 0x0A) {
+            REG8(0x00FFFEEAUL) = (u8)(REG8(0x00FFFEEAUL) + 1);
+        }
+        return 0x0000;
+
+    /* H'211634. Bit 5 of H'FFFEF6, and on every screen but H'18 a picture
+     * goes with it, chosen from the table at H'1113A6 by the bit. */
+    case 0x7B:
+        if (step == 0) return (u16)(REG8(0x00FFFEF6UL) & 0x20);
+        REG8(0x00FFFEF6UL) ^= 0x20;
+        if (REG8(0x00115883UL) != 0x18) {
+            const u16 i =
+                (u16)((u8)(((u8)(REG8(0x00FFFEF6UL) & 0x20) << 3) |
+                           (u8)((REG8(0x00FFFEF6UL) & 0x20) >> 5)) & 0x07);
+
+            bitmap_draw(0x002C, 0x000B, 0x0030, 0x0019,
+                        (const u8 *)REG32(0x001113A6UL +
+                                          (u32)(long)(short)(u16)(i << 2)),
+                        LCD_FRAME_A);
+        }
+        hold_start(0x0064);
+        return 0x0000;
+
+    /* H'2116B4. Raised once and never lowered, and it does not read. */
+    case 0x80:
+        if (!(REG8(0x00FFFEF8UL) & 0x80)) REG8(0x00FFFEF8UL) |= 0x80;
+        return 0x0000;
+
+    /* H'2116CA. H'14 lands on the same H'FFFF the no-match path returns. */
+    case 0x14:
     default:
-        break;
+        return 0xFFFF;
     }
-    return 0xFFFF;
 }
 
 /* H'2138A6. Whether anything in a box's list is away from its default, and
@@ -1566,7 +1517,7 @@ void panel_any_set(u16 box, u16 last)
             if (i > (short)count) i = 0x0001;
             if ((u16)i == mine) break;
             if ((short)panel_switch(REG8(list + (u32)(long)(short)
-                    (u16)((u16)i << 1) + 1), 0x0000, 0x00, 0x00) > 0) {
+                    (u16)((u16)i << 1) + 1), 0x0000, 0x00) > 0) {
                 REG8(0x001158A4UL) = 0x01;
                 goto done;
             }
@@ -1577,7 +1528,7 @@ void panel_any_set(u16 box, u16 last)
                 (u32)(long)(short)(u16)(HITBOX_STRIDE * (u16)i) + 0x08);
 
             if ((short)panel_switch(REG8(list + (u32)(long)(short)
-                    (u16)((u16)(v << 1)) + 1), 0x0000, 0x00, 0x00) > 0) {
+                    (u16)((u16)(v << 1)) + 1), 0x0000, 0x00) > 0) {
                 if (hitbox_style((u16)i) == 0x04) {
                     REG8(0x001158A4UL) = 0x01;
                     goto done;
@@ -2021,7 +1972,7 @@ u8 picture_choice_screen(void)
     case 0x000C:
     case 0x006E:
     case 0x006F:
-        (void)panel_switch((u8)value, index, 0x01, 0x00);
+        (void)panel_switch((u8)value, index, 0x01);
         break;
 
     case 0x000B:
@@ -2104,7 +2055,7 @@ u8 needle_choice_screen(void)
     }
 
     if (value == 0x0008 || value == 0x000C) {
-        panel_switch((u8)value, index, 0x01, 0x00);
+        panel_switch((u8)value, index, 0x01);
     }
 
     return 0x00;
@@ -2138,8 +2089,8 @@ void screen_slot_two_screen(void)
 
     /* Three arms in the original, and two of them the same: only H'41 goes
      * without the drawing being reset first. */
-    if (REG8(0x0011AE28UL) != 0x41) drawing_reset();
-    screen_switch(REG8(0x0011AE28UL), 0x01, 0x00);
+    if (REG8(0x0011588EUL) != 0x41) drawing_reset();
+    screen_switch(REG8(0x0011588EUL), 0x01, 0x00);
     REG8(0x00115892UL) = 0x01;
 }
 
@@ -2457,7 +2408,7 @@ void panel_marks_match(const u16 *shown, const u16 *wanted, u8 tell)
         if (found != 0) continue;
 
         hitbox_set_state((u16)i, (u16)i, 0x00, 0);
-        if (tell != 0) (void)panel_switch((u8)shown[i], 0x0000, 0x00, 0x01);
+        if (tell != 0) (void)panel_switch((u8)shown[i], 0x0000, 0x00);
     }
 }
 
@@ -2652,7 +2603,7 @@ u8 panel_marks_screen(u8 fresh)
         REG16(0x0011AFC6UL) = 0x0001;
         REG8(0x0011AFCCUL) = 0x00;
         panel_field_update(REG16(0x0011AFC6UL), 0x01);
-        (void)panel_switch(REG8(0x0057EFC5UL), 0x0000, 0x00, 0x01);
+        (void)panel_switch(REG8(0x0057EFC5UL), 0x0000, 0x00);
         break;
 
     case 0x0012:
@@ -2725,7 +2676,7 @@ u8 panel_marks_screen(u8 fresh)
             REG16(0x0011AFC6UL) = 0x0000;
             REG8(0x0011AFCCUL) = 0x00;
             panel_field_update(REG16(0x0011AFC6UL), 0x01);
-            (void)panel_switch(REG8(0x0057EFC5UL), 0x0000, 0x00, 0x01);
+            (void)panel_switch(REG8(0x0057EFC5UL), 0x0000, 0x00);
             break;
         }
 
@@ -2749,10 +2700,13 @@ u8 panel_marks_screen(u8 fresh)
         at = hitbox_find(0x0001, 0x0010, key, 0x01);
         if (hitbox_kind(at) == 0x01) REG8(0x0011AFCDUL) = 0x00;
 
+        /* This asked V2's panel_switch for a clear; V1's has no such arm,
+         * so the call is a read here and does nothing. The routine wants
+         * its own reading against V1. */
         (void)panel_switch(REG8(0x0011B16BUL +
                                 (u32)(long)(short)(u16)
                                     ((u16)(REG16(0x0011AF9AUL) << 1))),
-                           0x0000, 0x00, 0x01);
+                           0x0000, 0x00);
         hitbox_set_state(at, at, 0x00, 0);
         list_delete((u16 *)0x0011AFA4UL,
                     (u16)(REG16(0x0011AF9AUL) + 0xFFEB));

@@ -1165,7 +1165,7 @@ void picker_cursor(u8 mode)
             REG8(0x001158DFUL) = 0;
         }
         if (REG8(0x001158DFUL) != 0 && REG8(0x00115883UL) != 0x41) {
-            picker_rebuild(REG16(0x0011B1D2UL), 0x01, 0x01);
+            picker_rebuild(REG16(0x001158E4UL), 0x01, 0x01);
             REG8(0x001158DFUL) = 0;
         }
         if (REG8(0x001158E8UL) != 0x01) {

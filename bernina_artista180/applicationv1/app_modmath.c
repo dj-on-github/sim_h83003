@@ -1667,7 +1667,7 @@ void module_reset_wait(void)
 void module_key(u8 key)
 {
     REG8(0x00110CBCUL) = 0x00;
-    REG8(0x0011F103UL) = 0x00;
+    REG8(0x00110CBCUL) = 0x00;
 
     switch (key) {
     case 0x74:
@@ -1705,7 +1705,7 @@ void module_key(u8 key)
         }
         module_wait_pass();
         REG8(0x00110CBCUL) = 0x01;
-        REG8(0x0011F103UL) = 0x01;
+        REG8(0x00110CBCUL) = 0x01;
         return;
 
     case 0x75:

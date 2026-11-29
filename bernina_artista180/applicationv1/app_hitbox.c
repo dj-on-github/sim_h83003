@@ -321,7 +321,7 @@ u16 hitbox_find(u16 first, u16 last, u16 value, u8 second)
         }
 
         if (REG8(0x00115883UL) == 0x44 && REG8(e + 0x0A) == 0x01) {
-            const u16 want = second ? REG16(0x00119E96UL) : REG16(0x00119E98UL);
+            const u16 want = second ? REG16(0x0011A6C0UL) : REG16(0x00119E98UL);
 
             if (REG16(e + 0x08) == want) return (u16)i;
             continue;

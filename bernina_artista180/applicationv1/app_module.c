@@ -369,7 +369,7 @@ void module_state_clear(void)
     REG16(0x00115C5EUL) = 0x0000;
     REG16(0x00115C60UL) = 0x0000;
     REG8(0x0011F10CUL) = 0x00;
-    REG8(0x0011F103UL) = 0x00;
+    REG8(0x00110CBCUL) = 0x00;
     REG8(0x0011F102UL) = 0x00;
     REG8(0x00110C9CUL) = 0x00;
     REG8(0x00110C98UL) = 0x00;
@@ -2729,13 +2729,13 @@ u8 module_nothing_to_report(void)
  * H'110C8F up. */
 u8 module_hoop_sewable(void)
 {
-    if ((u8)(REG8(0x00114D11UL) & 0xE0) == 0x40 &&
-        (REG8(0x00114D11UL) & 0x10) &&
+    if ((u8)(REG8(0x00110CB8UL) & 0xE0) == 0x40 &&
+        (REG8(0x00110CB8UL) & 0x10) &&
         !(REG16(0x00110C8AUL) & 0x4000)) {
         return 0x01;
     }
     if ((REG8(0x00110C8FUL) & 0x02) &&
-        (u8)(REG8(0x00114D11UL) & 0xE0) == 0x60) {
+        (u8)(REG8(0x00110CB8UL) & 0xE0) == 0x60) {
         return 0x01;
     }
     return 0x00;
@@ -3197,7 +3197,7 @@ void module_colour_swatch(void)
  */
 void module_start_step(u8 code)
 {
-    const u8 st = REG8(0x00104076UL);
+    const u8 st = REG8(0x000FFFF8UL);
 
     if (st == 0x00) {
         if (code == 0x09) {
@@ -3214,10 +3214,10 @@ void module_start_step(u8 code)
         }
         if (code == 0x0A) {
             if (module_hoop_sewable() == 0) return;
-            REG8(0x00104076UL) = (u8)(REG8(0x00104076UL) + 1);
+            REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
             return;
         }
-        REG8(0x00104076UL) = 0x00;
+        REG8(0x000FFFF8UL) = 0x00;
         REG8(0x0011F35BUL) = 0x00;
         return;
     }
@@ -3227,7 +3227,7 @@ void module_start_step(u8 code)
         REG8(0x0011EEC3UL) = 0x03;
         REG8(0x00115C4FUL) = 0x16;
         link_send_start();
-        REG8(0x00104076UL) = (u8)(REG8(0x00104076UL) + 1);
+        REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
         return;
     }
 
@@ -3236,12 +3236,12 @@ void module_start_step(u8 code)
         REG8(0x0011EEC3UL) = 0x04;
         REG8(0x0011EEC4UL) = 0x03;
         link_send_start();
-        REG8(0x00104076UL) = (u8)(REG8(0x00104076UL) + 1);
+        REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
         return;
     }
 
     if (module_link_quiet() == 0) return;
-    REG8(0x00104076UL) = 0x00;
+    REG8(0x000FFFF8UL) = 0x00;
     REG8(0x0011F35BUL) = 0x00;
 }
 
@@ -3295,7 +3295,7 @@ void module_measure_first(void)
     link_send_start();
     while (link_idle3() == 0) rom_host_service();
 
-    if ((u8)(REG8(0x00114D11UL) & 0xE0) != 0x40) {
+    if ((u8)(REG8(0x00110CB8UL) & 0xE0) != 0x40) {
         REG8(0x00104071UL) = 0x01;
         module_measure_second();
         (void)link_claim(0x11);
@@ -4163,7 +4163,7 @@ void module_screen_tick(void)
     if (REG8(0x00114D71UL) != 0) {
         REG8(0x0011F102UL) = 0x00;
         REG8(0x00115890UL) = 0x00;
-        REG8(0x0011F103UL) = 0x00;
+        REG8(0x00110CBCUL) = 0x00;
         return;
     }
 
@@ -4293,7 +4293,7 @@ void module_screen_tick(void)
 
     REG8(0x0011F102UL) = 0x00;
     REG8(0x00115890UL) = 0x00;
-    REG8(0x0011F103UL) = 0x00;
+    REG8(0x00110CBCUL) = 0x00;
 }
 
 /* The slot's own block index, re-read every time it is wanted: the routines
@@ -4338,7 +4338,7 @@ u8 module_sew_step(u8 which)
             } else {
                 if (REG8(0x00110CDBUL) & 0x04) {
                     if ((REG8(0x00110C8FUL) & 0x01) &&
-                        (u8)(REG8(0x00114D11UL) & 0xE0) == 0x40) {
+                        (u8)(REG8(0x00110CB8UL) & 0xE0) == 0x40) {
                         return 0x00;
                     }
                     REG8(0x000FFFF7UL) = 0x10;
@@ -4643,7 +4643,7 @@ void module_colour_run(void)
 
             /* No wait on the link here: the colour's own walk is asked to
              * step on for as long as it has anywhere to go. */
-            if (REG8(0x00104076UL) != 0x00) module_start_step(0x05);
+            if (REG8(0x000FFFF8UL) != 0x00) module_start_step(0x05);
             else REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
         } else if (st == 0x06) {
             if (tick == 0x000A)
@@ -4963,7 +4963,7 @@ void module_colour_back(void)
                 REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
             }
         } else if (st == 0x09) {
-            if (REG8(0x00104076UL) != 0x00) module_start_step(0x05);
+            if (REG8(0x000FFFF8UL) != 0x00) module_start_step(0x05);
             else REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
         } else if (st == 0x0A) {
             if (module_link_quiet()) {

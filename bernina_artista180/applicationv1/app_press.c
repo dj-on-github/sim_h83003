@@ -669,12 +669,12 @@ static u16 hitbox_value_of(u32 e, u16 *out_value)
      * not one of a pair -- a flagged box clears both instead. */
     if ((REG8(0x00115883UL) == 0x44 || REG8(0x00115883UL) == 0x30 ||
          REG8(0x00115883UL) == 0x45) && REG8(e + 0x0A) == 0x01) {
-        REG16(0x00119E98UL) = REG16(0x00119E96UL);
-        REG16(0x00119E96UL) = REG16(e + 0x08);
+        REG16(0x00119E98UL) = REG16(0x0011A6C0UL);
+        REG16(0x0011A6C0UL) = REG16(e + 0x08);
         return *out_value;
     }
     if (REG8(e + 0x0A) == 0x01) {
-        REG16(0x00119E96UL) = 0x0000;
+        REG16(0x0011A6C0UL) = 0x0000;
         REG16(0x00119E98UL) = 0x0000;
     }
     return *out_value;
