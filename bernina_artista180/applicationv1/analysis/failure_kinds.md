@@ -69,6 +69,27 @@ reply the case never supplies. Fixing them means fixing the case setup --
 giving the loop its exit -- not the C. Until then those three large ones,
 110 cases between them, are measuring nothing.
 
+## Why an original stops coming back: there is no module on the link
+
+For one group of these the cause is now exact rather than "a loop with no
+exit". `module_send_0B` (H'231E98) waits twice: once for the link to be
+quiet, sends message H'0B, and waits again. The second wait needs
+H'110C8E bit 0 clear, and `link_send_start` sets that bit for a message H'03
+and only an arriving frame clears it. The harness boots one machine; nothing
+answers the link. So every case whose routine reaches that send stops there,
+in both images, for ever.
+
+That is all 29 `module_run_fetch` cases (they call V1's real
+`module_sew_step`, which sends H'0B first thing) and all 5 of
+`module_sew_step`'s own. Both images hang at the same instruction, which is
+the strongest agreement the harness can report about this routine and still
+counts as a failure.
+
+Making these runnable means answering the link -- a module stub in the
+simulator -- not changing the C. Until there is one, a routine that sends a
+message cannot be tested here, and that is a property of the harness worth
+knowing before reading the next hang as a bug.
+
 ## How they got confused
 
 The two "did not return" messages differ by one word. The tally matched the

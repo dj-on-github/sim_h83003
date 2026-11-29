@@ -126,7 +126,23 @@
   "overwrote it with a stitch count. int_to_decimal pairs at 100%, so the",
   "two-digits-versus-three was never the formatter -- it was a whole extra",
   "call writing over the result. module_state_machine 50/0,",
-  "module_size_labels 6/0."
+  "module_size_labels 6/0.",
+  "",
+  "H'23AAEA module_sew_step -> H'231636.",
+  "The alignment put module_sew_step on H'231560, which is",
+  "module_colour_check and has its own ten cases there, and gave H'231636 --",
+  "the real module_sew_step -- to module_run_fetch. One slot of slip through",
+  "module_sew_screen's call cluster: V2 calls message_show_held, sew_step,",
+  "run_fetch, screen_switch; V1 calls sew_step, message_show_held,",
+  "screen_switch. The order is swapped and run_fetch is not there at all, so",
+  "pairing by position puts everything after it one place out.",
+  "",
+  "Settled by content, not position. H'231636 writes H'110CC2, calls",
+  "module_send_0B at H'231E98, and bails through module_buffers_clear and",
+  "module_go_settings -- that is sew_step's step nought, and none of it is in",
+  "module_run_fetch, which switches on H'11A349, a byte V1 never mentions in",
+  "53 places' worth of C. V1's routine is 35 instructions against V2's 488:",
+  "the twelve-step machine and its counter H'104078 are V2's alone."
  ],
  "code": {
   "2244E0": "21E7A6",
@@ -149,6 +165,7 @@
   "202470": "2049C4",
   "210F24": "21D646",
   "2412C8": "231F46",
-  "2477E8": "22D422"
+  "2477E8": "22D422",
+  "23AAEA": "231636"
  }
 }

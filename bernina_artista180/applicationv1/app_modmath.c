@@ -326,7 +326,6 @@ void pattern_run_extent(void)
     }
 }
 
-u8 module_run_control(u8 what);
 u8 module_can_talk(void);
 void module_talk_end(void);
 void label_percent_left(u8 value);
@@ -421,7 +420,7 @@ void module_fetch_step(u8 *step)
         if (module_link_quiet()) {
             REG8(0x0011EEC3UL) = 0x03;
             REG8(0x00115C50UL) = 0x07;
-            module_run_control(0x01);
+            /* V2 arms the run control here; V1 has none. */
             link_send_start();
             REG8(0x0011A349UL) = (u8)(REG8(0x0011A349UL) + 1);
         }
@@ -470,7 +469,6 @@ void module_fetch_step(u8 *step)
     case 0x04:
         if (module_link_quiet()) {
             if (REG16(0x00110C8AUL) & 0x0002) REG8(0x00110C98UL) = 0x0C;
-            module_run_control(0x00);
             REG8(0x0011A349UL) = (u8)(REG8(0x0011A349UL) + 1);
 
             if (REG8(0x00110CC2UL) == 0x04) {
@@ -696,7 +694,10 @@ void module_run_step(u8 *step)
             REG8(0x00110C8DUL) &= (u8)~0x08;
             REG8(0x0011F332UL) = 0x01;
         }
-        module_run_control(0x00);
+        /* V2's module_run_control(H'00) stood here. V1 clears bit 5 of
+         * H'110C8D at H'232002 instead, inside the test above, and then
+         * bumps H'11EF53 and draws the percentage -- neither of which this
+         * case does yet. See the note in app_press.c. */
         if (REG8(0x0011EF54UL) == 0) {
             module_fixed_box(0x01);
             REG8(0x0011EF54UL) = 0x01;
@@ -799,7 +800,8 @@ void module_run_step(u8 *step)
             REG8(0x0011EEC3UL) = 0x03;
             REG8(0x00115C4BUL) = 0x01;
             link_send_start();
-            module_run_control(0x01);
+            /* H'2321AA. V2 starts the run control, which puts H'110CB1 to
+             * one, and then the bump below makes it two. V1 only bumps. */
             REG8(0x00110CB1UL) = (u8)(REG8(0x00110CB1UL) + 1);
         } else {
             module_panel_blink(0x01);
@@ -809,7 +811,7 @@ void module_run_step(u8 *step)
     case 0x0D:
         if (!module_link_quiet()) { module_panel_blink(0x01); return; }
 
-        module_run_control(0x00);
+        /* H'232212 has no trace of V2's module_run_control(H'00). */
         REG8(0x00110CB1UL) = (u8)(REG8(0x00110CB1UL) + 1);
         if (REG8(0x0011EF54UL) == 0) {
             module_fixed_box(0x01);

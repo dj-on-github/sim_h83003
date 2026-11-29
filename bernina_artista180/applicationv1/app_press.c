@@ -162,164 +162,48 @@ u8 module_send_0B(void)
 
 void link_send_start(void);
 
-/* H'2314EC. The run control the two big machines share. What arrives says
- * what to do: H'00 arms it, H'01 starts it, and anything else runs one pass
- * of the sub-machine in H'11F32B.
+/* H'2314EC was never module_run_control. That address is
+ * module_measure_first: 32 of its 94 instructions line up there against 24
+ * of module_run_control's 235, the opening PUSH.W R6 among them, and what
+ * the code does is send message H'03 sub-code H'06, wait for the link,
+ * clear H'0FFFF6 and call module_colours_show. A measure command, not a
+ * run controller.
  *
- * The passes fall into one another: H'00 falls into H'01 and H'01 falls into
- * H'02, so one call can do three steps. H'11F32D says why it is stopping --
- * H'01 the module finished, H'02 or H'03 something asked it to -- and that
- * chooses which screen it goes back to. Everything past H'0B, and every
- * number the table does not know, ends in the same reset.
+ * module_run_control is not in V1 at all. Its whole state is V2's:
+ *
+ *     H'11F32B  the sub-machine step      18 places in the C, V1 refs 0
+ *     H'11F32C                             5 places,          V1 refs 0
+ *     H'11F32D  why it stopped            10 places,          V1 refs 0
+ *     H'11A349                            53 places,          V1 refs 0
+ *     H'11F10C                            15 places,          V1 refs 0
+ *
+ * V2 calls it from one routine, module_run_step, four times -- H'2413FC,
+ * H'241480, H'2417EC, H'241840 -- and the aligned V1 side has no
+ * instruction at any of the four. What V1 does instead, at each:
+ *
+ *   case H'01  H'231FBC  sends, clears H'11EF53 and H'11EF54, SETS bit 5
+ *                        of H'110C8D and bumps H'110CB1. V2 clears that bit
+ *                        and puts H'110CB1 to one.
+ *   case H'02  H'232002  clears bit 5 of H'110C8D inline, if it was set,
+ *                        then bumps H'11EF53 and draws the percentage.
+ *   case H'0C  H'2321AA  sends and bumps H'110CB1. Nothing else.
+ *   case H'0D  H'232212  no trace of it.
+ *
+ * So the one piece of it V1 keeps -- the bit 5 clear -- is written at the
+ * site, under a condition of its own, and the H'110CB1 = 1 that V2's arm
+ * does is a bump in V1. The C was doing both: the call set H'110CB1 to one
+ * and the line after it incremented that to two.
+ *
+ * It did no harm in practice, which is why module_state_machine's fifty
+ * cases pass over it: module_run_control(H'00) returns at once unless
+ * H'11F32D is under H'0A, and module_run_control(H'01) returns at once
+ * unless H'110CB1 is nought, which at states H'0C and H'0D it is not. A
+ * routine that cannot exist, reached only to turn straight back.
+ *
+ * module_run_step's own cases H'02 and H'0D need a pass of their own: V1
+ * tests bit 5 where the C tests bit 3, and writes H'11EF53 where the C
+ * writes H'11F332. It has no cases at all, so nothing will report it.
  */
-u8 module_run_control(u8 what)
-{
-    u8 n, v;
-
-    if (what == 0x00) {
-        if (REG8(0x0011F32DUL) >= 0x0A) return 0x00;
-
-        REG8(0x00110C8DUL) &= (u8)~0x20;
-        if (REG8(0x0011F32DUL) != 0) {
-            REG8(0x0011F32BUL) = 0x0A;
-            REG8(0x0011F32CUL) = 0x00;
-        } else {
-            REG8(0x00110CB1UL) = 0x00;
-            REG8(0x0011F32BUL) = 0x00;
-            REG8(0x0011F32DUL) = 0x00;
-            REG8(0x0011F32CUL) = 0x00;
-        }
-        return 0x01;
-    }
-
-    if (what == 0x01) {
-        if (REG8(0x00110CB1UL) != 0) return 0x00;
-
-        REG8(0x00110C8DUL) &= (u8)~0x20;
-        REG8(0x00110CB1UL) = 0x01;
-        REG8(0x0011F32BUL) = 0x00;
-        REG8(0x0011F32DUL) = 0x00;
-        REG8(0x0011F32CUL) = 0x00;
-        REG8(0x0011EF53UL) = 0x01;
-        return 0x01;
-    }
-
-    n = REG8(0x0011F32BUL);
-
-    if (n == 0x00) {
-        if (REG8(0x00110CB1UL) == 0) return 0x01;
-
-        if (REG8(0x00110C8DUL) & 0x20) {
-            /* H'241C0A. V3 raises two bytes here that this build has not
-             * got, and it caps the count at H'63 before stepping it. This
-             * one sends the module message H'0E when the link is quiet,
-             * steps the count whatever it holds, and draws it up to H'64
-             * rather than below it. */
-            REG8(0x00110C8DUL) &= (u8)~0x20;
-            if (REG8(0x0011EEC0UL) == 0 && REG8(0x0011EED8UL) == 0) {
-                REG8(0x0011EEC3UL) = 0x0E;
-                REG8(0x0011EEC4UL) |= 0x08;
-                link_send_start();
-            }
-            v = (u8)(REG8(0x0011EF53UL) + 1);
-            REG8(0x0011EF53UL) = v;
-            if (v <= 0x64) label_percent_left(v);
-        }
-
-        if (!(REG8(0x00FFFEDBUL) & 0x04)) return 0x01;
-
-        label_percent_left(0x62);
-        REG8(0x0011F32BUL) = (u8)(REG8(0x0011F32BUL) + 1);
-        n = 0x01;
-    }
-
-    if (n == 0x01) {
-        if ((REG8(0x00110C8EUL) & 0x21) == 0 &&
-            REG8(0x0011EEC0UL) == 0 && REG8(0x0011EED8UL) == 0) {
-            REG8(0x00110C8DUL) &= (u8)~0x20;
-            REG8(0x00110CB1UL) = 0x00;
-            REG8(0x0011F32BUL) = 0x00;
-            REG8(0x0011F32DUL) = 0x00;
-            REG8(0x0011F32CUL) = 0x00;
-            return 0x01;
-        }
-        if (!(REG8(0x00110C8DUL) & 0x20)) return 0x01;
-
-        REG8(0x00110C8DUL) &= (u8)~0x20;
-        REG8(0x0011F32BUL) = (u8)(REG8(0x0011F32BUL) + 1);
-        n = 0x02;
-    }
-
-    if (n == 0x02) {
-        if (REG8(0x0011EEC0UL) == 0 && REG8(0x0011EED8UL) == 0) {
-            REG8(0x0011EEC3UL) = 0x0E;
-            REG8(0x0011EEC4UL) |= 0x04;
-            link_send_start();
-            label_percent_left(0x64);
-            if (REG8(0x0011A349UL) != 0) REG8(0x0011F32DUL) = 0x02;
-            if (REG8(0x00110CB1UL) != 0) REG8(0x0011F32DUL) = 0x03;
-            if (REG8(0x000FFFF8UL) != 0) REG8(0x0011F32DUL) = 0x01;
-            REG8(0x0011F32BUL) = (u8)(REG8(0x0011F32BUL) + 1);
-        }
-        return 0x01;
-    }
-
-    if (n == 0x03) {
-        if ((REG8(0x00110C8EUL) & 0x21) == 0 &&
-            REG8(0x0011EEC0UL) == 0 && REG8(0x0011EED8UL) == 0 &&
-            (REG8(0x00110C8EUL) & 0x22) == 0 &&
-            REG8(0x0011EEC0UL) == 0 && REG8(0x0011EED8UL) == 0)
-            REG8(0x0011F32BUL) = (u8)(REG8(0x0011F32BUL) + 1);
-        return 0x01;
-    }
-
-    if (n == 0x04) return 0x01;
-
-    if (n == 0x0A) {
-        if (REG8(0x000FFFF8UL) == 0 && REG8(0x0011A349UL) == 0 &&
-            REG8(0x00110CB1UL) == 0 && REG8(0x00110C9CUL) == 0)
-            REG8(0x0011F32BUL) = (u8)(REG8(0x0011F32BUL) + 1);
-        return 0x01;
-    }
-
-    if (n == 0x0B) {
-        const u8 why = REG8(0x0011F32DUL);
-
-        if (why == 0x01) {
-            REG8(0x00110CC2UL) = 0x00;
-            REG8(0x00104075UL) = module_send_0B();
-            REG8(0x00110CA8UL) = 0x01;
-            module_to_screen_15();
-        } else if (why >= 0x02 && why <= 0x03) {
-            REG8(0x00110CC5UL) = 0x00;
-            REG8(0x00110CC9UL) = 0x00;
-            REG8(0x0011F10CUL) = 0x00;
-            /* H'241E24. V3 raises H'114D72 and goes straight on; this build
-             * asks H'11EF36 first and picks H'04 or H'01 for H'110CA8 by
-             * the answer. The call at H'241E2C is to H'2281A0, which is one
-             * RTS on its own and does nothing. */
-            if (REG8(0x0011EF36UL) == 0x00) {
-                REG8(0x00110CA8UL) = 0x04;
-                REG8(0x0011EF36UL) = 0x01;
-            } else {
-                REG8(0x00110CA8UL) = 0x01;
-            }
-            module_to_screen_15();
-        } else {
-            REG8(0x00110CB1UL) = 0x00;
-        }
-
-        if (REG8(PAT_B(0x03)) == 0x03) REG8(0x00110CC4UL) = 0xFF;
-        REG8(0x0011F32BUL) = (u8)(REG8(0x0011F32BUL) + 1);
-    }
-
-    REG8(0x00110C8DUL) &= (u8)~0x20;
-    REG8(0x00110CB1UL) = 0x00;
-    REG8(0x0011F32BUL) = 0x00;
-    REG8(0x0011F32DUL) = 0x00;
-    REG8(0x0011F32CUL) = 0x00;
-    return 0x01;
-}
 
 /* ---- the module key, and what it reaches -------------------------------
  * H'22DD84 is the handler for a key press when the embroidery module is

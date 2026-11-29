@@ -67,12 +67,19 @@ def refs(text):
 def main():
     want = 'v2only'
     top = 20
+    only = None
     args = sys.argv[1:]
     for i, a in enumerate(args):
         if a == '--class':
             want = args[i + 1]
         elif a == '--top':
             top = int(args[i + 1])
+        elif a == '--addr':
+            # Ask about named addresses rather than the worst of a class:
+            # settling one routine means asking about the dozen bytes it
+            # touches, and "is H'104078 in V1" is the whole question.
+            only = [x.strip().upper().lstrip('H').lstrip("'")
+                    for x in args[i + 1].split(',')]
 
     r1 = refs(disasm(V1_IMAGE, V1_END, f'{CACHE}/v1.asm'))
     r2 = refs(disasm(V2_IMAGE, V2_END, f'{CACHE}/v2.asm'))
@@ -108,6 +115,18 @@ def main():
                      ('v1only', 'V1 only  (fine)             '),
                      ('neither', 'neither (computed/offset)   ')):
         print(f'  {label}: {tally[k]:4} in {places[k]:5} places')
+
+    if only:
+        print()
+        for a in only:
+            if a not in occ:
+                print(f"  H'{a}  not used by the C   "
+                      f'V1 refs {r1[a]:3}  V2 refs {r2[a]:3}')
+            else:
+                print(f"  H'{a}  {occ[a]:3} places   V1 refs {r1[a]:3}  "
+                      f'V2 refs {r2[a]:3}   {klass[a]}'
+                      f"   {' '.join(sorted(files[a])[:3])}")
+        return
 
     print(f'\n{want}, worst first:')
     rows = [(a, occ[a]) for a in occ if klass[a] == want]

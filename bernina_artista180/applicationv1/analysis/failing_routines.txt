@@ -146,8 +146,8 @@ module_running H'FFFEC0=07
 module_running H'FFFEC0=FF
 module_scale_show
 module_send_step
+module_settings_screen
 module_sew_screen
-module_sew_step
 module_slot_changed
 module_state_clear slot=00
 module_state_clear slot=01

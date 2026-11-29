@@ -4335,215 +4335,63 @@ static u32 module_slot12(void)
     return (u32)(long)(short)(u16)(0x0012 * (u16)REG8(0x00115C6EUL));
 }
 
-/* H'231560. The twelve steps that set a design going, walked by H'104078.
+/* H'231636. Whether a design may start at all, and nothing else.
  *
- * Step nought is the one that decides whether it can start at all: it sends
- * message H'0B, works out from H'0FFFF7 which of five things to do, and only
- * H'08 goes on to the rest. Step one puts the machine on the screen the
- * answer to [which] calls for, and steps two to ten each send one message and
- * count on. Step eleven leaves the machine sewing.
+ * V2 has a twelve-step machine here, 488 instructions walked by a step
+ * counter in H'104078, which sends message H'0B, puts the machine on a
+ * screen, sends nine more messages one per call and leaves it sewing. None
+ * of that is in this build. V1's routine is thirty-five instructions: send
+ * H'0B, ask three questions, and either bail to the settings screen or say
+ * nothing is in the way.
  *
- * Every step but nought and one waits for the link before it sends, which is
- * why the cases only reach the ways this turns back.
+ * H'104078 is the proof, and it is the second worst stale address in the
+ * tree -- 28 places in the C, and V1's code does not mention it once. Nor
+ * H'104075, which V2 stores the answer to the message in and this build
+ * discards, nor H'104071, nor H'11F352 that carried [which] from step
+ * nought to step one. The step machine is V2's, and so is its argument:
+ * V1's two call sites in module_sew_screen load no register before the JSR.
+ *
+ * What the three questions are:
+ *
+ *   the slot says one and H'110C8F bit 0 is clear   -- already sewn
+ *   H'110C8A bit 14                                 -- something asked
+ *   H'0FFFF7 is two                                 -- the module refused
+ *
+ * Any of them and it clears the buffers and goes to settings, answering
+ * H'01 so the caller turns back. H'0FFFF7 is this build's H'104072: V2 tests
+ * it for five values here, V1 for one.
+ *
+ * Nothing in it waits except module_send_0B, which waits twice and turns the
+ * host service over while it does. With no module answering the link that
+ * wait does not end, which is what the cases find.
  */
-u8 module_sew_step(u8 which)
+u8 module_sew_step(void)
 {
-    if (REG8(0x00104078UL) > 0x0B) {
-        if (module_link_quiet() != 0) REG8(0x00104078UL) = 0x00;
-        return 0x01;
-    }
+    REG8(0x00110CC2UL) = 0x00;
+    /* The answer is dropped: V2 keeps it in H'104075, a byte V1 has not. */
+    module_send_0B();
 
-    switch (REG8(0x00104078UL)) {
-    case 0x00:
-        REG8(0x00110CC2UL) = 0x00;
-        REG8(0x00104075UL) = module_send_0B();
-
-        if (REG8(0x00110C8FUL) & 0x40) {
-            if (REG8(0x00100039UL) != 0) {
-                while (module_link_quiet() == 0) rom_host_service();
-                module_slots_clear();
-                REG8(0x0011EEC3UL) = 0x07;
-                REG8(0x00110C8FUL) = (u8)(REG8(0x00110C8FUL) & (u8)~0x40);
-                link_send_start();
-                while (module_link_quiet() == 0) rom_host_service();
-            } else {
-                if (REG8(0x00110CDBUL) & 0x04) {
-                    if ((REG8(0x00110C8FUL) & 0x01) &&
-                        (u8)(REG8(0x00110CB8UL) & 0xE0) == 0x40) {
-                        return 0x00;
-                    }
-                    REG8(0x000FFFF7UL) = 0x10;
-                }
-                if (REG8(0x00110CDBUL) & 0x08) return 0x00;
-            }
-        }
-
-        if (REG8(0x00100039UL) != 0) REG8(0x000FFFF7UL) = 0x08;
-        if (REG8(0x00100039UL) == 0) {
-            const u8 v = REG8(0x0010003AUL);
-
-            if (v >= 0x01 && v <= 0x03) REG8(0x000FFFF7UL) = 0x10;
-            if (REG8(0x00110CCFUL) != 0) REG8(0x000FFFF7UL) = 0x10;
-        }
-
-        if (REG8(0x000FFFF7UL) == 0x01) return 0x00;
-        if (REG8(0x000FFFF7UL) == 0x02) return 0x00;
-        if (REG8(0x000FFFF7UL) == 0x04) {
-            module_buffers_clear();
-            module_go_settings();
-            return 0x01;
-        }
-        if (REG8(0x000FFFF7UL) == 0x08) {
-            REG8(0x0011F352UL) = which;
-            REG8(0x0011EF36UL) = 0x00;
-            REG8(0x0010003BUL) = 0x01;
-            REG8(0x00104078UL) = (u8)(REG8(0x00104078UL) + 1);
-            return 0x01;
-        }
-        if (REG8(0x000FFFF7UL) == 0x10) {
-            module_buffers_clear();
-            module_go_settings();
-            return 0x01;
-        }
-        break;
-
-    case 0x01: {
-        u32 keep[3];
-        u8 n;
-
-        for (n = 0; n < 3; n++) keep[n] = REG32(0x00115C52UL + 4u * n);
+    if (REG8(0x00115A51UL + module_slot12()) == 0x01 &&
+        !(REG8(0x00110C8FUL) & 0x01)) {
         module_buffers_clear();
-        if (REG8(0x0011F352UL) == 0x01) module_to_screen_15();
-        else                            module_go_sewing();
-        for (n = 0; n < 3; n++) REG32(0x00115C52UL + 4u * n) = keep[n];
-
-        if ((REG8(0x00110C8FUL) & 0x02) && REG8(0x00104071UL) != 0x01) {
-            REG8(0x00110CD1UL) = 0x00;
-            REG8(0x00115A51UL + module_slot12()) = 0x00;
-        } else {
-            REG8(0x00110CD1UL) = 0x01;
-            REG8(0x00115A51UL + module_slot12()) = 0x01;
-        }
-        REG8(0x00115A53UL + module_slot12()) = 0x00;
-
-        REG8(0x00104078UL) = (u8)(REG8(0x00104078UL) + 1);
-        break;
-    }
-
-    case 0x02:
-        if (module_link_quiet() == 0) break;
-        REG8(0x0011EEC3UL) = 0x01;
-        link_send_start();
-        REG8(0x00104078UL) = (u8)(REG8(0x00104078UL) + 1);
-        break;
-
-    case 0x03:
-        if (module_link_quiet() == 0) break;
-        REG8(0x0011EEC3UL) = 0x02;
-        link_send_start();
-        REG8(0x00104078UL) = (u8)(REG8(0x00104078UL) + 1);
-        break;
-
-    case 0x04:
-        if (module_link_quiet() == 0) break;
-        REG8(0x0011EEC3UL) = 0x03;
-        REG8(0x00115C4FUL) = 0x08;
-        link_send_start();
-        REG8(0x00104078UL) = (u8)(REG8(0x00104078UL) + 1);
-        break;
-
-    case 0x05:
-        if (module_link_quiet() == 0) break;
-        REG8(0x0011EEC3UL) = 0x04;
-        REG8(0x0011EEC4UL) = 0x01;
-        link_send_start();
-        REG8(0x00104078UL) = (u8)(REG8(0x00104078UL) + 1);
-        break;
-
-    case 0x06:
-        if (module_link_quiet() == 0) break;
-        REG8(0x00114D74UL) = (u8)(REG8(0x000FBDF0UL) - REG8(0x000FC1C5UL));
-        REG8(0x00114D75UL) = REG8(0x000FBDF0UL);
-
-        if (REG8(0x00100039UL) == 0) {
-            REG8(0x00115A4EUL + module_slot12()) = REG8(0x000FBDF0UL);
-        } else {
-            REG8(0x00115A4EUL + module_slot12()) = REG8(0x00100039UL);
-            if (REG8(0x00115A51UL + module_slot12()) == 0) {
-                REG8(0x00115A4EUL + module_slot12()) =
-                    (u8)(REG8(0x00115A4EUL + module_slot12()) + REG8(0x00114D74UL));
-            }
-        }
-
-        while (REG8(0x00115A4EUL + module_slot12()) >= 0x1C) {
-            REG8(0x00115A4EUL + module_slot12()) = (u8)(REG8(0x00115A4EUL + module_slot12()) - 0x1B);
-            REG8(0x00115A53UL + module_slot12()) = (u8)(REG8(0x00115A53UL + module_slot12()) + 1);
-        }
-
-        REG16(0x0011EEB0UL) = 0x0000;
-        REG8(0x00110CA9UL) = 0x01;
-        REG8(0x0011EEC3UL) = 0x01;
-        link_send_start();
-        REG8(0x00104078UL) = (u8)(REG8(0x00104078UL) + 1);
-        break;
-
-    case 0x07:
-        if (module_link_quiet() == 0) break;
-        REG8(0x0011EEC3UL) = 0x03;
-        REG8(0x00115C4FUL) = 0x04;
-        link_send_start();
-        REG8(0x00104078UL) = (u8)(REG8(0x00104078UL) + 1);
-        break;
-
-    case 0x08:
-        if (module_link_quiet() == 0) break;
-        REG8(0x0011EEC3UL) = 0x04;
-        REG8(0x0011EEC4UL) = 0x02;
-        link_send_start();
-        REG8(0x00104078UL) = (u8)(REG8(0x00104078UL) + 1);
-        break;
-
-    case 0x09:
-        if (module_link_quiet() == 0) break;
-        REG8(0x0011EEC3UL) = 0x04;
-        REG8(0x0011EEC4UL) = 0x01;
-        link_send_start();
-        REG8(0x00104078UL) = (u8)(REG8(0x00104078UL) + 1);
-        break;
-
-    case 0x0A:
-        if (module_link_quiet() == 0) break;
-        REG8(0x00110CC1UL) =
-            REG8(0x000FBE0CUL + (u32)REG8(0x00115A4EUL + module_slot12()));
-        REG8(0x0011EEC3UL) = 0x03;
-        REG8(0x00115C4EUL) = 0x01;
-        link_send_start();
-        REG8(0x00104078UL) = (u8)(REG8(0x00104078UL) + 1);
-        break;
-
-    default:
-        if (module_link_quiet() == 0) break;
-        if (REG8(0x0011F352UL) == 0x01) {
-            REG8(0x00110CC5UL) = 0x00;
-            REG8(0x00110CC4UL) = 0xFF;
-            /* H'23B14C. V3 asks H'100039 first -- a byte this build has not
-             * got -- and puts H'01 in H'110CA8 rather than H'04. */
-            REG8(0x0011EF36UL) = 0x01;
-            REG8(0x00110CA8UL) = 0x04;
-        } else {
-            REG8(0x00110CC5UL) = 0x01;
-            REG8(0x00110CC4UL) = 0xFF;
-            REG8(0x00110C9BUL) = 0x00;
-            REG8(0x00110C9CUL) = 0x01;
-            /* H'23B17E. V3 greys box ten here; this build does not. */
-        }
-        REG8(0x00104078UL) = 0x00;
-        module_panel_blink(0x00);
+        module_go_settings();
         return 0x01;
     }
 
-    module_panel_blink(0x01);
-    return 0x01;
+    /* A word load and a test of its top byte's bit 6 -- H'231674. */
+    if (REG16(0x00110C8AUL) & 0x4000) {
+        module_buffers_clear();
+        module_go_settings();
+        return 0x01;
+    }
+
+    if (REG8(0x000FFFF7UL) == 0x02) {
+        module_buffers_clear();
+        module_go_settings();
+        return 0x01;
+    }
+
+    return 0x00;
 }
 
 /* H'231786. The run through one colour, seven steps of it.
@@ -5055,7 +4903,7 @@ void module_sew_screen(void)
          * and H'82, and puts the panel away before it goes. None of that is
          * in this build: H'22F60A goes straight to the two walks. */
         message_show_held(index);
-        if (module_sew_step((u8)value) != 0) return;
+        if (module_sew_step() != 0) return;
         if (module_run_fetch(value) != 0) return;
         REG8(0x00110CA8UL) = 0x01;
         screen_switch(0x15, 0x01, 0x00);
@@ -5083,7 +4931,7 @@ void module_sew_screen(void)
         /* The same three things missing here as in box one, and the panel is
          * not put away either -- H'22F6AE. */
         message_show_held(index);
-        if (module_sew_step((u8)value) != 0) return;
+        if (module_sew_step() != 0) return;
         if (module_run_fetch(value) != 0) return;
         if (module_link_quiet() == 0) return;
         screen_switch(0x23, 0x01, 0x00);

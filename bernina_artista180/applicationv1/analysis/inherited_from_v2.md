@@ -5,8 +5,8 @@ translating it. Everything that did not get translated is still V2's, and
 the failure it causes never looks like what it is: a routine whose logic
 reads correctly, failing on bytes nobody wrote on purpose.
 
-Four kinds have turned up. Three are fixed; the fourth is the bulk of the
-remaining work.
+Six kinds have turned up. Three are fixed; the other three are the bulk of
+the remaining work.
 
 ## 1. Key codes in the C -- fixed
 
@@ -347,7 +347,104 @@ The sweep is worth repeating whenever a caller fails on bytes it cannot
 account for: if a routine in the path has no cases, that is where to look
 first.
 
-## The shape of all four
+## 6. Whole machines that are V2's -- the step counters
+
+`module_flash_step` and `module_count_label` turned out not to exist in V1,
+each proved by the bytes it is built around: V1's code never mentions them.
+The same test, applied to the step counters, says the same thing about three
+more routines, and this is the largest of the four kinds.
+
+    H'11A349   53 places in the C   V1 refs 0   module_run_fetch's step
+    H'104078   28 places            V1 refs 0   module_sew_step's step
+    H'104071   18 places            V1 refs 0   which count is live
+    H'104075    8 places            V1 refs 0   the answer to message H'0B
+    H'11F352    3 places            V1 refs 0   [which], step 0 to step 1
+
+These are the first and second worst stale addresses in the tree. A routine
+whose state byte V1 never writes has no state machine in V1, and the two
+that are built on these are V2's twelve- and thirteen-step walks:
+
+  * `module_sew_step` -- V2 H'23AAEA, 488 instructions behind a jump table on
+    H'104078. V1 H'231636 is **35 instructions**, takes no argument, has no
+    counter and no table: send message H'0B, ask three questions, and either
+    bail to the settings screen or say nothing is in the way. Done -- see
+    the routine's own comment.
+
+  * `module_run_fetch` -- V2 H'240A3E, 461 instructions on H'11A349. V1's
+    `module_sew_screen` does not call it at all: where V2 calls sew_step then
+    run_fetch, V1 calls sew_step and then puts H'01 in H'110CA8. Not done.
+
+  * `module_run_control` -- V2 H'241B36, 235 instructions on H'11F32B,
+    H'11F32C and H'11F32D, none of which V1 mentions. Called from one
+    routine, `module_run_step`, four times, and the aligned V1 side has no
+    instruction at any of the four: V1 writes the one piece it keeps, a
+    clear of bit 5 of H'110C8D, at the site instead. Removed, with its 32
+    cases -- they were calling `module_measure_first`, which is what
+    H'2314EC actually is. Done.
+
+The alignment had both of these wrong, and wrong in a way worth recognising
+again: it paired module_sew_screen's call cluster by position, and because
+V1 swaps two calls and drops a third, everything after the swap came out one
+slot off. module_sew_step got H'231560, which is `module_colour_check`;
+module_run_fetch got H'231636, which is the real module_sew_step. Both sets
+of cases went with the addresses, so 22 cases called colour_check and 29
+called sew_step, under the names of routines they were not testing.
+
+### The rest of that cluster, read but not done
+
+Reading module_sew_screen's calls end to end settled four more pairings and
+turned up two routines that are nearly empty in V1:
+
+    V2 H'23A718  module_measure_first   V1 H'2314EC   34 instructions
+    V2 H'23A868  module_measure_second  V1 H'23155E   ONE instruction: RTS
+    V2 H'23A980  module_colour_check    V1 H'231560   already right
+    V2 H'23A9D6  module_colours_show    V1 H'2315A2   already right
+
+`module_measure_second` is a bare `RTS` in V1 -- V1's module_sew_screen
+calls H'23155E where V2 calls its 78-instruction routine, and H'23155E is
+one instruction. The C has a body, and the routine has two cases, one
+passing. Making it empty is a one-line change nobody has made yet.
+
+`module_measure_first` writes H'114D71, which is V2's (27 places in the C,
+V1 refs 0), so it is wrong as well as untestable: all three of its cases sit
+in the link wait that module_send_0B and H'2314EC share.
+
+`tools/dupaddr.py` is the check that would have caught both of these without
+any judgement about what a low aligned% means: when two different symbols'
+cases name one address in the original, at most one of them is right. It
+finds 18 such addresses carrying 204 cases, and the two widest are both in
+this same cluster:
+
+    H'2314EC   module_run_control 32   module_measure_first 3
+    H'231636   module_run_fetch   29   module_sew_step      5
+
+H'2314EC settled as module_measure_first, and by content rather than by the
+cluster's positions, because the two metrics in play disagreed and pointed
+opposite ways:
+
+                            functions.txt    fdiff
+    module_run_control          41%          24 of 235   (10%)
+    module_measure_first         1%          32 of  94   (34%)
+
+functions.txt would have had module_run_control, and it is the file these
+notes keep quoting. fdiff is the one to trust: it reports both counts, so a
+small V1 routine standing in for a large V2 one reads as what it is instead
+of as a percentage. H'2314EC is 34 instructions that send message H'03
+sub-code H'06, wait for the link, clear H'0FFFF6 and call
+module_colours_show -- a measure command, and nothing a run controller does.
+
+So module_run_control's 32 cases, the largest single block of "the original
+did not return" in the tree, were calling a routine they are not named
+after. The other fifteen collisions are unexamined; some will be two C
+functions that are genuinely one routine in V1, which is a finding of its
+own.
+
+Position pairing is cheap and it is how most of this tree was placed. When
+the aligned% is low -- 7% for sew_step on 627 instructions, 0% for run_fetch
+on 461 -- the number is not saying the routine is wrong. It is saying the
+tool did not find it, and a neighbour's address has been handed over.
+
+## The shape of all six
 
 In each case the mechanical port produced something that compiles, runs, and
 is wrong in a way that reads as correct. The useful habit is to distrust
