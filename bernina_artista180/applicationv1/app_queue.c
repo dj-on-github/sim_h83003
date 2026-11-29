@@ -584,7 +584,7 @@ void redraw_pattern(void)
 }
 
 /* H'204618. Where in the pattern's stitch list the next stitch is, given a
- * step from the start of the group. H'11A3D8 is the bytes a stitch takes --
+ * step from the start of the group. H'115CC0 is the bytes a stitch takes --
  * two or three -- and H'110CF0 the base; a mirrored pattern counts back from
  * the base instead of forward from it. */
 void needle_position_set(u8 step)
@@ -594,7 +594,7 @@ void needle_position_set(u8 step)
 
     REG16(0x00110CECUL) = (u16)step;
 
-    off = (u16)((u16)REG8(0x0011A3D8UL) * (u16)step);
+    off = (u16)((u16)REG8(0x00115CC0UL) * (u16)step);
     if (kind == 0x02 || kind == 0x03) {
         REG16(0x00110CF2UL) = (u16)(REG16(0x00110CF0UL) - off);
     } else {
@@ -668,7 +668,7 @@ static u8 stitch_data_byte(u16 idx)
  *
  * The codes H'38 to H'3F in the second byte are not stitches but marks
  * against the free-running counter at H'FFFF00, and the tail turns them
- * into the four limits at H'11A4BA to H'11A4C1 that sew_limit_overshoot
+ * into the four limits at H'115D8A to H'115D8D that sew_limit_overshoot
  * measures against.
  */
 void stitch_fetch_next(void)
@@ -676,10 +676,9 @@ void stitch_fetch_next(void)
     u8  code = 0;
     u16 i = REG16(0x00110CF2UL);
     u8  c;
-    u16 t;
+    u8  b;
 
     REG8(0x00115C9BUL) = REG8(0x00115DA0UL);
-    REG8(0x0011A3BDUL) = REG8(0x00115DA1UL);
     REG8(0x00115C9CUL) = REG8(0x00115DA1UL);
     REG8(0x00115C9DUL) = REG8(0x00115DA2UL);
 
@@ -701,7 +700,7 @@ void stitch_fetch_next(void)
                 REG8(0x00115DA2UL) = 0x00;
             } else if (n == 0x02) {
                 REG8(0x00115DA0UL) = code;
-                REG8(0x00115DA1UL) = 0xB4;
+                REG8(0x00115DA1UL) = 0x34;   /* V2 has H'B4 here */
                 REG8(0x00115DA2UL) = 0x00;
             }
         } else if (REG8(0x00110D07UL) & 0x08) {
@@ -712,7 +711,7 @@ void stitch_fetch_next(void)
                 REG8(0x00115DA2UL) = 0x00;
             } else if (n == 0x02) {
                 REG8(0x00115DA0UL) = REG8(0x00115C9EUL);
-                REG8(0x00115DA1UL) = 0xB4;
+                REG8(0x00115DA1UL) = 0x34;   /* V2 has H'B4 here */
                 REG8(0x00115DA2UL) = 0x00;
             }
         }
@@ -789,28 +788,50 @@ void stitch_fetch_next(void)
         }
     }
 
+    /* H'202D60. Eighteen instructions V2 has no counterpart for. A pending
+     * reset at H'110D09 bit 0 puts the length back to H'33, and H'110D07
+     * bit 0 halves it -- the top two bits kept, the low six shifted down.
+     * V1 stores H'115DA1 twice there, masked and then or-ed, and both
+     * stores are kept because the harness compares every byte written. */
+    if (REG8(0x00110D09UL) & 0x01) {
+        REG8(0x00110D09UL) &= (u8)~0x01;
+        REG8(0x00115DA1UL) = 0x33;
+    }
+    if (REG8(0x00110D07UL) & 0x01) {
+        const u8 half = (u8)((u8)(REG8(0x00115DA1UL) & 0x3F) >> 1);
+
+        REG8(0x00115DA1UL) = (u8)(REG8(0x00115DA1UL) & 0xC0);
+        REG8(0x00115DA1UL) = (u8)(REG8(0x00115DA1UL) | half);
+    }
+
+    /* H'202DA4. The four limits are bytes at H'115D8A to H'115D8D, counted
+     * from the byte at H'FFFEF2. V2 keeps them as words at H'11A4BA to
+     * H'11A4C0 counted from the word at H'FFFF00, and adds H'115D88's
+     * counterpart with an ADD.B plus ADDX; V1's add is plain 8-bit and
+     * wraps. H'FFFF00 is a live register in both builds -- the handwheel
+     * ISR uses it here too -- so only these sites move to H'FFFEF2. */
     c = REG8(0x00115DA1UL);
     if (c == 0x3C) {
-        t = (u16)(REG16(0xFFFF00UL) + 1);
-        REG16(0x0011A4BAUL) = t;
-        REG16(0x0011A4BCUL) = (u16)(t + (u16)REG8(0x00115D88UL));
+        b = (u8)(REG8(0x00FFFEF2UL) + 1);
+        REG8(0x00115D8AUL) = b;
+        REG8(0x00115D8BUL) = (u8)(b + REG8(0x00115D88UL));
     } else if (c == 0x3D) {
-        REG16(0x0011A4BCUL) = (u16)(REG16(0xFFFF00UL) - 1);
+        REG8(0x00115D8BUL) = (u8)(REG8(0x00FFFEF2UL) - 1);
     } else if (c == 0x3E) {
-        REG16(0x0011A4BEUL) = (u16)(REG16(0xFFFF00UL) + 1);
+        REG8(0x00115D8CUL) = (u8)(REG8(0x00FFFEF2UL) + 1);
     } else if (c == 0x3F) {
-        REG16(0x0011A4C0UL) = (u16)(REG16(0xFFFF00UL) - 1);
+        REG8(0x00115D8DUL) = (u8)(REG8(0x00FFFEF2UL) - 1);
     } else if (c == 0x38) {
-        t = (u16)(REG16(0xFFFF00UL) + 1);
-        REG16(0x0011A4BEUL) = t;
-        REG16(0x0011A4BAUL) = t;
-        t = (u16)(t + (u16)REG8(0x00115D88UL));
-        REG16(0x0011A4C0UL) = t;
-        REG16(0x0011A4BCUL) = t;
+        b = (u8)(REG8(0x00FFFEF2UL) + 1);
+        REG8(0x00115D8CUL) = b;
+        REG8(0x00115D8AUL) = b;
+        b = (u8)(b + REG8(0x00115D88UL));
+        REG8(0x00115D8DUL) = b;
+        REG8(0x00115D8BUL) = b;
     } else if (c == 0x39) {
-        t = REG16(0xFFFF00UL);
-        REG16(0x0011A4C0UL) = t;
-        REG16(0x0011A4BCUL) = t;
+        b = REG8(0x00FFFEF2UL);
+        REG8(0x00115D8DUL) = b;
+        REG8(0x00115D8BUL) = b;
     }
 
     if (REG8(0x00115D86UL) > 0x01 && !(REG8(0x00115D94UL) & 0x01)) {
@@ -820,7 +841,7 @@ void stitch_fetch_next(void)
 
 /* H'203C52. Sets a pattern up to be sewn from the beginning.
  *
- * A stitch is two bytes or three -- H'11A3D8 -- and H'110CEA is how many of
+ * A stitch is two bytes or three -- H'115CC0 -- and H'110CEA is how many of
  * them there are. From those come the two ends the fetch walks between:
  * H'110CF0 where it starts and H'110CF4 where it turns round, which are the
  * other way about for a mirrored pattern. H'115C9E and H'115C9F are the
@@ -833,23 +854,22 @@ void stitch_begin(void)
     u32 base;
 
     REG8(0x00115C9BUL) = REG8(0x00115DA0UL);
-    REG8(0x0011A3BDUL) = REG8(0x00115DA1UL);
     REG8(0x00115C9CUL) = REG8(0x00115DA1UL);
     REG8(0x00115C9DUL) = REG8(0x00115DA2UL);
 
     sew_variant_load();
 
-    REG8(0x0011A3D8UL) = (REG8(0x00115D94UL) & 0x04) ? 0x03 : 0x02;
+    REG8(0x00115CC0UL) = (REG8(0x00115D94UL) & 0x04) ? 0x03 : 0x02;
 
     count = (u16)((u16)((u16)REG8(0x00115D9EUL) << 8) + (u16)REG8(0x00115D9FUL));
     REG16(0x00110CEAUL) = count;
 
     if (REG8(0x00119DB2UL) == 0x02 || REG8(0x00119DB2UL) == 0x03) {
-        far  = (u16)((u16)REG8(0x0011A3D8UL) + 0x0012);
-        near = (u16)((u16)((u16)(count - 1) * (u16)REG8(0x0011A3D8UL)) + far);
+        far  = (u16)((u16)REG8(0x00115CC0UL) + 0x0012);
+        near = (u16)((u16)((u16)(count - 1) * (u16)REG8(0x00115CC0UL)) + far);
     } else {
         near = 0x0012;
-        far  = (u16)((u16)((u16)(count - 1) * (u16)REG8(0x0011A3D8UL)) + 0x0012);
+        far  = (u16)((u16)((u16)(count - 1) * (u16)REG8(0x00115CC0UL)) + 0x0012);
     }
     REG16(0x00110CF0UL) = near;
     REG16(0x00110CF4UL) = far;
@@ -861,6 +881,7 @@ void stitch_begin(void)
     needle_position_set(0);
     REG16(0x00110CECUL) = 0;
     stitch_fetch_next();
+    sew_params_publish();   /* H'2047EC */
 }
 
 /* H'20507C. Back to the first stitch and fetch. */
@@ -1259,78 +1280,95 @@ void stitch_tick(void)
     }
 }
 
-/* H'202470. The live parameters taken from the pattern's working copy --
+/* H'2049C4. The live parameters taken from the pattern's working copy --
  * what the operator has set -- rather than from the catalogue. Bit 7 of the
  * descriptor's kind is copied into the working copy's kind on the way, so
  * the two agree about where the pattern came from.
  *
- * Which fields are read depends on the kind. Kinds 1 and H'81 keep one set;
- * 2 and H'82 keep the pair that bit 6 of H'115D95 selects between; anything
- * else has no working copy worth reading and the catalogue's defaults are
- * used, with the variant flag written back into the working copy so the
- * next pass has it.
+ * The kind that chooses the arm is read from the CURRENT pattern's record,
+ * at H'115DAE + (H'115CB2 << 4), not from the argument's. Kinds 1 and H'81
+ * keep one set; 2 and H'82 keep the pair that bit 6 of H'115D95 selects
+ * between. **Kind H'80, and anything else, does nothing at all** -- V1's
+ * third arm at H'204C5E is two branches that both fall straight to the
+ * epilogue.
+ *
+ * V2's H'202470 is the same routine and the port was built from it, so what
+ * was here before had V2's shape throughout:
+ *
+ *  - the third arm was a full block -- H'115C84 from H'115D97, a variant
+ *    flag written back into the working copy, H'FFFEE7 from H'115D99 and
+ *    four more stores. V1 has none of it.
+ *  - the field offsets were V2's: H'FFFEFB from +6, H'FFFEFC from +7 and
+ *    H'115D88 from +9, where V1 reads +9, +10 and +11.
+ *  - the two word stores that end each arm, H'110D00 and H'110D02 from the
+ *    words at +12 and +14, were missing.
+ *  - kind 1's inner test had an else arm (H'FFFEE7 from H'115D99 and
+ *    H'FFFEFC cleared) that V1 has not got: when bit 6 is up it simply
+ *    skips the group.
+ *  - and the routine ended with six stores, of which one was stale
+ *    (H'11A4E8), three were a collapsed address written to itself, and one
+ *    -- H'115DA1 from H'FFFEE7 -- was the byte module_park and
+ *    pattern_make_current were failing on. V1 has no tail at all: the arms
+ *    branch to the pops.
+ *
+ * The alignment never found this routine (0%). It was placed from its
+ * caller: V2 has exactly one call to H'202470, inside sew_params_for_pattern,
+ * and V1 has exactly one call to H'2049C4, inside pattern_make_current --
+ * so V1 calls the inner routine directly and skips V2's wrapper. The bodies
+ * then agree instruction for instruction at the head: the same four pushes,
+ * n << 4 into the working block, BCLR #7, store back, then H'18 * n off the
+ * table pointer and bit 7 of byte H'16. V2's H'0E4010 is V1's H'115DAE,
+ * which analysis/ram_0E.md had already worked out by a different route.
  */
 void sew_params_from_working(u16 n)
 {
-    u32 w = stitch_work(n);
-    u8  kind;
+    const u32 w = stitch_work(n);
+    u8 kind, v;
 
     REG8(w) = (u8)(REG8(w) & ~0x80);
     REG8(w) = (u8)(REG8(w) | (u8)(REG8(stitch_record(n) + 0x16) & 0x80));
 
-    kind = REG8(w);
+    kind = REG8(stitch_work(REG16(0x00115CB2UL)));
 
     if (kind == 0x01 || kind == 0x81) {
-        REG8(0x00115C84UL) = REG8(w + 1);
-        sew_param_a_set(REG8(w + 1));
-        if (REG8(0x00115D95UL) & 0x40) {
-            REG8(0x00FFFEE7UL) = REG8(0x00115D99UL);
-            REG8(0xFFFEFCUL) = 0x00;
-        } else {
-            REG8(0x00FFFEE7UL) = REG8(w + 2);
-            REG8(0xFFFEFCUL) = REG8(w + 7);
+        v = REG8(w + 1);
+        REG8(0x00115C84UL) = v;
+        REG8(0x00119DB3UL) = (u8)(v << 1);
+
+        if (!(REG8(0x00115D95UL) & 0x40)) {
+            v = REG8(w + 2);
+            REG8(0x00FFFEE7UL) = v;
+            REG8(0x00115C86UL) = v;
+            REG8(0x00119DB4UL) = (u8)(v << 1);
         }
-        sew_param_b_set(REG8(0x00FFFEE7UL));
-        REG8(0xFFFEEAUL) = REG8(w + 4);
-        REG8(0xFFFEECUL) = REG8(w + 5);
-        REG8(0xFFFEFBUL) = REG8(w + 6);
-        REG8(0x00115D88UL) = REG8(w + 9);
+
+        REG8(0x00FFFEEAUL) = REG8(w + 4);
+        REG8(0x00FFFEECUL) = REG8(w + 5);
+        REG8(0x00FFFEFBUL) = REG8(w + 9);
+        REG8(0x00FFFEFCUL) = REG8(w + 10);
+        REG8(0x00115D88UL) = REG8(w + 11);
+        REG16(0x00110D00UL) = REG16(w + 12);
+        REG16(0x00110D02UL) = REG16(w + 14);
 
     } else if (kind == 0x02 || kind == 0x82) {
-        REG8(0x00115C84UL) = REG8(w + 1);
-        sew_param_a_set(REG8(w + 1));
-        if (REG8(0x00115D95UL) & 0x40) {
-            REG8(0x00FFFEE7UL) = REG8(w + 3);
-            REG8(0xFFFEFCUL) = REG8(w + 8);
-        } else {
-            REG8(0x00FFFEE7UL) = REG8(w + 2);
-            REG8(0xFFFEFCUL) = REG8(w + 7);
-        }
-        sew_param_b_set(REG8(0x00FFFEE7UL));
-        REG8(0xFFFEEAUL) = REG8(w + 4);
-        REG8(0xFFFEECUL) = REG8(w + 5);
-        REG8(0xFFFEFBUL) = REG8(w + 6);
-        REG8(0x00115D88UL) = REG8(w + 9);
+        v = REG8(w + 1);
+        REG8(0x00115C84UL) = v;
+        REG8(0x00119DB3UL) = (u8)(v << 1);
 
-    } else {
-        REG8(0x00115C84UL) = REG8(0x00115D97UL);
-        sew_param_a_set(REG8(0x00115D97UL));
-        if (REG8(0x00115D95UL) & 0x40) REG8(w + 2) = pattern_variant_flag_b(n);
-        else                         REG8(w + 3) = pattern_variant_flag(n);
-        REG8(0x00FFFEE7UL) = REG8(0x00115D99UL);
-        sew_param_b_set(REG8(0x00115D99UL));
-        REG8(0xFFFEEAUL) = (u8)(REG8(0x00115D9BUL) & 0x0F);
-        REG8(0xFFFEECUL) = REG8(0x00115D9DUL);
-        REG8(0xFFFEFBUL) = 0x00;
-        REG8(0xFFFEFCUL) = 0x00;
+        if (REG8(0x00115D95UL) & 0x40) v = REG8(w + 3);
+        else                           v = REG8(w + 2);
+        REG8(0x00115C86UL) = v;
+        REG8(0x00FFFEE7UL) = v;
+        REG8(0x00119DB4UL) = (u8)(v << 1);
+
+        REG8(0x00FFFEEAUL) = REG8(w + 4);
+        REG8(0x00FFFEECUL) = REG8(w + 5);
+        REG8(0x00FFFEFBUL) = REG8(w + 9);
+        REG8(0x00FFFEFCUL) = REG8(w + 10);
+        REG8(0x00115D88UL) = REG8(w + 11);
+        REG16(0x00110D00UL) = REG16(w + 12);
+        REG16(0x00110D02UL) = REG16(w + 14);
     }
-
-    REG8(0x00115C84UL) = REG8(0x00115C84UL);
-    REG8(0x00115DA1UL) = REG8(0x00FFFEE7UL);
-    REG8(0x00FFFEEAUL) = REG8(0xFFFEEAUL);
-    REG8(0x00FFFEECUL) = REG8(0xFFFEECUL);
-    REG8(0x0011A4E8UL) = REG8(0xFFFEFBUL);
-    REG8(0x00FFFEFCUL) = REG8(0xFFFEFCUL);
 }
 
 /* H'2027B8. */
@@ -1344,31 +1382,79 @@ void sew_params_for_pattern(u16 n)
  *
  * The first half only runs when H'110D0B bit 3 is clear, and it is the
  * expensive part: the pattern's data is streamed in, its variants unpacked,
- * the four counter limits reset to H'1000 and the stitch time worked out
- * from two bytes on the bus.
+ * three byte counters set to H'18 and the stitch time worked out from one
+ * byte on the bus at H'0E0013.
  *
- * The second half decides where the parameters come from. With no queue,
- * from the pattern's working copy. With a queue and a fresh position, from
- * the queue entry -- unless bit 0 of H'110D07 says the entry is not to be
- * believed. And the count of what is left in the group decides whether this
- * position is the last one.
+ * The second half clears fifteen flag bits, decides whether this position
+ * ends the group, begins the stitch, and then takes the parameters either
+ * from the queue entry or from the pattern itself. It finishes by filing
+ * four things away for next time: the pattern number, the sew mode, the
+ * queue position and H'1158D2.
+ *
+ * This was V2's routine with V1's addresses dropped into it, and almost
+ * every line of the second half was V2's rather than this build's. What it
+ * had wrong, all of it found by reading H'204C74 against the C:
+ *
+ *  - V2 zeroes H'11A374 and H'11A375 on the way in. V1 has no entry stores
+ *    at all -- H'204C74 pushes twice and goes straight to the H'110D0B
+ *    test. Worse, V2's H'11A374 had been mapped onto H'115C82, which is
+ *    where V2's H'11A3BA goes, so two different variables had been folded
+ *    onto one address and the routine began by clearing a flag it then
+ *    tested.
+ *  - V2 resets four counter limits to H'1000 (H'11A4C0, H'11A4BE,
+ *    H'11A4BC, H'11A4BA) and writes H'FFFF00. V1 writes H'18 to three
+ *    bytes: H'115D8C, H'115D8A and H'FFFEF2. Nothing corresponds.
+ *  - the stitch time: V2 works it from stitch_length_limit() less
+ *    bus_byte_10(), V1 reads one byte at H'0E0013.
+ *  - V2 clears bit 4 of H'FFFEFA and then masks with H'98; V1 masks with
+ *    H'9F and clears bit 4 later, at H'204DB0.
+ *  - the run of flag clears is fifteen bits in V1 and the C had seven. The
+ *    missing ones are H'110D04 bit 2, H'110D06 bit 2, H'110D07 bits 0 and
+ *    1, H'110D05 bits 1 and 4, and H'110D08 bit 6; and H'110D0B bit 3 is
+ *    cleared here, at the head of the second half, not after the queue
+ *    work.
+ *  - the four bit clears that end the first half were inside the
+ *    "if (!(H'115C82 & 2))" guard; in V1 they are unconditional.
+ *  - the group-end test had lost a whole arm: V1 also sets the two bits
+ *    when H'110D06 bit 2 is up, whatever the rest says. And it compares
+ *    QUEUE_POS with QUEUE_GROUP as they stand, where V2 compares against
+ *    QUEUE_GROUP + 1.
+ *  - V2 writes H'110CF8 beside the two sew_clear_busy calls; V1 does not.
+ *  - the parameter choice was a four-way V2 construction. V1 calls
+ *    stitch_begin unconditionally and then branches once.
+ *  - the H'115CC2 figure had a clamp to H'96 and the H'110D0D work had a
+ *    second bit and two H'115D96 tests. V1 has none of them.
+ *  - the four stores that end the routine were a single one to H'11A3D2,
+ *    an address this build does not use. H'115CB4 holds the pattern
+ *    number, which is what module_park's case was failing on.
+ *
+ * Two callees had to be identified before this could be written, because
+ * functions.txt had them wrong and said so -- it scored both pairings at
+ * 1%. V1's H'2046D2 is stitch_begin: it has the same four pushes as V2's
+ * H'205B68, in the same order, then N byte copies and a BSR, three copies
+ * where V2 has four. V1's H'203C52 is queue_entry_unpack: V1 carries one
+ * extra PUSH.L ER3, which is why the alignment reported H'203C56.
+ *
+ * And the test before the group bookkeeping is NOT V2's. V2 calls
+ * queue_group_count at H'200ECC; V1 calls H'201846, which strides 13 bytes
+ * through H'11B7B6 and returns two bytes as a word -- that is
+ * queue_entry_ref, the routine V2's own queue_group_count calls inside
+ * itself at H'200E96. So V1 asks for entry nought's reference where V2
+ * asks how many positions are left. (queue_group_count's comment still
+ * claims H'201846; it is queue_entry_ref that lives there.)
  */
 void pattern_make_current(void)
 {
     u8 v;
 
-    REG8(0x00115C82UL) = 0;
-    REG8(0x0011A375UL) = 0;
-
     if (!(REG8(0x00110D0BUL) & 0x08)) {
         if (REG16(0x00115CB2UL) <= 0x0001) {
             if (REG16(0x00115CB2UL) == 0) REG16(0x00115CB2UL) = 0x0001;
-            REG8(0x00115D94UL) = REG8(0x0E0006UL);
-            REG8(0x00115D95UL) = REG8(0x0E0007UL);
+            REG8(0x00115D94UL) = REG8(0x000E0006UL);
+            REG8(0x00115D95UL) = REG8(0x000E0007UL);
             if (!(REG8(0x00115D94UL) & 0x08)) {
                 if (!(REG8(0x00115C82UL) & 0x02)) stitch_chunk_first();
             } else {
-                REG8(0xFFFEF5UL) |= 0x04;
                 REG8(0x00FFFEF5UL) |= 0x04;
                 REG8(0x00115DBEUL) = (u8)(REG8(0x00115DBEUL) & 0x80);
             }
@@ -1378,108 +1464,98 @@ void pattern_make_current(void)
 
         stitch_variants_build();
 
-        REG8(0xFFFEFAUL) &= (u8)~0x10;
-        REG8(0xFFFEFAUL) = (u8)(REG8(0xFFFEFAUL) & 0x98);
-        if (REG8(0x00115D86UL) <= 0x05) REG8(0xFFFEFAUL) |= 0x20;
-        if (REG8(0x00115D86UL) >= 0x06) {
-            REG8(0xFFFEFAUL) = (u8)(REG8(0xFFFEFAUL) | 0x60);
-        }
+        REG8(0x00FFFEFAUL) = (u8)(REG8(0x00FFFEFAUL) & 0x9F);
+        if (REG8(0x00115D86UL) <= 0x05) REG8(0x00FFFEFAUL) |= 0x20;
+        if (REG8(0x00115D86UL) >= 0x06)
+            REG8(0x00FFFEFAUL) = (u8)(REG8(0x00FFFEFAUL) | 0x60);
 
-        /* H'206C14. The block byte comes off here, as it does in
-         * stitch_length_choose; V3 adds it on at H'206C06. */
-        v = (u8)(stitch_length_limit() - bus_byte_10());
+        /* H'204D4A. One byte off the bus, kept raw and then turned into the
+         * time a stitch takes. The raw value is stored first and read back
+         * by nothing -- the second store lands on top of it. */
+        v = REG8(0x000E0013UL);
+        REG8(0x00115D88UL) = v;
         REG8(0x00115D88UL) =
             (u8)((short)((short)(u16)((u16)((u16)0x64 * (u16)v) + 7)
                          / (short)15));
-
         REG8(0x00115D89UL) = 0x01;
-        REG16(0x0011A4C0UL) = 0x1000;
-        REG16(0x0011A4BEUL) = 0x1000;
-        REG16(0x0011A4BCUL) = 0x1000;
-        REG16(0x0011A4BAUL) = 0x1000;
-        REG16(0xFFFF00UL) = 0x1000;
+
+        REG8(0x00115D8CUL) = 0x18;
+        REG8(0x00115D8AUL) = 0x18;
+        REG8(0x00FFFEF2UL) = 0x18;
+
         REG16(0x00110CFEUL) = 0x0000;
-
-        if (!(REG8(0x00115C82UL) & 0x02)) {
-            REG8(0x00110D04UL) &= (u8)~0x08;
-            REG8(0xFFFEFAUL) &= (u8)~0x80;
-            REG8(0xFFFEF7UL) &= (u8)~0x08;
-            REG8(0x00110D0CUL) &= (u8)~0x40;
-        }
-    }
-
-    REG8(0x00115DACUL) = 0;
-    REG8(0x00110CF9UL) = 0;
-    REG8(0x00110D05UL) &= (u8)~0x80;
-    REG8(0x00110D0DUL) &= (u8)~0x08;
-    REG8(0x00115C82UL) &= (u8)~0x02;
-    REG8(0x00110D09UL) &= (u8)~0x20;
-    REG8(0x00110D08UL) &= (u8)~0x10;
-
-    if (STITCH_SET == 0xB4) REG8(0xFFFEF8UL) |= 0x10;
-    REG8(0xFFFEF8UL) &= (u8)~0x20;
-
-    if (!(REG8(0x00110D08UL) & 0x02)) {
-        sew_clear_busy_3();
-        sew_clear_busy_4();
-        REG8(0x00110CF8UL) = 0;
-    }
-
-    if (((REG8(0x00110D04UL) & 0x10) && !(REG8(0x00110D08UL) & 0x02)) ||
-        ((REG8(0x00110D04UL) & 0x10) && (REG8(0x00110D08UL) & 0x02) &&
-         (u16)(QUEUE_GROUP + 1) == QUEUE_POS)) {
-        REG8(0x00110D07UL) |= 0x08;
-        REG8(0x00110D05UL) |= 0x08;
-    }
-
-    if (!(REG8(0x00110D08UL) & 0x02)) {
-        stitch_begin();
-        sew_params_for_pattern(REG16(0x00115CB2UL));
-        sew_params_publish();
-    } else if (!(REG8(0x00110D08UL) & 0x80) || (REG8(0x00110D0BUL) & 0x08)) {
-        if (REG8(0x00110D0BUL) & 0x08) {
-            stitch_begin();
-        } else {
-            stitch_begin();
-            sew_params_for_pattern(REG16(0x00115CB2UL));
-            sew_params_publish();
-        }
-    } else if (QUEUE_POS != 0) {
-        REG8(0x00110D08UL) &= (u8)~0x80;
-        stitch_begin();
-        if (REG8(0x00110D07UL) & 0x01) {
-            REG8(0x00110D07UL) &= (u8)~0x01;
-            sew_params_for_pattern(REG16(0x00115CB2UL));
-            sew_params_publish();
-        } else {
-            queue_entry_unpack();
-        }
-        if (REG8(0x00110D05UL) & 0x01) sew_params_from_pattern();
-        if (queue_group_count() <= 0x0001) queue_flags_group_end();
-        else                               queue_flag_clear_cc4();
+        REG8(0x00110D04UL) &= (u8)~0x08;
+        REG8(0x00FFFEFAUL) &= (u8)~0x80;
+        REG8(0x00FFFEFAUL) &= (u8)~0x10;
+        REG8(0x00110D0CUL) &= (u8)~0x40;
     }
 
     REG8(0x00110D0BUL) &= (u8)~0x08;
 
-    v = (u8)((short)((short)(u16)((u16)0xDC *
+    REG8(0x00115DACUL) = 0x00;
+    REG8(0x00110CF9UL) = 0x00;
+    REG8(0x00110D05UL) &= (u8)~0x80;
+    REG8(0x00110D0DUL) &= (u8)~0x08;
+    REG8(0x00115C82UL) &= (u8)~0x02;
+    REG8(0x00110D04UL) &= (u8)~0x04;
+    REG8(0x00110D06UL) &= (u8)~0x04;
+    REG8(0x00110D07UL) &= (u8)~0x02;
+    REG8(0x00110D09UL) &= (u8)~0x20;
+    REG8(0x00110D08UL) &= (u8)~0x40;
+    REG8(0x00110D07UL) &= (u8)~0x01;
+    REG8(0x00110D05UL) &= (u8)~0x02;
+    REG8(0x00110D08UL) &= (u8)~0x10;
+    REG8(0x00110D05UL) &= (u8)~0x10;
+
+    if (STITCH_SET == 0xB4) REG8(0x00FFFEF8UL) |= 0x10;
+    REG8(0x00FFFEF8UL) &= (u8)~0x20;
+
+    if (!(REG8(0x00110D08UL) & 0x02)) {
+        sew_clear_busy_3();
+        sew_clear_busy_4();
+    }
+
+    if (((REG8(0x00110D04UL) & 0x10) && !(REG8(0x00110D08UL) & 0x02)) ||
+        (REG8(0x00110D06UL) & 0x04) ||
+        ((REG8(0x00110D04UL) & 0x10) && (REG8(0x00110D08UL) & 0x02) &&
+         QUEUE_POS == QUEUE_GROUP)) {
+        REG8(0x00110D07UL) |= 0x08;
+        REG8(0x00110D05UL) |= 0x08;
+    }
+
+    stitch_begin();
+
+    if ((REG8(0x00110D08UL) & 0x02) && (REG8(0x00110D08UL) & 0x80)) {
+        if (QUEUE_POS != 0) {
+            REG8(0x00110D08UL) &= (u8)~0x80;
+            queue_entry_unpack();
+            if (queue_entry_ref(0x0000) <= 0x0001) queue_flags_group_end();
+            else                                   queue_flag_clear_cc4();
+        }
+    } else {
+        /* H'204F2E. V1 calls sew_params_from_working here; V2 goes through
+         * sew_params_for_pattern, which this build's pattern_make_current
+         * does not use. */
+        if (REG16(0x00115CB2UL) != 0)
+            sew_params_from_working(REG16(0x00115CB2UL));
+    }
+
+    REG8(0x00115CC2UL) =
+        (u8)((short)((short)(u16)((u16)0xDC *
                                   (u16)(u8)((REG8(0x00115D9BUL) & 0xF0) >> 4))
                      / (short)15));
-    REG8(0x00115CC2UL) = v;
-    if ((REG8(0x00115D94UL) & 0x04) && v > 0x96) REG8(0x00115CC2UL) = 0x96;
 
-    REG8(0x00110D0DUL) &= (u8)~0x40;
-    REG8(0x00110D0DUL) &= (u8)~0x80;
-    if (REG8(0x00115D94UL) & 0x04) {
-        if (!(REG8(0x00115D95UL) & 0x10)) {
-            if (!(REG8(0x00115D96UL) & 0x20)) REG8(0x00110D0DUL) |= 0x40;
-            if (!(REG8(0x00115D96UL) & 0x40)) REG8(0x00110D0DUL) |= 0x80;
-        }
-    }
+    if ((REG8(0x00115D94UL) & 0x04) && !(REG8(0x00115D95UL) & 0x10))
+        REG8(0x00110D0DUL) |= 0x40;
+    else
+        REG8(0x00110D0DUL) &= (u8)~0x40;
 
     sew_lamp_service();
 
+    REG16(0x00115CB4UL) = REG16(0x00115CB2UL);
     REG8(0x00115D85UL) = REG8(0x00115D84UL);
-    REG16(0x0011A3D2UL) = QUEUE_POS;
+    REG16(0x00115CB8UL) = QUEUE_POS;
+    REG16(0x00115CBCUL) = REG16(0x001158D2UL);
 }
 
 /* H'205542. Has the operator changed what is selected?

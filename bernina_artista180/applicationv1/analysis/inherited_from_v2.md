@@ -1,0 +1,355 @@
+# What this tree inherited from the V2 one, and where it is still wrong
+
+`applicationv1` was started by copying `applicationv2` whole and then
+translating it. Everything that did not get translated is still V2's, and
+the failure it causes never looks like what it is: a routine whose logic
+reads correctly, failing on bytes nobody wrote on purpose.
+
+Four kinds have turned up. Three are fixed; the fourth is the bulk of the
+remaining work.
+
+## 1. Key codes in the C -- fixed
+
+Every panel key code is V2's plus five. See key_codes.md. Worth 120 cases.
+
+## 2. Key codes in the spec -- fixed
+
+`module_key`'s 39 cases carried V2's codes, so 24 of them asked V1 about
+keys it has not got and passed vacuously. The routine read 39 of 39 while
+most of it was untested. See key_codes.md.
+
+## 3. Excludes in the spec -- fixed
+
+An `exclude` naming an address that does not exist in this build masks
+nothing, and the case fails on exactly the byte the exclude was written to
+cover. Four were found by checking every address in every `seed`, `fill` and
+`exclude` against the data map:
+
+    exclude  H'11F2E2 -> H'11EF34   132 cases   6 votes
+    exclude  H'114D94 -> H'110D26    46 cases   5 votes
+    exclude  H'11F0E0 -> H'11EF00    14 cases   2 votes
+    seed     H'115C86 -> H'11190C     3 cases   1 vote, NOT applied
+
+The first three are applied. Two of them were each the whole reason a
+routine was failing:
+
+  * `itu1_borrow` failed on H'11EF00, its saved copy of the free-running
+    ITU1 counter, which cannot agree between two runs that reach the
+    instruction at different times. The exclude for it said H'11F0E0.
+  * `module_key`'s three "moving" cases failed on H'110D27, where both sides
+    make the same single write and only the value already there differs.
+    The exclude for that pair said H'114D94.
+
+H'115C86 is **not** applied. It is a seed, not an exclude, so moving it
+changes what the case tests rather than what it ignores; it has one vote at
+depth nought, the weakest the map produces; the neighbouring H'115C84 is
+seeded in the same three cases and maps to itself, which makes a long move
+for H'115C86 alone implausible; and the seeds there are a set of distinct
+marker bytes planted to see where each one surfaces, so a wrong address
+would quietly spoil the fingerprint. It wants a sighting in the
+disassembly before it is believed.
+
+**The check is cheap and should be re-run whenever the data map grows:**
+every address in every seed, fill and exclude, against `map.json`'s `data`,
+keeping only the entries where V2 and V1 differ. Four addresses, 192 cases
+repaired, about a minute of work.
+
+## 4. Addresses in the C -- the rest of the job
+
+`tools/staleaddr.py` measures this, and should be the first thing run when a
+routine fails on bytes that look unrelated to it. The data map cannot find
+these -- that is why they were left -- but the two images can: an address
+V1's code never mentions and V2's does is V2's, whatever the map says.
+
+    addresses the C uses: 1052 in 7438 places
+      V2 only  (stale, must change):  200 in   765 places
+      both builds (per-site check) :   44 in    90 places
+      V1 only  (fine)              :  785 in  6539 places
+      neither (computed/offset)    :   23 in    44 places
+
+**200 addresses in 765 places** are stale beyond argument. The worst are
+H'11A349 (53 places), H'114D71 (28), H'104078 (28), H'104071 (18) and
+H'11F32B (18); H'11A349 and H'11A34C together account for 69.
+
+They do not announce themselves. A store to an address this build does not
+use writes somewhere harmless and the routine's own cases may well pass; it
+shows up as a *caller's* case failing on a byte the original never touched.
+The tell is in `whowrote` output: **the original wrote 0 times to the range
+and the rebuild wrote several, from several different code addresses.**
+
+### The 44 that exist in both builds are the trap
+
+Neither a range rule nor the map's vote count can decide these, and two of
+them were nearly got wrong here:
+
+  * **H'115CBA** -- V2 refs it 150 times, V1 11 times, and the map pairs
+    V2's H'115CBA with V1's H'111940 on 125 votes, which is as strong as the
+    map gets. All three facts are true at once: V2's H'115CBA is V1's
+    H'111940 *and* V1 has its own H'115CBA. The C's three uses could be
+    either. Read the routine.
+  * **H'115C86** -- the map says V2's H'115C86 is V1's H'11190C, one vote.
+    But V1 refs H'115C86 nineteen times and V2 refs it once, so the one vote
+    rests on V2's single sighting and H'11190C has one V1 reference. The
+    C's twelve uses are almost certainly V1's own. This is the seed from
+    section 3 that was left alone; the reference counts are a better reason
+    than the vote count was.
+
+H'115CA0 to H'115CAB, which `module_park` saves the machine's state into,
+are referenced 16 times by V1 and never by V2. So the H'115Cxx page holds
+live variables in both builds at overlapping addresses, and that is why the
+mechanical translation could not be trusted here and a half-translated
+`module_park` went unnoticed.
+
+Found this way so far:
+
+  * `module_restart` raised H'110CB1 and cleared H'114D73 where V1 has
+    neither store. H'114D73 has no V1 counterpart at all and is read in
+    eight more places in `app_modmath.c`, all of them inside
+    `module_state_machine`, which is among the worst-failing routines.
+  * `module_park` and `module_unpark` were *half* translated, which is worse
+    than neither: the save slots had V1's source addresses, H'115CA0
+    upwards, and V2's destinations, H'11A3C8 upwards. Park wrote the
+    machine's state into a block nothing in this build reads and unpark read
+    it back from there. Both also had four slots where V1 has six.
+  * `pattern_make_current` still writes H'11A3AD, H'11A3BD, H'11A3D2 and
+    H'11A3D3 from four separate places. The original writes that range zero
+    times. This is what `module_park`'s two cases now fail on, and it is the
+    next thing to take.
+
+### Placing one the map never saw: matching reference counts
+
+Three of this round's addresses had no map entry at all, and were placed
+without one. If V2 refers to X exactly n times and V1 refers to Y exactly n
+times, and the two appear at corresponding positions in a pair of routines
+that otherwise align, that is a pairing -- and n being equal on both sides
+is a strong check, because a wrong guess almost never matches the count.
+
+    V2 H'11A3D8  7 refs   ->  V1 H'115CC0  7 refs
+    V2 H'11A3BD  3 refs   ->  V1 H'115C9C  3 refs
+
+The counts have to match before the pairing is claimed, and the method
+refuses as often as it decides. H'11A3E2 is still stale in four places of
+app_queue.c and app_stitch.c, and the C pairs it with H'119DB4 -- but V2
+refers to H'11A3E2 four times and V1 refers to H'119DB4 ten, so that
+pairing is wrong or incomplete. The counts point instead at H'11A3DF (10)
+for H'119DB4, which is not what the C does. V2 holds four related bytes
+there, H'11A3DF to H'11A3E2, saved and restored in pairs at H'204C4C; V1
+appears to keep two, H'119DB3 (13) and H'119DB4 (10). Nothing here is
+decided, and it wants reading rather than counting.
+
+H'115CC0 appeared nowhere in the C and V2 refers to H'11A3D8 nowhere in
+V1's image: the counts matched at seven, both are written as H'02 or H'03
+from the same test on H'115D94 bit 2 and read in the same two places of the
+same stitch computation. H'11A3BD likewise matched at three, and the C gave
+it away by containing the stale store and the translated one on consecutive
+lines:
+
+    REG8(0x0011A3BDUL) = REG8(0x00115DA1UL);   <- V2's destination
+    REG8(0x00115C9CUL) = REG8(0x00115DA1UL);   <- V1's
+
+Two of those side-by-side pairs existed, in stitch_begin and
+stitch_fetch_next. **A duplicated store whose two destinations differ is the
+signature of a half-applied translation**, and it is worth grepping for
+directly.
+
+This also settled one of the 44: H'115CBA is genuinely V1's at
+pattern_make_current's two sites, because V1's own H'204E7C and H'204EC8
+name it. The QUEUE_GROUP macro is right; what was wrong there was V2's
+`QUEUE_GROUP + 1`, which V1 does not have.
+
+### A self-assignment means two addresses collapsed onto one
+
+`sew_params_publish` contained this line:
+
+    REG8(0x00115D97UL) = REG8(0x00115D97UL);
+
+V2 has `H'11A3AB = H'11A4CB` there. Both sides of it had been mapped to the
+same V1 address, so the store became a no-op and the real destination --
+three destinations, as it turned out: H'FFFEE5, H'115C84 and H'119DB3 -- was
+lost. The same collapse happened in pattern_make_current, where V2's
+H'11A374 and H'11A3BA both became H'115C82 and the routine opened by
+clearing a flag it then tested.
+
+So there are two greppable signatures of a half-applied translation.
+`tools/halftrans.py` sweeps for both, and the tree currently holds
+**24 collapsed stores and 4 doubled ones**. The first count was 19: the
+check compared the literal text of the two addresses, so every pair like
+
+    REG8(0x00FFFEEAUL) = REG8(0xFFFEEAUL);
+
+-- the same address written two ways -- went unreported. It normalises to
+the value now. The nine that were hidden are all in the tails of
+sew_params_from_working and the routine above it in app_stitch.c, where six
+consecutive stores are collapsed or stale:
+
+    stores whose two sides are the same address
+      app_body.c:4317,4328        FFFEEC
+      app_module.c:4561,4759      0FFFF4
+      app_panel.c:2320,2332,2334  11A6B9
+      app_panel.c:2192            FFFEFB
+      app_panel.c:2190            FFFEFC
+      app_queue.c:128             115C84
+      app_queue.c:212,976,1636    115CB2
+      app_queue.c:133,1037        115D97
+      app_queue.c:371,392         119DB3
+      app_queue.c:127             FFFEEA
+      app_queue.c:144             FFFEEC
+      app_stitch.c:440            115C84
+      app_stitch.c:439            FFFEEA
+      app_stitch.c:442            FFFEEC
+      app_stitch.c:438            FFFEF8
+      app_stitch.c:444            FFFEFC
+
+    consecutive stores from one source to different destinations
+      app_module.c:3034  110CC2 -> 11F330 and 11F331   stale: 11F330 11F331
+      app_module.c:3057  110CC2 -> 11F330 and 11F331   stale: 11F330 11F331
+      app_panel.c:2190  FFFEFC -> FFFEFC and 11B184   stale: 11B184
+      app_panel.c:2192  FFFEFB -> FFFEFB and 11B185   stale: 11B185
+
+Each is a store this build does not make and should. They are not a
+rename job, though: in sew_params_publish V2's single H'11A3AB destination
+became three in V1 -- H'FFFEE5, H'115C84 and H'119DB3 -- so what belongs
+there has to be read off the routine's own listing. The addresses that keep
+recurring in the list (H'115C84, H'115D97, H'119DB3, H'115CB2) are the same
+parameter family sew_params_publish writes, which suggests the collapse
+happened once, in the map, and spread.
+
+The first draft of the doubled-store check reported 13 and 9 of them were
+ordinary code: an if/else chain or a switch writing different destinations
+from one source is not a doubled store, because only one arm runs. It now
+requires both statements to be unconditional and one destination to be an
+address V1's image never names.
+
+### Block pairing by constant offset
+
+`sew_params_publish` also gave the cheapest kind of evidence there is. Its
+twelve-byte source block pairs with V2's one byte at a time, at a constant
+offset the whole way:
+
+    V2  11A4C8 C9 .. CB CC CD CE .. D0 D1 D2 D3
+    V1  115D94 95 .. 97 98 99 9A .. 9C 9D 9E 9F
+
+Ten paired references, one offset, no exceptions. When a routine copies a
+run of bytes, line the two runs up and the whole block is placed at once --
+and the pairing can then be used to check every other sighting of those
+addresses elsewhere.
+
+### Callee names can be wrong too, and functions.txt says when
+
+`pattern_make_current` could not be written until three callees were
+re-identified; all three were wrong in functions.txt, which scored them at
+1%, 1% and 6% and so flagged itself. They are now in overrides.json. The
+third was not a naming error but a behavioural difference: V1 tests
+`queue_entry_ref(0) <= 1` where V2 tests `queue_group_count() <= 1`.
+
+**Read the aligned percentage before trusting a pairing.** Under about 50%
+on a routine of any size means the tool did not find it, whatever name is
+printed beside it.
+
+## 5. Width: V1 is 8-bit where V2 is 16-bit
+
+A whole family of counters is a byte in V1 and a word in V2, and the port
+carried V2's width across along with V2's addresses:
+
+    V2 (word)                      V1 (byte)
+    H'FFFF00  free-running count   H'FFFEF2
+    H'11A4BA  limit 0              H'115D8A
+    H'11A4BC  limit 1              H'115D8B
+    H'11A4BE  limit 2              H'115D8C
+    H'11A4C0  limit 3              H'115D8D
+
+Eight paired sightings in stitch_fetch_next and four more in
+sew_limit_overshoot, in the same order both times, so the individual pairs
+are placed and not merely the block. V2 adds with `ADD.B` plus `ADDX #H'00`
+to carry into the high byte; V1's add is plain 8-bit and wraps. V2 resets
+the four to H'1000; V1 writes H'18 to three of them.
+
+`sew_limit_overshoot` also **returns** a byte -- the result accumulates in
+R6H and leaves in R6L -- where V2 returns a word. Its C signature was u16
+and is now u8.
+
+**H'FFFF00 is not stale.** V1 refers to it six times: the handwheel ISR uses
+that register. Only the stitch and sew sites move to H'FFFEF2, which is why
+this could not be a blanket rename and why `staleaddr.py`, which skips the
+H'FFxxxx page entirely, could not see it.
+
+`variant_advance` is the third member of the family and is **left alone**:
+it is 44% aligned and genuinely restructured in V1, with byte tests against
+H'CC, H'22 and H'FA that V2 has not got. Converting its reads would be a
+guess. It therefore still reads H'11A4BC and H'11A4C0 while
+stitch_fetch_next now writes H'115D8B and H'115D8D -- a deliberate
+inconsistency, recorded here so it is not mistaken for an oversight. It was
+already broken (1 of 6) and needs its own rewrite.
+
+## A case that changes verdict on its own is telling you something
+
+`sew_limit_overshoot (past)` passed, then failed after a change to an
+unrelated routine, then passed again. It was not flaky by bad luck. The old
+C read `REG16(H'FFFF00)`, and **H'FFFF00 is one of the bytes the two booted
+images disagree about**, so the case's result rested on a value the two
+sides do not share; any change that shifted timing changed the verdict.
+H'FFFEF2, the address V1 actually uses, agrees after boot.
+
+So when a case flips verdict after a change that cannot have touched it,
+check the addresses the routine reads against `bootdiff` before assuming
+flakiness. A verdict that depends on a disagreeing address is not evidence
+either way -- and here the fragility and the wrong address were the same
+fault. Two of the three cases this tree has seen flip (this one, and
+module_key's H'110D27 group) came back to a boot disagreement.
+
+## Placing a routine the alignment never found: use its callers
+
+`sew_params_from_working` scored 0% and had no V1 address at all. It was
+placed without reading a single instruction of it first:
+
+  * V2 has **exactly one** call to it, inside sew_params_for_pattern.
+  * V1's pattern_make_current makes **exactly one** call that is still
+    unaccounted for.
+  * So that call's target is the routine -- and it was, instruction for
+    instruction at the head.
+
+A caller count is cheap and it is often decisive, because a routine called
+from one place in each build has nowhere else to be. It also catches the
+case this one turned out to be: V1 calls the inner routine **directly** and
+has no use for V2's wrapper, which is why pattern_make_current appeared to
+call `sew_params_for_pattern` and actually called `sew_params_from_working`.
+The call site matched; the body did not. **Check the body even when the
+caller agrees** -- an earlier pass here had the pairing backwards for
+exactly that reason.
+
+The same count settled sew_params_publish (two callers in V1, four in V2)
+and it is worth running before any deeper reading: `grep` for
+`BSR H'xxxxxx` and `JSR @H'xxxxxx` in both disassemblies.
+
+## Routines with no cases at all
+
+Three routines in the chain this closed had **zero** comparison cases:
+sew_params_publish, sew_params_from_working and sew_params_for_pattern. Two
+of them were badly wrong and nothing would ever have said so -- they
+surfaced only as unaccountable bytes in a caller's diff, two and three
+levels up.
+
+A routine with no cases is invisible, and the tally does not show the hole:
+`--only sew_params_publish` printed "0 passed, 0 failed", which reads like
+success. Cases were added for the first two (2 and 5, all passing, with 17
+and 12-15 bytes written so the coverage is real). sew_params_for_pattern
+still has none, and this build may not even have the routine.
+
+Sweeping the whole tree -- every function the C defines against every
+symbol the spec names -- gives **447 of 996 with no case**. That number
+wants reading carefully rather than treating as 447 holes: a good many are
+one-line helpers (copy16, copy32, char_class), and some cannot be called
+from a case at all (app_main, app_init, the ISRs). But the three in this
+chain show the rest are not all harmless, and the two that were wrong were
+wrong in ways their callers could not localise.
+
+The sweep is worth repeating whenever a caller fails on bytes it cannot
+account for: if a routine in the path has no cases, that is where to look
+first.
+
+## The shape of all four
+
+In each case the mechanical port produced something that compiles, runs, and
+is wrong in a way that reads as correct. The useful habit is to distrust
+anything that came across unchanged -- a constant, an address, a case, an
+exclude -- rather than to read the logic again.

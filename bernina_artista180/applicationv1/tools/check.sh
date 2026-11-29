@@ -26,11 +26,57 @@ else
     dart run tool/compare_routines.dart \
         bernina_artista180/applicationv1/routines.json \
         --rebuilt /tmp/appv1_merged.bin --cap-steps 10000000 > "$out" 2>&1 || true
+    # The compare is run with "|| true" so a long run is not lost to a
+    # single bad case. That also hides anything that stops the run dead, so
+    # check for completeness directly rather than for one cause of its
+    # absence: an exception, a kill and a timeout all truncate the output,
+    # and the first draft of this caught only the exception. One case naming
+    # a symbol the build no longer defined once aborted a run at case 1440
+    # of 5355, and a kill later stopped one at 4614, and both times the
+    # tally below printed the partial count as though it were the answer.
+    want=$(python3 -c "import json,sys; print(len(json.load(open(sys.argv[1]))['cases']))" \
+           bernina_artista180/applicationv1/routines.json)
     p=$(grep -c '^  pass' "$out" || true)
     f=$(grep -c '^  FAIL' "$out" || true)
-    echo "pass $p   FAIL $f   of $((p+f))"
-    grep '^  FAIL' "$out" | sed 's/^  FAIL  //; s/ (.*//; s/ addr=.*//' \
-        | sort -u > bernina_artista180/applicationv1/analysis/failing_routines.txt
-    echo "$(wc -l < bernina_artista180/applicationv1/analysis/failing_routines.txt) distinct routines failing"
+    got=$((p+f))
+
+    # "the original did not return" is the step cap stopping the ORIGINAL
+    # image, not a fault in the C. Those cases cannot pass at this cap
+    # whatever the C does, so they are counted apart: with them in the
+    # headline the worst-looking routines are the slowest ones, not the
+    # most wrong. module_sizes_screen, module_run_control, module_run_fetch
+    # and module_sew_step were the top of the list for a while on 132 cases
+    # that were all cap.
+    capped=$(grep -B1 'did not return' "$out" | grep -c '^  FAIL' || true)
+
+    if [ "$got" -ne "$want" ]; then
+        echo "*** THE RUN DID NOT FINISH: $got cases of $want ***"
+        grep -m1 -A2 'Unhandled exception' "$out" || true
+    fi
+    echo "pass $p   FAIL $f   of $got        ($capped of the failures are the step cap)"
+
+    if [ "$got" -ne "$want" ]; then
+        echo "failing_routines.txt left alone -- a partial list is worse" \
+             "than a stale one"
+    else
+        # A routine whose every failure is the cap does not belong on the
+        # work list; one with a mix keeps its real failures.
+        grep '^  FAIL' "$out" | sed 's/^  FAIL  //; s/ (.*//; s/ addr=.*//' \
+            | sort -u > /tmp/appv1_failing_all.txt
+        grep -B1 'did not return' "$out" | grep '^  FAIL' \
+            | sed 's/^  FAIL  //; s/ (.*//; s/ addr=.*//' | sort -u \
+            > /tmp/appv1_failing_cap.txt
+        grep '^  FAIL' "$out" | grep -v -F -f /tmp/appv1_failing_cap.txt \
+            > /dev/null 2>&1 || true
+        # real = routines with at least one failure that is not the cap
+        awk '/^  FAIL/{name=$0; sub(/^  FAIL  /,"",name); sub(/ \(.*/,"",name);
+                       sub(/ addr=.*/,"",name); pend=name; next}
+             /did not return/{pend=""; next}
+             {if (pend!="") {print pend; pend=""}}
+             END{if (pend!="") print pend}' "$out" | sort -u \
+            > bernina_artista180/applicationv1/analysis/failing_routines.txt
+        echo "$(wc -l < bernina_artista180/applicationv1/analysis/failing_routines.txt) distinct routines failing for a real reason"
+        echo "$(wc -l < /tmp/appv1_failing_cap.txt) more fail only on the step cap"
+    fi
     cp "$out" /tmp/appv1_cmp.txt
 fi

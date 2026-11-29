@@ -6,11 +6,8 @@ beep_settings_screen
 cold_start
 demo_screen_step
 dialog_show
-display_init -- the whole of sub_2105C4
-display_refresh_tick
 feed_demand_apply
 feed_position_set
-first_item_of_category
 foot_demand_hold
 foot_demand_restore
 foot_offset_apply
@@ -69,14 +66,12 @@ item_preview cat=05
 item_preview cat=0F
 item_preview cat=10
 item_preview_stitch
-itu1_borrow
 key_and_diag
 label_colours_picture
 label_minutes 0000
 link_claim owner=07 held=00
 link_claim owner=07 held=03
 link_claim owner=07 held=07
-link_wait_idle
 main_menu_screen
 max_speed_screen
 menu_four_screens
@@ -108,9 +103,7 @@ module_edge_service H'FFFEF7=04
 module_edge_service H'FFFEF7=06
 module_edge_service H'FFFEF7=07
 module_edge_service H'FFFEF7=FF
-module_flash_step
 module_home_request asked, at five, latch set
-module_home_request asked, at rest
 module_hoop_check
 module_hoop_down
 module_hoop_down_left
@@ -131,11 +124,8 @@ module_list_back
 module_list_delete
 module_list_insert
 module_list_remove_draw
-module_measure_first
-module_measure_second
 module_page_back
 module_page_on
-module_park
 module_pattern_add
 module_pattern_screen
 module_pause_toggle
@@ -145,11 +135,6 @@ module_pick_screen_b
 module_ready
 module_reset_wait
 module_reset_walk
-module_restart answer, state 0
-module_restart answer, state 4
-module_restart answer, state 6
-module_run_control
-module_run_fetch
 module_running H'FFFEC0=00
 module_running H'FFFEC0=03
 module_running H'FFFEC0=04
@@ -159,27 +144,13 @@ module_running H'FFFEC0=07
 module_running H'FFFEC0=FF
 module_scale_show
 module_send_step
-module_settings_screen
 module_sew_screen
-module_sew_step
-module_size_labels
-module_sizes_screen
 module_slot_changed
 module_state_clear slot=00
 module_state_clear slot=01
 module_state_clear slot=09
-module_state_machine
 module_stitch_marks_clear
-module_switches_ask_12
-module_switches_ask_13
 module_switches_show
-module_switches_stop
-module_switches_toggle
-module_talk_end state=04
-module_talk_end state=06
-module_talk_end state=07
-module_turn_screen
-module_unpark
 motor_a_init
 motor_b_init
 motor_c_init
@@ -191,7 +162,6 @@ needle_choice_screen
 needle_demand_apply
 needle_position_apply
 needle_position_screen
-needle_position_set
 needle_stop_service
 number_keypad_screen
 panel_field_update
@@ -199,7 +169,6 @@ panel_marks_screen
 panel_selection_check
 panel_service
 panel_service_idle
-panel_service_running
 panel_strip_choose
 panel_strip_draw
 panel_strips_add_45
@@ -207,7 +176,6 @@ panel_strips_drop_45
 pattern_defaults_load
 pattern_flags_clear_all
 pattern_list_screen
-pattern_make_current
 pattern_reset_current
 pattern_state_reset
 pattern_store_clear
@@ -236,7 +204,6 @@ queue_advance
 queue_delete_entry
 queue_edit_press
 queue_edit_screen
-queue_entry_unpack
 queue_flags_group_end
 queue_flags_reset
 queue_get_bit7
@@ -245,7 +212,6 @@ queue_get_low6
 queue_group_count
 queue_group_restart
 queue_group_start
-queue_items_renumber
 queue_put_params
 queue_record_fill
 queue_row_back
@@ -258,10 +224,7 @@ queue_strip_back
 queue_strip_forward
 queue_strip_run_draw
 queue_strip_screen
-redraw_after_edit
-redraw_full
 redraw_pattern
-redraw_running
 scan_items
 screen_action screen=02 value=107
 screen_action screen=02 value=127
@@ -401,7 +364,6 @@ sew_latch_7D4_7
 sew_limit_6BB
 sew_limits_apply
 sew_mechanism_service
-sew_mode_arbitrate
 sew_param_a_set
 sew_param_b_set
 sew_params_scale_for_mode
@@ -411,13 +373,11 @@ sew_position_sense
 sew_running_flags
 sew_settings_screen
 sew_stop_flags_clear
-sew_variant_load
 sew_watch_7DE
 status_bar_refresh
 stitch_advance
 stitch_begin
 stitch_database_open
-stitch_fetch_next
 stitch_length_choose
 stitch_length_screen
 stitch_length_shown
@@ -432,14 +392,10 @@ stitch_reset_current slot=0A attr=00
 stitch_reset_current slot=0A attr=08
 stitch_reset_current slot=3F attr=00
 stitch_reset_current slot=3F attr=08
-stitch_restart
 stitch_size_screen
 stitch_state_init
-stitch_tick
 stitch_variants_build
 stop_countdown_set
-stop_step_a
-stop_step_b
 stroke_pick_screen_a
 stroke_pick_screen_b
 thread_demand_apply

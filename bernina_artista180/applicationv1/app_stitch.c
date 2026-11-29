@@ -228,16 +228,18 @@ void stitch_params_reload(void)
  * is the stitch width and which the length is not established here. */
 u8 sew_param_a_set(u8 v)
 {
+    /* V2 writes two addresses here; both were mapped onto H'119DB3, which
+     * left the store doubled. V1 writes it once. */
     v = (u8)(v << 1);
-    REG8(0x00119DB3UL) = v;
     REG8(0x00119DB3UL) = v;
     return v;
 }
 
 u8 sew_param_b_set(u8 v)
 {
+    /* H'11A3E2 is V2's; V1's image never names it. Only H'119DB4 is
+     * written here. */
     v = (u8)(v << 1);
-    REG8(0x0011A3E2UL) = v;
     REG8(0x00119DB4UL) = v;
     return v;
 }
@@ -322,19 +324,61 @@ void stitch_length_choose(u8 shown)
     REG8(0x00FFFEF5UL) |= 0x40;
 }
 
-/* H'201B32. The pattern's copy out to the live parameters. */
+/* H'200F62. The pattern's working parameters out to the live ones.
+ *
+ * Twelve bytes at H'115D94 go to the hardware's parameter page at H'FFFEE2,
+ * and four of them are wanted in more than one place: H'115D97 and H'115D99
+ * are each kept a second time in the H'115C8x pair and, doubled, in the
+ * H'119DBx pair; H'115D9D goes to two of the live bytes. H'115D9B is masked
+ * to its low nibble on the way.
+ *
+ * V2's H'201B32 is eleven instructions shorter and writes H'11A3AB and
+ * H'11A3AD where V1 writes the H'FFFEE5/H'115C84/H'119DB3 and
+ * H'FFFEE7/H'FFFEE8/H'115C86/H'119DB4 groups. Neither of those two
+ * addresses exists in this build. The source blocks pair byte for byte at a
+ * constant offset -- V2's H'11A4C8 to H'11A4D3 against V1's H'115D94 to
+ * H'115D9F -- which is what made the rest of it readable.
+ *
+ * What was here before had been translated twice over: V2's
+ * "H'11A3AB = H'11A4CB" came out as H'115D97 assigned to itself, both sides
+ * having been mapped onto the same V1 address. H'FFFEE9's source had become
+ * H'115C86 instead of H'115D9A, and nine of the stores were missing.
+ *
+ * Called from the end of sew_variant_load and the end of stitch_begin, and
+ * from nowhere else -- V1's image holds exactly two references to it, where
+ * V2 has four. Three of V2's four are inside pattern_make_current, which in
+ * this build does not call it at all.
+ */
 void sew_params_publish(void)
 {
-    REG8(0xFFFEE2UL) = REG8(0x00115D94UL);
-    REG8(0xFFFEE3UL) = REG8(0x00115D95UL);
-    REG8(0x00115D97UL) = REG8(0x00115D97UL);
-    REG8(0xFFFEE6UL) = REG8(0x00115D98UL);
-    REG8(0x0011A3ADUL) = REG8(0x00115D99UL);
-    REG8(0xFFFEE9UL) = REG8(0x00115C86UL);
-    REG8(0xFFFEEDUL) = REG8(0x00115D9DUL);
-    REG8(0xFFFEEBUL) = REG8(0x00115D9CUL);
-    REG8(0xFFFEEEUL) = REG8(0x00115D9EUL);
-    REG8(0xFFFEEFUL) = REG8(0x00115D9FUL);
+    u8 v;
+
+    REG8(0x00FFFEE2UL) = REG8(0x00115D94UL);
+    REG8(0x00FFFEE3UL) = REG8(0x00115D95UL);
+
+    v = REG8(0x00115D97UL);
+    REG8(0x00FFFEE5UL) = v;
+    REG8(0x00115C84UL) = v;
+    REG8(0x00119DB3UL) = (u8)(v << 1);
+
+    REG8(0x00FFFEE6UL) = REG8(0x00115D98UL);
+
+    v = REG8(0x00115D99UL);
+    REG8(0x00FFFEE7UL) = v;
+    REG8(0x00FFFEE8UL) = v;
+    REG8(0x00115C86UL) = v;
+    REG8(0x00119DB4UL) = (u8)(v << 1);
+
+    REG8(0x00FFFEE9UL) = REG8(0x00115D9AUL);
+    REG8(0x00FFFEEAUL) = (u8)(REG8(0x00115D9BUL) & 0x0F);
+
+    v = REG8(0x00115D9DUL);
+    REG8(0x00FFFEEDUL) = v;
+    REG8(0x00FFFEECUL) = v;
+
+    REG8(0x00FFFEEBUL) = REG8(0x00115D9CUL);
+    REG8(0x00FFFEEEUL) = REG8(0x00115D9EUL);
+    REG8(0x00FFFEEFUL) = REG8(0x00115D9FUL);
 }
 
 /* H'2068DC, H'206A78. Eleven bytes put aside and put back. What is saved is
@@ -414,8 +458,17 @@ void sew_variant_load(void)
         row = REG32(0x00115CC4UL + (u32)(short)(u16)(REG8(0x00115D84UL) << 2));
         REG8(0x00115D8EUL + i) = REG8(row + i);
     }
-    REG8(0x00FFFEE6UL) = REG8(0x00115D98UL);
-    REG8(0x0011A4F0UL) = REG8(0x00115C86UL);
+    /* H'20105C. V1 ends by publishing. The two stores that were here --
+     * H'FFFEE6 from H'115D98, and H'11A4F0, which this build has not got --
+     * were one line of sew_params_publish inlined and one of V2's.
+     *
+     * Still missing: at H'201074 V1 takes the current pattern's 24-byte
+     * record off the table pointer at H'110D1E and calls
+     * pattern_defaults_load when bit 7 of its byte H'16 is set. That call
+     * is left out because V1's H'200DC2 reads H'115CB2 itself and takes no
+     * arguments, while this build's pattern_defaults_load takes two; the
+     * routine wants doing before the call site can be written. */
+    sew_params_publish();
 }
 
 /* H'205B34. Which of the two data sets is in use decides whether the
@@ -536,26 +589,39 @@ void sew_offset_set(void)
     REG8(0x00115CB0UL) = (u8)((u8)((short)((short)t / (short)10)) + extra);
 }
 
-/* H'203818. How far past one of four limits the free-running counter at
- * H'FFFF00 has gone, or zero if it is still inside. */
-u16 sew_limit_overshoot(void)
+/* H'203818. How far past one of four limits the counter at H'FFFEF2 has
+ * gone, or zero if it is still inside.
+ *
+ * Eight bits, all of it. V2's H'2055AC is the same routine in sixteen: it
+ * reads the word at H'FFFF00 against word limits at H'11A4BA, H'11A4BC,
+ * H'11A4BE and H'11A4C0, and returns a word. V1 reads the byte at H'FFFEF2
+ * against bytes at H'115D8A to H'115D8D and returns a byte -- the result
+ * accumulates in R6H and leaves in R6L.
+ *
+ * The limits are the same family stitch_fetch_next writes; see the note
+ * there. The byte-for-word pairing is eight independent sightings across
+ * the two routines, and this one has the four limits in the same order,
+ * which is what makes the individual pairs certain rather than just the
+ * block.
+ */
+u8 sew_limit_overshoot(void)
 {
-    u16 now = REG16(0xFFFF00UL);
-    u8 which = REG8(0x00115D89UL);
-    u16 edge;
+    const u8 now = REG8(0x00FFFEF2UL);
+    const u8 which = REG8(0x00115D89UL);
+    u8 edge;
 
     if (which == 0x00) {
-        edge = REG16(0x0011A4BAUL);
-        if (now >= edge) return (u16)(now - edge);
+        edge = REG8(0x00115D8AUL);
+        if (now >= edge) return (u8)(now - edge);
     } else if (which == 0x01) {
-        edge = REG16(0x0011A4BCUL);
-        if (now <= edge) return (u16)(edge - now);
+        edge = REG8(0x00115D8BUL);
+        if (now <= edge) return (u8)(edge - now);
     } else if (which == 0x02) {
-        edge = REG16(0x0011A4BEUL);
-        if (now >= edge) return (u16)(now - edge);
+        edge = REG8(0x00115D8CUL);
+        if (now >= edge) return (u8)(now - edge);
     } else if (which == 0x03) {
-        edge = REG16(0x0011A4C0UL);
-        if (now <= edge) return (u16)(edge - now);
+        edge = REG8(0x00115D8DUL);
+        if (now <= edge) return (u8)(edge - now);
     }
     return 0;
 }

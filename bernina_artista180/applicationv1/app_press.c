@@ -411,7 +411,7 @@ u8 module_home_request(void)
         if (state == 0x00 || state == 0x05) {
             REG8(0x00FFFEC4UL) |= 0x20;
             REG8(0x00110C9CUL) = 0x01;
-            REG8(0x00110C98UL) = 0x08;
+            REG8(0x00110C98UL) = 0x07;
             REG8(0x00110C9BUL) = 0x00;
             /* V3 clears H'110D26 here. The shift model had put that byte on
              * top of this one, so the store landed here and undid the H'08
@@ -443,13 +443,20 @@ void module_talk_end(void)
 
     REG8(0x00110CD0UL) = 0x01;
     itu1_return();
+    /* H'231F2C. A counter bumped between handing ITU1 back and parking. */
+    REG8(0x00FFFD44UL) = (u8)(REG8(0x00FFFD44UL) + 1);
     module_park();
     itu1_borrow();
 }
 
 /* H'232B76. The module started again from nothing: the link brought up, a
  * message H'04/H'06 sent, and a quarter-second wait for the answer. Bit 7 of
- * H'110C8F is the answer having arrived. */
+ * H'110C8F is the answer having arrived.
+ *
+ * V2 raises H'114D72 and clears H'114D73 between H'110CD0 and the call to
+ * module_talk_end; V1 has neither store -- H'232BD4 goes straight to the
+ * BSR. The same pair is missing from module_press's H'241E24 arm, which is
+ * noted there, so dropping it looks like one decision rather than two. */
 void module_restart(void)
 {
     if (REG8(0x0011EEC0UL) != 0 || REG8(0x0011EED8UL) != 0) return;
@@ -467,8 +474,6 @@ void module_restart(void)
     REG8(0x00FFFEC4UL) |= 0x20;
     REG8(0x00110CACUL) = 0x03;
     REG8(0x00110CD0UL) = 0x00;
-    REG8(0x00110CB1UL) = 0x01;
-    REG8(0x00114D73UL) = 0x00;
     module_talk_end();
 }
 

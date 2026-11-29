@@ -741,31 +741,43 @@ void module_progress_bar(u16 percent)
     }
 }
 
-/* H'2477E8. The panel box blinked while the module is working: on for ten
+/* H'22D422. The box blinked while the module is working: on for ten
  * passes, off for ten more, and the counter reset when it runs past twenty.
- * A stop key held freezes it wherever it is. */
+ *
+ * Three things here were V2's, and between them they were why states 0, 1
+ * and 8 of the state machine failed -- every one of those calls this, and
+ * the bytes they differed on were the ones the box draws.
+ *
+ *  - the counter. V1 keeps it at H'11EF3C, V2 at H'11F38C, and the counts
+ *    agree: six sightings of H'11EF3C in V1's image and none in V2's, six
+ *    of H'11F38C in V2's and none in V1's.
+ *  - the box. V1 calls module_fixed_box, which pairs at 98%. V2 calls
+ *    module_panel_box, which the alignment never placed in this build at
+ *    all, and which is a different routine.
+ *  - V2 freezes the blink while a stop key is held; V1 has no such test,
+ *    and stop_key_down is another routine with no V1 counterpart (9%).
+ *
+ * The logic itself was right and is left as it was. */
 void module_panel_blink(u8 on)
 {
     const u16 period = 0x000A;
 
     if (on == 0) {
-        module_panel_box(0x02);
-        REG16(0x0011F38CUL) = 0x0000;
+        module_fixed_box(0x02);
+        REG16(0x0011EF3CUL) = 0x0000;
         return;
     }
 
-    if (stop_key_down() != 0) return;
+    REG16(0x0011EF3CUL) = (u16)(REG16(0x0011EF3CUL) + 1);
 
-    REG16(0x0011F38CUL) = (u16)(REG16(0x0011F38CUL) + 1);
-
-    if (REG16(0x0011F38CUL) != 0 && period > REG16(0x0011F38CUL)) {
-        module_panel_box(0x01);
+    if (REG16(0x0011EF3CUL) != 0 && period > REG16(0x0011EF3CUL)) {
+        module_fixed_box(0x01);
         return;
     }
 
-    module_panel_box(0x00);
-    if ((u16)(period << 1) >= REG16(0x0011F38CUL)) return;
-    REG16(0x0011F38CUL) = 0x0000;
+    module_fixed_box(0x00);
+    if ((u16)(period << 1) >= REG16(0x0011EF3CUL)) return;
+    REG16(0x0011EF3CUL) = 0x0000;
 }
 
 /* H'247858. The progress bar kept up to date, but only in state seven and
@@ -806,51 +818,34 @@ void module_speed_show(u16 value, u16 hold)
     }
 }
 
-/* H'232C0E. A countdown in H'11F35C driving bit 0 of H'114D16 -- the thing
- * that flashes while the module is doing something. What arrives says what
- * to do: H'00 is a tick, H'01 starts it, H'02 stops it, H'03 stops it only
- * when the hardware is at rest, and H'04 starts it unless H'110CC7 says not.
+/* V1 has no module_flash_step.
  *
- * A tick answers H'01 on the last one and H'05 on the one before, which is
- * how the caller knows the run is ending. */
-u8 module_flash_step(u8 what)
-{
-    if (what == 0x00) {
-        const u8 n = REG8(0x0011F35CUL);
+ * V2's H'23C3D6 is a seven-tick countdown in H'11F35C driving bit 0 of
+ * H'114D16 -- the thing that flashes while the module is working -- and V2
+ * calls it from eight places. **This build references none of H'11F35C,
+ * H'114D16 or H'11F336**, the byte one caller put its answer in: nought
+ * sightings each in V1's image against eight, five and four in V2's. So no
+ * call to it could have been right, whatever the site.
+ *
+ * functions.txt pairs V2's H'23C3D6 with V1's H'232C0E and scores the
+ * pairing at 1%, which is the tool saying it did not find it. H'232C0E is a
+ * different routine: it tests bits 1 and 2 of H'FFFEF7, puts H'09 in
+ * H'110C98, clears H'110C8E bits 0 and 1 and hands ITU1 back -- an abort
+ * path, not a countdown. The C had taken the address from functions.txt.
+ *
+ * Two call sites were checked against V1 instruction by instruction and
+ * neither has the call:
+ *
+ *   H'22C0C8  module_state_machine state 0 -- link_send_start, H'11EF38 =
+ *             H'46, H'110CCA = 0, then H'110C98 + 1 and out.
+ *   H'227780  module_panel_screen -- H'115C4C masked and or-ed,
+ *             link_send_start, then SUB.B R6L,R6L and out.
+ *
+ * What V1 flashes with instead is module_panel_blink at H'22D422, which it
+ * does call -- a word counter at H'11EF3C and a draw, and the C already
+ * has it.
+ */
 
-        if (n != 0) {
-            if (n == 0x01) {
-                REG8(0x0011F35CUL) = 0x00;
-                REG8(0x00114D16UL) &= (u8)~0x01;
-                return 0x01;
-            }
-            if (n == 0x02) {
-                REG8(0x0011F35CUL) = (u8)(n - 1);
-                return 0x05;
-            }
-            REG8(0x0011F35CUL) = (u8)(n - 1);
-        }
-        return 0x00;
-    }
-
-    if (what == 0x01) {
-        REG8(0x00114D16UL) |= 0x01;
-        REG8(0x0011F35CUL) = 0x07;
-    } else if (what == 0x04) {
-        if (REG8(0x00110CC7UL) == 0) {
-            REG8(0x00114D16UL) |= 0x01;
-            REG8(0x0011F35CUL) = 0x07;
-        }
-    } else if (what == 0x02) {
-        REG8(0x00114D16UL) &= (u8)~0x01;
-        REG8(0x0011F35CUL) = 0x00;
-    } else if (what == 0x03) {
-        const u8 state = REG8(0x00FFFEC6UL);
-
-        if (state == 0x00 || state == 0x05) REG8(0x0011F35CUL) = 0x00;
-    }
-    return 0x00;
-}
 
 /* H'2411C2. How many minutes are left, worked out in floating point and
  * drawn in the third left-hand label only when the number changes.
@@ -1057,6 +1052,28 @@ void label_colours_picture(void)
  * into H'11EEB2 a byte at a time.
  */
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * V2 calls this once, from the end of module_size_labels (H'230A38). The
+ * two builds' module_size_labels agree call for call eighteen deep --
+ * H'2006EC/H'20070C, H'2006E0/H'200700, two H'20044C/H'20046C, H'200510/
+ * H'200530, the same five again, two H'2006A8/H'2006C8, then
+ * int_to_decimal, str_append and a draw, twice over -- and then V2 makes a
+ * nineteenth call that V1 does not. So nothing in this build reaches here.
+ *
+ * It is also wrong as written: the limit it takes off, H'114D74, is an
+ * address V1's image never names (four sightings in V2's, none in V1's).
+ *
+ * That call was state 7 of module_state_machine's last fault. V1 leaves
+ * the string module_size_labels built at H'11EEF4 alone -- "0m" and the
+ * rest -- where the rebuild overwrote it with a stitch count and put a
+ * terminator at H'11EEF9.
+ *
+ * Left in place rather than deleted, as module_fetch_step is: the argument
+ * is that V1 cannot reach it, which is weaker than the one that removed
+ * module_flash_step, where V1 referenced none of the addresses it wrote.
+ * It has no cases.
+ */
 /* H'230CA4. How many stitches, drawn at one of two places depending on
  * H'110CC2, with a run of dots under it. The number is the pattern's own
  * count plus H'1B for every whole turn in the sixth byte of its record, and
@@ -1129,7 +1146,9 @@ void module_size_labels(short across, short down)
     str_append((char *)0x0011EEF4UL, (const char *)0x0011EEB2UL);
     text_left_BC((const char *)0x0011EEF4UL);
 
-    module_count_label();
+    /* H'228B(end). V1's module_size_labels stops here. Its eighteen
+     * calls pair one for one with V2's; V2 has a nineteenth, BSR
+     * H'230CA4 at H'230A38, and V1 has nothing in its place. */
 }
 
 /* V3 has a routine at H'22A2DA that draws how far through as a percentage
@@ -4212,7 +4231,7 @@ void module_screen_tick(void)
         /* V3 draws the percentage here too; this build does not. */
         pause_button_draw(REG8(0x0011F10CUL));
         module_link_wake();
-        REG8(0x00110C98UL) = 0x0A;
+        REG8(0x00110C98UL) = 0x09;
         REG8(0x00110C9CUL) = 0x01;
         REG8(0x00110C8EUL) = (u8)(REG8(0x00110C8EUL) & (u8)~0x01);
         REG8(0x00110C8EUL) = (u8)(REG8(0x00110C8EUL) & (u8)~0x02);
@@ -5159,7 +5178,7 @@ void module_turn_screen(void)
 
         REG8(0x00110CA8UL) = 0x05;
         REG8(0x00110C9CUL) = 0x01;
-        REG8(0x00110C98UL) = 0x07;
+        REG8(0x00110C98UL) = 0x06;
         REG8(0x00110C9BUL) = 0x00;
         REG8(0x00110CC9UL) = 0x00;
         screen_switch(0x23, 0x01, 0x00);
@@ -5366,7 +5385,6 @@ void module_panel_screen(void)
             REG8(0x00115C4CUL) =
                 (u8)((u8)(REG8(0x00115C4CUL) & 0x7F) | 0x40);
             link_send_start();
-            (void)module_flash_step(0x04);
         }
         return;
     }
@@ -5387,7 +5405,6 @@ void module_panel_screen(void)
             REG8(0x00115C4EUL) = 0x01;
             REG8(0x00115C4CUL) = (u8)(REG8(0x00115C4CUL) | 0xC0);
             link_send_start();
-            (void)module_flash_step(0x04);
         }
         return;
     }
@@ -5401,7 +5418,6 @@ void module_panel_screen(void)
 
         REG8(0x00110CC5UL) = 0x00;
         (void)module_home_request();
-        (void)module_flash_step(0x04);
         REG16(0x0011EF2CUL) = 0x0000;
         REG16(0x0011EF2EUL) = 0x0000;
 

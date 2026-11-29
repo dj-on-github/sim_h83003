@@ -35,7 +35,7 @@ void feed_position_set(void)
     if (len > REG8(0x00115C86UL)) len = REG8(0x00115C86UL);
 
     if (REG8(0x00110D04UL) & 0x80) code = REG8(0x00115DA1UL);
-    else                         code = REG8(0x0011A3BDUL);
+    else                         code = REG8(0x00115C9CUL);
 
     if (code & 0x80) REG8(0x00115C82UL) |=        0x40;
     else             REG8(0x00115C82UL) &= (u8)~0x40;
@@ -933,7 +933,7 @@ void main_motor_service(void)
             }
         } else if (REG8(0xFFFEC7UL) & 0x01) {
             if (!((REG8(0xFFFEC4UL) & 0x01) &&
-                  REG8(0x00110C98UL) < 0x0D)) {
+                  REG8(0x00110C98UL) < 0x0B)) {
                 GRA4 = 0x2B98;
                 P4DR |= 0x01;
                 TSTR &= (u8)~0x10;
@@ -1068,7 +1068,7 @@ void main_motor_service(void)
         REG16(0x00119E02UL) = 0;
 
         if (!(REG8(0xFFFEC7UL) & 0x01)) {
-            if (!((REG8(0xFFFEC4UL) & 0x01) && REG8(0x00110C98UL) < 0x0D)) {
+            if (!((REG8(0xFFFEC4UL) & 0x01) && REG8(0x00110C98UL) < 0x0B)) {
                 REG8(0x00119E04UL) &= (u8)~0x20;
                 GRA4 = 0x2B98;
                 TSTR &= (u8)~0x10;

@@ -280,36 +280,66 @@ void service_exit(void)
 }
 
 /* H'205EEC and H'205FA0. The pair that brackets talking to the embroidery
- * module: the first parks the machine and remembers where the four steppers
- * were, the second puts them back.
+ * module: the first parks the machine and remembers where the steppers were,
+ * the second puts them back.
  *
  * The wait in the middle is a real one -- BHI, so it runs until the tick
- * counter passes H'C8 -- unlike the ones in the motor tests, which test the
- * other way round and leave at once. */
+ * counter passes H'32 -- unlike the ones in the motor tests, which test the
+ * other way round and leave at once. V2 waits for H'C8, four times as long.
+ *
+ * Both halves were half translated: the save slots had been given V1's
+ * source addresses, H'115CA0 upwards, but kept V2's destinations, H'11A3C8
+ * upwards, so park wrote the state into a block nothing in this build reads
+ * and unpark read it back from there. Six slots, not four -- V1 also keeps
+ * H'FFFEEC and H'FFFECB.
+ *
+ * The call in the middle is NOT V2's sew_pass. V1 calls
+ * pattern_make_current, which the code map pairs with V2's H'206B0E (both
+ * its entry and its second push, V1 having one PUSH fewer). Three things
+ * agree: the two routines have the same shape at the head, a BTST #3 on a
+ * flag byte then a word load; H'115CB2, which park sets to H'03FD two
+ * instructions before the call, is what pattern_make_current reads at
+ * H'204C88; and V2's sew_pass is a chain of seven BSRs that looks nothing
+ * like it. V2's module_park has no store to H'11A4F2, the counterpart of
+ * H'115CB2, so passing the value through is V1's own arrangement.
+ *
+ * The two tail calls, H'207BEC and H'207C0C, are two members of a family of
+ * write-through setters -- compare a shadow byte, and on a change write both
+ * it and the port. The same idiom is spelled out inline in app_isr.c around
+ * H'119DD6 and H'119DD7, so it is kept inline here too. V2 has neither
+ * call; it clears a bit where V1 sets two. */
 void module_park(void)
 {
-    REG8(0xFFFEF6UL) |= 0x20;
-    REG8(0x00FFFEF6UL) |= 0x20;
+    REG8(0x00115CA6UL) = REG8(0x00115CA0UL);
+    REG8(0x00115CA7UL) = REG8(0x00115CA1UL);
+    REG8(0x00115CA8UL) = REG8(0x00115CA2UL);
+    REG8(0x00115CA9UL) = REG8(0x00115CA3UL);
+    REG8(0x00115CAAUL) = REG8(0x00FFFEECUL);
+    REG8(0x00115CABUL) = REG8(0x00FFFECBUL);
 
-    sew_needle_stop_pin();
+    REG16(0x00FFFEE0UL) = 0x03FD;
+    REG8(0x00FFFEFDUL) = 0x00;
+    REG16(0x00115CB2UL) = 0x03FD;
 
-    REG16(0xFFFEE0UL) = 0x03FD;
-    REG8(0xFFFEFDUL) = 0x00;
+    pattern_make_current();
 
-    sew_pass();
-
-    REG8(0x0011A3C8UL) = REG8(0x00115CA0UL);
-    REG8(0x0011A3C9UL) = REG8(0x00115CA1UL);
-    REG8(0x0011A3CAUL) = REG8(0x00115CA2UL);
-    REG8(0x0011A3CBUL) = REG8(0x00115CA3UL);
-
-    if (REG8(0xFFFED3UL) != 0x1B) {
+    if (REG8(0x00FFFED3UL) != 0x1B) {
         REG8(0x00115CA0UL) = 0x1B;
         REG16(0x00110D28UL) = 0x0000;
-        while (REG16(0x00110D28UL) <= 0x00C8) { }
+        while (REG16(0x00110D28UL) <= 0x0032) { }
     }
 
-    REG8(0x00110D04UL) &= (u8)~0x02;
+    REG8(0x00110D04UL) |= 0x02;
+    REG8(0x00110D04UL) |= 0x20;
+
+    if (REG8(0x00119DD6UL) != 0xFF) {
+        REG8(0x00119DD6UL) = 0xFF;
+        REG8(0x00FFFED5UL) = 0xFF;
+    }
+    if (REG8(0x00119DD7UL) != 0xFF) {
+        REG8(0x00119DD7UL) = 0xFF;
+        REG8(0x00FFFED7UL) = 0xFF;
+    }
 }
 
 /* H'21FBA2. Idle speed, and the settings pointer back to the top of the
@@ -324,15 +354,15 @@ void module_speed_idle(void)
 /* H'205FA0. */
 void module_unpark(void)
 {
+    REG8(0x00115CA0UL) = REG8(0x00115CA6UL);
+    REG8(0x00115CA1UL) = REG8(0x00115CA7UL);
+    REG8(0x00115CA2UL) = REG8(0x00115CA8UL);
+    REG8(0x00115CA3UL) = REG8(0x00115CA9UL);
+    REG8(0x00FFFEECUL) = REG8(0x00115CAAUL);
+    REG8(0x00FFFECBUL) = REG8(0x00115CABUL);
+
     REG8(0x00110D04UL) &= (u8)~0x02;
     REG8(0x00110D04UL) &= (u8)~0x20;
-
-    REG8(0x00115CA0UL) = REG8(0x0011A3C8UL);
-    REG8(0x00115CA1UL) = REG8(0x0011A3C9UL);
-    REG8(0x00115CA2UL) = REG8(0x0011A3CAUL);
-    REG8(0x00115CA3UL) = REG8(0x0011A3CBUL);
-
-    module_speed_idle();
 }
 
 /* H'232AD4 and H'232B2E. ITU1 borrowed and given back.

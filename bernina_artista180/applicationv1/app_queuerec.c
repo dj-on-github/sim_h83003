@@ -274,7 +274,6 @@ u8 queue_add_entry(u16 number, u16 offset)
     list_insert((u16 *)0x0011AFE4UL, (u16)(at + 1), number);
     queue_put_byte10((u16)(at + 1), (u8)offset);
     REG16(0x001158D2UL) = (u16)(REG16(0x001158D2UL) + 1);
-    queue_number_bump();
     /* H'222758. queue_number_bump is the last thing V1 does -- a call with
      * no argument, which is how it can be told from queue_record_fill. V2
      * goes on to fill the record, draw the picker range and step it

@@ -346,6 +346,19 @@ u8 module_link_quiet(void)
     return 0x01;
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * V2 calls this from state H'02 of its state machine (H'234738,
+ * JSR @H'23F9D4). V1's dispatch table at H'22C040 has sixteen entries where
+ * V2's at H'23464E has eighteen, and the handler pairing is gapless except
+ * for V2's H'02 and H'0B -- so V1 has no state that reaches here, and the C
+ * has no other call site. The alignment never found a V1 counterpart (0%).
+ *
+ * Left in place rather than deleted: the evidence is that V1 cannot reach
+ * it, which is weaker than the evidence that killed module_flash_step
+ * (where V1's image referenced none of the addresses it writes). If a V1
+ * caller turns up, this is the body to start from. It has no cases.
+ */
 /* H'23F9D4. Nine states that fetch the run of patterns out of the module and
  * set the machine up to sew them. H'11A349 walks the states and H'11A34C is
  * how many patterns there are.
@@ -456,7 +469,7 @@ void module_fetch_step(u8 *step)
 
     case 0x04:
         if (module_link_quiet()) {
-            if (REG16(0x00110C8AUL) & 0x0002) REG8(0x00110C98UL) = 0x0E;
+            if (REG16(0x00110C8AUL) & 0x0002) REG8(0x00110C98UL) = 0x0C;
             module_run_control(0x00);
             REG8(0x0011A349UL) = (u8)(REG8(0x0011A349UL) + 1);
 
@@ -656,13 +669,18 @@ void module_run_step(u8 *step)
 
     switch (n) {
     case 0x01:
+        /* H'231F78. V2 sets H'110CB1 to one and calls module_run_control
+         * before sending; V1 does neither. V1 clears H'11EF53 as well as
+         * H'11EF54, and raises bit 5 of H'110C8D -- the bit state 5 of the
+         * state machine was failing on, and which the C set nowhere at all
+         * (V1 sets it twice and clears it twice, here and in case 2). */
         if (module_link_quiet()) {
             REG8(0x0011EEC3UL) = 0x03;
             REG8(0x00115C4BUL) = 0x01;
-            REG8(0x00110CB1UL) = 0x01;
-            module_run_control(0x01);
             link_send_start();
+            REG8(0x0011EF53UL) = 0x00;
             REG8(0x0011EF54UL) = 0x00;
+            REG8(0x00110C8DUL) |= 0x20;
             REG8(0x00110CB1UL) = (u8)(REG8(0x00110CB1UL) + 1);
         } else {
             module_panel_blink(0x01);
@@ -890,7 +908,6 @@ void label_colours_picture(void);
 void label_minutes(short value);
 void module_size_labels(short across, short down);
 void module_minutes_left(u8 mode);
-u8 module_flash_step(u8 what);
 u8 module_edge_service(void);
 u8 module_lid_check(void);
 void module_arrow_fwd_2(u8 lit);
@@ -930,10 +947,9 @@ static void module_state_0D(u8 *wait)
         const u8 s = REG8(0x00FFFEC6UL);
 
         if (s == 0x00 || s == 0x05) {
-            module_flash_step(0x03);
             if (REG8(0x00FFFEC7UL) & 0x01) {
                 REG8(0x00FFFEC4UL) |= 0x20;
-                REG8(0x00110C98UL) = 0x0A;
+                REG8(0x00110C98UL) = 0x09;
                 link_claim(0x1A);
             }
         }
@@ -942,7 +958,7 @@ static void module_state_0D(u8 *wait)
     {
         const u8 s = REG8(0x00FFFEC6UL);
 
-        if (s == 0x00 || s == 0x05) { REG8(0x00FFFECBUL) = 0x1E; return; }
+        if (s == 0x00 || s == 0x05) { REG8(0x00FFFECBUL) = 0x14; return; }
     }
 
     REG8(0x00110CCBUL) = 0x01;
@@ -951,7 +967,6 @@ static void module_state_0D(u8 *wait)
     if (module_edge_service() == 0) {
         REG8(0x00110CC5UL) = 0x01;
         module_home_request();
-        module_flash_step(0x01);
     }
 
     if (REG8(0x00FFFEC0UL) == 0x01) { module_lost_home(); return; }
@@ -968,7 +983,7 @@ static void module_state_0D(u8 *wait)
 
     if (REG8(0x0011F336UL) == 0x01) {
         REG8(0x0011F336UL) = 0x00;
-        REG8(0x00110C98UL) = 0x0A;
+        REG8(0x00110C98UL) = 0x09;
         REG8(0x00FFFEC7UL) |= 0x40;
         REG8(0x00FFFEC3UL) = 0x00;
         REG8(0x00FFFEC4UL) |= 0x20;
@@ -1007,10 +1022,10 @@ static void module_state_0D(u8 *wait)
     REG8(0x00FFFEC1UL) &= (u8)~0x20;
 
     if (REG8(0x00110C92UL) == 0x04) {
-        REG8(0x00FFFECBUL) = 0x1E;
+        REG8(0x00FFFECBUL) = 0x14;
         REG8(0x0011F337UL) = REG8(0x00FFFED1UL);
         REG8(0x00FFFED1UL) = 0x28;
-        REG8(0x00110C98UL) = 0x0F;
+        REG8(0x00110C98UL) = 0x0D;
         return;
     }
 
@@ -1023,7 +1038,6 @@ static void module_state_0D(u8 *wait)
             REG8(0x00FFFEC7UL) |= 0x40;
             REG8(0x00FFFEC3UL) = 0x00;
             REG8(0x0011EF39UL) = 0x01;
-            module_flash_step(0x01);
         }
         if (REG8(0x00110CB0UL) == 0) {
             REG8(0x00110C8DUL) &= (u8)~0x01;
@@ -1031,7 +1045,7 @@ static void module_state_0D(u8 *wait)
             REG8(0x00FFFEC1UL) |= 0x20;
             label_colours_picture();
         }
-        REG8(0x00110C98UL) = 0x0E;
+        REG8(0x00110C98UL) = 0x0C;
         return;
     }
 
@@ -1054,10 +1068,10 @@ static void module_state_0D(u8 *wait)
         REG8(0x00FFFECBUL) = (u8)((u8)(int)v - 1);
     }
 
-    if (REG16(0x00115C70UL) == 0x01FF) REG8(0x00FFFECBUL) = 0x1E;
-    if (REG8(0x0011F336UL) != 0) REG8(0x00FFFECBUL) = 0x1E;
-    REG8(0x00110C98UL) = 0x0E;
-    REG8(0x0011F336UL) = module_flash_step(0x00);
+    /* H'22C7E6. V1 stops here: after the H'01FF test it branches straight
+     * to the exit. V2 goes on to test H'11F336, set state H'0E and tick the
+     * flash -- none of which exists in this build. */
+    if (REG16(0x00115C70UL) == 0x01FF) REG8(0x00FFFECBUL) = 0x14;
 }
 
 /* State H'0E. Waits for the hardware to reach the state that means one
@@ -1094,12 +1108,12 @@ static void module_state_0E(u8 *wait)
     REG8(0x0011EEC3UL) = 0x03;
     REG8(0x00115C4AUL) = 0x02;
     link_send_start();
-    REG8(0x00110C98UL) = 0x0D;
+    REG8(0x00110C98UL) = 0x0B;
 
     if (REG8(0x0011EF39UL) != 0) {
         module_minutes_left(0x02);
         REG8(0x0011EF39UL) = 0x00;
-        REG8(0x00110C98UL) = 0x0A;
+        REG8(0x00110C98UL) = 0x09;
     } else {
         module_minutes_left(0x01);
     }
@@ -1137,7 +1151,7 @@ static void module_give_up(void)
 
     if (REG8(0x00110CC5UL) != 0) {
         REG8(0x00110C9CUL) = 0x01;
-        REG8(0x00110C98UL) = 0x08;
+        REG8(0x00110C98UL) = 0x07;
     }
     module_screen_step();
 }
@@ -1175,55 +1189,25 @@ void module_state_machine(void)
     u16 spin = 0;
     u8 wait = 0;
 
-    if (REG8(0x00110C9BUL) != 0 && REG8(0x00110C98UL) > 0x07) {
-        const u8 k = REG8(0x00110C9BUL);
-
-        if (k == 0x01) {
-            if (REG8(0x00110C98UL) < 0x0F) {
-                if (REG8(0x00FFFEC0UL) == 0x06) {
-                    REG8(0x00FFFECBUL) = 0x1E;
-                    REG8(0x00110C9BUL) = (u8)(REG8(0x00110C9BUL) + 1);
-                    return;
-                }
-                REG8(0x00FFFECBUL) = 0x1E;
-                {
-                    const u8 s = REG8(0x00FFFEC6UL);
-
-                    if (s == 0x00 || s == 0x05)
-                        REG8(0x00110C9BUL) = (u8)(REG8(0x00110C9BUL) + 1);
-                }
-            }
-            /* V3 turns back here when H'110D26 is up; not in this build. */
-            /* otherwise on into the states */
-        } else if (k == 0x02) {
-            if (REG8(0x00FFFEC0UL) == 0x07) {
-                REG8(0x00110C9BUL) = (u8)(REG8(0x00110C9BUL) + 1);
-                return;
-            }
-            {
-                const u8 s = REG8(0x00FFFEC6UL);
-
-                if (s == 0x00 || s == 0x05)
-                    REG8(0x00110C9BUL) = (u8)(REG8(0x00110C9BUL) + 1);
-            }
-            return;
-        } else if (k == 0x03) {
-            if (REG8(0x00FFFEC0UL) == 0x05) {
+    /* H'22BED8. Two arms, not V2's four. V2 has a settle step for
+     * H'110C9B at 1, 2 and 3 and tests H'FFFEC0 in each; V1 has one at 1
+     * and no H'FFFEC0 test, and it hands ITU1 back and waits ten rather
+     * than writing H'FFFECB. The guard is state > H'06, V2's is > H'07.
+     *
+     * At H'110C9B == 1, state H'0A -- V2's H'0C -- drops through into the
+     * dispatch instead of settling. */
+    if (REG8(0x00110C9BUL) != 0 && REG8(0x00110C98UL) > 0x06) {
+        if (REG8(0x00110C9BUL) == 0x01) {
+            if (REG8(0x00110C98UL) != 0x0A) {
                 REG8(0x00FFFEC7UL) |= 0x40;
                 REG8(0x00FFFEC3UL) = 0x00;
+                link_delay(0x000A);
                 REG8(0x00110C9BUL) = (u8)(REG8(0x00110C9BUL) + 1);
                 return;
             }
-            {
-                const u8 s = REG8(0x00FFFEC6UL);
-
-                if (s == 0x00 || s == 0x05)
-                    REG8(0x00110C9BUL) = (u8)(REG8(0x00110C9BUL) + 1);
-            }
-            return;
+            /* state H'0A: on into the dispatch */
         } else {
             link_delay(0x0014);
-            /* and clears H'110D26, which is not here either. */
             REG8(0x00110C9BUL) = (u8)(REG8(0x00110C9BUL) + 1);
 
             if (REG8(0x00110C9BUL) == 0xC8) module_give_up();
@@ -1245,7 +1229,6 @@ void module_state_machine(void)
             /* H'22C0C8.  V3 waits H'7D ticks for the reply; this build H'46. */
             REG8(0x0011EF38UL) = 0x46;
             REG8(0x00110CCAUL) = 0x00;
-            module_flash_step(0x01);
             REG8(0x00110C98UL) = (u8)(REG8(0x00110C98UL) + 1);
         } else {
             module_panel_blink(0x01);
@@ -1262,14 +1245,10 @@ void module_state_machine(void)
         return;
 
     case 0x02:
-        module_fetch_step((u8 *)0x00110C98UL);
-        return;
-
-    case 0x03:
         module_hoop_check((u8 *)0x00110C98UL);
         return;
 
-    case 0x04:
+    case 0x03:
         if (!module_link_quiet()) return;
         module_fixed_box(0x01);
         REG8(0x00110CC3UL) = 0x01;
@@ -1291,7 +1270,7 @@ void module_state_machine(void)
         REG8(0x00110C98UL) = (u8)(REG8(0x00110C98UL) + 1);
         return;
 
-    case 0x05:
+    case 0x04:
         {
             /* the sum is kept as a full word here and as a byte below */
             const u16 n = (u16)((u16)((u16)REG8(PAT_B(0x05)) * 0x1B)
@@ -1310,25 +1289,25 @@ void module_state_machine(void)
         REG8(0x00110C98UL) = (u8)(REG8(0x00110C98UL) + 1);
         return;
 
-    case 0x06:
+    case 0x05:
         if (REG8(0x00110CAFUL) != 0) return;
         module_run_step((u8 *)0x00110C98UL);
         return;
 
-    case 0x07:
+    case 0x06:
         if (module_link_quiet() && REG8(0x00114D71UL) == 0)
             REG8(0x00110C98UL) = (u8)(REG8(0x00110C98UL) + 1);
         else
             module_panel_blink(0x01);
         return;
 
-    case 0x08:
+    case 0x07:
         if ((REG8(0x00110C8EUL) & 0x21) != 0 ||
             REG8(0x0011EEC0UL) != 0 || REG8(0x0011EED8UL) != 0) {
             module_fixed_box(0x01);
             return;
         }
-        REG8(0x00FFFECBUL) = 0x1E;
+        REG8(0x00FFFECBUL) = 0x14;
         {
             const u32 pat = (u32)(long)(short)(u16)
                             ((u16)REG8(PAT_B(0x00)) << 1);
@@ -1348,18 +1327,18 @@ void module_state_machine(void)
         REG8(0x00110C98UL) = (u8)(REG8(0x00110C98UL) + 1);
         return;
 
-    case 0x09:
+    case 0x08:
         if ((REG8(0x00110C8EUL) & 0x21) != 0 ||
             REG8(0x0011EEC0UL) != 0 || REG8(0x0011EED8UL) != 0) {
             module_fixed_box(0x01);
             return;
         }
-        link_claim(REG8(0x00110C98UL));
+        /* H'22C3D0. V2 claims the link here first; V1 does not. */
         module_panel_blink(0x00);
         REG8(0x00110C98UL) = (u8)(REG8(0x00110C98UL) + 1);
         return;
 
-    case 0x0A:
+    case 0x09:
         if (REG8(0x00110CB0UL) != 0) {
             const u8 k = REG8(0x00110CB0UL);
 
@@ -1387,69 +1366,76 @@ void module_state_machine(void)
             return;
         }
 
+        /* H'22C488. Four guards, then three tests that each have their own
+         * way out. V2's conjunction had H'110CB1 and H'114D71 in it, which
+         * this build does not name, and no H'110CDC; and where V1 marks
+         * H'110CC9 and drops bit 5 of H'FFFEC4 on the way to state H'0A,
+         * V2 clears H'11EF39 instead and tests H'11F10C -- both V2's. */
         if ((REG8(0x00110C8EUL) & 0x21) == 0 &&
             REG8(0x0011EEC0UL) == 0 && REG8(0x0011EED8UL) == 0 &&
-            REG8(0x00110CAFUL) == 0 && REG8(0x00110C8CUL) != 0 &&
-            REG8(0x00110CB1UL) == 0 && REG8(0x00114D71UL) == 0) {
-            if ((REG8(0x00FFFEC1UL) & 0x08) && REG8(0x0011F10CUL) == 0) {
-                REG8(0x00110C98UL) = 0x0B;
-                REG8(0x0011EF39UL) = 0x00;
+            REG8(0x00110CAFUL) == 0) {
+            if (REG8(0x00110C8CUL) == 0) {
+                REG8(0x00110CC9UL) = 0x00;
                 return;
             }
-            module_lid_check();
+            if (REG8(0x00110CDCUL) != 0) {
+                REG8(0x00110CC9UL) = 0x00;
+                return;
+            }
+            if (!(REG8(0x00FFFEC1UL) & 0x08)) {
+                module_lid_check();
+                return;
+            }
+            if (REG8(0x00110CBAUL) == 0) {
+                REG8(0x00110C98UL) = 0x0A;
+                REG8(0x00110CC9UL) = 0x01;
+                REG8(0x00FFFEC4UL) &= (u8)~0x20;
+            }
             return;
         }
         REG8(0x00110CC9UL) = 0x00;
         return;
 
-    case 0x0B:
-        module_ask_time((u8 *)0x00110C98UL);
-        if (REG8(0x00110C98UL) == 0x0C) {
-            REG8(0x00110CC9UL) = 0x01;
-            REG8(0x00FFFEC4UL) &= (u8)~0x20;
-        }
-        return;
-
-    case 0x0C:
+    case 0x0A:
         {
             const u8 s = REG8(0x00FFFEC6UL);
 
             if (s != 0x00 && s != 0x05) {
-                REG8(0x00110C98UL) = 0x0D;
+                REG8(0x00110C98UL) = 0x0B;
                 REG8(0x00110CC6UL) = 0x01;
                 REG8(0x00110CCAUL) = 0x00;
             }
         }
         if (REG8(0x0011F10CUL) != 0) {
             REG8(0x00FFFEC4UL) |= 0x20;
-            REG8(0x00110C98UL) = 0x0A;
+            REG8(0x00110C98UL) = 0x09;
         }
         if ((REG8(0x00FFFEC4UL) & 0x10) && (REG8(0x00FFFEC7UL) & 0x01)) {
             REG8(0x00FFFEC4UL) |= 0x20;
-            REG8(0x00110C98UL) = 0x0A;
+            REG8(0x00110C98UL) = 0x09;
             link_claim(0x1A);
         }
         if ((REG8(0x00FFFEC4UL) & 0x10) && !(REG8(0x00FFFEC1UL) & 0x08)) {
             REG8(0x00FFFEC4UL) |= 0x20;
-            REG8(0x00110C98UL) = 0x0A;
+            REG8(0x00110C98UL) = 0x09;
         }
         return;
 
-    case 0x0D:
+    case 0x0B:
         module_state_0D(&wait);
         return;
 
-    case 0x0E:
+    case 0x0C:
         module_state_0E(&wait);
         return;
 
-    case 0x0F:
+    case 0x0D:
         if (REG8(0x00FFFEC0UL) == 0x03) {
             if (REG8(0x0011EEC0UL) == 0 && REG8(0x0011EED8UL) == 0) {
                 REG8(0x0011EEC3UL) = 0x03;
                 REG8(0x00115C4AUL) = 0x02;
                 link_send_start();
-                REG8(0x00110C98UL) = 0x10;
+                REG8(0x00110C98UL) = 0x0E;
             } else {
                 REG8(0x00FFFEC4UL) |= 0x20;
                 REG8(0x00FFFED1UL) = REG8(0x0011F337UL);
@@ -1460,22 +1446,23 @@ void module_state_machine(void)
         }
         return;
 
-    case 0x10:
+    case 0x0E:
         if (REG8(0x00FFFEC0UL) == 0x04) {
             REG8(0x00FFFECBUL) = 0x00;
             pedal_service();
             main_motor_service();
-            REG8(0x00110C98UL) = 0x11;
+            REG8(0x00110C98UL) = 0x0F;
         }
         return;
 
-    case 0x11:
+    case 0x0F:
+        /* H'22CA04. V2 copies H'11F337 into H'FFFED1 first; V1 has no such
+         * store, and H'11F337 is an address this build never names. */
         link_delay(REG16(0x00115C70UL));
-        REG8(0x00FFFED1UL) = REG8(0x0011F337UL);
-        REG8(0x00FFFECBUL) = 0x1E;
+        REG8(0x00FFFECBUL) = 0x14;
         pedal_service();
         main_motor_service();
-        REG8(0x00110C98UL) = 0x0D;
+        REG8(0x00110C98UL) = 0x0B;
         return;
 
     default:
@@ -1592,7 +1579,7 @@ void module_wait_pass(void)
         if (n == 0x00) {
             REG8(0x00110CB7UL) = (u8)(n + 1);
         } else if (n == 0x01) {
-            if (REG8(0x00110C98UL) != 0x0E) {
+            if (REG8(0x00110C98UL) != 0x0C) {
                 REG8(0x00FFFEC4UL) |= 0x20;
                 link_delay(0x000A);
                 REG8(0x00110CB7UL) = (u8)(REG8(0x00110CB7UL) + 1);
