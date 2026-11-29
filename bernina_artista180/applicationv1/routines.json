@@ -37290,7 +37290,7 @@
    "fillBase": "f391"
   },
   {
-   "name": "module_key (74, idle)",
+   "name": "module_key (79, idle)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -37310,19 +37310,19 @@
    "original": {
     "addr": "22DD84",
     "regs": {
-     "er6": "74"
+     "er6": "79"
     }
    },
    "rebuilt": {
     "symbol": "_module_key",
     "regs": {
-     "er0": "74"
+     "er0": "79"
     }
    },
    "fillBase": "f024"
   },
   {
-   "name": "module_key (74, busy)",
+   "name": "module_key (79, busy)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -37343,19 +37343,19 @@
    "original": {
     "addr": "22DD84",
     "regs": {
-     "er6": "74"
+     "er6": "79"
     }
    },
    "rebuilt": {
     "symbol": "_module_key",
     "regs": {
-     "er0": "74"
+     "er0": "79"
     }
    },
    "fillBase": "f024"
   },
   {
-   "name": "module_key (74, EE)",
+   "name": "module_key (79, EE)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -37376,19 +37376,19 @@
    "original": {
     "addr": "22DD84",
     "regs": {
-     "er6": "74"
+     "er6": "79"
     }
    },
    "rebuilt": {
     "symbol": "_module_key",
     "regs": {
-     "er0": "74"
+     "er0": "79"
     }
    },
    "fillBase": "f024"
   },
   {
-   "name": "module_key (70, gone)",
+   "name": "module_key (75, gone)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -37409,19 +37409,19 @@
    "original": {
     "addr": "22DD84",
     "regs": {
-     "er6": "70"
+     "er6": "75"
     }
    },
    "rebuilt": {
     "symbol": "_module_key",
     "regs": {
-     "er0": "70"
+     "er0": "75"
     }
    },
    "fillBase": "f024"
   },
   {
-   "name": "module_key (70, no module)",
+   "name": "module_key (75, no module)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -37441,19 +37441,19 @@
    "original": {
     "addr": "22DD84",
     "regs": {
-     "er6": "70"
+     "er6": "75"
     }
    },
    "rebuilt": {
     "symbol": "_module_key",
     "regs": {
-     "er0": "70"
+     "er0": "75"
     }
    },
    "fillBase": "f024"
   },
   {
-   "name": "module_key (70)",
+   "name": "module_key (75)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -37470,113 +37470,19 @@
    "original": {
     "addr": "22DD84",
     "regs": {
-     "er6": "70"
+     "er6": "75"
     }
    },
    "rebuilt": {
     "symbol": "_module_key",
     "regs": {
-     "er0": "70"
+     "er0": "75"
     }
    },
    "fillBase": "f024"
   },
   {
-   "name": "module_key (71, gone)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "fill": {
-    "FFFEC4:1": "00",
-    "110CAC:1": "EE"
-   },
-   "exclude": [
-    "FFFF95:3",
-    "FFFFB4:1",
-    "11F2E2:2",
-    "114D94:0002"
-   ],
-   "original": {
-    "addr": "22DD84",
-    "regs": {
-     "er6": "71"
-    }
-   },
-   "rebuilt": {
-    "symbol": "_module_key",
-    "regs": {
-     "er0": "71"
-    }
-   },
-   "fillBase": "f024"
-  },
-  {
-   "name": "module_key (71, no module)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "fill": {
-    "FFFEC4:1": "00"
-   },
-   "exclude": [
-    "FFFF95:3",
-    "FFFFB4:1",
-    "11F2E2:2",
-    "114D94:0002"
-   ],
-   "original": {
-    "addr": "22DD84",
-    "regs": {
-     "er6": "71"
-    }
-   },
-   "rebuilt": {
-    "symbol": "_module_key",
-    "regs": {
-     "er0": "71"
-    }
-   },
-   "fillBase": "f024"
-  },
-  {
-   "name": "module_key (71)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "exclude": [
-    "FFFF95:3",
-    "FFFFB4:1",
-    "11F2E2:2",
-    "114D94:0002"
-   ],
-   "original": {
-    "addr": "22DD84",
-    "regs": {
-     "er6": "71"
-    }
-   },
-   "rebuilt": {
-    "symbol": "_module_key",
-    "regs": {
-     "er0": "71"
-    }
-   },
-   "fillBase": "f024"
-  },
-  {
-   "name": "module_key (72, gone)",
+   "name": "module_key (76, gone)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -37597,19 +37503,19 @@
    "original": {
     "addr": "22DD84",
     "regs": {
-     "er6": "72"
+     "er6": "76"
     }
    },
    "rebuilt": {
     "symbol": "_module_key",
     "regs": {
-     "er0": "72"
+     "er0": "76"
     }
    },
    "fillBase": "f024"
   },
   {
-   "name": "module_key (72, no module)",
+   "name": "module_key (76, no module)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -37629,19 +37535,19 @@
    "original": {
     "addr": "22DD84",
     "regs": {
-     "er6": "72"
+     "er6": "76"
     }
    },
    "rebuilt": {
     "symbol": "_module_key",
     "regs": {
-     "er0": "72"
+     "er0": "76"
     }
    },
    "fillBase": "f024"
   },
   {
-   "name": "module_key (72)",
+   "name": "module_key (76)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -37658,19 +37564,19 @@
    "original": {
     "addr": "22DD84",
     "regs": {
-     "er6": "72"
+     "er6": "76"
     }
    },
    "rebuilt": {
     "symbol": "_module_key",
     "regs": {
-     "er0": "72"
+     "er0": "76"
     }
    },
    "fillBase": "f024"
   },
   {
-   "name": "module_key (78, gone)",
+   "name": "module_key (77, gone)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -37691,19 +37597,19 @@
    "original": {
     "addr": "22DD84",
     "regs": {
-     "er6": "78"
+     "er6": "77"
     }
    },
    "rebuilt": {
     "symbol": "_module_key",
     "regs": {
-     "er0": "78"
+     "er0": "77"
     }
    },
    "fillBase": "f024"
   },
   {
-   "name": "module_key (78, no module)",
+   "name": "module_key (77, no module)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -37723,19 +37629,19 @@
    "original": {
     "addr": "22DD84",
     "regs": {
-     "er6": "78"
+     "er6": "77"
     }
    },
    "rebuilt": {
     "symbol": "_module_key",
     "regs": {
-     "er0": "78"
+     "er0": "77"
     }
    },
    "fillBase": "f024"
   },
   {
-   "name": "module_key (78)",
+   "name": "module_key (77)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -37752,13 +37658,13 @@
    "original": {
     "addr": "22DD84",
     "regs": {
-     "er6": "78"
+     "er6": "77"
     }
    },
    "rebuilt": {
     "symbol": "_module_key",
     "regs": {
-     "er0": "78"
+     "er0": "77"
     }
    },
    "fillBase": "f024"
@@ -37858,36 +37764,7 @@
    "fillBase": "f024"
   },
   {
-   "name": "module_key (73)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "exclude": [
-    "FFFF95:3",
-    "FFFFB4:1",
-    "11F2E2:2",
-    "114D94:0002"
-   ],
-   "original": {
-    "addr": "22DD84",
-    "regs": {
-     "er6": "73"
-    }
-   },
-   "rebuilt": {
-    "symbol": "_module_key",
-    "regs": {
-     "er0": "73"
-    }
-   },
-   "fillBase": "f024"
-  },
-  {
-   "name": "module_key (73, moving)",
+   "name": "module_key (82, gone)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -37896,8 +37773,8 @@
     "110D21": "00"
    },
    "fill": {
-    "FFFEC6:1": "03",
-    "110CB7:1": "C5"
+    "FFFEC4:1": "00",
+    "110CAC:1": "EE"
    },
    "exclude": [
     "FFFF95:3",
@@ -37908,171 +37785,19 @@
    "original": {
     "addr": "22DD84",
     "regs": {
-     "er6": "73"
+     "er6": "82"
     }
    },
    "rebuilt": {
     "symbol": "_module_key",
     "regs": {
-     "er0": "73"
+     "er0": "82"
     }
    },
    "fillBase": "f024"
   },
   {
-   "name": "module_key (79)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "exclude": [
-    "FFFF95:3",
-    "FFFFB4:1",
-    "11F2E2:2",
-    "114D94:0002"
-   ],
-   "original": {
-    "addr": "22DD84",
-    "regs": {
-     "er6": "79"
-    }
-   },
-   "rebuilt": {
-    "symbol": "_module_key",
-    "regs": {
-     "er0": "79"
-    }
-   },
-   "fillBase": "f024"
-  },
-  {
-   "name": "module_key (79, moving)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "fill": {
-    "FFFEC6:1": "03",
-    "110CB7:1": "C5"
-   },
-   "exclude": [
-    "FFFF95:3",
-    "FFFFB4:1",
-    "11F2E2:2",
-    "114D94:0002"
-   ],
-   "original": {
-    "addr": "22DD84",
-    "regs": {
-     "er6": "79"
-    }
-   },
-   "rebuilt": {
-    "symbol": "_module_key",
-    "regs": {
-     "er0": "79"
-    }
-   },
-   "fillBase": "f024"
-  },
-  {
-   "name": "module_key (75)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "exclude": [
-    "FFFF95:3",
-    "FFFFB4:1",
-    "11F2E2:2",
-    "114D94:0002"
-   ],
-   "original": {
-    "addr": "22DD84",
-    "regs": {
-     "er6": "75"
-    }
-   },
-   "rebuilt": {
-    "symbol": "_module_key",
-    "regs": {
-     "er0": "75"
-    }
-   },
-   "fillBase": "f024"
-  },
-  {
-   "name": "module_key (77)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "exclude": [
-    "FFFF95:3",
-    "FFFFB4:1",
-    "11F2E2:2",
-    "114D94:0002"
-   ],
-   "original": {
-    "addr": "22DD84",
-    "regs": {
-     "er6": "77"
-    }
-   },
-   "rebuilt": {
-    "symbol": "_module_key",
-    "regs": {
-     "er0": "77"
-    }
-   },
-   "fillBase": "f024"
-  },
-  {
-   "name": "module_key (77, busy)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "fill": {
-    "110C8E:1": "01"
-   },
-   "exclude": [
-    "FFFF95:3",
-    "FFFFB4:1",
-    "11F2E2:2",
-    "114D94:0002"
-   ],
-   "original": {
-    "addr": "22DD84",
-    "regs": {
-     "er6": "77"
-    }
-   },
-   "rebuilt": {
-    "symbol": "_module_key",
-    "regs": {
-     "er0": "77"
-    }
-   },
-   "fillBase": "f024"
-  },
-  {
-   "name": "module_key (81)",
+   "name": "module_key (82, no module)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -38092,13 +37817,288 @@
    "original": {
     "addr": "22DD84",
     "regs": {
-     "er6": "81"
+     "er6": "82"
     }
    },
    "rebuilt": {
     "symbol": "_module_key",
     "regs": {
-     "er0": "81"
+     "er0": "82"
+    }
+   },
+   "fillBase": "f024"
+  },
+  {
+   "name": "module_key (82)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3",
+    "FFFFB4:1",
+    "11F2E2:2",
+    "114D94:0002"
+   ],
+   "original": {
+    "addr": "22DD84",
+    "regs": {
+     "er6": "82"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_key",
+    "regs": {
+     "er0": "82"
+    }
+   },
+   "fillBase": "f024"
+  },
+  {
+   "name": "module_key (78)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3",
+    "FFFFB4:1",
+    "11F2E2:2",
+    "114D94:0002"
+   ],
+   "original": {
+    "addr": "22DD84",
+    "regs": {
+     "er6": "78"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_key",
+    "regs": {
+     "er0": "78"
+    }
+   },
+   "fillBase": "f024"
+  },
+  {
+   "name": "module_key (78, moving)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "fill": {
+    "FFFEC6:1": "03",
+    "110CB7:1": "C5"
+   },
+   "exclude": [
+    "FFFF95:3",
+    "FFFFB4:1",
+    "11F2E2:2",
+    "114D94:0002"
+   ],
+   "original": {
+    "addr": "22DD84",
+    "regs": {
+     "er6": "78"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_key",
+    "regs": {
+     "er0": "78"
+    }
+   },
+   "fillBase": "f024"
+  },
+  {
+   "name": "module_key (7E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3",
+    "FFFFB4:1",
+    "11F2E2:2",
+    "114D94:0002"
+   ],
+   "original": {
+    "addr": "22DD84",
+    "regs": {
+     "er6": "7E"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_key",
+    "regs": {
+     "er0": "7E"
+    }
+   },
+   "fillBase": "f024"
+  },
+  {
+   "name": "module_key (7E, moving)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "fill": {
+    "FFFEC6:1": "03",
+    "110CB7:1": "C5"
+   },
+   "exclude": [
+    "FFFF95:3",
+    "FFFFB4:1",
+    "11F2E2:2",
+    "114D94:0002"
+   ],
+   "original": {
+    "addr": "22DD84",
+    "regs": {
+     "er6": "7E"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_key",
+    "regs": {
+     "er0": "7E"
+    }
+   },
+   "fillBase": "f024"
+  },
+  {
+   "name": "module_key (7A)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3",
+    "FFFFB4:1",
+    "11F2E2:2",
+    "114D94:0002"
+   ],
+   "original": {
+    "addr": "22DD84",
+    "regs": {
+     "er6": "7A"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_key",
+    "regs": {
+     "er0": "7A"
+    }
+   },
+   "fillBase": "f024"
+  },
+  {
+   "name": "module_key (7C)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3",
+    "FFFFB4:1",
+    "11F2E2:2",
+    "114D94:0002"
+   ],
+   "original": {
+    "addr": "22DD84",
+    "regs": {
+     "er6": "7C"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_key",
+    "regs": {
+     "er0": "7C"
+    }
+   },
+   "fillBase": "f024"
+  },
+  {
+   "name": "module_key (7C, busy)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "fill": {
+    "110C8E:1": "01"
+   },
+   "exclude": [
+    "FFFF95:3",
+    "FFFFB4:1",
+    "11F2E2:2",
+    "114D94:0002"
+   ],
+   "original": {
+    "addr": "22DD84",
+    "regs": {
+     "er6": "7C"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_key",
+    "regs": {
+     "er0": "7C"
+    }
+   },
+   "fillBase": "f024"
+  },
+  {
+   "name": "module_key (86)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "fill": {
+    "FFFEC4:1": "00"
+   },
+   "exclude": [
+    "FFFF95:3",
+    "FFFFB4:1",
+    "11F2E2:2",
+    "114D94:0002"
+   ],
+   "original": {
+    "addr": "22DD84",
+    "regs": {
+     "er6": "86"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_key",
+    "regs": {
+     "er0": "86"
     }
    },
    "fillBase": "f024"
@@ -38136,7 +38136,7 @@
    "fillBase": "f024"
   },
   {
-   "name": "module_key (6D, panel 8)",
+   "name": "module_key (72, panel 8)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -38156,19 +38156,19 @@
    "original": {
     "addr": "22DD84",
     "regs": {
-     "er6": "6D"
+     "er6": "72"
     }
    },
    "rebuilt": {
     "symbol": "_module_key",
     "regs": {
-     "er0": "6D"
+     "er0": "72"
     }
    },
    "fillBase": "f024"
   },
   {
-   "name": "module_key (6D, panel 9)",
+   "name": "module_key (72, panel 9)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -38188,19 +38188,19 @@
    "original": {
     "addr": "22DD84",
     "regs": {
-     "er6": "6D"
+     "er6": "72"
     }
    },
    "rebuilt": {
     "symbol": "_module_key",
     "regs": {
-     "er0": "6D"
+     "er0": "72"
     }
    },
    "fillBase": "f024"
   },
   {
-   "name": "module_key (6D, panel 4, held)",
+   "name": "module_key (72, panel 4, held)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -38221,19 +38221,19 @@
    "original": {
     "addr": "22DD84",
     "regs": {
-     "er6": "6D"
+     "er6": "72"
     }
    },
    "rebuilt": {
     "symbol": "_module_key",
     "regs": {
-     "er0": "6D"
+     "er0": "72"
     }
    },
    "fillBase": "f024"
   },
   {
-   "name": "module_key (6D, panel 4)",
+   "name": "module_key (72, panel 4)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -38253,19 +38253,19 @@
    "original": {
     "addr": "22DD84",
     "regs": {
-     "er6": "6D"
+     "er6": "72"
     }
    },
    "rebuilt": {
     "symbol": "_module_key",
     "regs": {
-     "er0": "6D"
+     "er0": "72"
     }
    },
    "fillBase": "f024"
   },
   {
-   "name": "module_key (6D, panel 5, moving)",
+   "name": "module_key (72, panel 5, moving)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -38286,19 +38286,19 @@
    "original": {
     "addr": "22DD84",
     "regs": {
-     "er6": "6D"
+     "er6": "72"
     }
    },
    "rebuilt": {
     "symbol": "_module_key",
     "regs": {
-     "er0": "6D"
+     "er0": "72"
     }
    },
    "fillBase": "f024"
   },
   {
-   "name": "module_key (6D, panel 1, names itself)",
+   "name": "module_key (72, panel 1, names itself)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -38315,19 +38315,19 @@
    "original": {
     "addr": "22DD84",
     "regs": {
-     "er6": "6D"
+     "er6": "72"
     }
    },
    "rebuilt": {
     "symbol": "_module_key",
     "regs": {
-     "er0": "6D"
+     "er0": "72"
     }
    },
    "fillBase": "f872"
   },
   {
-   "name": "module_key (6D, panel 2, no answer)",
+   "name": "module_key (72, panel 2, no answer)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -38344,19 +38344,19 @@
    "original": {
     "addr": "22DD84",
     "regs": {
-     "er6": "6D"
+     "er6": "72"
     }
    },
    "rebuilt": {
     "symbol": "_module_key",
     "regs": {
-     "er0": "6D"
+     "er0": "72"
     }
    },
    "fillBase": "f873"
   },
   {
-   "name": "module_key (6D, panel 0)",
+   "name": "module_key (72, panel 0)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -38373,19 +38373,19 @@
    "original": {
     "addr": "22DD84",
     "regs": {
-     "er6": "6D"
+     "er6": "72"
     }
    },
    "rebuilt": {
     "symbol": "_module_key",
     "regs": {
-     "er0": "6D"
+     "er0": "72"
     }
    },
    "fillBase": "f024"
   },
   {
-   "name": "module_key (6D, panel 7)",
+   "name": "module_key (72, panel 7)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -38405,19 +38405,19 @@
    "original": {
     "addr": "22DD84",
     "regs": {
-     "er6": "6D"
+     "er6": "72"
     }
    },
    "rebuilt": {
     "symbol": "_module_key",
     "regs": {
-     "er0": "6D"
+     "er0": "72"
     }
    },
    "fillBase": "f024"
   },
   {
-   "name": "module_key (6D, homing)",
+   "name": "module_key (72, homing)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -38437,19 +38437,19 @@
    "original": {
     "addr": "22DD84",
     "regs": {
-     "er6": "6D"
+     "er6": "72"
     }
    },
    "rebuilt": {
     "symbol": "_module_key",
     "regs": {
-     "er0": "6D"
+     "er0": "72"
     }
    },
    "fillBase": "f024"
   },
   {
-   "name": "module_key (6D, screen busy)",
+   "name": "module_key (72, screen busy)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -38469,13 +38469,13 @@
    "original": {
     "addr": "22DD84",
     "regs": {
-     "er6": "6D"
+     "er6": "72"
     }
    },
    "rebuilt": {
     "symbol": "_module_key",
     "regs": {
-     "er0": "6D"
+     "er0": "72"
     }
    },
    "fillBase": "f024"
@@ -38660,7 +38660,7 @@
    "fillBase": "f019"
   },
   {
-   "name": "module_key (74, at two)",
+   "name": "module_key (79, at two)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -38681,16 +38681,243 @@
    "original": {
     "addr": "22DD84",
     "regs": {
-     "er6": "74"
+     "er6": "79"
     }
    },
    "rebuilt": {
     "symbol": "_module_key",
     "regs": {
-     "er0": "74"
+     "er0": "79"
     }
    },
    "fillBase": "f024"
+  },
+  {
+   "name": "module_key (7E, gone)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3",
+    "FFFFB4:1",
+    "11F2E2:2",
+    "114D94:0002"
+   ],
+   "original": {
+    "addr": "22DD84",
+    "regs": {
+     "er6": "7E"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_key",
+    "regs": {
+     "er0": "7E"
+    }
+   },
+   "fillBase": "f024",
+   "fill": {
+    "FFFEC4:1": "00",
+    "110CAC:1": "EE"
+   }
+  },
+  {
+   "name": "module_key (7E, no module)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3",
+    "FFFFB4:1",
+    "11F2E2:2",
+    "114D94:0002"
+   ],
+   "original": {
+    "addr": "22DD84",
+    "regs": {
+     "er6": "7E"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_key",
+    "regs": {
+     "er0": "7E"
+    }
+   },
+   "fillBase": "f024",
+   "fill": {
+    "FFFEC4:1": "00"
+   }
+  },
+  {
+   "name": "module_key (7C, gone)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3",
+    "FFFFB4:1",
+    "11F2E2:2",
+    "114D94:0002"
+   ],
+   "original": {
+    "addr": "22DD84",
+    "regs": {
+     "er6": "7C"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_key",
+    "regs": {
+     "er0": "7C"
+    }
+   },
+   "fillBase": "f024",
+   "fill": {
+    "FFFEC4:1": "00",
+    "110CAC:1": "EE"
+   }
+  },
+  {
+   "name": "module_key (7C, no module)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3",
+    "FFFFB4:1",
+    "11F2E2:2",
+    "114D94:0002"
+   ],
+   "original": {
+    "addr": "22DD84",
+    "regs": {
+     "er6": "7C"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_key",
+    "regs": {
+     "er0": "7C"
+    }
+   },
+   "fillBase": "f024",
+   "fill": {
+    "FFFEC4:1": "00"
+   }
+  },
+  {
+   "name": "module_key (7A, moving)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3",
+    "FFFFB4:1",
+    "11F2E2:2",
+    "114D94:0002"
+   ],
+   "original": {
+    "addr": "22DD84",
+    "regs": {
+     "er6": "7A"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_key",
+    "regs": {
+     "er0": "7A"
+    }
+   },
+   "fillBase": "f024",
+   "fill": {
+    "FFFEC6:1": "03"
+   }
+  },
+  {
+   "name": "module_key (7A, gone)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3",
+    "FFFFB4:1",
+    "11F2E2:2",
+    "114D94:0002"
+   ],
+   "original": {
+    "addr": "22DD84",
+    "regs": {
+     "er6": "7A"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_key",
+    "regs": {
+     "er0": "7A"
+    }
+   },
+   "fillBase": "f024",
+   "fill": {
+    "FFFEC4:1": "00",
+    "110CAC:1": "EE"
+   }
+  },
+  {
+   "name": "module_key (7A, no module)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3",
+    "FFFFB4:1",
+    "11F2E2:2",
+    "114D94:0002"
+   ],
+   "original": {
+    "addr": "22DD84",
+    "regs": {
+     "er6": "7A"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_key",
+    "regs": {
+     "er0": "7A"
+    }
+   },
+   "fillBase": "f024",
+   "fill": {
+    "FFFEC4:1": "00"
+   }
   },
   {
    "name": "module_state_machine (state 5, one turn)",

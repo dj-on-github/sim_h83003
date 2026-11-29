@@ -1650,31 +1650,39 @@ void module_reset_wait(void)
 /* H'22DD84. A key press while the embroidery module is attached.
  *
  * Eight codes, tested one after another rather than through a table, and
- * every one of them but H'74 behind the same two guards: H'110CAC at H'EE
+ * every one of them but H'79 behind the same two guards: H'110CAC at H'EE
  * means the module is mid-something, and bit 0 of H'FFFEC4 means it is
  * really there.
  *
- * H'110CBC and H'11F103 are put down on the way in and raised again only by
- * H'73 and H'79.
+ * Every code here is V2's plus five, the same renumbering the panel keys
+ * carry (see analysis/panel_switch.md): H'79 is V2's H'74, the group
+ * H'75..H'77 with H'7D and H'82 is V2's H'70..H'72 with H'78 and H'7D, and
+ * H'78, H'7E, H'7C, H'7A are V2's H'73, H'79, H'77, H'75. The arms pair up
+ * one for one under the shift, which is what makes the shift certain.
+ *
+ * H'110CBC is put down on the way in and raised again only by H'78 and
+ * H'7E. V2 keeps a second copy of that flag at H'11F103 and writes both; V1
+ * has the one.
  *
  * V3's H'237E3C is more than twice the size and works from a reversed
  * twelve-entry jump table at H'237E7A. It has three keys this build has not
- * got -- H'6D, the button that leaves the embroidery screens and the biggest
- * arm in the routine, H'81, and a longer H'74 that sends the module a
- * message and waits for the link before setting H'110CC2. Here H'74 just
- * clears up, and nothing in the routine touches the link at all.
+ * got -- V2's H'6D, the button that leaves the embroidery screens and the
+ * biggest arm in the routine, V2's H'81, and a longer H'74 that sends the
+ * module a message and waits for the link before setting H'110CC2. Here
+ * H'79 just clears up, and nothing in the routine touches the link at all.
+ *
+ * The group arm is shorter here too: V2 parks the carriage and clears
+ * H'114D4C between the H'FF and the pass, V1 goes straight to the pass.
  */
 void module_key(u8 key)
 {
     REG8(0x00110CBCUL) = 0x00;
-    REG8(0x00110CBCUL) = 0x00;
 
     switch (key) {
-    case 0x74:
+    case 0x79:
         if (REG8(0x00110CACUL) <= 0x01) return;
 
         module_wait_pass();
-        /* V3 calls screen_store1_clear after this; this build does not. */
         if (REG8(0x00110CACUL) == 0xEE) module_restart();
 
         if ((REG8(0x00110C8DUL) & 0x08) || REG8(0x00110CCDUL) != 0)
@@ -1683,16 +1691,14 @@ void module_key(u8 key)
             module_buffers_clear();
         return;
 
-    case 0x70: case 0x71: case 0x72: case 0x78: case 0x7D:
+    case 0x75: case 0x76: case 0x77: case 0x7D: case 0x82:
         if (REG8(0x00110CACUL) == 0xEE) return;
         if (!(REG8(0x00FFFEC4UL) & 0x01)) return;
         REG8(0x00110CACUL) = 0xFF;
-        module_unpark();
-        REG8(0x00110CC2UL) = 0x00;
         module_wait_pass();
         return;
 
-    case 0x73: case 0x79:
+    case 0x78: case 0x7E:
         if (REG8(0x00110CACUL) == 0xEE) return;
         if (!(REG8(0x00FFFEC4UL) & 0x01)) return;
         {
@@ -1705,10 +1711,9 @@ void module_key(u8 key)
         }
         module_wait_pass();
         REG8(0x00110CBCUL) = 0x01;
-        REG8(0x00110CBCUL) = 0x01;
         return;
 
-    case 0x75:
+    case 0x7A:
         if (REG8(0x00110CACUL) == 0xEE) return;
         if (!(REG8(0x00FFFEC4UL) & 0x01)) return;
         {
@@ -1722,7 +1727,7 @@ void module_key(u8 key)
         module_wait_pass();
         return;
 
-    case 0x77:
+    case 0x7C:
         if (REG8(0x00110CACUL) == 0xEE) return;
         if (!(REG8(0x00FFFEC4UL) & 0x01)) return;
         if ((REG8(0x00110C8EUL) & 0x21) != 0) return;

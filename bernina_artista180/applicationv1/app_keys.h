@@ -130,14 +130,24 @@ void keys_scan_settled(void);
 #define KEY_ECO             0x0083
 #define KEY_SMART           0x0086
 
-/* Every one of the nineteen above is V2's code plus five. key_scan says so
- * at the source: V1 stores H'72 for the first key it tests -- H'FFFEDC bit
- * 2 -- where V2 stores H'6D, and the whole sequence follows. screen_request
- * confirms it from the other end: it bounds the code it will handle at
- * H'75 to H'86, which is exactly KEY_BUTTONHOLE to KEY_SMART once shifted,
- * where V2 bounds H'70 to H'81. panel_switch's own high keys moved by the
- * same five. Only the panel keys moved; panel_switch's low keys, H'01 to
- * H'0A, are the same in both. */
+/* Every one of the nineteen above is V2's code plus five, confirmed from
+ * four places that do not depend on one another -- see
+ * analysis/key_codes.md:
+ *
+ *  - key_scan, at the source: V1 stores H'72 for the first key it tests,
+ *    H'FFFEDC bit 2, where V2 stores H'6D, and the whole sequence follows.
+ *  - screen_request, from the other end: it bounds the code it will handle
+ *    at H'75 to H'86, which is exactly KEY_BUTTONHOLE to KEY_SMART once
+ *    shifted, where V2 bounds H'70 to H'81.
+ *  - panel_switch's jump table: its own high keys moved by the same five.
+ *  - module_key: all six of its arms pair one for one under the shift,
+ *    including the awkward middle group, which is V2's H'70..H'72 with
+ *    H'78 and H'7D and V1's H'75..H'77 with H'7D and H'82. H'7D appears on
+ *    both sides of that pairing meaning different keys, so the pairing is
+ *    not something a coincidence would produce.
+ *
+ * Only the panel keys moved; panel_switch's low keys, H'01 to H'0A, are the
+ * same in both. */
 
 /* Nothing down. */
 #define KEY_NONE            0xFFFF

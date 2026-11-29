@@ -71,46 +71,6 @@ item_preview cat=10
 item_preview_stitch
 itu1_borrow
 key_and_diag
-key_scan FFFEC1 -> 7B
-key_scan FFFEDB -> 71
-key_scan FFFEDB -> 77
-key_scan FFFEDB -> 7A
-key_scan FFFEDB -> 7C
-key_scan FFFEDB -> 7D
-key_scan FFFEDC -> 6D
-key_scan FFFEDC -> 70
-key_scan FFFEDC -> 73
-key_scan FFFEDC -> 78
-key_scan FFFEDC -> 7E
-key_scan FFFEDC -> 81
-key_scan FFFEDD -> 6E
-key_scan FFFEDD -> 6F
-key_scan FFFEDD -> 72
-key_scan FFFEDD -> 74
-key_scan FFFEDD -> 76
-key_scan FFFEDD -> 79
-key_scan all down
-key_scan pair 0 and 1
-key_scan pair 1 and 2
-key_scan pair 10 and 11
-key_scan pair 11 and 12
-key_scan pair 12 and 13
-key_scan pair 13 and 14
-key_scan pair 14 and 15
-key_scan pair 15 and 16
-key_scan pair 16 and 17
-key_scan pair 17 and 18
-key_scan pair 2 and 3
-key_scan pair 3 and 4
-key_scan pair 4 and 5
-key_scan pair 5 and 6
-key_scan pair 6 and 7
-key_scan pair 7 and 8
-key_scan pair 8 and 9
-key_scan pair 9 and 10
-key_scan start key, module busy
-key_scan start key, module ready
-key_scan start key, no module
 label_colours_picture
 label_minutes 0000
 link_claim owner=07 held=00
@@ -132,7 +92,6 @@ module_buffers_clear want=00 slot=03
 module_buffers_clear want=04 slot=00
 module_buffers_clear want=11 slot=07
 module_busy
-module_busy_screen
 module_colour_back
 module_colour_bitmap
 module_colour_bitmap index=00 first
@@ -221,7 +180,6 @@ module_talk_end state=06
 module_talk_end state=07
 module_turn_screen
 module_unpark
-module_version_press
 motor_a_init
 motor_b_init
 motor_c_init
@@ -231,7 +189,6 @@ motor_pwm_tick
 ms_counters_tick
 needle_choice_screen
 needle_demand_apply
-needle_pos_screen
 needle_position_apply
 needle_position_screen
 needle_position_set
@@ -255,7 +212,6 @@ pattern_reset_current
 pattern_state_reset
 pattern_store_clear
 pattern_strip_restore
-pedal_test_screen
 pick_screen_1
 picker_draw_range
 picker_forward
@@ -426,8 +382,6 @@ screen_body_4C
 screen_body_4D
 screen_dispatch
 screen_hand_over
-screen_leave_check
-screen_only_77
 screen_request
 screen_state_park
 screen_touch
@@ -498,6 +452,4 @@ touch_hit on screen 30
 touch_hit on screen 44
 trim_to_eeprom
 variant_advance
-variant_screen
 variant_step
-version_screen
