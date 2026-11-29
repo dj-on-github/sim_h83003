@@ -1,0 +1,1241 @@
+#!/usr/bin/env python3
+"""artista180download -- read the firmware out of a Bernina artista 180.
+
+    artista180download -p PORT [-e | -c | --eeprom] [-f] [-o FILE] [options]
+
+Downloads memory from the sewing machine over its PC serial port, using the
+boot ROM's download protocol. With no other option it reads the sewing
+machine; -e reads the embroidery module attached to it; -c reads the PC card
+plugged into the module; --eeprom reads the serial part on the sewing
+machine's port 4. The image goes to stdout, or to a file with -o.
+
+---- the protocol ------------------------------------------------------------
+
+The boot ROM carries a nineteen-command protocol on the PC port: 19200 baud
+8N1 to start with, every character the host sends echoed back before the next
+may be sent, addresses as six upper-case hex digits. This tool uses:
+
+    R F ?        not a command: a read ('R') abandoned by a non-hex
+                 character. The machine echoes it and goes back to idle, so
+                 it serves as "are you there" and as a resynchronisation.
+    N aaaaaa     256 raw bytes from that address, then 'O'.
+    R aaaaaa     32 bytes as 64 hex characters, then 'O'.
+    r aaaaaa     one byte as two hex characters, then 'O'.
+    L aaaaaa nnnnnn   a 32-bit sum of the range as eight hex digits, then 'O'.
+    V            the BIOS version byte as two hex digits.
+    I            three lines of identification.
+    J dd         put dd in the bit-rate register. The machine announces
+                 "BOS" at the new rate and wants "EB" back.
+    T r M E      move the protocol onto the PC port; also what ends a
+                 session with the embroidery module.
+    Y Q          raise the "host confirmed" flag. The sewing machine's
+                 application answers by joining its two serial ports back to
+                 back -- it sends 'O' and from then on the host is talking to
+                 the embroidery module's own boot ROM, through the machine.
+    w aaaaaa dd  write one byte; 'O' if it reads back the same, else 'N'.
+    H            halt: the application stops and only the link is served.
+    X            restart the boot ROM.
+
+An unknown command is echoed as 'Q', a non-hex digit as '?', and a line error
+is reported as '!'.
+
+---- how the machine is reached ----------------------------------------------
+
+The application calls the boot ROM's serial service round its main loop, so a
+machine that is simply switched on answers. That is tried first, at each rate
+the machine might have been left at.
+
+If nothing answers, the machine is caught at reset instead: the boot ROM
+announces "BOS" when it starts and gives a host about half a second to claim
+it with "EB", after which it stays in the ROM and serves the link. The tool
+says so and waits for the machine to be switched off and on. Only the sewing
+machine can be read this way -- the bridge to the embroidery module is the
+application's doing.
+
+---- what is read -------------------------------------------------------------
+
+By default the whole 16 Mbyte address space, H'000000-H'FFFFFF, which is the
+form the simulator and the analysis tools take: the boot ROM is at H'000000,
+the application's flash at H'200000. --start and --end narrow it. With -c the
+default is the card window in the module's address space, H'C00000-H'DFFFFF.
+
+-f reads the flash and nothing else, in the order the simulator's flash image
+file has it, back to back: for the sewing machine the boot flash (H'000000,
+32K), the application flash (H'200000, 2M) and the data flash (H'500000, 1M).
+For the embroidery module it is the boot ROM (H'000000, 16K) and the flash
+(H'200000, 2M). The machine goes on running throughout.
+
+--eeprom reads the settings EEPROM and nothing else: 256 bytes, or as many as
+--eeprom-size says. It is a download of its own because it is the one thing
+here that stops the machine.
+
+The EEPROM is not in the address space. It is a serial part on two pins of
+port 4 -- SCL on bit 6, SDA on bit 7 -- which the firmware drives by hand, so
+this does the same from outside: every clock edge is a 'w' to the port's
+data or direction register and every bit read is an 'r'. That cannot be
+shared with a running application, which owns the port (the sewing light and
+a motor line are on it too) and keeps its own copy of the direction
+register. So the application is stopped first, with the ROM's 'H', which
+leaves only the link alive; the other pins of the port are made inputs, which
+is how the processor leaves them at reset; and the machine is restarted
+afterwards with 'X'. Nothing is written to the part: the only bytes sent to it
+are its control byte and a word address of zero. It is slow -- some thirty
+commands a byte, each character of each waiting on its echo -- and it is read
+twice, so on a USB adapter the full 256 bytes can take over half an hour.
+
+What is there may not be a memory. On the one machine read so far (NMMV01.47)
+the part answers the same two bytes over and over, H'35 H'3B, whatever is
+asked of it: they are the two values the firmware sends to "addresses" H'A9
+and H'AA at start-up from its configuration block in flash, the end stops of
+the presser-foot lift. A device at control byte H'50 that takes H'A9 and H'AA
+as "write register 0" and "write register 1" and reads the two back in turn
+is a dual digital potentiometer of the DS1803 kind, not a 24Cxx. The tool
+says so when it sees it, and --eeprom-size 2 then reads all there is in a few
+seconds. --eeprom-json writes the simulator's eeprom.json either way: for a
+two-register part, the two bytes at H'A9 and H'AA and H'FF elsewhere, which
+is what the simulator's model needs to give the firmware what the real part
+does.
+
+This follows the boot ROM as reconstructed from the BIOS 1.10 and 1.20 dumps
+(application V2 and V3) and the embroidery module's BIOS 1.43. A machine with
+older firmware may differ; the tool reports what the ROM says of itself, and
+falls back to the hex read if the raw one is refused.
+"""
+
+import argparse
+import os
+import select
+import sys
+import time
+
+PROGRAM = "artista180download"
+
+# baud = phi / (32 * (BRR + 1)) with phi = 11059200; exact for all of these.
+BRR = {4800: 0x47, 9600: 0x23, 19200: 0x11, 38400: 0x08, 57600: 0x05,
+       115200: 0x02}
+DEFAULT_RATE = 19200
+BRIDGE_RATE = 57600          # the rate of the machine's link to the module
+PROBE_RATES = (19200, 57600, 115200, 38400, 9600, 4800)
+
+PAGE = 0x100
+SPACE_END = 0x1000000
+CARD_START, CARD_END = 0xC00000, 0xE00000
+
+SENTINEL_ADDR = 0x57FF80     # reads B4 A5 in the sewing machine's own space
+SENTINEL_SEWING = 0xB4
+IDENTITY_ADDR = 0x200100     # the application's identity block
+CARD_STATUS_ADDR = 0xFFFED9  # in the module: bit 0 set with a card in
+
+ATTEMPTS = 10                # per block, before giving up
+
+# What does not forget, as lib/flash.dart has it for the sewing machine and
+# as the module's dump shows for the module: (name, first, end).
+SEWING_FLASH = (("boot flash", 0x000000, 0x008000),
+                ("application flash", 0x200000, 0x400000),
+                ("data flash", 0x500000, 0x600000))
+MODULE_FLASH = (("boot ROM", 0x000000, 0x004000),
+                ("flash", 0x200000, 0x400000))
+
+# The settings EEPROM: a 24Cxx-style part on port 4.
+EEPROM_SIZE = 256
+P4DDR, P4DR, P4PCR = 0xFFFFC5, 0xFFFFC7, 0xFFFFDA
+SDA, SCL = 0x80, 0x40
+# The firmware sends H'50 to write and H'51 to read. A 24Cxx by the book
+# answers H'A0 and H'A1, so that is tried if the first is not acknowledged.
+EEPROM_CONTROL = (0x50, 0xA0)
+
+
+class LinkError(Exception):
+    """The exchange did not go as the protocol says it should."""
+
+
+class Silent(LinkError):
+    """Nothing came back at all."""
+
+
+class Refused(LinkError):
+    """Something other than the echo came back."""
+
+    def __init__(self, sent, got):
+        self.sent, self.got = sent, got
+        meaning = {b"Q": "unknown command", b"?": "not a hex digit",
+                   b"!": "line error"}.get(got, "unexpected")
+        LinkError.__init__(self, "sent %r, got %r back (%s)"
+                           % (sent.decode("latin1"), got.decode("latin1"),
+                              meaning))
+
+
+def say(msg):
+    sys.stderr.write("%s: %s\n" % (PROGRAM, msg))
+    sys.stderr.flush()
+
+
+# ---- the port ---------------------------------------------------------------
+
+class PosixPort(object):
+    """A serial port through termios: 8N1, raw, no flow control."""
+
+    def __init__(self, name, baud):
+        import termios
+        self.termios = termios
+        self.name = name
+        # O_NONBLOCK so that a port with no carrier does not hold the open.
+        self.fd = os.open(name, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+        self.baud = None
+        self.set_baud(baud)
+        self.flush_input()
+
+    def set_baud(self, baud):
+        t = self.termios
+        speed = getattr(t, "B%d" % baud, None)
+        if speed is None:
+            raise LinkError("this system has no setting for %d baud" % baud)
+        attrs = t.tcgetattr(self.fd)
+        cflag = attrs[2]
+        cflag &= ~(t.CSIZE | t.PARENB | t.CSTOPB | getattr(t, "CRTSCTS", 0))
+        cflag |= t.CS8 | t.CLOCAL | t.CREAD
+        cc = attrs[6]
+        cc[t.VMIN] = 0
+        cc[t.VTIME] = 0
+        # TCSADRAIN: anything still going out goes at the old rate.
+        t.tcsetattr(self.fd, t.TCSADRAIN, [0, 0, cflag, 0, speed, speed, cc])
+        self.baud = baud
+
+    def write(self, data):
+        while data:
+            try:
+                n = os.write(self.fd, data)
+            except BlockingIOError:
+                select.select([], [self.fd], [], 1.0)
+                continue
+            data = data[n:]
+
+    def read(self, count, timeout):
+        """Up to [count] bytes; fewer if [timeout] seconds pass first."""
+        out = bytearray()
+        deadline = time.monotonic() + timeout
+        while len(out) < count:
+            left = deadline - time.monotonic()
+            if left <= 0:
+                break
+            ready, _, _ = select.select([self.fd], [], [], left)
+            if not ready:
+                break
+            try:
+                chunk = os.read(self.fd, count - len(out))
+            except BlockingIOError:
+                continue
+            if not chunk:
+                # A pty whose other end has gone reads as end of file.
+                time.sleep(0.01)
+                continue
+            out += chunk
+        return bytes(out)
+
+    def flush_input(self):
+        self.termios.tcflush(self.fd, self.termios.TCIFLUSH)
+
+    def close(self):
+        os.close(self.fd)
+
+
+class PySerialPort(object):
+    """The same through pyserial, for systems without termios."""
+
+    def __init__(self, name, baud):
+        import serial
+        self.name = name
+        self.ser = serial.Serial(name, baud, bytesize=8, parity="N",
+                                 stopbits=1, timeout=0, xonxoff=False,
+                                 rtscts=False, dsrdtr=False)
+        self.baud = baud
+
+    def set_baud(self, baud):
+        self.ser.flush()
+        self.ser.baudrate = baud
+        self.baud = baud
+
+    def write(self, data):
+        self.ser.write(data)
+
+    def read(self, count, timeout):
+        out = bytearray()
+        deadline = time.monotonic() + timeout
+        while len(out) < count and time.monotonic() < deadline:
+            chunk = self.ser.read(count - len(out))
+            if chunk:
+                out += chunk
+            else:
+                time.sleep(0.002)
+        return bytes(out)
+
+    def flush_input(self):
+        self.ser.reset_input_buffer()
+
+    def close(self):
+        self.ser.close()
+
+
+def open_port(name, baud):
+    try:
+        import termios  # noqa: F401
+    except ImportError:
+        try:
+            return PySerialPort(name, baud)
+        except ImportError:
+            raise LinkError("this system has no termios; install pyserial")
+    return PosixPort(name, baud)
+
+
+# ---- the protocol -----------------------------------------------------------
+
+class Link(object):
+    def __init__(self, port, trace=False):
+        self.port = port
+        self.trace = trace
+        self.echo_timeout = 0.5
+        self.raw_reads = True       # 'N' until the ROM refuses it
+
+    # -- bytes --
+
+    def _note(self, direction, data):
+        if self.trace and data:
+            sys.stderr.write("  %s %s\n" % (direction, " ".join(
+                "%02X" % b for b in data[:24])
+                + (" ..." if len(data) > 24 else "")))
+
+    def send(self, data):
+        self._note(">", data)
+        self.port.write(data)
+
+    def recv(self, count, timeout):
+        data = self.port.read(count, timeout)
+        self._note("<", data)
+        return data
+
+    def recv_exact(self, count, timeout, what):
+        data = self.recv(count, timeout)
+        if len(data) != count:
+            raise LinkError("%s: %d of %d bytes came" % (what, len(data), count))
+        return data
+
+    def quiet(self, settle=0.15, limit=3.0):
+        """Reads until the line has said nothing for [settle] seconds."""
+        deadline = time.monotonic() + limit
+        while time.monotonic() < deadline:
+            if not self.port.read(4096, settle):
+                return
+        self.port.flush_input()
+
+    def put(self, ch, timeout=None):
+        """One character, and its echo: the protocol's only flow control."""
+        b = ch if isinstance(ch, bytes) else ch.encode("latin1")
+        self.send(b)
+        got = self.recv(1, timeout or self.echo_timeout)
+        if not got:
+            raise Silent("sent %r and nothing came back" % b.decode("latin1"))
+        if got != b:
+            raise Refused(b, got)
+
+    def command(self, text):
+        for ch in text:
+            self.put(ch)
+
+    # -- commands --
+
+    def resync(self):
+        """R F ?: a read abandoned at its second digit. Back to idle."""
+        self.quiet(settle=0.05, limit=1.0)
+        self.put("R")
+        self.put("F")
+        self.put("?")
+
+    def alive(self, timeout=0.25):
+        self.port.flush_input()
+        saved, self.echo_timeout = self.echo_timeout, timeout
+        try:
+            self.put("R")
+            self.put("F")
+            self.put("?")
+            return True
+        except LinkError:
+            return False
+        finally:
+            self.echo_timeout = saved
+
+    def read32(self, addr):
+        """'R': 32 bytes, as hex."""
+        self.command("R%06X" % addr)
+        text = self.recv_exact(65, 3.0, "read at H'%06X" % addr)
+        if text[64:] != b"O":
+            raise LinkError("read at H'%06X did not end in 'O'" % addr)
+        try:
+            return bytes.fromhex(text[:64].decode("ascii"))
+        except ValueError:
+            raise LinkError("read at H'%06X: not hex: %r" % (addr, text[:64]))
+
+    def read_byte(self, addr):
+        """'r': one byte, as hex."""
+        self.command("r%06X" % addr)
+        text = self.recv_exact(3, 3.0, "read at H'%06X" % addr)
+        if text[2:] != b"O":
+            raise LinkError("read at H'%06X did not end in 'O'" % addr)
+        return int(text[:2].decode("ascii"), 16)
+
+    def read_page(self, addr):
+        """'N': 256 raw bytes."""
+        self.command("N%06X" % addr)
+        data = self.recv_exact(PAGE + 1, 3.0, "page at H'%06X" % addr)
+        if data[PAGE:] != b"O":
+            raise LinkError("page at H'%06X did not end in 'O'" % addr)
+        return data[:PAGE]
+
+    def write_byte(self, addr, value):
+        """'w': one byte. True if the ROM read the same back -- which a
+        write-only register or an input pin will not give, and need not."""
+        self.command("w%06X%02X" % (addr, value))
+        status = self.recv_exact(1, 3.0, "write at H'%06X" % addr)
+        if status not in (b"O", b"N"):
+            raise LinkError("write at H'%06X answered %r" % (addr, status))
+        return status == b"O"
+
+    def halt(self):
+        """'H': stop everything but the link. False if the ROM cannot."""
+        try:
+            self.put("H")
+        except Refused as e:
+            if e.got == b"Q":
+                return False
+            raise
+        return True
+
+    def checksum(self, addr, length):
+        """'L': the machine's own sum of a range."""
+        self.command("L%06X%06X" % (addr, length))
+        text = self.recv_exact(9, 60.0, "checksum at H'%06X" % addr)
+        if text[8:] != b"O":
+            raise LinkError("checksum at H'%06X did not end in 'O'" % addr)
+        return int(text[:8].decode("ascii"), 16)
+
+    def version(self):
+        """'V': the BIOS version byte, or None if the ROM has no such command."""
+        try:
+            self.put("V")
+        except Refused as e:
+            if e.got == b"Q":
+                return None
+            raise
+        text = self.recv_exact(2, 2.0, "version")
+        return int(text.decode("ascii"), 16)
+
+    def identify(self):
+        """'I': the ROM's three lines about itself."""
+        try:
+            self.put("I")
+        except Refused as e:
+            if e.got == b"Q":
+                return []
+            raise
+        text = bytearray()
+        deadline = time.monotonic() + 3.0
+        while text.count(b"\r") < 3 and time.monotonic() < deadline:
+            more = self.recv(64, 0.3)
+            if not more and text:
+                break
+            text += more
+        return [l.decode("latin1").strip() for l in bytes(text).split(b"\r")
+                if l.strip()]
+
+    def read_block(self, addr):
+        """256 bytes from [addr]: raw if the ROM will, in hex if it will not."""
+        if self.raw_reads:
+            try:
+                return self.read_page(addr)
+            except Refused as e:
+                if e.sent != b"N" or e.got != b"Q":
+                    raise
+                say("the ROM has no raw read ('N'); reading in hex, which "
+                    "is four times slower")
+                self.raw_reads = False
+        out = bytearray()
+        for off in range(0, PAGE, 32):
+            out += self.read32((addr + off) & 0xFFFFFF)
+        return bytes(out)
+
+
+# ---- getting hold of the machine --------------------------------------------
+
+def find_running(link, verbose):
+    """Looks for a machine that is switched on and answering. The rate it
+    answers at, or None."""
+    for rate in PROBE_RATES:
+        try:
+            link.port.set_baud(rate)
+        except LinkError:
+            continue
+        time.sleep(0.05)
+        if link.alive():
+            return rate
+        if verbose:
+            say("no answer at %d baud" % rate)
+    return None
+
+
+def claim(link, timeout):
+    """Answers a "BOS" with "EB". On the PC port the ROM echoes each
+    character it matches and sends 'Q' for one it does not, starting the
+    match again -- and it throws one waiting byte away before it starts
+    looking, so the first 'E' may need sending twice."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        link.send(b"E")
+        if link.recv(1, 0.25) != b"E":
+            continue
+        link.send(b"B")
+        got = link.recv(1, 0.25)
+        if got == b"B":
+            return
+    raise LinkError('the machine announced itself but did not take "EB"')
+
+
+def await_announcement(link, timeout):
+    """Waits for "BOS". False if it does not come."""
+    seen = b""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        seen = (seen + link.recv(1, 0.2))[-3:]
+        if seen == b"BOS":
+            return True
+    return False
+
+
+def catch_at_reset(link, wait):
+    """The boot window: "BOS" at reset, "EB" to claim it, 'M' to say the ROM
+    has stayed put."""
+    link.port.set_baud(DEFAULT_RATE)
+    link.port.flush_input()
+    say("nothing is answering. Switch the machine off and on now; waiting "
+        "%d seconds for it to announce itself" % wait)
+    if not await_announcement(link, wait):
+        raise LinkError('no "BOS" in %d seconds -- is this the right port, '
+                        'and the cable in the machine\'s PC socket?' % wait)
+    claim(link, 2.0)
+    # 'M': staying in the ROM. 'N': handing over to the application, which
+    # means the claim came too late. A BIOS 1.10 ROM may add a '!' if a line
+    # error was latched when it came up.
+    deadline = time.monotonic() + 3.0
+    while time.monotonic() < deadline:
+        got = link.recv(1, 0.5)
+        if got == b"M":
+            link.quiet()
+            return
+        if got == b"N":
+            raise LinkError("the machine started its application before the "
+                            "claim landed; switch it off and on again")
+    raise LinkError("the machine took the claim and then said nothing")
+
+
+def change_rate(link, baud, running):
+    """'J': a new bit rate at both ends. With the application running the
+    exchange is the one the machine's own PC software uses: TrME first, and
+    "YQ" after the claim, which the application acknowledges with 'O'."""
+    old = link.port.baud
+    link.command(("TrME" if running else "") + "J%02X" % BRR[baud])
+    link.port.set_baud(baud)
+    try:
+        if not await_announcement(link, 5.0):
+            raise LinkError("no announcement at %d baud" % baud)
+        claim(link, 2.0)
+        if running:
+            link.command("YQ")
+            link.recv(1, 4.0)           # the 'O'; not insisted on
+        link.quiet()
+        link.resync()
+    except LinkError as e:
+        # The ROM gives up on a rate the host does not follow and announces
+        # itself at the default until it is claimed there.
+        say("could not move to %d baud (%s); going back to %d"
+            % (baud, e, DEFAULT_RATE))
+        link.port.set_baud(DEFAULT_RATE)
+        if not await_announcement(link, 15.0):
+            link.port.set_baud(old)
+            if not link.alive(0.5):
+                raise LinkError("lost the machine changing rate; switch it "
+                                "off and on and try again")
+            return
+        claim(link, 2.0)
+        if running:
+            link.command("YQ")
+            link.recv(1, 4.0)
+        link.quiet()
+        link.resync()
+
+
+# ---- the embroidery module ---------------------------------------------------
+
+def identity(link):
+    """The application's identity block, as text."""
+    raw = link.read32(IDENTITY_ADDR)
+    return "".join(chr(b) if 32 <= b < 127 else " " for b in raw).strip()
+
+
+def in_session(link):
+    """Whether the host is talking to the module. In the sewing machine's own
+    address space H'57FF80 reads B4 A5; through the bridge it does not."""
+    return link.read32(SENTINEL_ADDR)[0] != SENTINEL_SEWING
+
+
+def open_session(link):
+    """TrME, then YQ: the application joins its two ports and says 'O'."""
+    link.command("TrMEYQ")
+    if link.recv(1, 4.0) != b"O":
+        raise LinkError("the machine did not open a link to the embroidery "
+                        "module -- is the module attached and switched on?")
+    link.quiet()
+    link.resync()
+
+
+def close_session(link):
+    """TrME again: it passes through the bridge both ways and ends it."""
+    for _ in range(3):
+        try:
+            link.resync()
+            link.command("TrME")
+            link.quiet()
+            if not in_session(link):
+                return True
+        except LinkError:
+            pass
+        time.sleep(0.5)
+    return False
+
+
+# ---- the settings EEPROM ------------------------------------------------------
+
+class I2cBus(object):
+    """The two-wire bus on port 4, worked from outside through the ROM.
+
+    SCL is always driven. SDA is driven while the host is sending and let go
+    -- the pin made an input, with its pull-up on -- while the device is, as
+    the firmware does it. The other six pins are made inputs and their data
+    bits written back as they were found."""
+
+    def __init__(self, link):
+        self.link = link
+        self.keep = link.read_byte(P4DR) & ~(SDA | SCL) & 0xFF
+        self.sda = self.scl = self.driving = None
+        # The firmware's own bring-up: clock out and high, the pull-up on,
+        # data out and high, then a stop so a part left mid-transfer lets go.
+        link.write_byte(P4DDR, SCL)
+        self.driving = False
+        self._levels(True, True)
+        link.write_byte(P4PCR, link.read_byte(P4PCR) | SDA)
+        self.drive(True)
+        self.stop()
+
+    def _levels(self, sda, scl):
+        if (sda, scl) != (self.sda, self.scl):
+            self.link.write_byte(P4DR, self.keep | (SDA if sda else 0)
+                                 | (SCL if scl else 0))
+            self.sda, self.scl = sda, scl
+
+    def clock(self, high):
+        self._levels(self.sda, high)
+
+    def drive(self, high):
+        """SDA from this end."""
+        self._levels(high, self.scl)
+        if not self.driving:
+            self.link.write_byte(P4DDR, SCL | SDA)
+            self.driving = True
+
+    def release(self):
+        """SDA to the device."""
+        if self.driving:
+            self.link.write_byte(P4DDR, SCL)
+            self.driving = False
+
+    def sample(self):
+        return bool(self.link.read_byte(P4DR) & SDA)
+
+    def start(self):
+        """SDA falling while SCL is high. Also the repeated start."""
+        self.drive(True)
+        self.clock(True)
+        self.drive(False)
+        self.clock(False)
+
+    def stop(self):
+        """SDA rising while SCL is high."""
+        self.clock(False)
+        self.drive(False)
+        self.clock(True)
+        self.drive(True)
+
+    def send(self, value):
+        """Eight bits out, most significant first. True if acknowledged."""
+        for bit in range(7, -1, -1):
+            self.drive(bool(value >> bit & 1))
+            self.clock(True)
+            self.clock(False)
+        self.release()
+        self.clock(True)
+        acked = not self.sample()
+        self.clock(False)
+        return acked
+
+    def receive(self, more):
+        """Eight bits in, then an acknowledge if more are wanted."""
+        self.release()
+        value = 0
+        for _ in range(8):
+            self.clock(True)
+            value = value << 1 | (1 if self.sample() else 0)
+            self.clock(False)
+        self.drive(not more)
+        self.clock(True)
+        self.clock(False)
+        return value
+
+
+def eeprom_pass(bus, control, note, size):
+    """[size] bytes in one sequential read from address 0, or None if
+    nothing acknowledges [control]."""
+    bus.start()
+    if not bus.send(control):
+        bus.stop()
+        return None
+    if not bus.send(0x00):
+        bus.stop()
+        raise LinkError("the EEPROM took its control byte but not an address")
+    bus.start()
+    if not bus.send(control | 1):
+        bus.stop()
+        raise LinkError("the EEPROM did not acknowledge the read")
+    data = bytearray()
+    for i in range(size):
+        data.append(bus.receive(i < size - 1))
+        note(len(data))
+    bus.stop()
+    return bytes(data)
+
+
+def read_eeprom(link, quiet, size=EEPROM_SIZE):
+    """The first [size] bytes of the EEPROM, read until two passes agree
+    byte for byte."""
+    tty = sys.stderr.isatty() and not quiet
+
+    def note(n):
+        if tty and n % 4 == 0:
+            sys.stderr.write("\r  EEPROM pass %d: %d/%d bytes"
+                             % (len(passes) + 1, n, size))
+            sys.stderr.flush()
+
+    bus = I2cBus(link)
+    passes = []
+    control = None
+    try:
+        for candidate in EEPROM_CONTROL:
+            first = eeprom_pass(bus, candidate, note, size)
+            if first is not None:
+                control = candidate
+                passes.append(first)
+                break
+        if control is None:
+            raise LinkError("no EEPROM acknowledged on port 4 (tried %s)"
+                            % ", ".join("H'%02X" % c for c in EEPROM_CONTROL))
+        passes.append(eeprom_pass(bus, control, note, size) or b"")
+        if passes[0] != passes[1]:
+            passes.append(eeprom_pass(bus, control, note, size) or b"")
+    finally:
+        if tty:
+            sys.stderr.write("\n")
+    for a in range(len(passes)):
+        for b in range(a + 1, len(passes)):
+            if passes[a] == passes[b] and len(passes[a]) == size:
+                return passes[a], control
+    raise LinkError("the EEPROM read differently three times running")
+
+
+def repeat_period(data):
+    """The shortest run that [data] is nothing but repeats of, or its own
+    length when it does not repeat."""
+    n = len(data)
+    for period in range(1, n // 2 + 1):
+        if n % period == 0 and data == data[:period] * (n // period):
+            return period
+    return n
+
+
+# Where the firmware sends its two values, which a two-register part takes as
+# "write register 0" and "write register 1".
+REGISTER_ADDRESSES = (0xA9, 0xAA)
+
+
+def eeprom_json(data, control):
+    """The part in the form the simulator keeps it: eeprom.json, always the
+    256 bytes its model has. A read that is one pair of bytes repeated is a
+    two-register part, and the pair goes where the firmware addresses it."""
+    import json
+    image = bytearray(b"\xFF" * EEPROM_SIZE)
+    if len(data) >= 2 and repeat_period(data) == 2:
+        for at, value in zip(REGISTER_ADDRESSES, data[:2]):
+            image[at] = value
+        what = ("The part answered the same two bytes in turn, H'%02X H'%02X, "
+                "so it is a two-register device and not a memory; they are "
+                "at H'%02X and H'%02X here, the addresses the firmware sends "
+                "them to, and the rest is H'FF. "
+                % ((data[0], data[1]) + REGISTER_ADDRESSES))
+    else:
+        image[:len(data)] = data
+        what = ("" if len(data) == EEPROM_SIZE else
+                "Only the first %d bytes were read; the rest is H'FF. "
+                % len(data))
+    rows = ["%02X: %s" % (a, " ".join("%02X" % b for b in image[a:a + 16]))
+            for a in range(0, len(image), 16)]
+    return json.dumps({
+        "device": "artista 180 settings EEPROM, on port 4",
+        "note": "Read from a machine by artista180download; it answered "
+                "control byte H'%02X. %sSixteen bytes to a row, "
+                "\"address: bytes\", all hexadecimal." % (control, what),
+        "size": len(image),
+        "rows": rows}, indent=2) + "\n"
+
+
+def describe_eeprom(data, info):
+    """Says what a read looks like when it does not look like a memory."""
+    period = repeat_period(data)
+    if len(data) < 4 or period == len(data):
+        return
+    if period == 1:
+        info("every byte reads H'%02X: %s" % (
+            data[0], "a blank part, or nothing driving the line"
+            if data[0] == 0xFF else "one register, or a stuck line"))
+    elif period == 2:
+        info("it answers the same two bytes in turn, H'%02X H'%02X: a "
+             "two-register part -- a dual digital potentiometer, say -- "
+             "and not a memory. --eeprom-size 2 reads all there is"
+             % (data[0], data[1]))
+    else:
+        info("it repeats every %d bytes: a %d-byte part, or one written "
+             "that way" % (period, period))
+
+
+# ---- the dump ---------------------------------------------------------------
+
+class Progress(object):
+    def __init__(self, total, quiet):
+        self.total = total
+        self.quiet = quiet
+        self.tty = sys.stderr.isatty()
+        self.started = time.monotonic()
+        self.last = 0.0
+
+    def show(self, done, addr, note=""):
+        if self.quiet:
+            return
+        now = time.monotonic()
+        if not note and done < self.total and now - self.last < \
+                (0.2 if self.tty else 15.0):
+            return
+        self.last = now
+        elapsed = now - self.started
+        rate = done / elapsed if elapsed > 0 else 0
+        left = (self.total - done) / rate if rate > 0 else 0
+        line = "  %5.1f%%  %d/%d bytes  at H'%06X  %d B/s  %s left%s" % (
+            100.0 * done / self.total if self.total else 100.0, done,
+            self.total, addr, rate, clock(left), "  " + note if note else "")
+        if self.tty:
+            sys.stderr.write("\r" + line.ljust(78))
+        else:
+            sys.stderr.write(line + "\n")
+        sys.stderr.flush()
+
+    def end(self):
+        if not self.quiet and self.tty:
+            sys.stderr.write("\n")
+            sys.stderr.flush()
+
+
+def clock(seconds):
+    seconds = int(seconds)
+    return "%d:%02d:%02d" % (seconds // 3600, seconds // 60 % 60, seconds % 60)
+
+
+def read_with_retries(link, addr, progress, done):
+    """One block, tried again after a resynchronisation if it goes wrong."""
+    last = None
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            return link.read_block(addr)
+        except LinkError as e:
+            last = e
+            progress.show(done, addr, "%s; attempt %d of %d"
+                          % (e, attempt, ATTEMPTS))
+            time.sleep(min(0.3 * attempt, 3.0))
+            try:
+                link.resync()
+            except LinkError:
+                pass
+    raise LinkError("giving up at H'%06X: %s" % (addr, last))
+
+
+def dump(link, segments, out, quiet):
+    """Reads each (name, start, end) to [out], back to back. Returns the
+    bytes written."""
+    progress = Progress(sum(e - s for _, s, e in segments), quiet)
+    done = 0
+    try:
+        for _, start, end in segments:
+            addr = start
+            while addr < end:
+                block = read_with_retries(link, addr, progress, done)
+                block = block[:min(PAGE, end - addr)]
+                out.write(block)
+                out.flush()
+                addr += len(block)
+                done += len(block)
+                progress.show(done, addr)
+    finally:
+        progress.end()
+    return done
+
+
+def verify(link, path, segments, quiet):
+    """Asks the machine for its own sum of each 64K and compares it with
+    what was written. RAM and the on-chip registers change under the dump,
+    so a difference there is expected; one in flash is not."""
+    bad = []
+    with open(path, "rb") as f:
+        for _, start, end in segments:
+            addr = start
+            while addr < end:
+                n = min(0x10000 - (addr & 0xFFFF), end - addr)
+                mine = sum(f.read(n)) & 0xFFFFFFFF
+                try:
+                    theirs = link.checksum(addr, n)
+                except LinkError as e:
+                    say("checksum at H'%06X failed: %s" % (addr, e))
+                    try:
+                        link.resync()
+                    except LinkError:
+                        pass
+                    theirs = None
+                if theirs == 0xAFAFAFAF and mine != theirs:
+                    theirs = None    # the ROM's "will not sum this" value
+                if theirs is not None and theirs != mine:
+                    bad.append((addr, addr + n - 1))
+                if not quiet:
+                    sys.stderr.write("\r  checking H'%06X" % addr)
+                    sys.stderr.flush()
+                addr += n
+    if not quiet:
+        sys.stderr.write("\n")
+    return bad
+
+
+# ---- the command line -------------------------------------------------------
+
+def hex_address(text):
+    t = text.strip()
+    for prefix in ("H'", "h'", "0x", "0X"):
+        if t.startswith(prefix):
+            t = t[len(prefix):]
+    try:
+        v = int(t, 16)
+    except ValueError:
+        raise argparse.ArgumentTypeError("%r is not a hex address" % text)
+    if not 0 <= v <= SPACE_END:
+        raise argparse.ArgumentTypeError("%r is outside the 24-bit space" % text)
+    return v
+
+
+def parse(argv):
+    p = argparse.ArgumentParser(
+        prog=PROGRAM,
+        description="Download the firmware from a Bernina artista 180 over "
+                    "its serial port: the sewing machine by default, the "
+                    "embroidery module with -e, a PC card in the module "
+                    "with -c, the sewing machine's settings EEPROM with "
+                    "--eeprom.",
+        epilog="The image is the address space as the processor sees it, "
+               "H'000000 first. The whole of it is 16 Mbytes and takes about "
+               "fifty minutes at 57600 baud; --start 200000 --end 400000 "
+               "is the application's flash alone. With -f the image is the "
+               "flash devices back to back -- the simulator's flash file: "
+               "ten minutes. --eeprom is a separate download: it stops the "
+               "machine's application and restarts the machine afterwards.")
+    p.add_argument("-p", "--port", required=True, metavar="PORTNAME",
+                   help="the serial port: /dev/ttyUSB0, "
+                        "/dev/cu.usbserial-XXXX, COM3")
+    which = p.add_mutually_exclusive_group()
+    which.add_argument("-e", "--embroidery", action="store_true",
+                       help="download the embroidery module's firmware")
+    which.add_argument("-c", "--pccard", action="store_true",
+                       help="download the contents of the PC card in the "
+                            "embroidery module")
+    which.add_argument("--eeprom", action="store_true",
+                       help="download the sewing machine's settings EEPROM "
+                            "and nothing else; this stops the machine's "
+                            "application and restarts the machine")
+    p.add_argument("-f", "--flashonly", action="store_true",
+                   help="download only the flash devices, back to back")
+    p.add_argument("--eeprom-size", type=int, default=None, metavar="BYTES",
+                   help="with --eeprom, how many bytes to read (default %d; "
+                        "2 for a part that turns out to hold two registers)"
+                        % EEPROM_SIZE)
+    p.add_argument("--eeprom-json", metavar="FILENAME",
+                   help="with --eeprom, also write it as the simulator's "
+                        "eeprom.json")
+    p.add_argument("-o", "--output", metavar="FILENAME",
+                   help="write the image here (default: stdout)")
+    p.add_argument("-b", "--baud", type=int, default=None,
+                   choices=sorted(r for r in BRR if r >= DEFAULT_RATE),
+                   help="rate to move the link to (default %d; the "
+                        "embroidery module needs %d). With --eeprom the "
+                        "link is left at the rate the machine is found at "
+                        "unless this is given"
+                        % (BRIDGE_RATE, BRIDGE_RATE))
+    p.add_argument("--start", type=hex_address, metavar="HEX",
+                   help="first address (default 000000; C00000 with -c)")
+    p.add_argument("--end", type=hex_address, metavar="HEX",
+                   help="address to stop before (default 1000000; E00000 "
+                        "with -c)")
+    p.add_argument("--boot", action="store_true",
+                   help="do not look for a running machine: wait for it to "
+                        "be switched on and catch its boot ROM")
+    p.add_argument("--wait", type=int, default=60, metavar="SECONDS",
+                   help="how long to wait for the machine to be switched on "
+                        "(default 60)")
+    p.add_argument("--verify", action="store_true",
+                   help="afterwards, compare the machine's own checksum of "
+                        "each 64K with the file (needs -o)")
+    p.add_argument("--force", action="store_true",
+                   help="read the card window even if no card is reported")
+    p.add_argument("-q", "--quiet", action="store_true",
+                   help="no progress, only errors")
+    p.add_argument("-v", "--verbose", action="count", default=0,
+                   help="say more; twice to show every byte")
+    args = p.parse_args(argv)
+
+    if args.flashonly and (args.start is not None or args.end is not None):
+        p.error("-f chooses its own ranges; leave --start and --end out")
+    if args.eeprom:
+        if args.flashonly:
+            p.error("--eeprom and -f are separate downloads; run them one "
+                    "after the other")
+        if args.start is not None or args.end is not None:
+            p.error("--eeprom reads the EEPROM, not a range of memory; "
+                    "leave --start and --end out")
+        if args.verify:
+            p.error("--verify checks memory against the machine's own sum; "
+                    "the EEPROM is read twice instead")
+    elif args.eeprom_json or args.eeprom_size is not None:
+        p.error("--eeprom-json and --eeprom-size go with --eeprom")
+    if args.eeprom_size is None:
+        args.eeprom_size = EEPROM_SIZE
+    if not 1 <= args.eeprom_size <= EEPROM_SIZE:
+        p.error("--eeprom-size is from 1 to %d" % EEPROM_SIZE)
+    if args.baud is None and not args.eeprom:
+        # The EEPROM is read a character at a time, each waiting on its
+        # echo: the rate makes no difference to it, so it is left alone.
+        args.baud = BRIDGE_RATE
+    if args.start is None:
+        args.start = CARD_START if args.pccard else 0
+    if args.end is None:
+        args.end = CARD_END if args.pccard else SPACE_END
+    if args.end <= args.start:
+        p.error("--end must be above --start")
+    if args.verify and not args.output:
+        p.error("--verify needs -o: the file is read back")
+    if (args.embroidery or args.pccard) and args.baud != BRIDGE_RATE:
+        p.error("the embroidery module is reached at %d baud; leave -b alone"
+                % BRIDGE_RATE)
+    return args
+
+
+def run(args):
+    to_stdout = args.output in (None, "-")
+    if to_stdout and sys.stdout.isatty():
+        raise LinkError("the image is binary and stdout is a terminal; "
+                        "use -o FILENAME or redirect it")
+    module = args.embroidery or args.pccard
+    info = (lambda m: None) if args.quiet else say
+
+    port = open_port(args.port, DEFAULT_RATE)
+    link = Link(port, trace=args.verbose >= 2)
+    close_after = False
+    running = False
+    restart = False
+    segments = [("memory", args.start, args.end)]
+    if args.eeprom:
+        segments = []
+    elif args.flashonly and args.pccard:
+        info("-f changes nothing with -c: the card is flash throughout")
+    elif args.flashonly and module:
+        segments = list(MODULE_FLASH)
+    elif args.flashonly:
+        segments = list(SEWING_FLASH)
+    try:
+        # ---- find it
+        rate = None if args.boot else find_running(link, args.verbose)
+        if rate is not None:
+            running = True
+            info("the machine is answering at %d baud" % rate)
+        else:
+            if module:
+                if not args.boot:
+                    say("nothing is answering on %s" % args.port)
+                raise LinkError(
+                    "the embroidery module is reached through the sewing "
+                    "machine's running application, which has to answer "
+                    "first. Switch the machine on with the module attached, "
+                    "wait for it to finish starting, and try again")
+            catch_at_reset(link, args.wait)
+            restart = True
+            info("caught the boot ROM")
+
+        # ---- what it says it is
+        ver = link.version()
+        if ver is not None:
+            info("BIOS version byte H'%02X" % ver)
+        for line in link.identify():
+            info("  " + line)
+
+        # ---- faster
+        if args.baud is not None and port.baud != args.baud:
+            change_rate(link, args.baud, running)
+            info("link is at %d baud" % port.baud)
+
+        # ---- which processor
+        if running:
+            session = in_session(link)
+            # Whoever opened it, a session is not left behind: the machine
+            # shows nothing of the module's while one is open.
+            close_after = module
+            if module and not session:
+                info("sewing machine: %s" % identity(link))
+                open_session(link)
+                if not in_session(link):
+                    raise LinkError("the link opened but the sewing machine "
+                                    "is still the one answering")
+            elif module:
+                info("a link to the embroidery module is already open")
+            elif session:
+                info("a link to the embroidery module is open; closing it")
+                if not close_session(link):
+                    say("could not tell that it closed -- check the "
+                        "identity below is the sewing machine's")
+        info("%s: %s" % ("embroidery module" if module else "sewing machine",
+                         identity(link)))
+
+        if args.pccard:
+            status = link.read_byte(CARD_STATUS_ADDR)
+            if status & 0x01:
+                info("a card is in (status H'%02X)" % status)
+            elif args.force:
+                say("the module reports no card (status H'%02X); reading "
+                    "the window anyway" % status)
+            else:
+                raise LinkError("the module reports no card (status H'%02X); "
+                                "--force reads the window regardless" % status)
+        if module and port.baud < BRIDGE_RATE:
+            # The bridge buffers 111 bytes a direction; a raw page from the
+            # module would overrun it on a slower PC link.
+            link.raw_reads = False
+
+        # ---- read
+        out = sys.stdout.buffer if to_stdout else open(args.output, "wb")
+        try:
+            if args.eeprom:
+                if running:
+                    info("stopping the application to read the EEPROM; the "
+                         "machine restarts afterwards")
+                    if not link.halt():
+                        raise LinkError("the ROM has no halt ('H'). With "
+                                        "--boot the machine is caught before "
+                                        "its application starts and needs "
+                                        "none")
+                    restart = True
+                info("reading %d bytes of the settings EEPROM, twice"
+                     % args.eeprom_size)
+                contents, control = read_eeprom(link, args.quiet,
+                                                args.eeprom_size)
+                out.write(contents)
+                out.flush()
+                info("read the EEPROM: %d bytes, control byte H'%02X"
+                     % (len(contents), control))
+                describe_eeprom(contents, info)
+                if args.eeprom_json:
+                    with open(args.eeprom_json, "w") as f:
+                        f.write(eeprom_json(contents, control))
+            else:
+                size = sum(e - s for _, s, e in segments)
+                per_byte = 10.0 if link.raw_reads else 21.0
+                offset = 0
+                for name, s, e in segments:
+                    info("  offset H'%06X: H'%06X-H'%06X, %d bytes%s"
+                         % (offset, s, e - 1, e - s,
+                            ", " + name if args.flashonly else ""))
+                    offset += e - s
+                info("reading %d bytes: about %s"
+                     % (size, clock(size * per_byte / port.baud)))
+                done = 0
+                try:
+                    done = dump(link, segments, out, args.quiet)
+                    info("read %d bytes" % done)
+                finally:
+                    if done != size:
+                        say("stopped after %d of %d bytes%s" % (
+                            done, size,
+                            "" if to_stdout
+                            else "; they are in " + args.output))
+        finally:
+            if not to_stdout:
+                out.close()
+
+        if args.verify:
+            bad = verify(link, args.output, segments, args.quiet)
+            if bad:
+                say("the machine's checksum differs from the file in:")
+                for lo, hi in bad:
+                    say("  H'%06X-H'%06X" % (lo, hi))
+                say("RAM and the on-chip registers change while they are "
+                    "read; a difference in flash means a bad read")
+            else:
+                info("every 64K checks against the machine's own sum")
+    finally:
+        try:
+            if close_after:
+                if close_session(link):
+                    info("closed the link to the embroidery module")
+                else:
+                    say("could not close the link to the embroidery module; "
+                        "switch the machine off and on")
+            if restart:
+                # Caught at reset, or halted: let it start its application.
+                try:
+                    link.put("X")
+                    info("restarted the machine")
+                except LinkError:
+                    pass
+        finally:
+            port.close()
+    return 0
+
+
+def main(argv=None):
+    args = parse(sys.argv[1:] if argv is None else argv)
+    try:
+        return run(args)
+    except KeyboardInterrupt:
+        sys.stderr.write("\n")
+        say("interrupted")
+        return 130
+    except (LinkError, OSError) as e:
+        say(str(e))
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
