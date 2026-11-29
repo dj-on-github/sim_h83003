@@ -74,6 +74,11 @@ def main():
         print('stores whose two sides are the same address:')
         for f in files:
             for i, line in enumerate(open(f).read().split('\n'), 1):
+                # A fixed one gets quoted in the comment explaining it, so
+                # skip comment lines or the sweep reports its own notes.
+                stripped = line.lstrip()
+                if stripped.startswith(('*', '/*', '//')):
+                    continue
                 m = SELF.search(line)
                 # Normalise before comparing: 0x00FFFEEA and 0xFFFEEA are the
                 # same address written two ways, and the first draft of this

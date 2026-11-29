@@ -652,13 +652,13 @@ void hitbox_set_state(u16 first, u16 last, u8 what, u32 picture)
             break;
 
         case 0x04:
-            /* Handed over: the state stays, only the style changes. */
+            /* Handed over: the state stays, only the style changes.
+             *
+             * V2 has an arm here for a box that was blanked -- H'211B64,
+             * eighteen instructions with nothing opposite them in V1 -- and
+             * so did the C. A box at state H'05 is left alone. */
             if (style != 0x03) break;
-            if (REG8(e + 0x10) == 0x01) {
-                hitbox_face(e, picture, 0x00);
-            } else if (REG8(e + 0x10) == 0x05) {
-                hitbox_rect_inset(e, LCD_FRAME_B, 0x00);
-            }
+            if (REG8(e + 0x10) == 0x01) hitbox_face(e, picture, 0x00);
             REG8(e + 0x11) = 0x04;
             break;
 
@@ -674,10 +674,8 @@ void hitbox_set_state(u16 first, u16 last, u8 what, u32 picture)
             } else if (REG8(e + 0x10) == 0x02) {
                 hitbox_rect_raw(e, LCD_FRAME_A, 0x02);
                 REG8(e + 0x11) = 0x03;
-            } else if (REG8(e + 0x10) == 0x05) {
-                hitbox_blit_raw(e, HITBOX_PICTURE, LCD_FRAME_B);
-                REG8(e + 0x11) = 0x03;
             }
+            /* And no arm for state H'05 here either. */
             break;
 
         default:

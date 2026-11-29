@@ -14,6 +14,12 @@
 #   tools/check.sh touch_hit       one routine, in full
 #   CAP=0 tools/check.sh           no cap, over two hours
 #   CAP=50000000 tools/check.sh    a bigger cap
+#   IMG=/tmp/mine.bin tools/check.sh touch_hit    its own merged image
+#
+# IMG exists so a one-routine check can run while a full run is in flight.
+# compare_routines re-reads the image for every case, so overwriting the one
+# a run is using invalidates it from that case on -- that happened once and
+# cost a whole run. Give a parallel check its own IMG.
 #
 # tools/tally.py does the counting, and its header explains the three ways a
 # case can fail and why two of them must not be added together.
@@ -21,21 +27,22 @@ set -e
 cd "$(dirname "$0")/.."
 
 CAP=${CAP-10000000}
+IMG=${IMG-/tmp/appv1_merged.bin}
 if [ "$CAP" = "0" ]; then CAPARG=""; else CAPARG="--cap-steps $CAP"; fi
 make >/dev/null
 ./mergeapp -a app.bin \
     -m ../artista180_v1_flat.bin \
-    -o /tmp/appv1_merged.bin >/dev/null
+    -o "$IMG" >/dev/null
 cd ../..
 if [ -n "$1" ]; then
     dart run tool/compare_routines.dart \
         bernina_artista180/applicationv1/routines.json \
-        --rebuilt /tmp/appv1_merged.bin $CAPARG --only "$1"
+        --rebuilt "$IMG" $CAPARG --only "$1"
 else
     out=$(mktemp)
     dart run tool/compare_routines.dart \
         bernina_artista180/applicationv1/routines.json \
-        --rebuilt /tmp/appv1_merged.bin $CAPARG > "$out" 2>&1 || true
+        --rebuilt "$IMG" $CAPARG > "$out" 2>&1 || true
     # The compare is run with "|| true" so a long run is not lost to a
     # single bad case. That also hides anything that stops the run dead, so
     # tally.py checks for completeness directly rather than for one cause of

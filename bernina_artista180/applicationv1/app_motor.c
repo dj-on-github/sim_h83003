@@ -323,8 +323,9 @@ void speed_target_service(void);
  * start of its group. */
 void pedal_restart_check(void)
 {
+    /* H'201BFE. No test: V2 asks H'114D82 bit 1 first and V1 does not. */
     REG8(0xFFFEFAUL) &= (u8)~0x10;
-    if (REG8(0x00110D08UL) & 0x02) queue_group_restart();
+    queue_group_restart();
 }
 
 /* H'200904. Hands the beeper a pattern: how long on, how long off, and how
@@ -412,7 +413,9 @@ void pedal_scan(void)
     if (mode == 0) {
         REG8(0x0011A52DUL) = 0;
     } else if (REG8(0x0011A52DUL) == 0) {
-        pedal_restart_check();
+        /* V2 calls pedal_restart_check here -- H'209AB8, its only caller
+         * over there. V1's H'201BFE has one caller too and it is
+         * sew_running_flags, so this one is V2's. */
         REG8(0x0011A52DUL) = 1;
     }
 

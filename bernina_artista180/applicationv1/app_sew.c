@@ -611,23 +611,32 @@ void display_refresh_tick(void)
     if (v & 0x40) REG8(0x00110D05UL) = (u8)(v & ~0x40);
 }
 
-/* H'204C86. The two knob values out to the panel. Bit 7 of H'FFFEE8 is the
- * refresh bit above and is kept; a value over H'64 goes across without its
- * companion. */
+/* H'202EEA. The two parameters handed to the panel.
+ *
+ * V2 scales and then clamps H'FFFEE7 against itself; V1 writes H'FFFEE4 from
+ * H'115C84 -- through sew_display_scale on the H'B4 data set, straight
+ * otherwise -- and clamps H'FFFEE7 from H'115C86. The C had V2's addresses
+ * on both halves: H'11A3AD where V1 reads H'115D97, and H'FFFEE8 where it
+ * writes H'FFFEE5.
+ *
+ * H'202F0C stores sew_display_scale's return into H'FFFEE4; that routine
+ * does not write it.
+ */
 void display_params_publish(void)
 {
     u8 v;
 
-    sew_display_scale(REG8(0x00115C84UL));
-
-    v = REG8(0x00FFFEE7UL);
-    if (v > 0x64) {
-        REG8(0xFFFEE7UL) = 0x64;
+    if (STITCH_SET == 0xB4 && !(REG8(0x00FFFEF8UL) & 0x10)) {
+        REG8(0x00FFFEE4UL) = sew_display_scale(REG8(0x00115C84UL));
     } else {
-        REG8(0xFFFEE7UL) = v;
-        REG8(0xFFFEE8UL) = (u8)((u8)(REG8(0xFFFEE8UL) & 0x80) |
-                                REG8(0x0011A3ADUL));
+        REG8(0x00FFFEE4UL) = REG8(0x00115C84UL);
+        REG8(0x00FFFEE5UL) = (u8)((u8)(REG8(0x00FFFEE5UL) & 0x80) |
+                                  REG8(0x00115D97UL));
     }
+
+    v = REG8(0x00115C86UL);
+    if (v > 0x64) REG8(0x00FFFEE7UL) = 0x64;
+    else          REG8(0x00FFFEE7UL) = v;
 }
 
 /* H'207AEA. The widest the needle may swing, which depends on which presser

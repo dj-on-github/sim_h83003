@@ -1072,9 +1072,11 @@ void status_bar_refresh(u8 redraw_all)
     char text[6];
 
     if (redraw_all != 0) {
+        /* H'210A18. Five, not six. V2 writes H'11B0F0 between H'11AF1A and
+         * H'11AF1C and the port put that store on H'11AF1A as well, which
+         * is the self-assignment signature halftrans.py looks for. */
         REG16(0x0011AF18UL) = 0xFFFF;
         REG16(0x0011AF16UL) = 0xFFFF;
-        REG16(0x0011AF1AUL) = 0xFFFF;
         REG16(0x0011AF1AUL) = 0xFFFF;
         REG16(0x0011AF1CUL) = 0xFFFF;
         REG16(0x0011AF1EUL) = 0xFFFF;
@@ -1133,26 +1135,20 @@ void status_bar_refresh(u8 redraw_all)
         REG16(0x0011AF1EUL) = STATUS_FA_3;
     }
 
+    /* H'210D32. One mark, not two, and it is simply drawn or rubbed out --
+     * V2 clears the box first and then draws, asks H'FFFEF7 bit 3 before
+     * clearing, and follows the whole thing with a second block of 59
+     * instructions for that bit. None of that is here: there is no H'FFFEF7
+     * arm in this routine at all, and the picture is H'3A9609 rather than
+     * V2's H'348A83. */
     if (STATUS_FA_7 != REG16(0x0011AF1AUL)) {
         if (REG8(0x00FFFEFAUL) & 0x80) {
-            status_mark_clear();
             bitmap_draw(0x0032, 0x001E, 0x0046, 0x0025,
-                        (const u8 *)0x00348A83UL, LCD_FRAME_A);
-        } else if (!(REG8(0x00FFFEF7UL) & 0x08)) {
+                        (const u8 *)0x003A9609UL, LCD_FRAME_A);
+        } else {
             status_mark_clear();
         }
         REG16(0x0011AF1AUL) = STATUS_FA_7;
-    }
-
-    if (STATUS_F7_3 != REG16(0x0011AF1AUL)) {
-        if (REG8(0x00FFFEF7UL) & 0x08) {
-            status_mark_clear();
-            bitmap_draw(0x0032, 0x0020, 0x0046, 0x0025,
-                        (const u8 *)0x00348AD4UL, LCD_FRAME_A);
-        } else if (!(REG8(0x00FFFEFAUL) & 0x80)) {
-            status_mark_clear();
-        }
-        REG16(0x0011AF1AUL) = STATUS_F7_3;
     }
 }
 
@@ -3632,6 +3628,8 @@ void screen_body_2D(void)
 void screen_dispatch(void)
 {
     picker_cursor(0x04);
+    /* H'21DD28. Not in V2, and the C had neither the test nor the routine. */
+    if (REG8(0x001158DEUL) != 0) queue_entry_commit();
     if (REG8(0x0011AEE2UL) != 0) screen_restore_pending();
 
     if (message_hold_done() == 0) return;
@@ -3640,6 +3638,13 @@ void screen_dispatch(void)
 
     if (touch_settled() == 0 && REG16(0x0011A6C6UL) == 0xFFFF) {
         REG16(0x00115894UL) = REG16(0x0011A6C6UL);
+        return;
+    }
+
+    /* H'21DD68. A screen waiting on a message gets its own pass and nothing
+     * else: V2 has no such gate here. The exit does not write H'115894. */
+    if (REG8(0x00115892UL) == 0) {
+        message_wait_screen();
         return;
     }
 

@@ -282,34 +282,20 @@ void sew_service(void)
  * The two handlers share this routine's epilogue and cannot be entered on
  * their own, so they are written inline.
  */
-static const u8 sew_mode_holds[0x4E] = {
-    1,1,0,0,0,0,0,0,0,1,1,0,0,0,0,0,   /* 00..0F */
-    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,   /* 10..1F */
-    0,0,0,0,0,0,0,1,1,1,1,1,1,0,1,1,   /* 20..2F */
-    0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,   /* 30..3F */
-    0,1,1,1,1,0,1,1,1,1,1,1,0,1    /* 40..4D */
-};
-
-void sew_mode_dispatch(void)
-{
-    u8 mode = REG8(0x00115883UL);
-
-    if (mode <= 0x4D && sew_mode_holds[mode]) {
-        REG8(0xFFFEC4UL) |= 0x20;
-        return;
-    }
-
-    if (REG8(0xFFFEC4UL) & 0x01) return;
-
-    if (REG8(0x00110D08UL) & 0x02) {
-        if (QUEUE_POS == QUEUE_GROUP ||
-            (queue_entry_ref(QUEUE_POS) & 0x03FF) == QUEUE_END) {
-            REG8(0xFFFEC4UL) |= 0x20;
-        }
-    } else {
-        if (REG16(0x00110D28UL) >= 0x012C) REG8(0xFFFEC4UL) &= (u8)~0x20;
-    }
-}
+/* H'203280 sew_mode_dispatch is not in V1.
+ *
+ * V2's is 195 instructions behind a 78-entry table of screens that hold the
+ * machine, and its one caller is sew_running_flags. V1's sew_running_flags
+ * calls H'201BFE in that slot instead -- also one caller, the same caller --
+ * and H'201BFE is six instructions whose body is V2's pedal_restart_check
+ * (H'2037DC) with the test dropped. So the whole table and everything it
+ * decides is V2's, and what V1 does there is restart the group.
+ *
+ * It was worth finding. sew_mode_dispatch raises bit 5 of H'FFFEC4, the C
+ * called it on every pass of sew_running_flags, and sew_running_flags runs
+ * from service_tick -- which plot_pixel and mem_fill call. So the rebuild
+ * set that bit before drawing anything, everywhere.
+ */
 
 /* H'201C16. Whether the machine counts as running, and whether the panel is
  * to be told. */
@@ -322,10 +308,13 @@ void sew_running_flags(void)
         REG8(0x00110D0DUL) &= (u8)~0x20;
     } else {
         REG8(0x00110D04UL) |= 0x80;
-        if (!(REG8(0x00110D0DUL) & 0x20)) REG8(0x00110D0DUL) |= 0x20;
+        /* H'201C54. The call is in here, not after the arms: only the pass
+         * that first raises the bit makes it. */
+        if (!(REG8(0x00110D0DUL) & 0x20)) {
+            REG8(0x00110D0DUL) |= 0x20;
+            pedal_restart_check();
+        }
     }
-
-    sew_mode_dispatch();
 
     v = REG8(0xFFFEC0UL);
     if (v == 0x01 || v == 0x00) REG8(0x00115C82UL) |=        0x80;
@@ -339,58 +328,41 @@ u16 mode_code(void)
     return (u16)REG8(0x00115883UL);
 }
 
-/* H'202E7A. The two knob parameters are held at twice their value while
- * sewing and at their face value on the screens that show a number. This
- * moves between the two, halving on the screens that want it and copying
- * the doubled pair back on the ones that do not. A value over H'C8 cannot
- * be halved into a byte, so it is pinned at H'64 and put back doubled. */
+/* H'202E7A. The two parameters halved for display, and clamped at H'64.
+ *
+ * V2 decides whether to halve at all from a table of modes -- mode_code and
+ * a dozen range tests, and the C had the whole thing. V1 has none of it:
+ * H'202E7E tests STITCH_SET and H'FFFEF8 bit 4 and then branches to the next
+ * instruction either way, an empty then-arm the compiler left behind, and
+ * from H'202E94 it halves unconditionally.
+ *
+ * It also has no sew_param_a_set/sew_param_b_set on the clamped path, and
+ * the second clamp writes H'115C86 alongside H'FFFEE7 -- both arms of it, at
+ * H'202EC8 and H'202EDE. V2 writes H'11A3E2 at the end instead, and the port
+ * put that on H'119DB3 as a self-assignment, which is what the C had:
+ *
+ *     REG8(0x00119DB3UL) = REG8(0x00119DB3UL);
+ *     REG8(0x00119DB4UL) = REG8(0x0011A3E2UL);
+ *
+ * That is the signature halftrans.py looks for, in a routine that runs from
+ * service_tick on every pass.
+ */
 void sew_params_scale_for_mode(void)
 {
-    u16 mode = mode_code();
     u8 v;
-    int halve;
-
-    halve = !(mode < 2);
-    if (halve) {
-        if      (mode <  0x0005) halve = 1;
-        else if (mode == 0x0007) halve = 1;
-        else if (mode <  0x000C) halve = 0;
-        else if (mode <  0x000E) halve = 1;
-        else if (mode == 0x0018) halve = 1;
-        else if (mode == 0x002B) halve = 1;
-        else if (mode == 0x0030) halve = 1;
-        else if (mode <  0x0033) halve = 0;
-        else if (mode <  0x0037) halve = 1;
-        else if (mode == 0x0042) halve = 1;
-        else if (mode <  0x0044) halve = 0;
-        else if (mode >  0x0047) halve = 0;
-        else                     halve = 1;
-    }
-
-    if (!halve) {
-        REG8(0x00119DB3UL) = REG8(0x00119DB3UL);
-        REG8(0x00119DB4UL) = REG8(0x0011A3E2UL);
-        return;
-    }
 
     v = REG8(0x00119DB3UL);
-    if (v > 0xC8) {
-        REG8(0x00115C84UL) = 0x64;
-        sew_param_a_set(0x64);
-    } else {
-        REG8(0x00115C84UL) = (u8)(v / 2);
-    }
+    if (v > 0xC8) REG8(0x00115C84UL) = 0x64;
+    else          REG8(0x00115C84UL) = (u8)(v / 2);
 
     v = REG8(0x00119DB4UL);
     if (v > 0xC8) {
         REG8(0x00FFFEE7UL) = 0x64;
-        sew_param_b_set(0x64);
+        REG8(0x00115C86UL) = 0x64;
     } else {
         REG8(0x00FFFEE7UL) = (u8)(v / 2);
+        REG8(0x00115C86UL) = (u8)(v / 2);
     }
-
-    REG8(0x00119DB3UL) = REG8(0x00119DB3UL);
-    REG8(0x0011A3E2UL) = REG8(0x00119DB4UL);
 }
 
 /* H'201D60. The counters, and their two lifetime totals written back into

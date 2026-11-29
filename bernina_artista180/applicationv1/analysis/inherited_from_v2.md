@@ -392,6 +392,24 @@ module_run_fetch got H'231636, which is the real module_sew_step. Both sets
 of cases went with the addresses, so 22 cases called colour_check and 29
 called sew_step, under the names of routines they were not testing.
 
+### A routine on everyone's path is worth more than a routine with many cases
+
+The work list ranks by failing cases, and that is the wrong order for
+anything shared. `plot_pixel` had ten cases and `service_hook` four, and
+between them they were writing the framebuffer noise that turned up in 51
+routines' diffs -- H'04320C and its eleven neighbours, 125 appearances.
+
+The chain is plot_pixel and mem_fill -> service_hook -> service_tick ->
+stitch_state_init, so every drawing operation in the application ran it. A
+single stale test in service_hook, and a 195-instruction mode table in
+sew_mode_dispatch that V1 does not have, were enough to set a flag and
+scatter RAM before a pixel was drawn. See analysis/service_tick_chain.md.
+
+Two tools found this where the case counts did not: `whowrote.dart`, which
+names the routine that wrote a byte rather than the one whose case failed,
+and the aggregate -- counting which addresses appear across all the failure
+diffs, worst first. Both are cheap and neither was being used for triage.
+
 ### Absent, or merely untranslated? Ask a routine that exists in both
 
 Deleting a routine on the strength of "V1 never mentions its state byte" has

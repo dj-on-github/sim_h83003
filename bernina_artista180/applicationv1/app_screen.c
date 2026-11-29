@@ -948,24 +948,34 @@ u8 pattern_not_16(u16 n)
     return (u8)((REG8(stitch_record(n) + 0x17) == 0x16) ? 0 : 1);
 }
 
-/* H'22317E. Which way round an entry is drawn: bits 6 and 7 of its second
- * byte, with 1 and 2 swapped when the pattern may be turned. */
+/* H'22317E. Which way round an entry is drawn: bits 6 and 7, taken from the
+ * live mirror while the queue is being edited and from the entry itself
+ * otherwise.
+ *
+ * H'1158DE is the switch. V2 always reads the entry and then swaps 1 and 2
+ * when the pattern may be turned, and the C had that -- 2 of 25 instructions
+ * lined up, which is as near to nothing as this tree gets. There is no swap
+ * here and no call to pattern_not_16.
+ *
+ * The original reaches bits 6 and 7 with two ROTL.B and an AND of 3, which
+ * is (x >> 6) & 3 by another road. */
 u8 queue_entry_facing(u16 i)
 {
-    u32 e = QUEUE + (u32)(long)(short)((short)0x000D * (short)i);
-    u8  face = (u8)((REG8(e + 1) >> 6) & 0x03);
+    if (REG8(0x001158DEUL) != 0) {
+        const u8 live = (u8)((REG8(0x00FFFEF6UL) & 0x80) |
+                             (REG8(0x00FFFEF6UL) & 0x40));
 
-    if (pattern_not_16(queue_entry_number(i)) != 0) {
-        if (face == 0x01 || face == 0x02) face = (u8)(face ^ 0x03);
+        return (u8)((live >> 6) & 0x03);
     }
-    return face;
+
+    return (u8)((REG8(QREC(i) + 1) >> 6) & 0x03);
 }
 
 void picker_goto(u16 pos);
 void picker_forward(u16 n);
 void picker_back(u16 n);
 void picker_cursor(u8 mode);
-void picker_rebuild(u16 n, u8 show_number, u8 redraw);
+void picker_rebuild(u16 n);
 void picker_draw_range(u16 x, u16 from, u16 to);
 
 /* The thumbnail for a position: the cached pattern number plus the entry's
@@ -1165,7 +1175,7 @@ void picker_cursor(u8 mode)
             REG8(0x001158DFUL) = 0;
         }
         if (REG8(0x001158DFUL) != 0 && REG8(0x00115883UL) != 0x41) {
-            picker_rebuild(REG16(0x001158E4UL), 0x01, 0x01);
+            picker_rebuild(REG16(0x001158E4UL));
             REG8(0x001158DFUL) = 0;
         }
         if (REG8(0x001158E8UL) != 0x01) {
@@ -1306,20 +1316,23 @@ void picker_back(u16 n)
 }
 
 /* H'2239C8. Rebuilds the whole picker: the queue is copied out of flash,
- * every position's pattern number is cached, and the row is redrawn. */
-void picker_rebuild(u16 n, u8 show_number, u8 redraw)
+ * every position's pattern number is cached, and the row is redrawn.
+ *
+ * ONE argument. V2 takes three and the C had all three: a [show_number]
+ * that calls dialog_number_draw and a [redraw] gating the box and the
+ * range. V1 reads no stack argument at all -- 84 instructions and not one
+ * access above its own frame -- so both of those are V2's, and the box and
+ * the range are drawn every time.
+ *
+ * It does not put H'1158DE down or H'1158CE up either, which is what the
+ * callers were relying on. It does call dialog_backdrop_save before
+ * picker_goto, which the C did not. */
+void picker_rebuild(u16 n)
 {
     short i;
 
-    REG8(0x001158DEUL) = 0;
-    REG16(0x001158CEUL) = n;
-
-    if (show_number != 0) dialog_number_draw(n);
-
-    if (redraw != 0) {
-        draw_rect(DIALOG_X0, DIALOG_Y0, DIALOG_X1, DIALOG_Y1,
-                  LCD_FRAME_A, 0, 1);
-    }
+    draw_rect(DIALOG_X0, DIALOG_Y0, DIALOG_X1, DIALOG_Y1,
+              LCD_FRAME_A, 0, 1);
 
     mem_copy((u8 *)0x0011B7B6UL, (const u8 *)0x00568000UL, 0x32D5);
 
@@ -1332,14 +1345,13 @@ void picker_rebuild(u16 n, u8 show_number, u8 redraw)
     if (REG16(0x0011EA8EUL + (u32)(long)(short)((short)n << 2)) != 0) {
         PICK_FIRST = REG16(0x0011EA8CUL + (u32)(long)(short)((short)n << 2));
         PICK_LAST  = REG16(0x0011EA8EUL + (u32)(long)(short)((short)n << 2));
-        if (redraw != 0) {
-            picker_draw_range(0x0031, (u16)(PICK_FIRST + 1), PICK_LAST);
-        }
+        picker_draw_range(0x0031, (u16)(PICK_FIRST + 1), PICK_LAST);
     } else {
         PICK_FIRST = queue_entry_number_first();
         PICK_LAST  = PICK_FIRST;
     }
 
+    dialog_backdrop_save(0x01);
     picker_goto(0xFFFF);
 
     if (PICK_FIRST != PICK_LAST) picker_forward(0x0001);
@@ -1463,10 +1475,10 @@ void stitch_database_open(void)
 
 /* H'22437C. The big picture of one queue position, drawn at [x],[y].
  *
- * With nothing to show -- no position, only one position, or the cursor at
- * the first -- the box is painted out instead, which is the same three
- * questions in the same order that decide whether the picker will let the
- * screen go.
+ * With no position the routine simply returns -- H'224390, a test of the
+ * [pos] argument and nothing else. V2 asks picker_may_leave's three
+ * questions here and paints the box out when the answer is no, and the C
+ * had that: 19 instructions at H'22B3BA with nothing opposite them in V1.
  *
  * H'11EEA8 to H'11EEAE remember the rectangle the last picture went in, so
  * that it can be rubbed out before the new one is drawn; they are then set
@@ -1480,11 +1492,7 @@ void picker_preview(u16 x, u16 y, u16 pos, u8 redraw)
 {
     u32 g;
 
-    if (!picker_may_leave()) {
-        draw_rect(x, y, (u16)(x + 0x0042), (u16)(y + 0x0029),
-                  LCD_FRAME_A, 0x00, 0x01);
-        return;
-    }
+    if (pos == 0) return;
 
     g = picker_thumb(pos);
 

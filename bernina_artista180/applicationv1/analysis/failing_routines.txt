@@ -35,8 +35,6 @@ hitbox_run_scroll
 hitbox_select_current preview numbers differ
 hitbox_select_current screen H'44 second half
 hitbox_select_current with the preview
-hitbox_set_state what=03 style=04 was=05
-hitbox_set_state what=04 style=03 was=05
 home_state_b
 hook_pos_apply
 hoop_move_screen
@@ -184,12 +182,7 @@ pattern_state_reset
 pattern_store_clear
 pattern_strip_restore
 pick_screen_1
-picker_draw_range
-picker_forward
 picker_goto
-picker_preview
-picker_range_close
-picker_rebuild
 picker_strip_screen
 picture_choice_screen
 plot_pixel x=0 y=0 colour=3
@@ -206,7 +199,6 @@ queue_add_entry
 queue_advance
 queue_delete_entry
 queue_edit_press
-queue_edit_screen
 queue_flags_group_end
 queue_flags_reset
 queue_get_bit7
@@ -219,13 +211,10 @@ queue_put_params
 queue_record_fill
 queue_row_back
 queue_save_ranges
-queue_settings_track
 queue_step_flags_first
 queue_step_next
 queue_step_or_stop
 queue_strip_back
-queue_strip_forward
-queue_strip_run_draw
 queue_strip_screen
 redraw_pattern
 scan_items
@@ -281,65 +270,42 @@ screen_body_03
 screen_body_05
 screen_body_06
 screen_body_08
-screen_body_09
-screen_body_0A
 screen_body_0B
 screen_body_0C
 screen_body_0D
 screen_body_0E
 screen_body_0F
 screen_body_10
-screen_body_11
-screen_body_12
-screen_body_13
-screen_body_14
-screen_body_15
-screen_body_16
-screen_body_17
-screen_body_18
 screen_body_19
 screen_body_1A
 screen_body_1B
 screen_body_1C
 screen_body_1D
 screen_body_1E
-screen_body_1F
 screen_body_20
-screen_body_21
 screen_body_22
-screen_body_23
-screen_body_24
 screen_body_25
 screen_body_26
 screen_body_27
 screen_body_28
 screen_body_29
 screen_body_2A
-screen_body_2B
 screen_body_2C
-screen_body_2D
-screen_body_2E
 screen_body_2F
 screen_body_30
-screen_body_31
 screen_body_32
 screen_body_33
 screen_body_34
 screen_body_35
 screen_body_36
-screen_body_37
-screen_body_38
 screen_body_39
 screen_body_3A
 screen_body_3B
 screen_body_3C
 screen_body_3D
 screen_body_3E
-screen_body_3F
 screen_body_41
 screen_body_42
-screen_body_43
-screen_body_46
 screen_body_48
 screen_body_49
 screen_body_4A
@@ -369,15 +335,12 @@ sew_limits_apply
 sew_mechanism_service
 sew_param_a_set
 sew_param_b_set
-sew_params_scale_for_mode
 sew_params_writeback
 sew_picture_box
 sew_position_sense
-sew_running_flags
 sew_settings_screen
 sew_stop_flags_clear
 sew_watch_7DE
-status_bar_refresh
 stitch_advance
 stitch_begin
 stitch_database_open

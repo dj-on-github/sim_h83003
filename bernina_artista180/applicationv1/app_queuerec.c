@@ -92,10 +92,10 @@ void queue_put_bit7(u16 rec, u8 v)             /* H'222956: byte 1 bit 7 */
     REG8(QREC(rec) + 1) = (u8)(REG8(QREC(rec) + 1) | v);
 }
 
-void queue_put_byte2(u16 rec, u8 v) { REG8(QREC(rec) + 2) = v; }  /* H'228F4A */
+void queue_put_byte2(u16 rec, u8 v) { REG8(QREC(rec) + 2) = v; }  /* H'22299C */
 void queue_put_byte3(u16 rec, u8 v) { REG8(QREC(rec) + 3) = v; }  /* H'2229BC */
-void queue_put_byte5(u16 rec, u8 v) { REG8(QREC(rec) + 5) = v; }  /* H'228FF0 */
-void queue_put_byte6(u16 rec, u8 v) { REG8(QREC(rec) + 6) = v; }  /* H'22902C */
+void queue_put_byte5(u16 rec, u8 v) { REG8(QREC(rec) + 5) = v; }  /* H'222A24 */
+void queue_put_byte6(u16 rec, u8 v) { REG8(QREC(rec) + 6) = v; }  /* H'222A44 */
 u8 queue_get_byte5(u16 rec) { return REG8(QREC(rec) + 5); }      /* H'229010 */
 u8 queue_get_byte6(u16 rec) { return REG8(QREC(rec) + 6); }      /* H'22904C */
 void queue_put_byte10(u16 rec, u8 v) { REG8(QREC(rec) + 10) = v; } /* H'222B40 */
@@ -469,7 +469,11 @@ void queue_reload(void)
             queue_entry_number((u16)i);
     }
 
-    picker_rebuild(REG16(0x001158CEUL), 0x01, 0x01);
+    /* H'2239AE. V2's picker_rebuild draws the number itself off its
+     * [show_number] argument; V1's takes no such argument, so the caller
+     * does it. */
+    dialog_number_draw(REG16(0x001158CEUL));
+    picker_rebuild(REG16(0x001158CEUL));
 }
 
 /* ---- the queue's ranges -------------------------------------------------
@@ -500,6 +504,27 @@ void queue_ranges_shift(void)
             REG16(0x0011EA8EUL + e) = (u16)(REG16(0x0011EA8EUL + e) + grew);
         }
     }
+}
+
+/* H'222D60. The queue has been altered: put the entry the cursor is on back
+ * into the record, redraw the strip from the cursor to the end, and step on
+ * one.
+ *
+ * screen_dispatch calls this at the top of every pass while H'1158DE is up,
+ * and the C had no such routine and no such call -- H'21DD28, two
+ * instructions, which is why so many screens ended a pass with the strip
+ * undrawn. H'1158DE is put down twice, once before the work and once after,
+ * which is what the original does.
+ */
+void queue_entry_commit(void)
+{
+    REG8(0x001158DEUL) = 0x00;
+    queue_record_fill((u16)(REG16(0x001158CCUL) + 1));
+    picker_draw_range((u16)(REG16(0x001158C8UL) + 1),
+                      (u16)(REG16(0x001158CCUL) + 1),
+                      REG16(0x001158D2UL));
+    picker_forward(0x0001);
+    REG8(0x001158DEUL) = 0x00;
 }
 
 /* H'222F1C. The queue and its ranges written back out to flash: the range at
@@ -1571,75 +1596,168 @@ u16 queue_entry_delete(void)
     return REG16(0x0011A6C0UL);
 }
 
-/* H'223E6C. The three live settings watched while the queue's editing panel
- * is up, and any change written into the entry the cursor is on.
+/* H'223E6C. The live settings watched while the queue's editing panel is up,
+ * and the first change of them written into the entry the cursor is on.
  *
- * [fresh] only takes a copy: H'11F080, H'11F082 and H'11F084 are what the
- * settings were the last time this looked. After that one change is acted
- * on per pass -- the width first, then the second parameter, then the first
- * -- and H'1158DE goes up to say the queue has been altered.
+ * V2 watches three and this build watches twelve, which is the other way
+ * round from everything else in this cluster: V2 is 73 instructions here and
+ * V1 is 242, and only 49 line up. The C had V2's three.
  *
- * Nothing is written while the picker will not let the screen go, which is
- * the same three questions asked everywhere else.
+ * It keeps its own copy of each, as a word, in H'11EE8E to H'11EEA4 -- V2
+ * uses H'11F080, H'11F082 and H'11F084, none of which V1 mentions. [fresh]
+ * takes the copies and returns; every other pass walks the twelve in order
+ * and acts on the FIRST that has moved, then returns, so one pass is one
+ * change however many have happened.
+ *
+ * Each is read straight out of the settings mirror at H'FFFExx rather than
+ * through a getter, which is what V1 does:
+ *
+ *     copy      read from              written with        offset
+ *     11EE8E    FFFEEA                 queue_put_mid4      byte 1 bits 2-5
+ *     11EE90    FFFEF6 & H'40          queue_put_bit6      byte 1 bit 6
+ *     11EE92    FFFEF6 & H'80          queue_put_bit7      byte 1 bit 7
+ *     11EE96    FFFEE4                 queue_put_byte3     byte 3
+ *     11EE94    FFFEE7                 queue_put_byte2     byte 2
+ *     11EE98    FFFEEC                 queue_put_low6      byte 4 bits 0-5
+ *     11EE9A    FFFEFB                 queue_put_byte5     byte 5
+ *     11EE9C    FFFEFC                 queue_put_byte6     byte 6
+ *     11EE9E    FFFEF5 & H'03          queue_put_low2      byte 7 bits 0-1
+ *     11EEA0    FFFEF5 & H'10          queue_put_bit3      byte 7 bit 3
+ *     11EEA2    FFFEF9 >> 4 & H'0F     queue_put_high4     byte 7 bits 4-7
+ *     11EEA4    FFFEF5 & H'04          queue_put_top3      byte 7 top 3
+ *
+ * H'11EE94 and H'11EE96 are taken in that order and tested in the other,
+ * which is why the table above is not sorted.
+ *
+ * Two of the twelve redraw the preview when they move -- the two flags in
+ * byte 1 -- and the other ten do not. None of the twelve raises H'1158DE,
+ * and there is no picker_may_leave gate on any of it: V2 asks that question
+ * before writing anything and V1 does not ask it at all.
  */
 void queue_settings_track(u8 fresh)
 {
     if (fresh != 0) {
-        REG16(0x0011F080UL) = (u16)stitch_width_get();
-        REG16(0x0011F082UL) = (u16)sew_param_b_get();
-        REG16(0x0011F084UL) = (u16)sew_param_a_get();
+        REG16(0x0011EE8EUL) = (u16)REG8(0x00FFFEEAUL);
+        REG16(0x0011EE90UL) = (u16)(u8)(REG8(0x00FFFEF6UL) & 0x40);
+        REG16(0x0011EE92UL) = (u16)(u8)(REG8(0x00FFFEF6UL) & 0x80);
+        REG16(0x0011EE94UL) = (u16)REG8(0x00FFFEE7UL);
+        REG16(0x0011EE96UL) = (u16)REG8(0x00FFFEE4UL);
+        REG16(0x0011EE98UL) = (u16)REG8(0x00FFFEECUL);
+        REG16(0x0011EE9AUL) = (u16)REG8(0x00FFFEFBUL);
+        REG16(0x0011EE9CUL) = (u16)REG8(0x00FFFEFCUL);
+        REG16(0x0011EE9EUL) = (u16)(u8)(REG8(0x00FFFEF5UL) & 0x03);
+        REG16(0x0011EEA0UL) = (u16)(u8)(REG8(0x00FFFEF5UL) & 0x10);
+        REG16(0x0011EEA2UL) = (u16)(u8)((REG8(0x00FFFEF9UL) >> 4) & 0x0F);
+        REG16(0x0011EEA4UL) = (u16)(u8)(REG8(0x00FFFEF5UL) & 0x04);
         return;
     }
 
-    if (!picker_may_leave()) return;
-
-    if ((u16)stitch_width_get() != REG16(0x0011F080UL)) {
-        queue_put_mid4(PICK_POS, stitch_width_get());
-        REG16(0x0011F080UL) = (u16)stitch_width_get();
-        REG8(0x001158DEUL) = 0x01;
+    if ((u16)REG8(0x00FFFEEAUL) != REG16(0x0011EE8EUL)) {
+        queue_put_mid4(PICK_POS, REG8(0x00FFFEEAUL));
+        REG16(0x0011EE8EUL) = (u16)REG8(0x00FFFEEAUL);
         return;
     }
 
-    if ((u16)sew_param_a_get() != REG16(0x0011F084UL)) {
-        queue_put_byte3(PICK_POS, sew_param_a_get());
-        REG16(0x0011F084UL) = (u16)sew_param_a_get();
-        REG8(0x001158DEUL) = 0x01;
+    if ((u16)(u8)(REG8(0x00FFFEF6UL) & 0x40) != REG16(0x0011EE90UL)) {
+        queue_put_bit6(PICK_POS, (u8)(REG8(0x00FFFEF6UL) & 0x40));
+        REG16(0x0011EE90UL) = (u16)(u8)(REG8(0x00FFFEF6UL) & 0x40);
+        picker_preview(0x0084, 0x0059, PICK_POS, 0x01);
         return;
     }
 
-    if ((u16)sew_param_b_get() != REG16(0x0011F082UL)) {
-        queue_put_byte2(PICK_POS, sew_param_b_get());
-        REG16(0x0011F082UL) = (u16)sew_param_b_get();
-        REG8(0x001158DEUL) = 0x01;
+    if ((u16)(u8)(REG8(0x00FFFEF6UL) & 0x80) != REG16(0x0011EE92UL)) {
+        queue_put_bit7(PICK_POS, (u8)(REG8(0x00FFFEF6UL) & 0x80));
+        REG16(0x0011EE92UL) = (u16)(u8)(REG8(0x00FFFEF6UL) & 0x80);
+        picker_preview(0x0084, 0x0059, PICK_POS, 0x01);
+        return;
+    }
+
+    if ((u16)REG8(0x00FFFEE4UL) != REG16(0x0011EE96UL)) {
+        queue_put_byte3(PICK_POS, REG8(0x00FFFEE4UL));
+        REG16(0x0011EE96UL) = (u16)REG8(0x00FFFEE4UL);
+        return;
+    }
+
+    if ((u16)REG8(0x00FFFEE7UL) != REG16(0x0011EE94UL)) {
+        queue_put_byte2(PICK_POS, REG8(0x00FFFEE7UL));
+        REG16(0x0011EE94UL) = (u16)REG8(0x00FFFEE7UL);
+        return;
+    }
+
+    if ((u16)REG8(0x00FFFEECUL) != REG16(0x0011EE98UL)) {
+        queue_put_low6(PICK_POS, REG8(0x00FFFEECUL));
+        REG16(0x0011EE98UL) = (u16)REG8(0x00FFFEECUL);
+        return;
+    }
+
+    if ((u16)REG8(0x00FFFEFBUL) != REG16(0x0011EE9AUL)) {
+        queue_put_byte5(PICK_POS, REG8(0x00FFFEFBUL));
+        REG16(0x0011EE9AUL) = (u16)REG8(0x00FFFEFBUL);
+        return;
+    }
+
+    if ((u16)REG8(0x00FFFEFCUL) != REG16(0x0011EE9CUL)) {
+        queue_put_byte6(PICK_POS, REG8(0x00FFFEFCUL));
+        REG16(0x0011EE9CUL) = (u16)REG8(0x00FFFEFCUL);
+        return;
+    }
+
+    if ((u16)(u8)(REG8(0x00FFFEF5UL) & 0x03) != REG16(0x0011EE9EUL)) {
+        queue_put_low2(PICK_POS, (u8)(REG8(0x00FFFEF5UL) & 0x03));
+        REG16(0x0011EE9EUL) = (u16)(u8)(REG8(0x00FFFEF5UL) & 0x03);
+        return;
+    }
+
+    if ((u16)(u8)(REG8(0x00FFFEF5UL) & 0x10) != REG16(0x0011EEA0UL)) {
+        queue_put_bit3(PICK_POS, (u8)(REG8(0x00FFFEF5UL) & 0x10));
+        REG16(0x0011EEA0UL) = (u16)(u8)(REG8(0x00FFFEF5UL) & 0x10);
+        return;
+    }
+
+    if ((u16)(u8)((REG8(0x00FFFEF9UL) >> 4) & 0x0F) != REG16(0x0011EEA2UL)) {
+        queue_put_high4(PICK_POS, (u8)((REG8(0x00FFFEF9UL) >> 4) & 0x0F));
+        REG16(0x0011EEA2UL) = (u16)(u8)((REG8(0x00FFFEF9UL) >> 4) & 0x0F);
+        return;
+    }
+
+    if ((u16)(u8)(REG8(0x00FFFEF5UL) & 0x04) != REG16(0x0011EEA4UL)) {
+        queue_put_top3(PICK_POS, (u8)(REG8(0x00FFFEF5UL) & 0x04));
+        REG16(0x0011EEA4UL) = (u16)(u8)(REG8(0x00FFFEF5UL) & 0x04);
     }
 }
 
 /* H'2241FC. Screen H'42's press: the queue's editing panel.
  *
- * Eleven boxes, dispatched not by a jump table on the box but by a *search*
- * -- twelve values in a table at H'22ACD6, walked until one matches, and the
- * answer used backwards as the index into a second table. The twelve are the
- * two arrows, the delete, the two "add a marker" keys, and the six controls
- * of the panel itself.
+ * V2 has 521 instructions here and eleven boxes, dispatched by a search
+ * through a table at H'22ACD6; six of them are the controls of the panel
+ * itself, each asking three questions before it will move. V1 has 126, and
+ * 104 of them line up, so the pairing is right and the C was carrying 395
+ * instructions this build has not got.
  *
- * Every one of the six controls asks the same three questions first and puts
- * up the box's message and does nothing when the answer is no. Four of them
- * are flags, toggled between zero and their own bit; the other two count
- * round a ring -- one of four, one of six with the value one skipped.
+ * What is left is four boxes and no panel: a step back, a step on, and the
+ * two "add a marker" keys. No queue_panel_draw anywhere -- not in the fresh
+ * arm, not after any box -- no hitbox work, no H'1158DE, and none of the six
+ * controls. The touch range is H'0E to H'11, four boxes, where V2 asks for
+ * H'0B to H'15.
+ *
+ * The box numbers are their own, not V2's plus a constant: H'49, H'4A, H'85
+ * and H'87 against V2's H'40, H'41, H'80 and H'82.
+ *
+ * picker_preview is called with H'0084 and H'0059 where V2 passes H'008C and
+ * H'0023, and it is the only thing the fresh arm does besides raising
+ * H'11EEA6.
+ *
+ * The two marker keys raise H'1158E2 and H'1158E3 after calling
+ * queue_add_entry and throw its answer away. V2 raises the byte first and
+ * puts it back down if the add refused.
  */
 void queue_edit_screen(u8 fresh)
 {
     u16 value = 0, index = 0;
 
     if (fresh != 0) {
-        if (STITCH_SET == 0xB4) {
-            hitbox_blit(0x000A, LCD_FRAME_A, 0x0034BCAFUL);
-        } else {
-            hitbox_set_state(0x000A, 0x000A, 0x02, 0);
-        }
-        picker_preview(0x008C, 0x0023, PICK_POS, 0x00);
+        picker_preview(0x0084, 0x0059, PICK_POS, 0x00);
         REG8(0x0011EEA6UL) = 0x01;
-        queue_panel_draw(0x0000);
     }
 
     if (REG8(0x0011EEA6UL) == 0x01) {
@@ -1649,134 +1767,39 @@ void queue_edit_screen(u8 fresh)
         queue_settings_track(0x00);
     }
 
-    if (touch_hit(0x000B, 0x0015, &value, &index) != 0x03) return;
+    if (touch_hit(0x000E, 0x0011, &value, &index) != 0x03) return;
 
-    switch (value) {
-    case 0x0040:                      /* a step back along the queue */
+    if (value == 0x0049) {                /* a step back along the queue */
         message_show_held(index);
         picker_back(0x0001);
-        picker_preview(0x008C, 0x0023, PICK_POS, 0x00);
-        queue_panel_draw(0x0000);
+        picker_preview(0x0084, 0x0059, PICK_POS, 0x00);
         REG8(0x0011EEA6UL) = 0x01;
-        break;
+        return;
+    }
 
-    case 0x0041:                      /* and a step on */
+    if (value == 0x004A) {                /* and a step on */
         message_show_held(index);
         picker_forward(0x0001);
-        picker_preview(0x008C, 0x0023, PICK_POS, 0x00);
-        queue_panel_draw(0x0000);
+        picker_preview(0x0084, 0x0059, PICK_POS, 0x00);
         REG8(0x0011EEA6UL) = 0x01;
-        break;
+        return;
+    }
 
-    case 0x000E:                      /* this entry taken out */
+    if (value == 0x0085) {                /* the two markers, H'3FF and
+                                           * H'3FE */
         message_show_held(index);
-        queue_delete_entry();
-        picker_preview(0x008C, 0x0023, PICK_POS, 0x00);
-        queue_panel_draw(0x0000);
-        break;
-
-    case 0x0080:                      /* the two markers, H'3FF and H'3FE */
-        message_show_held(index);
+        queue_add_entry(0x03FF, 0x0000);
         REG8(0x001158E2UL) = 0x01;
-        if (queue_add_entry(0x03FF, 0x0000) == 0) REG8(0x001158E2UL) = 0x00;
-        picker_preview(0x008C, 0x0023, PICK_POS, 0x00);
-        queue_panel_draw(0x0000);
-        break;
+        picker_preview(0x0084, 0x0059, PICK_POS, 0x00);
+        return;
+    }
 
-    case 0x0082:
+    if (value == 0x0087) {
         message_show_held(index);
+        queue_add_entry(0x03FE, 0x0000);
         REG8(0x001158E3UL) = 0x01;
-        if (queue_add_entry(0x03FE, 0x0000) == 0) REG8(0x001158E3UL) = 0x00;
-        picker_preview(0x008C, 0x0023, PICK_POS, 0x00);
-        queue_panel_draw(0x0000);
-        break;
-
-    case 0x0005:                      /* the first mirror flag */
-        if (!picker_may_leave()) { message_show_held(index); break; }
-        if (pattern_not_16(queue_entry_number(PICK_POS)) != 0) {
-            if (queue_get_bit7(PICK_POS) != 0) queue_put_bit7(PICK_POS, 0x00);
-            else                               queue_put_bit7(PICK_POS, 0x80);
-        } else {
-            if (queue_get_bit6(PICK_POS) != 0) queue_put_bit6(PICK_POS, 0x00);
-            else                               queue_put_bit6(PICK_POS, 0x40);
-        }
-        queue_panel_draw(0x0001);
-        REG8(0x001158DEUL) = 0x01;
-        picker_preview(0x008C, 0x0023, PICK_POS, 0x01);
-        break;
-
-    case 0x0006:                      /* and the second, the other way round */
-        if (!picker_may_leave()) { message_show_held(index); break; }
-        if (pattern_not_16(queue_entry_number(PICK_POS)) != 0) {
-            if (queue_get_bit6(PICK_POS) != 0) queue_put_bit6(PICK_POS, 0x00);
-            else                               queue_put_bit6(PICK_POS, 0x40);
-        } else {
-            if (queue_get_bit7(PICK_POS) != 0) queue_put_bit7(PICK_POS, 0x00);
-            else                               queue_put_bit7(PICK_POS, 0x80);
-        }
-        queue_panel_draw(0x0002);
-        REG8(0x001158DEUL) = 0x01;
-        picker_preview(0x008C, 0x0023, PICK_POS, 0x01);
-        break;
-
-    case 0x0003:                      /* the tie-off flag */
-        if (!picker_may_leave()) { message_show_held(index); break; }
-        if (queue_get_bit3(PICK_POS) != 0) queue_put_bit3(PICK_POS, 0x00);
-        else                               queue_put_bit3(PICK_POS, 0x10);
-        REG8(0x001158DEUL) = 0x01;
-        queue_panel_draw(0x0003);
-        break;
-
-    case 0x000C:                      /* the needle position, one of four */
-        message_show_held(index);
-        if (!picker_may_leave()) break;
-        queue_put_low2(PICK_POS,
-                       (u8)((short)((long)(short)(u16)
-                            ((u16)queue_get_low2(PICK_POS) + 1) % 4)));
-        REG8(0x001158DEUL) = 0x01;
-        queue_panel_draw(0x0004);
-        break;
-
-    case 0x0007:                      /* the stitch length, one of six with
-                                       * the value one left out */
-        message_show_held(index);
-        if (!picker_may_leave()) break;
-        {
-            u8 n = (u8)((short)((long)(short)(u16)
-                        ((u16)queue_get_high4(PICK_POS) + 1) % 6));
-
-            if (n == 0x01) n = 0x02;
-            queue_put_high4(PICK_POS, n);
-        }
-        REG8(0x001158DEUL) = 0x01;
-        queue_panel_draw(0x0005);
-        break;
-
-    case 0x0044:                      /* the box whose meaning the pattern
-                                       * decides: a flag here */
-        if (!picker_may_leave()) { message_show_held(index); break; }
-        if (queue_get_top3(PICK_POS) != 0) queue_put_top3(PICK_POS, 0x00);
-        else                               queue_put_top3(PICK_POS, 0x04);
-        REG8(0x001158DEUL) = 0x01;
-        queue_panel_draw(0x0006);
-        break;
-
-    case 0x0046:                      /* and a count of three there */
-        if (!picker_may_leave()) { message_show_held(index); break; }
-        {
-            const u8 n = (u8)((short)((long)(short)(u16)
-                          ((u16)queue_entry_offset(PICK_POS) + 1) % 3));
-
-            queue_put_byte10(PICK_POS, n);
-            queue_put_params(PICK_POS,
-                             (u16)(queue_entry_number(PICK_POS) + n));
-        }
-        REG8(0x001158DEUL) = 0x01;
-        queue_panel_draw(0x0006);
-        break;
-
-    default:
-        break;
+        picker_preview(0x0084, 0x0059, PICK_POS, 0x00);
+        return;
     }
 }
 
@@ -1854,7 +1877,7 @@ void picker_range_close(u16 box, u16 which)
     REG16(0x001158D0UL) = REG16(0x0011EA8CUL + off);
 
     queue_save_ranges();
-    picker_rebuild(which, 0x00, 0x01);
+    picker_rebuild(which);
     picker_range_mark(box, box, which);
 }
 
@@ -1893,7 +1916,11 @@ void percent_bar_draw(void)
  * a page of the queue's ranges in them, two arrows, and the four keys along
  * the bottom.
  *
- * [mode] 1 lays the whole thing out and 2 only puts the two marks back.
+ * ANY non-zero [mode] lays the whole thing out -- H'223460 tests the
+ * argument against nought and nothing else. V2 has one arm for 1 and
+ * another for 2 that only puts the two marks back, and the C had both, so
+ * every case calling this with 3 (21 of its 24) did nothing at all where
+ * the original drew the screen.
  * H'1158EA is which range the first box stands for and H'1158EC which box
  * the cursor is on; H'11EE8C and H'11EE8D remember whether each arrow has
  * been drawn, so that reaching an end blanks one and leaving it puts it
@@ -1907,54 +1934,42 @@ void picker_strip_screen(u16 mode)
 {
     u16 value = 0, index = 0;
 
-    if (mode == 0x0001) {
+    if (mode != 0x0000) {
         REG8(0x0011EE8CUL) = 0x00;
         REG8(0x0011EE8DUL) = 0x01;
         hitbox_blit(0x0010, LCD_FRAME_A, 0x003B053FUL);
+        /* H'223496. The three go up together, and that is all: V2 also
+         * copies H'1158CE into H'1158E4, raises H'1158DF, calls picker_goto
+         * and picker_cursor and pushes the screen stack on the way out.
+         * None of it is here. */
         REG16(0x001158ECUL) = 0x0001;
-        REG16(0x001158E4UL) = REG16(0x001158CEUL);
-        REG8(0x001158DFUL) = 0x01;
-
-        REG16(0x001158EAUL) = 0x0001;
-        picker_goto(0xFFFF);
-        picker_cursor(0x01);
         REG16(0x001158CEUL) = 0x0001;
-        percent_bar_draw();
+        REG16(0x001158EAUL) = 0x0001;
 
+        percent_bar_draw();
         hitbox_numbers_draw(0x0001, 0x000F, REG16(0x001158EAUL));
         picker_range_mark(0x0001, 0x000F, REG16(0x001158EAUL));
         hitbox_set_state(0x0001, 0x0001, 0x01, 0);
-        picker_rebuild(0x0001, 0x00, 0x01);
-        screen_stack_push();
-    } else if (mode == 0x0002) {
-        percent_bar_draw();
-        picker_range_mark(0x0001, 0x000F, REG16(0x001158EAUL));
-        hitbox_set_state(REG16(0x001158ECUL), REG16(0x001158ECUL), 0x00, 0);
-        hitbox_set_state(REG16(0x001158ECUL), REG16(0x001158ECUL), 0x01, 0);
+        picker_rebuild(0x0001);
     }
 
-    if (REG8(0x00119EEFUL) != 0) {
-        picker_range_close(REG16(0x001158ECUL), REG16(0x001158CEUL));
-        REG8(0x00119EEFUL) = 0x00;
-        percent_bar_draw();
-    }
+    /* V2 asks H'119EEF here and closes a range on it. H'119EEF is V2's --
+     * nine places in the C and V1 refs none of them -- and H'223500 goes
+     * straight from the layout to the touch. */
 
     if (touch_hit(0x0001, 0x0016, &value, &index) != 0x03) return;
-    if (hitbox_flag(index) != 0) {
-        /* One of the fifteen: the cursor moved to it. */
-        if (hitbox_kind(index) != 0) return;
 
-        hitbox_set_state(REG16(0x001158ECUL), REG16(0x001158ECUL), 0x00, 0);
-        picker_range_mark(REG16(0x001158ECUL), REG16(0x001158ECUL),
-                          REG16(0x001158CEUL));
-        hitbox_set_state(index, index, 0x01, 0);
-        REG16(0x001158ECUL) = index;
-        REG16(0x001158CEUL) = (u16)(REG16(0x001158EAUL) + index - 1);
-        picker_rebuild(REG16(0x001158CEUL), 0x00, 0x01);
-        return;
-    }
+    /* The box numbers are V1's own, not V2's shifted: H'10 and H'11 page,
+     * H'12 and H'13 are the arrows, H'14 closes a range and H'15 leaves.
+     * V2 numbers them H'17, H'18, H'40, H'41, H'0E and H'19, and the C had
+     * those, so every press the original read as a page or an arrow fell
+     * through here and did nothing.
+     *
+     * The fifteen boxes are the fall-through, tested last and with no
+     * hitbox_flag gate in front of them -- H'2238C8 goes straight to
+     * hitbox_kind. */
 
-    if (value == 0x0017) {
+    if (value == 0x0010) {
         /* A page back. */
         if ((short)REG16(0x001158EAUL) < 0x0006) return;
         message_show_held(index);
@@ -1985,7 +2000,7 @@ void picker_strip_screen(u16 mode)
         return;
     }
 
-    if (value == 0x0018) {
+    if (value == 0x0011) {
         /* And a page on. */
         if ((short)REG16(0x001158EAUL) >= 0x00F1) return;
         message_show_held(index);
@@ -2016,44 +2031,52 @@ void picker_strip_screen(u16 mode)
         return;
     }
 
-    if (value == 0x0040) {
+    if (value == 0x0012) {
+        /* H'223844. V2 does not save the backdrop after either arrow. */
         if (REG8(0x0011AFE2UL) == 0) return;
         message_show_held(index);
         picker_back(0x0001);
+        dialog_backdrop_save(0x01);
         return;
     }
 
-    if (value == 0x0041) {
+    if (value == 0x0013) {
         if (REG8(0x0011AFE3UL) == 0) return;
         message_show_held(index);
         picker_forward(0x0001);
-        return;
-    }
-
-    if (value == 0x000E) {
-        message_show_held(index);
-        dialog_show(0x0002);
-        return;
-    }
-
-    if (value == 0x0019) {
-        screen_stack_pop();
-        message_show_held(index);
-        lcd_buffer_fill(LCD_FRAME_B, 0x00);
-        screen_from_slot(0x01);
-        REG8(0x0011A662UL) = 0x01;
         dialog_backdrop_save(0x01);
-        REG8(0x001158DFUL) = 0x00;
         return;
     }
 
-    if (value == 0x001A) {
-        screen_stack_pop();
+    if (value == 0x0014) {
+        /* H'22387A. V2 puts up dialog H'02 here; V1 closes the range the
+         * cursor is on and redraws the bar. */
+        message_show_held(index);
+        picker_range_close(REG16(0x001158ECUL), REG16(0x001158CEUL));
+        percent_bar_draw();
+        return;
+    }
+
+    if (value == 0x0015) {
+        /* H'2238A2. No screen_stack_pop, no backdrop save and H'1158DF is
+         * left alone -- V2 does all three. */
         message_show_held(index);
         lcd_buffer_fill(LCD_FRAME_B, 0x00);
         screen_from_slot(0x01);
         REG8(0x0011A662UL) = 0x01;
+        return;
     }
+
+    /* One of the fifteen: the cursor moves to it. */
+    if (hitbox_kind(index) != 0) return;
+
+    hitbox_set_state(REG16(0x001158ECUL), REG16(0x001158ECUL), 0x00, 0);
+    picker_range_mark(REG16(0x001158ECUL), REG16(0x001158ECUL),
+                      REG16(0x001158CEUL));
+    hitbox_set_state(index, index, 0x01, 0);
+    REG16(0x001158ECUL) = index;
+    REG16(0x001158CEUL) = (u16)(REG16(0x001158EAUL) + index - 1);
+    picker_rebuild(REG16(0x001158CEUL));
 }
 
 /* H'206732. A pattern's cached parameters written into its queue record,

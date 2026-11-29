@@ -472,10 +472,11 @@ void pattern_strip_restore(u8 screen)
         return;
     }
 
+    /* H'21C9D6. V2 calls screen_leave here and then stores H'119E84; this
+     * build does neither, and the port put that second store on H'11588E,
+     * which already had one -- the doubled-store signature. */
     picker_cursor(0x01);
     REG8(0x00115883UL) = screen;
-    screen_leave(screen, 0x01);
-    REG8(0x0011588EUL) = 0x01;
     REG8(0x0011588EUL) = 0x01;
 }
 
@@ -1864,12 +1865,23 @@ static void strip_pedal_settle(void)
     }
 }
 
+/* H'21A58A. Which strip the panel shows, chosen by the item's category.
+ *
+ * The category is taken two off, not three, and the table has twenty entries
+ * rather than twenty-three: H'21A5AE is ADD.B #H'FE and CMP.B #H'13 where V2
+ * has ADD.B #H'FD and CMP.B #H'16. So the whole dispatch was one category
+ * out, and categories H'02 and H'15 fell off opposite ends.
+ *
+ * The groupings themselves came across correctly -- V1's twenty entries land
+ * on seven handlers in exactly the pattern the switch below has -- which is
+ * why this reads as a working routine that answers every question about the
+ * wrong item. */
 void panel_strip_choose(void)
 {
     const u8 idx = (u8)(REG8(ITEM_TABLE +
-        (u32)(u16)(ITEM_STRIDE * REG16(0x00FFFEE0UL)) + 0x17) + 0xFD);
+        (u32)(u16)(ITEM_STRIDE * REG16(0x00FFFEE0UL)) + 0x17) + 0xFE);
 
-    if (idx > 0x16) return;
+    if (idx > 0x13) return;
 
     switch (idx) {
     case 0x00:
@@ -1893,8 +1905,8 @@ void panel_strip_choose(void)
 
     case 0x02: case 0x04: case 0x05: case 0x07:
     case 0x08: case 0x0A: case 0x0C:
-        if (REG32(0x0011589AUL) != 0x0057EF1AUL) {
-            strip_switch(0x0010, 0x0015, 0x0057EF1AUL);
+        if (REG32(0x0011589AUL) != 0x0057B046UL) {
+            strip_switch(0x0010, 0x0015, 0x0057B046UL);
         }
         break;
 
@@ -1917,7 +1929,6 @@ void panel_strip_choose(void)
         break;
 
     case 0x0F: case 0x10: case 0x11: case 0x12:
-    case 0x14: case 0x15: case 0x16:
         if (REG32(0x0011589AUL) != 0x0057B068UL) {
             strip_switch(0x0019, 0x001E, 0x0057B068UL);
         }

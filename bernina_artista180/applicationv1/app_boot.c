@@ -399,10 +399,22 @@ void number_draw(u16 value, u16 x, u16 y);
 void service_tick(void);
 
 /* H'20C570. Called from inside the long fills, so that whatever needs
- * attention while the CPU is busy clearing 19K still gets it. */
+ * attention while the CPU is busy clearing 19K still gets it.
+ *
+ * ONE test. V2 asks H'110D04 bit 7 OR H'110D0D bit 4; V1 asks only the
+ * first -- H'20C572 to H'20C57A, four instructions, and there is no second
+ * arm. The C had V2's pair.
+ *
+ * It mattered out of all proportion to its size. plot_pixel and mem_fill
+ * both call this, so every drawing operation in the application went
+ * through it, and on an image that has not booted far H'110D0D bit 4 is set
+ * while H'110D04 bit 7 is not. So the rebuild ran service_tick where the
+ * original did not and scattered twenty-one RAM bytes before drawing
+ * anything -- which is why plot_pixel failed all ten of its cases on bytes
+ * nowhere near the frame buffer. */
 void service_hook(void)
 {
-    if ((REG8(0x00110D04UL) & 0x80) || (REG8(0x00110D0DUL) & 0x10)) {
+    if (REG8(0x00110D04UL) & 0x80) {
         if (REG16(0x00110D2CUL) >= 10) service_tick();
     }
 }

@@ -626,30 +626,37 @@ u8 sew_limit_overshoot(void)
     return 0;
 }
 
-/* H'200E96. Two of the live parameters scaled from the pattern's units into
- * the panel's, H'12 per unit rounded, capped at H'64 -- but only for the
- * H'B4 data set in the ordinary mode. Otherwise they go across as they are.
- * Bit 7 of H'FFFEE5 belongs to something else and is kept. */
-void sew_display_scale(u8 v)
+/* H'200E96. The width scaled for the display, capped at H'64, and the
+ * length's own scaled value pushed into H'FFFEE5 on the way past.
+ *
+ * It RETURNS the scaled width -- H'200F14 puts it in R6L -- and never writes
+ * H'FFFEE4; the caller does that. The C had it as void, writing H'FFFEE4 and
+ * H'FFFEE5 itself and OR-ing bit 7 of H'FFFEE5 back in, none of which is
+ * here. The H'FFFEE5 store is conditional on the value having moved, and it
+ * is written plain: H'200F04 compares the low seven bits and H'200F08 stores
+ * the whole byte.
+ *
+ * The else arm takes H'115D97 as it stands rather than scaling it, and does
+ * not touch H'115C84.
+ */
+u8 sew_display_scale(u8 v)
 {
-    u8 top = 0x64;
-    u8 a, b;
+    const u8 cap = 0x64;
+    u8 b;
 
-    if (STITCH_SET == 0xB4 && !(REG8(0xFFFEF8UL) & 0x10)) {
-        a = (u8)((short)((short)(u16)((u16)(0x12 * (u16)v) + 5) / (short)10));
-        if (a > top) a = top;
-
-        b = (u8)((short)((short)(u16)((u16)(0x12 * (u16)REG8(0x00115D97UL)) + 5)
-                         / (short)10));
-        if (b > top) b = top;
-
-        REG8(0xFFFEE5UL) = (u8)((REG8(0xFFFEE5UL) & 0x80) | b);
-        REG8(0xFFFEE4UL) = a;
+    if (!(REG8(0xFFFEF8UL) & 0x10) && STITCH_SET == 0xB4) {
+        v = (u8)((short)((short)(u16)((u16)(0x12 * (u16)v) + 5) / (short)10));
+        b = (u8)((short)((short)(u16)((u16)(0x12 * (u16)REG8(0x00115D97UL))
+                                      + 5) / (short)10));
+        if (b > cap) b = cap;
     } else {
-        REG8(0xFFFEE4UL) = REG8(0x00115C84UL);
-        REG8(0xFFFEE5UL) = (u8)((REG8(0xFFFEE5UL) & 0x80) |
-                                REG8(0x00115D97UL));
+        b = REG8(0x00115D97UL);
     }
+
+    if ((u8)(REG8(0xFFFEE5UL) & 0x7F) != b) REG8(0xFFFEE5UL) = b;
+
+    if (v > cap) v = cap;
+    return v;
 }
 
 /* H'201C88. The hour and stitch counters. H'110D0E counts up while the

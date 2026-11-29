@@ -148,8 +148,23 @@ def main():
     pairs = align(sa, sb)
     print(f"{name}   V3 H'{v3:06X} ({len(A)} instrs)   "
           f"V2 H'{v2:06X} ({len(B)} instrs)")
-    print(f'{len(pairs)} of {len(A)} line up '
-          f'({100 * len(pairs) / max(len(A), 1):.0f}%)')
+    # Both ratios, because one of them on its own is misleading and that
+    # cost real time. A low share of the V2 side can mean the pairing is
+    # wrong OR that V1's routine is simply much smaller and sits inside
+    # V2's. queue_edit_screen is 104 of 521 on the V2 side -- 20%, which
+    # reads as "not found" -- and 104 of 126 on the V1 side, which is 83%
+    # and says the pairing is right and the C is carrying 395 instructions
+    # V1 has not got. functions.txt prints one number and cannot tell these
+    # apart; module_run_control had 41% there and belonged somewhere else.
+    #
+    # Read them as a pair:
+    #   V1 high, V2 low    the pairing is right; V1 is smaller. Trim the C.
+    #   both high          the pairing is right and the two are close.
+    #   both low           the tool did not find it. Place it by hand.
+    print(f'{len(pairs)} of {len(A)} line up on the V2 side '
+          f'({100 * len(pairs) / max(len(A), 1):.0f}%), '
+          f'{len(pairs)} of {len(B)} on the V1 side '
+          f'({100 * len(pairs) / max(len(B), 1):.0f}%)')
     print('=' * 92)
 
     ia = ib = 0
