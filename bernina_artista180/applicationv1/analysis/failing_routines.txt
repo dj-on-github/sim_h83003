@@ -239,7 +239,6 @@ needle_position_set
 needle_stop_service
 number_keypad_screen
 panel_field_update
-panel_marks_match
 panel_marks_screen
 panel_selection_check
 panel_service
@@ -250,7 +249,6 @@ panel_strip_choose
 panel_strip_draw
 panel_strips_add_45
 panel_strips_drop_45
-panel_switch
 pattern_defaults_load
 pattern_flags_clear_all
 pattern_list_screen

@@ -1603,14 +1603,19 @@ static void strip_picture(u16 box, u32 entry, u32 slot, u16 v, u32 table)
     REG16(slot) = v;
 }
 
-static void strip_grey(u16 box, u8 want)
+/* H'210782, H'2107DE, H'210838. The same question asked against a
+ * remembered word rather than the box's current kind: V1 keeps what it last
+ * asked for in [memo] and touches the box only when the answer changes,
+ * where V2 re-reads hitbox_kind every time and remembers nothing. */
+static void strip_grey_memo(u16 box, u8 want, u32 memo)
 {
-    if (want != 0) {
-        if (hitbox_kind(box) != 0x05) hitbox_set_state(box, box, 0x05, 0);
-    } else {
-        if (hitbox_kind(box) == 0x05) hitbox_set_state(box, box, 0x00, 0);
-    }
+    const u16 v = (u16)(want ? 0x0001 : 0x0000);
+
+    if (REG16(memo) == v) return;
+    hitbox_set_state(box, box, (u8)(v ? 0x05 : 0x00), 0);
+    REG16(memo) = v;
 }
+
 
 void panel_strip_box(u8 key, u16 box, u8 fresh)
 {
@@ -1620,8 +1625,8 @@ void panel_strip_box(u8 key, u16 box, u8 fresh)
     u16 kind;
     u8  a, b, c;
 
-    if (screen != 0x0C && screen != 0x0D && screen != 0x42 &&
-        screen != 0x18 && REG8(0x0011A661UL) == 0) {
+    /* H'210076. Two screens stand this down; V2 tests H'0C and H'0D too. */
+    if (screen != 0x42 && screen != 0x18 && REG8(0x0011A661UL) == 0) {
         panel_field_update(REG16(0x0057B0F0UL), fresh);
     }
 
@@ -1635,11 +1640,14 @@ void panel_strip_box(u8 key, u16 box, u8 fresh)
         REG16(0x0011AEF6UL) = 0xFFFF;
         REG16(0x0011AEF8UL) = 0xFFFF;
         REG16(0x0011AEFAUL) = 0xFFFF;
-        REG16(0x0011AF02UL) = 0xFFFF;
+        REG16(0x0011AEFCUL) = 0xFFFF;
         REG16(0x0011AEFEUL) = 0xFFFF;
         REG16(0x0011AF00UL) = 0xFFFF;
         REG16(0x0011AF02UL) = 0xFFFF;
         REG16(0x0011AF04UL) = 0xFFFF;
+        REG16(0x0011AF06UL) = 0xFFFF;
+        REG16(0x0011AF0AUL) = 0xFFFF;
+        REG16(0x0011AF0CUL) = 0xFFFF;
         REG16(0x0011AF0EUL) = 0xFFFF;
         return;            /* the fresh path branches past the tail below */
     }
@@ -1677,17 +1685,17 @@ void panel_strip_box(u8 key, u16 box, u8 fresh)
 
     case 0x04: strip_picture(box, entry, 0x0011AEF2UL,
                    (u16)(REG8(0x00FFFEF9UL) & 0x0F), 0x00111366UL); break;
-    case 0x07: strip_picture(box, entry, 0x0011AF02UL,
+    case 0x07: strip_picture(box, entry, 0x0011AEFCUL,
                    (u16)((u8)(REG8(0x00FFFEF9UL) >> 4) & 0x0F),
                    0x0011138EUL); break;
     case 0x08: strip_picture(box, entry, 0x0011AEEEUL,
                    (u16)(REG8(0x00FFFEF6UL) & 0x0F), 0x00111342UL); break;
     case 0x0C: strip_picture(box, entry, 0x0011AEECUL,
                    (u16)(REG8(0x00FFFEF5UL) & 0x03), 0x00111332UL); break;
-    case 0x46: strip_picture(box, entry, 0x0011AF04UL,
+    case 0x4F: strip_picture(box, entry, 0x0011AF04UL,
                    (u16)REG8(0x00FFFEFDUL), 0x001113AEUL); break;
 
-    case 0x44: {
+    case 0x4D: {
         const u16 v = (u16)(REG8(0x00FFFEF5UL) & 0x04);
 
         if (REG16(0x0011AF02UL) != v) {
@@ -1697,7 +1705,7 @@ void panel_strip_box(u8 key, u16 box, u8 fresh)
         break;
     }
 
-    case 0x49: {
+    case 0x52: {
         const u16 v = (u16)(REG8(0x00FFFEF6UL) & 0x0F);
 
         if (REG16(0x0011AF08UL) != v) {
@@ -1707,28 +1715,26 @@ void panel_strip_box(u8 key, u16 box, u8 fresh)
         break;
     }
 
-    case 0x12: strip_grey(box, (u8)((REG8(0x00FFFEF8UL) & 0x01) || b)); break;
-    case 0x13: strip_grey(box, (u8)((REG8(0x00FFFEF8UL) & 0x01) || a)); break;
-    case 0x14: strip_grey(box, (u8)((REG8(0x00FFFEF8UL) & 0x01) || a)); break;
-
-    case 0x4C: {
-        const u16 n = (u16)(REG16(0x00FFFEE0UL) +
-                            (u16)REG8(0x00FFFEFDUL));
-
-        strip_grey(box, (u8)(stitch_record_kind(n) == 0 ||
-                             (REG8(0x00FFFEF8UL) & 0x01)));
+    case 0x12:
+        strip_grey_memo(box, (u8)((REG8(0x00FFFEF8UL) & 0x01) || b),
+                        0x0011AF0AUL);
         break;
-    }
-
-    case 0x4D: {
-        const u8 on = (u8)((REG8(0x00FFFEFAUL) & 0x80) ||
-                           (REG8(0x00FFFEF7UL) & 0x08));
-
-        strip_grey(box, (u8)(on ? ((REG8(0x00FFFEF8UL) & 0x01) != 0) : 1));
+    case 0x13:
+        strip_grey_memo(box, (u8)((REG8(0x00FFFEF8UL) & 0x01) || a),
+                        0x0011AF0CUL);
         break;
-    }
+    case 0x14:
+        strip_grey_memo(box, (u8)((REG8(0x00FFFEF8UL) & 0x01) || a),
+                        0x0011AF0EUL);
+        break;
 
-    case 0x47:
+    /* V2's table holds twenty keys and V1's eighteen. V2's H'4C and H'4D
+     * are the two it has that this build has not, and their arms go with
+     * them. Of the rest, H'01 to H'14 agree by number and four moved:
+     * V2's H'44, H'46, H'47 and H'49 are V1's H'4D, H'4F, H'50 and H'52.
+     * Every one of the eighteen owns a distinct word in H'11AEEC-H'11AF0E,
+     * which is exactly the block the fresh path above sets to H'FFFF. */
+    case 0x50:
         if (c != 0) {
             if (hitbox_kind(box) != 0x05) {
                 hitbox_set_state(box, box, 0x05, 0);
@@ -1740,7 +1746,7 @@ void panel_strip_box(u8 key, u16 box, u8 fresh)
             }
         }
         if (hitbox_kind(box) == 0x05) goto tail;
-        strip_light(box, 0x0011AF0EUL, (u16)(REG8(0x00FFFEF8UL) & 0x01));
+        strip_light(box, 0x0011AF06UL, (u16)(REG8(0x00FFFEF8UL) & 0x01));
         break;
 
     default:
