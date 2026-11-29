@@ -259,10 +259,10 @@ u8 queue_add_entry(u16 number, u16 offset)
 {
     const u16 at = REG16(0x001158CCUL);
 
-    if ((short)REG16(0x0011AFE4UL) >= 0x03E8) {
-        message_show(0x0020);
-        return 0x00;
-    }
+    /* H'2226D0. A full queue branches straight to the epilogue: no message,
+     * and nothing sets a return value, so what comes back is whatever R6
+     * still held -- the number. V2 shows message H'20 and returns nought. */
+    if ((short)REG16(0x0011AFE4UL) >= 0x03E8) return (u8)number;
 
     REG8(0x001158DEUL) = 0x01;
 
@@ -275,10 +275,11 @@ u8 queue_add_entry(u16 number, u16 offset)
     queue_put_byte10((u16)(at + 1), (u8)offset);
     REG16(0x001158D2UL) = (u16)(REG16(0x001158D2UL) + 1);
     queue_number_bump();
+    /* H'222758. The last thing V1 does. V2 goes on to draw the picker range
+     * and step it forward, and then returns one; V1 has neither call and
+     * never loads a result, so it returns whatever queue_record_fill left
+     * behind. The cases see H'05 where the C said H'01. */
     queue_record_fill((u16)(at + 1));
-    picker_draw_range((u16)(REG16(0x001158C8UL) + 1), (u16)(at + 1),
-                      REG16(0x001158D2UL));
-    picker_forward(0x0001);
     return 0x01;
 }
 

@@ -3883,27 +3883,22 @@ void screen_dispatch(void)
  * it goes back through [which], and the position in it is the answer; zero
  * and a null pointer mean none of them did.
  */
-u16 list_holding(u16 number, u32 *which)
+/* H'20F200. One list, handed in. V2's takes a pointer instead and fills it
+ * in, because V2 searches three lists in turn -- H'11A59C and the two the
+ * pointers at H'11A650 and H'11A658 lead to -- and has to say which one it
+ * found the number in. V1 searches only what it is given, and both of its
+ * callers give it H'119E48. */
+u16 list_holding(u16 number, u32 list)
 {
-    static const u32 heads[3] = { 0x00119E48UL, 0x0011A650UL, 0x0011A658UL };
-    u8 k;
+    short i;
 
-    for (k = 0; k < 3; k++) {
-        const u32 list = (k == 0) ? heads[0] : REG32(heads[k]);
-        short i;
+    for (i = 1; i <= (short)REG16(list); i++) {
+        const u32 entry = ITEM_TABLE +
+            (u32)(long)(short)(u16)((u16)(REG16(list +
+                (u32)(long)(short)(u16)((u16)((u16)i << 1))) * ITEM_STRIDE));
 
-        for (i = 1; i <= (short)REG16(list); i++) {
-            const u32 entry = ITEM_TABLE +
-                (u32)(long)(short)(u16)((u16)(REG16(list +
-                    (u32)(long)(short)(u16)((u16)((u16)i << 1))) * ITEM_STRIDE));
-
-            if (REG16(entry + 0x14) != number) continue;
-            *which = list;
-            return (u16)i;
-        }
+        if (REG16(entry + 0x14) == number) return (u16)i;
     }
-
-    *which = 0x00000000UL;
     return 0x0000;
 }
 
@@ -3915,8 +3910,8 @@ u16 list_holding(u16 number, u32 *which)
  * five and put back on. */
 u8 goto_pattern_number(u16 number)
 {
-    u32 list = 0;
-    u16 at = list_holding(number, &list);
+    const u32 list = 0x00119E48UL;
+    u16 at = list_holding(number, list);
     u16 first;
     u8 category;
 
@@ -3933,9 +3928,10 @@ u8 goto_pattern_number(u16 number)
     REG16(0x00FFFEE0UL) =
         REG16(list + (u32)(long)(short)(u16)((u16)(at << 1)));
 
-    if (category == 0x11)      screen_switch(0x35, 0x01, 0x00);
-    else if (category == 0x10) screen_switch(0x33, 0x01, 0x00);
-    else                       screen_switch(0x02, 0x01, 0x00);
+    /* H'215F92. Always screen H'02. V2 reads the category again and picks
+     * H'35 for H'11 and H'33 for H'10, which is why the rebuild was writing
+     * H'33 where the original wrote H'02. */
+    screen_switch(0x02, 0x01, 0x00);
 
     return 0x01;
 }
@@ -4061,7 +4057,6 @@ static void number_field_draw(void)
 void number_keypad_screen(u8 fresh)
 {
     char scratch[6];
-    u32 list = 0;
     const char *rest = 0;
     u16 value = 0, index = 0;
     u16 length;
@@ -4164,7 +4159,7 @@ void number_keypad_screen(u8 fresh)
 
     if (REG8(0x00115883UL) == 0x47) {
         /* Adding to the queue: three kinds of pattern are refused. */
-        u16 at = list_holding(number, &list);
+        u16 at = list_holding(number, 0x00119E48UL);
         u16 pattern;
 
         REG16(0x001158C0UL) = at;
@@ -4173,7 +4168,8 @@ void number_keypad_screen(u8 fresh)
         /* V2 also remembers the number in H'119ECC and puts H'11AFDA down
          * here. V1 does neither -- both were showing up as writes the
          * original never made. */
-        pattern = REG16(list + (u32)(long)(short)(u16)((u16)(at << 1)));
+        pattern = REG16(0x00119E48UL +
+                         (u32)(long)(short)(u16)((u16)(at << 1)));
         REG16(0x00FFFEE0UL) = pattern;
 
         /* H'21DB80. Category three is the one refused here; V2 refuses

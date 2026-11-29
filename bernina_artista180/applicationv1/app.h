@@ -1269,7 +1269,7 @@ void screen_body_2D(void);
 void screen_body_1F(void);
 void screen_body_31(void);
 void screen_body_41(void);
-u16 list_holding(u16 number, u32 *which);
+u16 list_holding(u16 number, u32 list);
 u8 goto_pattern_number(u16 number);
 long str_to_long(const char *nptr, const char **endptr, short base);
 void number_keypad_screen(u8 fresh);
