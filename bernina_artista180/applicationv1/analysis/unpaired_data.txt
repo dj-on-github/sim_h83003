@@ -1,0 +1,37 @@
+Flash-data pointers in the C that datamap.json could not pair.
+They still hold their V3 value, which in the V2 image points at the wrong
+data -- wrong picture, no other symptom.
+
+  H'251000
+  H'328984
+  H'329F56
+  H'348A83
+  H'348AD4
+  H'34BCAF
+  H'3CBE7A
+  H'3CE472
+  H'3D069E
+  H'3EE000
+  H'57B6D7
+  H'57B6D8
+  H'57B6D9
+  H'57C6D6
+  H'57EF1A
+  H'57EFC5
+  H'57FF80
+  H'57FF81
+  H'57FF82
+  H'57FF86
+  H'57FF8A
+  H'57FF8C
+  H'57FF8D
+  H'57FF8E
+  H'57FF90
+  H'57FF91
+  H'57FF92
+  H'57FF94
+  H'57FFA0
+  H'57FFA4
+  H'57FFA8
+  H'57FFAC
+  H'57FFB0

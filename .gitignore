@@ -47,3 +47,4 @@ app.*.map.json
 # The simulated machine's EEPROM contents, written by the EEPROM tab as the
 # firmware puts things in it. Session state, not source.
 eeprom.json
+bernina_artista180/artista180_v1_flat.bin
