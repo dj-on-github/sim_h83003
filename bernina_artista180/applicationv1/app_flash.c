@@ -126,13 +126,21 @@ void scan_items(void)
  * into RAM where the rest of the code reads it. */
 void display_init(void)
 {
-    TABLE_SLOT(0) = TABLE_114DE6;
-    TABLE_SLOT(1) = TABLE_114FDA;
-    TABLE_SLOT(2) = TABLE_11518E;
-    TABLE_SLOT(3) = TABLE_1151A2;
-    TABLE_SLOT(4) = TABLE_115226;
-    TABLE_SLOT(5) = TABLE_11523E;
-
+    /* V2 fills six of these slots here. V1 does not fill any of them in the
+     * start-up: H'119E40 is six longwords of nought in the original after
+     * 1.9M steps, where the rebuild had written all six, and V1 never stores
+     * any of the six values as an immediate anywhere.
+     *
+     * The table is real -- V1 reads H'119E40 a hundred and twenty-seven
+     * times -- but only two slots are ever written, and from somewhere else:
+     * H'20DA34 sets slot 0 to H'1113E2 and slot 1 to H'11159E, after asking
+     * first_item_of_category for category 2. Nothing writes slots 2 to 5.
+     *
+     * So the six assignments come out rather than being retargeted: the two
+     * that exist belong to whatever routine H'20DA34 is, which is not this
+     * one -- V2's display_init has no counterpart in V1's code map at all.
+     * The TABLE_* values in app.h are V2's, moved by the data map, and none
+     * of them matches H'1113E2 or H'11159E either. */
     build_tables();
     lcd_controller_init();
     REG8(0x0011A661UL) = 0x01;
