@@ -487,31 +487,6 @@ void input_state_init(void)
     REG8(0xFFFF0FUL) = 0x00;
 }
 
-/* H'241A66. Fourteen pointers into RAM, laid out at H'0FBDF0.
- *
- * A table of where things are rather than of what to do: the addresses are
- * all in the application's own variables, and the code that works on the
- * embroidery link reaches them through here.
- *
- * V3 lays out sixteen, the last two H'11F538 and H'11F53A at H'0FFE38 and
- * H'0FFE3C.  This build stops at H'0FFE34 and has neither variable: the
- * length H'11F53A holds is a constant here (see tx_blk_sub7) and the flag
- * byte H'11F538 has gone with the box it greyed.
- */
-void pointer_table_init(void)
-{
-    static const u32 addresses[14] = {
-        0x00110CE4UL, 0x00110C8AUL, 0x0011A346UL, 0x000FFFF4UL,
-        0x00115C6EUL, 0x00115A4EUL, 0x000FBDF0UL, 0x00110C92UL,
-        0x00115C70UL, 0x00110CAEUL, 0x001158FEUL, 0x00115C46UL,
-        0x00100C6AUL, 0x000FFFB5UL,
-    };
-    int i;
-
-    for (i = 0; i < 14; i++) {
-        REG32(0x000FBDF0UL + 4 * i) = addresses[i];
-    }
-}
 
 /* H'232A6C. Brings up SCI0 -- the embroidery module's link -- and the state
  * that goes with it.
@@ -560,7 +535,15 @@ void sci0_module_init(void)
 
     REG16(0x00110C8AUL) = 0x0000;
 
-    pointer_table_init();
+    /* V2 ends its start-up with pointer_table_init: fourteen longwords of
+     * variable addresses written to H'0FFE40, which translates to H'0FBDF0
+     * here. V1 has no such thing. It never stores any of the fourteen
+     * values as an immediate anywhere -- V2 stores each of them once or
+     * twice -- and H'0FBDF0 is still fourteen longwords of nought in the
+     * original after the boot, where the rebuild had written the table.
+     *
+     * H'0FBDF0 is the link's H'400-byte block in both builds, which is what
+     * the two routines that load it as a pointer use it for. */
 }
 
 /* H'209FB0. Copies two configuration bytes out of flash and puts them where

@@ -19,8 +19,6 @@ foot_ramp
 foot_test_step state=00
 foot_test_step state=08
 goto_number_screen
-hall_step_settle count=0B
-hall_target_save
 handwheel_track
 handwheel_track was=00 pins=00/10
 handwheel_track was=00 pins=02/00
@@ -35,11 +33,6 @@ handwheel_track was=03 pins=00/00
 handwheel_track was=03 pins=00/10
 handwheel_track was=03 pins=02/00
 help_page_draw
-hitbox_fill_from_list value=02
-hitbox_fill_from_list value=04
-hitbox_list_scroll_back
-hitbox_list_scroll_on
-hitbox_redraw_run
 hitbox_run_scroll
 hitbox_select_current preview numbers differ
 hitbox_select_current screen H'44 second half
@@ -51,40 +44,12 @@ hook_pos_apply
 hoop_move_screen
 hoop_nudge_screen
 hoop_offsets_draw
-image_load
 input_state_init
 isr_millisecond
-isr_motors_12 feed state=00 target=20
-isr_motors_12 feed state=01 target=20
-isr_motors_12 feed state=01 target=21
-isr_motors_12 feed state=01 target=23
-isr_motors_12 feed state=01 target=3E
-isr_motors_12 feed state=01 target=42
-isr_motors_12 feed state=01 target=60
-isr_motors_12 feed state=01 target=FC
-isr_motors_12 feed state=01 target=FD
-isr_motors_12 feed state=01 target=FF
-isr_motors_12 feed state=02 target=20
-isr_motors_12 feed state=03 target=20
 isr_motors_12 feed state=05 target=20
-isr_motors_12 feed state=06 target=20
 isr_motors_12 feed state=08 target=20
 isr_motors_12 feed state=09 target=20
-isr_motors_12 needle state=00 target=20
-isr_motors_12 needle state=01 target=20
-isr_motors_12 needle state=01 target=3E
-isr_motors_12 needle state=01 target=3F
-isr_motors_12 needle state=01 target=41
-isr_motors_12 needle state=01 target=42
-isr_motors_12 needle state=01 target=60
-isr_motors_12 needle state=01 target=FC
-isr_motors_12 needle state=01 target=FD
-isr_motors_12 needle state=01 target=FF
-isr_motors_12 needle state=02 target=20
-isr_motors_12 needle state=03 target=20
-isr_motors_12 needle state=04 target=20
 isr_motors_12 needle state=05 target=20
-isr_motors_12 needle state=06 target=20
 isr_sci0_txi msg=02 i=00
 isr_sci0_txi msg=02 i=02
 isr_sci0_txi msg=02 i=10
@@ -155,8 +120,6 @@ link_wait_idle
 list_holding
 main_menu_screen
 max_speed_screen
-menu_category
-menu_five_categories
 menu_four_screens
 menu_four_ways
 menu_repick
@@ -170,6 +133,7 @@ module_buffers_clear want=00 slot=03
 module_buffers_clear want=04 slot=00
 module_buffers_clear want=11 slot=07
 module_busy
+module_busy_screen
 module_colour_back
 module_colour_bitmap
 module_colour_bitmap index=00 first
@@ -197,14 +161,12 @@ module_hoop_home
 module_hoop_leave
 module_hoop_left
 module_hoop_marks
-module_hoop_pictures
 module_hoop_right
 module_hoop_up
 module_hoop_up_left
 module_hoop_up_right
 module_key
 module_kind_screen
-module_letter_box
 module_lid_check
 module_link_lost
 module_list_back
@@ -228,7 +190,6 @@ module_reset_walk
 module_restart answer, state 0
 module_restart answer, state 4
 module_restart answer, state 6
-module_restart no answer
 module_run_control
 module_run_fetch
 module_running H'FFFEC0=00
@@ -261,26 +222,20 @@ module_talk_end state=06
 module_talk_end state=07
 module_turn_screen
 module_unpark
-motor_1_step
-motor_1_step_home
-motor_2_step
-motor_2_step_home
-motor_3_step
-motor_3_step_home
-motor_4_step
-motor_4_step_home
+module_version_press
 motor_a_init
 motor_b_init
 motor_c_init
 motor_d_init
 motor_preset step=7
+motor_pwm_tick
 ms_counters_tick
 needle_choice_screen
 needle_demand_apply
-needle_number_draw
 needle_pos_screen
 needle_position_apply
 needle_position_screen
+needle_position_set
 needle_stop_service
 number_keypad_screen
 panel_field_update
@@ -304,18 +259,14 @@ pattern_reset_current
 pattern_state_reset
 pattern_store_clear
 pattern_strip_restore
-pedal_scan
-pedal_service
 pedal_test_screen
 pick_screen_1
-picker_back
 picker_draw_range
 picker_forward
 picker_goto
 picker_preview
 picker_range_close
 picker_rebuild
-picker_strip_restore
 picker_strip_screen
 picture_choice_screen
 plot_pixel x=0 y=0 colour=3
@@ -330,7 +281,6 @@ plot_pixel x=7 y=0 colour=1
 plot_pixel x=8 y=0 colour=3
 queue_add_entry
 queue_advance
-queue_clear_to_flash
 queue_delete_entry
 queue_edit_press
 queue_edit_screen
@@ -346,8 +296,6 @@ queue_group_start
 queue_items_renumber
 queue_put_params
 queue_record_fill
-queue_reload
-queue_remove_record
 queue_row_back
 queue_save_ranges
 queue_settings_track
@@ -358,21 +306,15 @@ queue_strip_back
 queue_strip_forward
 queue_strip_run_draw
 queue_strip_screen
-queue_strip_scroll_down
-queue_strip_scroll_up
 redraw_after_edit
 redraw_full
 redraw_pattern
 redraw_running
 scan_items
-sci0_module_init
-screen_action screen=02 value=0
 screen_action screen=02 value=107
 screen_action screen=02 value=127
 screen_action screen=02 value=128
 screen_action screen=02 value=130
-screen_action screen=02 value=131
-screen_action screen=02 value=22
 screen_action screen=02 value=64
 screen_action screen=02 value=65
 screen_action screen=02 value=68
@@ -390,7 +332,6 @@ screen_action screen=15 value=0E
 screen_action screen=15 value=10
 screen_action screen=20 value=1 second=0
 screen_action screen=20 value=2 second=0
-screen_action screen=20 value=3FE second=0
 screen_action screen=23 value=07
 screen_action screen=25 value=01
 screen_action screen=25 value=04
@@ -409,7 +350,6 @@ screen_action screen=41 value=3 second=0
 screen_action screen=41 value=3FE second=0
 screen_action screen=41 value=40
 screen_action screen=41 value=41
-screen_action screen=41 value=99
 screen_action value=68 cfg=AA
 screen_action value=68 cfg=B4
 screen_action value=77 cfg=AA
@@ -491,6 +431,7 @@ screen_body_4D
 screen_dispatch
 screen_hand_over
 screen_leave_check
+screen_only_77
 screen_request
 screen_state_park
 screen_touch
@@ -503,13 +444,11 @@ setting_toggle_C7
 settings_menu_screen
 settings_save clear=0
 settings_save clear=1
-sew_counters_service
 sew_display_scale
 sew_edge_off_b
 sew_lamp_service
 sew_latch_7D4_7
 sew_limit_6BB
-sew_limit_overshoot
 sew_limits_apply
 sew_mechanism_service
 sew_mode_arbitrate
@@ -524,8 +463,6 @@ sew_settings_screen
 sew_stop_flags_clear
 sew_variant_load
 sew_watch_7DE
-speed_control_init
-speed_number_draw
 status_bar_refresh
 stitch_advance
 stitch_begin
@@ -553,9 +490,6 @@ stitch_variants_build
 stop_countdown_set
 stop_step_a
 stop_step_b
-str_append
-str_copy
-str_to_long
 stroke_pick_screen_a
 stroke_pick_screen_b
 thread_demand_apply
@@ -564,14 +498,6 @@ tick_slice_1
 touch_allowed run=80 pend=00 code=0083
 touch_allowed run=80 pend=00 code=008E
 touch_cal_screen
-touch_hit
-touch_hit at 10,30
-touch_hit at 20,20
-touch_hit at 20,30
-touch_hit at 20,40
-touch_hit at 30,30
-touch_hit at 50,30
-touch_hit on screen 10
 touch_hit on screen 30
 touch_hit on screen 44
 trim_to_eeprom
@@ -579,4 +505,3 @@ variant_advance
 variant_screen
 variant_step
 version_screen
-version_text_draw
