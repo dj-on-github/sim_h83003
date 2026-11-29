@@ -161,6 +161,17 @@ void foot_switch_screen(void)
  */  
 void key_scan(void)
 {
+    /* H'21A382. Nineteen contacts tested in ascending key order, which is
+     * the whole difference from V2: the same port and bit yields the same
+     * key in both builds -- V1's code is V2's plus five throughout -- but
+     * V2 tests them out of order. It puts KEY_SMART sixteenth and the start
+     * key seventeenth, where V1 has the start key ninth, in its place, and
+     * KEY_SMART last. "key_scan pair 16 and 17" was exactly that: the
+     * original answering H'7A where the rebuild answered H'86.
+     *
+     * The start key carries no gate here either. V2 looks at H'FFFEC4 bit 0
+     * and, when the module is fitted, asks whether it is ready before
+     * reporting it. */
     if (REG8(0x00FFFEDCUL) & 0x04) { REG16(0x0011A6C6UL) = KEY_MEM; return; }
     if (REG8(0x00FFFEDDUL) & 0x08) { REG16(0x0011A6C6UL) = KEY_LEFT; return; }
     if (REG8(0x00FFFEDDUL) & 0x20) { REG16(0x0011A6C6UL) = KEY_RIGHT; return; }
@@ -169,6 +180,13 @@ void key_scan(void)
     if (REG8(0x00FFFEDDUL) & 0x01) { REG16(0x0011A6C6UL) = KEY_FANCY; return; }
     if (REG8(0x00FFFEDCUL) & 0x08) { REG16(0x0011A6C6UL) = KEY_HELP; return; }
     if (REG8(0x00FFFEDDUL) & 0x02) { REG16(0x0011A6C6UL) = KEY_MODULE; return; }
+
+    if (REG8(0x00FFFEDBUL) & 0x08) {
+        REG16(0x0011A6C6UL) = KEY_75;
+        REG8(0x00115889UL) = 0x01;
+        return;
+    }
+
     if (REG8(0x00FFFEDDUL) & 0x04) { REG16(0x0011A6C6UL) = KEY_PEN_UPDOWN; return; }
     if (REG8(0x00FFFEDBUL) & 0x04) { REG16(0x0011A6C6UL) = KEY_CLR; return; }
     if (REG8(0x00FFFEDCUL) & 0x02) { REG16(0x0011A6C6UL) = KEY_A; return; }
@@ -177,18 +195,9 @@ void key_scan(void)
     if (REG8(0x00FFFEC1UL) & 0x02) { REG16(0x0011A6C6UL) = KEY_REVERSE; return; }
     if (REG8(0x00FFFEDBUL) & 0x80) { REG16(0x0011A6C6UL) = KEY_C_EQUALS; return; }
     if (REG8(0x00FFFEDBUL) & 0x02) { REG16(0x0011A6C6UL) = KEY_FRAME; return; }
-    if (REG8(0x00FFFEDCUL) & 0x10) { REG16(0x0011A6C6UL) = KEY_SMART; return; }
+    if (REG8(0x00FFFEDCUL) & 0x20) { REG16(0x0011A6C6UL) = KEY_ECO; return; }
 
-    /* H'21FA3A. The start key is reported here whenever it is down. V3
-     * first looks at H'FFFEC4 bit 0 and, when the module is fitted, asks
-     * whether it is ready, and lets the key go by if it is not. */
-    if (REG8(0x00FFFEDBUL) & 0x08) {
-        REG16(0x0011A6C6UL) = KEY_75;
-        REG8(0x00115889UL) = 0x01;
-        return;
-    }
-
-    if (REG8(0x00FFFEDCUL) & 0x20) REG16(0x0011A6C6UL) = KEY_ECO;
+    if (REG8(0x00FFFEDCUL) & 0x10) REG16(0x0011A6C6UL) = KEY_SMART;
     else                           REG16(0x0011A6C6UL) = KEY_NONE;
 }
 
@@ -1242,15 +1251,18 @@ void screen_request(void)
 {
     u16 want = 0;
 
-    if (REG8(0x0011588BUL) != 0) return;
-    if (REG8(0x0011A661UL) != 0) return;
+    /* H'21D1CA. Two things stop it, not V2's four: V2 also turns back on a
+     * screen change already under way, H'11588B, and one already settled
+     * on, H'11A661. */
     if (REG8(0x00FFFEC4UL) & 0x80) return;
     if ((REG8(0x00FFFEC4UL) & 0x01) && module_ready() == 0) return;
 
     if (screen_leave_check(&want, 0x00) != 0x03) return;
     module_key((u8)want);
 
-    if ((u16)(want + 0xFF90) > 0x0011) return;   /* H'70 to H'81 only */
+    /* H'21D202. H'75 to H'86 -- KEY_BUTTONHOLE to KEY_SMART, the panel
+     * codes being V2's plus five. V2 bounds H'70 to H'81. */
+    if ((u16)(want + 0xFF8B) > 0x0011) return;
 
     switch (want) {
     /* The two menu keys: on the sewing screens they only mark what the

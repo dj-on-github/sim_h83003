@@ -84,14 +84,14 @@ void keys_scan_settled(void);
  * The button drawn "?" is H'75, and pressing every button on the front of
  * the machine did not produce it. See the note on KEY_75 below.
  */
-#define KEY_MEM             0x006D
-#define KEY_LEFT            0x006E
-#define KEY_RIGHT           0x006F
-#define KEY_BUTTONHOLE      0x0070
-#define KEY_STITCH_SEL      0x0071
-#define KEY_FANCY           0x0072      /* drawn as a thick line */
-#define KEY_HELP            0x0073
-#define KEY_MODULE          0x0074      /* drawn as a machine with
+#define KEY_MEM             0x0072
+#define KEY_LEFT            0x0073
+#define KEY_RIGHT           0x0074
+#define KEY_BUTTONHOLE      0x0075
+#define KEY_STITCH_SEL      0x0076
+#define KEY_FANCY           0x0077      /* drawn as a thick line */
+#define KEY_HELP            0x0078
+#define KEY_MODULE          0x0079      /* drawn as a machine with
                                            two arrows at it */
 
 /* Not identified. Pressing every button on the front of the machine did not
@@ -117,18 +117,27 @@ void keys_scan_settled(void);
  * To tell "the contact never closes" from "the contact closes and the gate
  * suppresses it", watch bit 3 of H'FFFEDB (or H'119DBB, the raw bank) rather
  * than H'11A6C6. H'11A6C6 only ever sees it once it is past the gate. */
-#define KEY_75              0x0075
+#define KEY_75              0x007A
 
-#define KEY_PEN_UPDOWN      0x0076
-#define KEY_CLR             0x0077
-#define KEY_A               0x0078
-#define KEY_SETUP          0x0079
-#define KEY_F               0x007A
-#define KEY_REVERSE         0x007B
-#define KEY_C_EQUALS        0x007C
-#define KEY_FRAME           0x007D
-#define KEY_ECO             0x007E
-#define KEY_SMART           0x0081
+#define KEY_PEN_UPDOWN      0x007B
+#define KEY_CLR             0x007C
+#define KEY_A               0x007D
+#define KEY_SETUP           0x007E
+#define KEY_F               0x007F
+#define KEY_REVERSE         0x0080
+#define KEY_C_EQUALS        0x0081
+#define KEY_FRAME           0x0082
+#define KEY_ECO             0x0083
+#define KEY_SMART           0x0086
+
+/* Every one of the nineteen above is V2's code plus five. key_scan says so
+ * at the source: V1 stores H'72 for the first key it tests -- H'FFFEDC bit
+ * 2 -- where V2 stores H'6D, and the whole sequence follows. screen_request
+ * confirms it from the other end: it bounds the code it will handle at
+ * H'75 to H'86, which is exactly KEY_BUTTONHOLE to KEY_SMART once shifted,
+ * where V2 bounds H'70 to H'81. panel_switch's own high keys moved by the
+ * same five. Only the panel keys moved; panel_switch's low keys, H'01 to
+ * H'0A, are the same in both. */
 
 /* Nothing down. */
 #define KEY_NONE            0xFFFF

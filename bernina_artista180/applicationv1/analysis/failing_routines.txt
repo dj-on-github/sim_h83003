@@ -117,7 +117,6 @@ link_claim owner=07 held=00
 link_claim owner=07 held=03
 link_claim owner=07 held=07
 link_wait_idle
-list_holding
 main_menu_screen
 max_speed_screen
 menu_four_screens
@@ -244,7 +243,6 @@ panel_selection_check
 panel_service
 panel_service_idle
 panel_service_running
-panel_strip_box
 panel_strip_choose
 panel_strip_draw
 panel_strips_add_45
