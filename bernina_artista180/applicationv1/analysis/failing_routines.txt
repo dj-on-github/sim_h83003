@@ -5,7 +5,6 @@ beep_defaults_write
 beep_settings_screen
 cold_start
 demo_screen_step
-dialog_backdrop_save
 dialog_show
 display_init -- the whole of sub_2105C4
 display_refresh_tick
@@ -153,9 +152,7 @@ link_claim owner=07 held=00
 link_claim owner=07 held=03
 link_claim owner=07 held=07
 link_wait_idle
-list_delete
 list_holding
-list_insert
 main_menu_screen
 max_speed_screen
 menu_category
@@ -182,7 +179,6 @@ module_colour_bitmap index=02 third, moved
 module_colour_bitmap index=03 fourth
 module_colour_check
 module_colour_run
-module_colour_step_service
 module_colours_show
 module_design_outline
 module_edge_service H'FFFEF7=02
@@ -191,7 +187,6 @@ module_edge_service H'FFFEF7=06
 module_edge_service H'FFFEF7=07
 module_edge_service H'FFFEF7=FF
 module_flash_step
-module_grid_draw
 module_home_request asked, at five, latch set
 module_home_request asked, at rest
 module_hoop_check
@@ -202,6 +197,7 @@ module_hoop_home
 module_hoop_leave
 module_hoop_left
 module_hoop_marks
+module_hoop_pictures
 module_hoop_right
 module_hoop_up
 module_hoop_up_left
@@ -495,13 +491,8 @@ screen_body_4D
 screen_dispatch
 screen_hand_over
 screen_leave_check
-screen_put_away slot=02 both
-screen_put_away slot=02 fetch
-screen_put_away slot=02 put away
 screen_request
 screen_state_park
-screen_store slot=02 out=00
-screen_store slot=02 out=01
 screen_touch
 service_exit
 service_pass

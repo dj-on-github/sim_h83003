@@ -237,10 +237,10 @@
 #define MOTOR_C_PHASE   REG8(0x00119DF6UL)
 #define MOTOR_D_PHASE   REG8(0x00119DFBUL)
 
-#define MOTOR_A_TABLE   ((const volatile u8 *)0x0024E3C2UL)
-#define MOTOR_B_TABLE   ((const volatile u8 *)0x0024E4DAUL)
-#define MOTOR_C_TABLE   ((const volatile u8 *)0x0024E5DAUL)
-#define MOTOR_D_TABLE   ((const volatile u8 *)0x0024E646UL)
+#define MOTOR_A_TABLE   ((const volatile u8 *)0x0023C68CUL)
+#define MOTOR_B_TABLE   ((const volatile u8 *)0x0023C7A4UL)
+#define MOTOR_C_TABLE   ((const volatile u8 *)0x0023C8A6UL)
+#define MOTOR_D_TABLE   ((const volatile u8 *)0x0023C912UL)
 
 #define LATCH_B         REG8(0x0C0000UL)
 #define LATCH_B_SHADOW  REG8(0xFFFD39UL)

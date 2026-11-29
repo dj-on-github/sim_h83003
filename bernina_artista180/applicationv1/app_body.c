@@ -1296,7 +1296,7 @@ u8 module_version_screen(u8 first_pass)
                   (const u8 *)0x00114A88UL);
 
         reply = (const char *)module_reply_buffer();
-        if (str_compare(reply, (const char *)0x0024E695UL) != 0) {
+        if (str_compare(reply, (const char *)0x0023C961UL) != 0) {
             text_draw(reply, 0x007B, 0x0099, 0x00E8, 0x00AB, 0x0001, 0x01,
                       (const u8 *)0x00114A88UL);
         }
@@ -3953,7 +3953,7 @@ u8 goto_pattern_number(u16 number)
  * set back to where the string began not only when no digit was found but
  * also when the value overflowed.
  */
-#define CTYPE_TABLE   0x0024E339UL
+#define CTYPE_TABLE   0x0023C603UL
 #define CTYPE_UPPER   0x01
 #define CTYPE_ALNUM   0x07
 #define CTYPE_DIGIT   0x04
@@ -4068,14 +4068,14 @@ void number_keypad_screen(u8 fresh)
     u16 number;
     u8 k;
 
-    for (k = 0; k < 6; k++) scratch[k] = (char)REG8(0x0024E332UL + k);
+    for (k = 0; k < 6; k++) scratch[k] = (char)REG8(0x0023C5FCUL + k);
 
     if (fresh != 0) {
         screen_stack_push();
         REG8(0x0011AFDAUL) = REG8(0x00FFFEFDUL);
         REG8(0x00FFFEFDUL) = 0x00;
         REG16(0x001158C0UL) = 0x0000;
-        (void)str_copy((char *)0x001158C2UL, (const char *)0x0024E695UL);
+        (void)str_copy((char *)0x001158C2UL, (const char *)0x0023C961UL);
         return;
     }
 
@@ -4825,19 +4825,19 @@ void stitch_number_screen(u8 arrived)
     u16 len;
     u8 i;
 
-    for (i = 0; i < 6; i++) scratch[i] = (char)REG8(0x0024E31AUL + (u32)i);
-    for (i = 0; i < 6; i++) shown[i]   = (char)REG8(0x0024E320UL + (u32)i);
+    for (i = 0; i < 6; i++) scratch[i] = (char)REG8(0x0023C5E4UL + (u32)i);
+    for (i = 0; i < 6; i++) shown[i]   = (char)REG8(0x0023C5EAUL + (u32)i);
     one[1] = 0;
 
     if (arrived != 0) {
         const u16 ceiling = (u16)bus_byte_11();
 
         screen_stack_push();
-        str_copy((char *)0x001158A4UL, (const char *)0x0024E695UL);
+        str_copy((char *)0x001158A4UL, (const char *)0x0023C961UL);
 
         REG16(0x0011B11CUL) = ceiling;
         int_to_decimal((short)ceiling, shown);
-        str_append(shown, (const char *)0x0024E696UL);
+        str_append(shown, (const char *)0x0023C962UL);
         text_draw(shown, 0x0022, 0x0036, 0x0049, 0x003F,
                   0x0001, 0x01, (const u8 *)0x00114E04UL);
 

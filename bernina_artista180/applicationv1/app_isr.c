@@ -139,14 +139,14 @@ void motor_1_step(void)
         REG8(0x00119DEAUL) = (u8)((phase == 0) ? 0x07 : (phase - 1));
         REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) & 0x0F);
         REG8(0xFFFFA5UL) =
-            (u8)(REG8(0xFFFFA5UL) | REG8(0x0024E3C2UL + REG8(0x00119DEAUL)));
+            (u8)(REG8(0xFFFFA5UL) | REG8(0x0023C68CUL + REG8(0x00119DEAUL)));
     } else {
         REG8(0x00119DECUL) = (u8)(REG8(0x00119DECUL) - 1);
         phase = REG8(0x00119DEAUL);
         REG8(0x00119DEAUL) = (u8)((phase >= 0x07) ? 0x00 : (phase + 1));
         REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) & 0x0F);
         REG8(0xFFFFA5UL) =
-            (u8)(REG8(0xFFFFA5UL) | REG8(0x0024E3BAUL + REG8(0x00119DEAUL)));
+            (u8)(REG8(0xFFFFA5UL) | REG8(0x0023C684UL + REG8(0x00119DEAUL)));
     }
 }
 
@@ -158,7 +158,7 @@ void motor_1_step_home(void)
     REG8(0x00119DEAUL) = (u8)((phase >= 0x07) ? 0x00 : (phase + 1));
     REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) & 0x0F);
     REG8(0xFFFFA5UL) =
-        (u8)(REG8(0xFFFFA5UL) | REG8(0x0024E3CAUL + REG8(0x00119DEAUL)));
+        (u8)(REG8(0xFFFFA5UL) | REG8(0x0023C694UL + REG8(0x00119DEAUL)));
 }
 
 /* H'20999C. Motor 2 -- the feed -- in the low nibble of the same latch. Its
@@ -173,14 +173,14 @@ void motor_2_step(void)
         REG8(0x00119DF0UL) = (u8)((phase == 0) ? 0x07 : (phase - 1));
         REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) & 0xF0);
         REG8(0xFFFFA5UL) =
-            (u8)(REG8(0xFFFFA5UL) | REG8(0x0024E4DAUL + REG8(0x00119DF0UL)));
+            (u8)(REG8(0xFFFFA5UL) | REG8(0x0023C7A4UL + REG8(0x00119DF0UL)));
     } else {
         REG8(0x00119DF2UL) = (u8)(REG8(0x00119DF2UL) - 2);
         phase = REG8(0x00119DF0UL);
         REG8(0x00119DF0UL) = (u8)((phase >= 0x07) ? 0x00 : (phase + 1));
         REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) & 0xF0);
         REG8(0xFFFFA5UL) =
-            (u8)(REG8(0xFFFFA5UL) | REG8(0x0024E4D2UL + REG8(0x00119DF0UL)));
+            (u8)(REG8(0xFFFFA5UL) | REG8(0x0023C79CUL + REG8(0x00119DF0UL)));
     }
 }
 
@@ -192,7 +192,7 @@ void motor_2_step_home(void)
     REG8(0x00119DF0UL) = (u8)((phase >= 0x07) ? 0x00 : (phase + 1));
     REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) & 0xF0);
     REG8(0xFFFFA5UL) =
-        (u8)(REG8(0xFFFFA5UL) | REG8(0x0024E4E2UL + REG8(0x00119DF0UL)));
+        (u8)(REG8(0xFFFFA5UL) | REG8(0x0023C7ACUL + REG8(0x00119DF0UL)));
 }
 
 /* H'209A40. Motor 3 -- the hook width -- has the whole of H'FFFFA4. */
@@ -205,13 +205,13 @@ void motor_3_step(void)
         phase = REG8(0x00119DF6UL);
         phase = (u8)((phase == 0) ? 0x07 : (phase - 1));
         REG8(0x00119DF6UL) = phase;
-        REG8(0xFFFFA4UL) = REG8(0x0024E5DAUL + phase);
+        REG8(0xFFFFA4UL) = REG8(0x0023C8A6UL + phase);
     } else {
         REG8(0x00119DF8UL) = (u8)(REG8(0x00119DF8UL) - 1);
         phase = REG8(0x00119DF6UL);
         phase = (u8)((phase >= 0x07) ? 0x00 : (phase + 1));
         REG8(0x00119DF6UL) = phase;
-        REG8(0xFFFFA4UL) = REG8(0x0024E5D2UL + phase);
+        REG8(0xFFFFA4UL) = REG8(0x0023C89EUL + phase);
     }
 }
 
@@ -222,7 +222,7 @@ void motor_3_step_home(void)
 
     phase = (u8)((phase >= 0x07) ? 0x00 : (phase + 1));
     REG8(0x00119DF6UL) = phase;
-    REG8(0xFFFFA4UL) = REG8(0x0024E5E2UL + phase);
+    REG8(0xFFFFA4UL) = REG8(0x0023C8AEUL + phase);
 }
 
 /* H'209AC8. Motor 4 -- the hook position -- is four phases, not eight, and
@@ -236,13 +236,13 @@ void motor_4_step(void)
         phase = REG8(0x00119DFBUL);
         REG8(0x00119DFBUL) = (u8)((phase == 0) ? 0x03 : (phase - 1));
         v = (u8)(REG8(0xFFFD39UL) & 0xC0);
-        v = (u8)(v | REG8(0x0024E646UL + REG8(0x00119DFBUL)));
+        v = (u8)(v | REG8(0x0023C912UL + REG8(0x00119DFBUL)));
     } else {
         REG8(0x00119DFDUL) = (u8)(REG8(0x00119DFDUL) - 1);
         phase = REG8(0x00119DFBUL);
         REG8(0x00119DFBUL) = (u8)((phase >= 0x03) ? 0x00 : (phase + 1));
         v = (u8)(REG8(0xFFFD39UL) & 0xC0);
-        v = (u8)(v | REG8(0x0024E642UL + REG8(0x00119DFBUL)));
+        v = (u8)(v | REG8(0x0023C90EUL + REG8(0x00119DFBUL)));
     }
     REG8(0x0C0000UL) = v;
     REG8(0xFFFD39UL) = v;
@@ -256,7 +256,7 @@ void motor_4_step_home(void)
 
     REG8(0x00119DFBUL) = (u8)((phase >= 0x03) ? 0x00 : (phase + 1));
     v = (u8)(REG8(0xFFFD39UL) & 0xC0);
-    v = (u8)(v | REG8(0x0024E64AUL + REG8(0x00119DFBUL)));
+    v = (u8)(v | REG8(0x0023C916UL + REG8(0x00119DFBUL)));
     REG8(0x0C0000UL) = v;
     REG8(0xFFFD39UL) = v;
 }
@@ -301,19 +301,19 @@ void isr_motors_12_body(void)
                 REG8(0x00119DE7UL) |= 0x80;
                 latch_a_on(0x20, 0x40);
                 REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) & 0x0F);
-                REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) | REG8(0x0024E3D4UL));
+                REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) | REG8(0x0023C69EUL));
             } else if (tgt == 0xFE) {
                 /* coast */
             } else if (tgt == 0xFD) {
                 REG8(0x00119DE7UL) |= 0x80;
                 latch_a_off(0x20, 0x40);
                 REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) & 0x0F);
-                REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) | REG8(0x0024E3D3UL));
+                REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) | REG8(0x0023C69DUL));
             } else if (tgt == 0xFC) {
                 REG8(0x00119DE7UL) |= 0x80;
                 latch_a_off(0x20, 0x40);
                 REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) & 0x0F);
-                REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) | REG8(0x0024E3D2UL));
+                REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) | REG8(0x0023C69CUL));
             } else {
                 if (pos > tgt) {
                     REG8(0x00119DE7UL) &= (u8)~0x01;
@@ -347,7 +347,7 @@ void isr_motors_12_body(void)
 
         case 0x02:
             REG16(0xFFFF6AUL) = phase_word(
-                (REG8(0x00119DEFUL) == 0) ? 0x0024E3D6UL : 0x0024E456UL,
+                (REG8(0x00119DEFUL) == 0) ? 0x0023C6A0UL : 0x0023C720UL,
                 REG8(0x00119DEBUL));
             motor_1_step();
             REG8(0x00119DEDUL) = (u8)(REG8(0x00119DEDUL) - 1);
@@ -364,20 +364,20 @@ void isr_motors_12_body(void)
             REG8(0x00119DEEUL) = (u8)(REG8(0x00119DEEUL) - 1);
             if (REG8(0x00119DEEUL) != 0) {
                 REG16(0xFFFF6AUL) = phase_word(
-                    (REG8(0x00119DEFUL) == 0) ? 0x0024E414UL : 0x0024E494UL,
+                    (REG8(0x00119DEFUL) == 0) ? 0x0023C6DEUL : 0x0023C75EUL,
                     REG8(0x00119DEBUL));
                 motor_1_step();
                 if (!(REG8(0x00119DE7UL) & 0x04)) {
                     REG8(0x00119DEBUL) = (u8)(REG8(0x00119DEBUL) - 1);
                 }
             } else {
-                REG16(0xFFFF6AUL) = REG16(0x0024E416UL);
+                REG16(0xFFFF6AUL) = REG16(0x0023C6E0UL);
                 REG8(0xFFFED2UL) = 0x04;
             }
             break;
 
         case 0x04:
-            REG16(0xFFFF6AUL) = REG16(0x0024E414UL);
+            REG16(0xFFFF6AUL) = REG16(0x0023C6DEUL);
             REG8(0x00119DEFUL) = 0x00;
             REG8(0x00119DE7UL) &= (u8)~0x04;
             latch_a_on(0x20, 0x40);
@@ -393,13 +393,13 @@ void isr_motors_12_body(void)
             REG8(0x00119DEBUL) = 0x00;
             REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) & 0x0F);
             REG8(0x00119DEAUL) = 0x00;
-            REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) | REG8(0x0024E3C2UL));
+            REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) | REG8(0x0023C68CUL));
             latch_a_on(0x20, 0x40);
             REG8(0xFFFED2UL) = 0x00;
             break;
 
         case 0x06:
-            REG16(0xFFFF6AUL) = REG16(0x0024E3D6UL);
+            REG16(0xFFFF6AUL) = REG16(0x0023C6A0UL);
             if (REG8(0x00119DEDUL) < 0x0A) {
                 REG8(0x00119DEDUL) = (u8)(REG8(0x00119DEDUL) + 1);
             } else {
@@ -424,7 +424,7 @@ void isr_motors_12_body(void)
                         REG8(0x00119DEDUL) = (u8)(REG8(0x00119DEDUL) + 1);
                     }
                 }
-                REG16(0xFFFF6AUL) = REG16(0x0024E3D6UL);
+                REG16(0xFFFF6AUL) = REG16(0x0023C6A0UL);
             } else {
                 REG8(0x00119DEEUL) = 0x00;
                 REG8(0x00119DEDUL) = 0x00;
@@ -458,19 +458,19 @@ void isr_motors_12_body(void)
             REG8(0x00119DE7UL) &= (u8)~0x80;
             latch_a_off(0x08, 0x10);
             REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) & 0xF0);
-            REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) | REG8(0x0024E4ECUL));
+            REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) | REG8(0x0023C7B6UL));
         } else if (tgt == 0xFE) {
             /* coast */
         } else if (tgt == 0xFD) {
             REG8(0x00119DE7UL) &= (u8)~0x80;
             latch_a_off(0x08, 0x10);
             REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) & 0xF0);
-            REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) | REG8(0x0024E4EBUL));
+            REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) | REG8(0x0023C7B5UL));
         } else if (tgt == 0xFC) {
             REG8(0x00119DE7UL) &= (u8)~0x80;
             latch_a_off(0x08, 0x10);
             REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) & 0xF0);
-            REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) | REG8(0x0024E4EAUL));
+            REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) | REG8(0x0023C7B4UL));
         } else {
             /* An odd position is snapped onto an even one first: the low
              * nibble of where the motor *is*, not of where it is going. */
@@ -537,7 +537,7 @@ void isr_motors_12_body(void)
 
     case 0x02:
         REG16(0xFFFF6AUL) = phase_word(
-            (REG8(0x00119DF5UL) == 0) ? 0x0024E4EEUL : 0x0024E56CUL,
+            (REG8(0x00119DF5UL) == 0) ? 0x0023C7B8UL : 0x0023C836UL,
             REG8(0x00119DF1UL));
         motor_2_step();
         REG8(0x00119DF3UL) = (u8)(REG8(0x00119DF3UL) - 1);
@@ -552,7 +552,7 @@ void isr_motors_12_body(void)
 
     case 0x03:
         REG16(0xFFFF6AUL) = phase_word(
-            (REG8(0x00119DF5UL) == 0) ? 0x0024E4EEUL : 0x0024E56CUL,
+            (REG8(0x00119DF5UL) == 0) ? 0x0023C7B8UL : 0x0023C836UL,
             REG8(0x00119DF1UL));
         REG8(0x00119DF4UL) = (u8)(REG8(0x00119DF4UL) - 1);
         if (REG8(0x00119DF4UL) != 0) {
@@ -568,13 +568,13 @@ void isr_motors_12_body(void)
         break;
 
     case 0x08:
-        REG16(0xFFFF6AUL) = REG16(0x0024E4F0UL);
+        REG16(0xFFFF6AUL) = REG16(0x0023C7BAUL);
         motor_2_step();
         REG8(0xFFFED4UL) = 0x09;
         break;
 
     case 0x09:
-        REG16(0xFFFF6AUL) = REG16(0x0024E4F0UL);
+        REG16(0xFFFF6AUL) = REG16(0x0023C7BAUL);
         if (REG8(0x00119DE7UL) & 0x08) REG8(0x00119DE7UL) &= (u8)~0x08;
         else                         REG8(0x00119DE7UL) |=        0x08;
         motor_2_step();
@@ -626,13 +626,13 @@ void isr_motors_12_body(void)
         REG8(0x00119DF0UL) = 0x00;
         REG8(0x00119DF1UL) = 0x00;
         REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) & 0xF0);
-        REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) | REG8(0x0024E4DAUL));
+        REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) | REG8(0x0023C7A4UL));
         latch_a_on(0x08, 0x10);
         REG8(0xFFFED4UL) = 0x00;
         break;
 
     case 0x06:
-        REG16(0xFFFF6AUL) = REG16(0x0024E4EEUL);
+        REG16(0xFFFF6AUL) = REG16(0x0023C7B8UL);
         if (REG8(0x00119DF3UL) < 0x32) {
             REG8(0x00119DF3UL) = (u8)(REG8(0x00119DF3UL) + 1);
         } else {
@@ -655,7 +655,7 @@ void isr_motors_12_body(void)
                     REG8(0x00119DF3UL) = (u8)(REG8(0x00119DF3UL) + 1);
                 }
             }
-            REG16(0xFFFF6AUL) = REG16(0x0024E4EEUL);
+            REG16(0xFFFF6AUL) = REG16(0x0023C7B8UL);
         } else {
             REG8(0x00119DF4UL) = 0x00;
             REG8(0x00119DF3UL) = 0x00;
@@ -689,15 +689,15 @@ void isr_motor_3_body(void)
             REG16(0xFFFF74UL) = 0x2AF8;
         } else if (tgt == 0xFF) {
             latch_b_on(0x40, 0x80);
-            REG8(0xFFFFA4UL) = REG8(0x0024E5ECUL);
+            REG8(0xFFFFA4UL) = REG8(0x0023C8B8UL);
         } else if (tgt == 0xFE) {
             /* coast */
         } else if (tgt == 0xFD) {
             latch_b_off(0x40, 0x80);
-            REG8(0xFFFFA4UL) = REG8(0x0024E5EBUL);
+            REG8(0xFFFFA4UL) = REG8(0x0023C8B7UL);
         } else if (tgt == 0xFC) {
             latch_b_off(0x40, 0x80);
-            REG8(0xFFFFA4UL) = REG8(0x0024E5EAUL);
+            REG8(0xFFFFA4UL) = REG8(0x0023C8B6UL);
         } else {
             if (pos > tgt) {
                 REG8(0x00119DE8UL) &= (u8)~0x01;
@@ -725,7 +725,7 @@ void isr_motor_3_body(void)
         break;
 
     case 0x02:
-        REG16(0xFFFF74UL) = phase_word(0x0024E5EEUL, REG8(0x00119DF7UL));
+        REG16(0xFFFF74UL) = phase_word(0x0023C8BAUL, REG8(0x00119DF7UL));
         motor_3_step();
         REG8(0x00119DF9UL) = (u8)(REG8(0x00119DF9UL) - 1);
         if (REG8(0x00119DF9UL) != 0) {
@@ -736,7 +736,7 @@ void isr_motor_3_body(void)
         break;
 
     case 0x03:
-        REG16(0xFFFF74UL) = phase_word(0x0024E5EEUL, REG8(0x00119DF7UL));
+        REG16(0xFFFF74UL) = phase_word(0x0023C8BAUL, REG8(0x00119DF7UL));
         REG8(0x00119DFAUL) = (u8)(REG8(0x00119DFAUL) - 1);
         if (REG8(0x00119DFAUL) != 0) {
             motor_3_step();
@@ -761,13 +761,13 @@ void isr_motor_3_body(void)
         REG8(0x00119DE8UL) = 0x00;
         REG8(0x00119DF7UL) = 0x00;
         REG8(0x00119DF6UL) = 0x00;
-        REG8(0xFFFFA4UL) = REG8(0x0024E5DAUL);
+        REG8(0xFFFFA4UL) = REG8(0x0023C8A6UL);
         latch_b_on(0x40, 0x80);
         REG8(0xFFFED6UL) = 0x00;
         break;
 
     case 0x06:
-        REG16(0xFFFF74UL) = REG16(0x0024E5EEUL);
+        REG16(0xFFFF74UL) = REG16(0x0023C8BAUL);
         if (REG8(0x00119DF9UL) < 0x0A) {
             REG8(0x00119DF9UL) = (u8)(REG8(0x00119DF9UL) + 1);
         } else {
@@ -791,7 +791,7 @@ void isr_motor_3_body(void)
                     REG8(0x00119DF9UL) = (u8)(REG8(0x00119DF9UL) + 1);
                 }
             }
-            REG16(0xFFFF74UL) = REG16(0x0024E5EEUL);
+            REG16(0xFFFF74UL) = REG16(0x0023C8BAUL);
         } else {
             REG8(0x00119DFAUL) = 0x00;
             REG8(0x00119DF9UL) = 0x00;
@@ -824,8 +824,8 @@ void isr_motor_4_body(void)
         if (pos == tgt) {
             REG16(0xFFFF7EUL) = 0xEA60;
         } else if (tgt == 0xFF || tgt == 0xFD || tgt == 0xFC) {
-            const u32 park = (tgt == 0xFF) ? 0x0024E650UL
-                           : (tgt == 0xFD) ? 0x0024E64FUL : 0x0024E64EUL;
+            const u32 park = (tgt == 0xFF) ? 0x0023C91CUL
+                           : (tgt == 0xFD) ? 0x0023C91BUL : 0x0023C91AUL;
             v = (u8)(REG8(0xFFFD39UL) | REG8(park));
             REG8(0x0C0000UL) = v;
             REG8(0xFFFD39UL) = v;
@@ -853,12 +853,12 @@ void isr_motor_4_body(void)
             REG8(0x00119DFCUL) = 0x01;
             motor_4_step();
             REG16(0xFFFF7EUL) =
-                (u16)(REG16(0xFFFF7CUL) + REG16(0x0024E652UL));
+                (u16)(REG16(0xFFFF7CUL) + REG16(0x0023C91EUL));
         }
         break;
 
     case 0x02:
-        REG16(0xFFFF7EUL) = phase_word(0x0024E652UL, REG8(0x00119DFCUL));
+        REG16(0xFFFF7EUL) = phase_word(0x0023C91EUL, REG8(0x00119DFCUL));
         motor_4_step();
         REG8(0x00119DFEUL) = (u8)(REG8(0x00119DFEUL) - 1);
         if (REG8(0x00119DFEUL) != 0) {
@@ -869,7 +869,7 @@ void isr_motor_4_body(void)
         break;
 
     case 0x03:
-        REG16(0xFFFF7EUL) = phase_word(0x0024E652UL, REG8(0x00119DFCUL));
+        REG16(0xFFFF7EUL) = phase_word(0x0023C91EUL, REG8(0x00119DFCUL));
         REG8(0x00119DFFUL) = (u8)(REG8(0x00119DFFUL) - 1);
         if (REG8(0x00119DFFUL) != 0) {
             motor_4_step();
@@ -894,7 +894,7 @@ void isr_motor_4_body(void)
         REG8(0x00119DE8UL) = 0x00;
         REG8(0x00119DFCUL) = 0x00;
         REG8(0x00119DFBUL) = 0x00;
-        v = (u8)(REG8(0xFFFD39UL) | REG8(0x0024E646UL));
+        v = (u8)(REG8(0xFFFD39UL) | REG8(0x0023C912UL));
         REG8(0x0C0000UL) = v;
         v = (u8)(v | 0x10);
         REG8(0x0C0000UL) = v;
@@ -905,7 +905,7 @@ void isr_motor_4_body(void)
         break;
 
     case 0x06:
-        REG16(0xFFFF7EUL) = REG16(0x0024E652UL);
+        REG16(0xFFFF7EUL) = REG16(0x0023C91EUL);
         if (REG8(0x00119DFEUL) < 0x0A) {
             REG8(0x00119DFEUL) = (u8)(REG8(0x00119DFEUL) + 1);
         } else {
@@ -928,7 +928,7 @@ void isr_motor_4_body(void)
                     REG8(0x00119DFEUL) = (u8)(REG8(0x00119DFEUL) + 1);
                 }
             }
-            REG16(0xFFFF7EUL) = REG16(0x0024E652UL);
+            REG16(0xFFFF7EUL) = REG16(0x0023C91EUL);
         } else {
             REG8(0x00119DFFUL) = 0x00;
             REG8(0x00119DFEUL) = 0x00;

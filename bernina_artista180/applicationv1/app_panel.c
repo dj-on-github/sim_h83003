@@ -1159,7 +1159,7 @@ void module_letter_box(u32 picture)
                     (const u8 *)picture, LCD_FRAME_A);
     }
 
-    text_draw((const char *)0x0024E693UL, 0x0049, 0x001E, 0x004C, 0x0023,
+    text_draw((const char *)0x0023C95FUL, 0x0049, 0x001E, 0x004C, 0x0023,
               0x0001, 0x00, (const u8 *)0x00115500UL);
 }
 
@@ -2345,15 +2345,15 @@ u8 stitch_length_screen(u8 fresh)
     u8 n;
 
     /* Both buffers start as the empty strings in the copied data. */
-    for (n = 0; n < 6; n++) limit[n] = (char)REG8(0x0024E326UL + (u32)n);
-    for (n = 0; n < 6; n++) shown[n] = (char)REG8(0x0024E32CUL + (u32)n);
+    for (n = 0; n < 6; n++) limit[n] = (char)REG8(0x0023C5F0UL + (u32)n);
+    for (n = 0; n < 6; n++) shown[n] = (char)REG8(0x0023C5F6UL + (u32)n);
 
     if (fresh != 0) {
         screen_stack_push();
 
         REG16(0x0011AF3EUL) = (u16)((u16)bus_byte_11() - 2);
         int_to_decimal((short)REG16(0x0011AF3EUL), shown);
-        str_append(shown, (const char *)0x0024E696UL);
+        str_append(shown, (const char *)0x0023C962UL);
         text_draw(shown, 0x006B, 0x008D, 0x008A, 0x0096,
                   0x0001, 0x00, (const u8 *)0x00115180UL);
 
@@ -2379,7 +2379,7 @@ u8 stitch_length_screen(u8 fresh)
 
     if ((u16)at != REG16(0x0011AF3EUL)) {
         int_to_decimal(at, limit);
-        str_append(limit, (const char *)0x0024E696UL);
+        str_append(limit, (const char *)0x0023C962UL);
         text_draw(limit, 0x00BB, 0x008E, 0x00E0, 0x0096,
                   0x0001, 0x02, (const u8 *)0x00115180UL);
 

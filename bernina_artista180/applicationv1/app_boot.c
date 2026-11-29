@@ -309,49 +309,52 @@ u8 memory_check(void)
  */
 void cold_start(void)
 {
-    fill16(0xF392, 0x0011F392);   /* fills nothing */
-    fill16(0xF392, 0x0011F392);   /* fills nothing */
-    fill32(0x0011F392, 0x0011F392); /* fills nothing */
+    /* H'200220. Read straight out of V1's own start-up code, because every
+     * address in here was V2's and none of it could be translated: the
+     * clear list is a list of *ranges*, and the copy's source is a pair of
+     * code addresses, which translate.py moves only in comments -- so the
+     * comment below ended up citing V1's block while the call above it still
+     * read V2's. The source it was reading, H'24913E to H'24E31A, is above
+     * H'23C97B where V1's code stops, so the copy was reading unprogrammed
+     * flash and filling RAM with H'FF. The touch calibration at H'119E30 was
+     * four words of H'FFFFFFFF -- NaN -- which is why every screen_touch
+     * case scaled its coordinates to nonsense.
+     *
+     * The four calls that fill or copy nothing are V1's, kept as they are:
+     * a C runtime emits them whether or not the section is empty, and they
+     * are what the original does. */
+    fill16(0xEF72, 0x0011EF72);     /* fills nothing */
+    fill16(0xEF72, 0x0011EF72);     /* fills nothing */
+    fill32(0x0011EF72, 0x0011EF72); /* fills nothing */
 
-    fill32(0x00119F56, 0x0011F392);
-    fill32(0x00FFFD40, 0x00FFFD40); /* fills nothing */
+    fill32(0x001158EE, 0x0011EF72);
     fill32(0x00FFFEC0, 0x00FFFF10);
 
     fill32(0x000E0000, 0x000E1800);
-    fill32(0x000E4000, 0x000E8010);
-    /* The two stop and start either side of H'110C87, which is the one byte
-     * in the middle of this that the clear leaves alone. V3 runs them to
-     * H'110CC0 and H'114DC2 and leaves no gap. */
-    fill32(0x000FFE00, 0x00114D07);
-    fill32(0x00114D08, 0x00114D7A);
-    fill32(0x000E8010, 0x000FFC13);
+    /* The two stop and start either side of H'110C87, the one byte in the
+     * middle that the clear leaves alone. */
+    fill32(0x000FBDF0, 0x00110C87);
+    fill32(0x00110C88, 0x00110CE9);
+    fill32(0x000E4000, 0x000FBC03);
 
     fill32(0x00040000, 0x00044B00); /* frame buffer */
     fill32(0x00044B00, 0x00049600); /* and the second one */
 
-    /* And then the other half of a C runtime's start-up, which is where the
-     * variables that are not zero get their values.
-     *
-     * H'2379EC to H'23C5F0 is the original's initialised data -- H'51DC
-     * bytes of it -- and it goes to H'114D7A, which is exactly where the
-     * zero fill above stopped and exactly H'51DC below where the next one
-     * started. The reconstruction reads that RAM by absolute address, so it
-     * needs the same bytes in the same places; the block itself sits above
-     * everything rebuilt so far, so it is still the original's.
-     *
-     * Four of the six calls copy nothing, and the table walk between them
-     * has nothing in it. They are the original's, kept for the same reason
-     * the no-op fills above are kept. */
-    copy16(0x0024913EUL, 0x913E, 0x0011EF72UL);   /* copies nothing */
-    copy16(0x0024913EUL, 0x913E, 0x0011EF72UL);   /* copies nothing */
-    copy32(0x0024913EUL, 0x0024913EUL, 0x0011EF72UL); /* nor this */
+    /* The other half of a C runtime's start-up: the variables that are not
+     * zero getting their values. H'2379EC to H'23C5F0 is the initialised
+     * data, H'4C04 bytes, and it goes to H'110CEA -- which is exactly one
+     * past where the clear above stopped. The block sits above everything
+     * rebuilt so far, so it is still the original's bytes. */
+    copy16(0x002379ECUL, 0x79EC, 0x0011EF72UL);       /* copies nothing */
+    copy16(0x002379ECUL, 0x79EC, 0x0011EF72UL);       /* copies nothing */
+    copy32(0x002379ECUL, 0x002379ECUL, 0x0011EF72UL); /* nor this */
 
-    copy32(0x0024913EUL, 0x0024E31AUL, 0x00114D7AUL);
+    copy32(0x002379ECUL, 0x0023C5F0UL, 0x00110CEAUL);
 
     {
-        u32 at = 0x0024E31AUL;
+        u32 at = 0x0023C5F0UL;
 
-        while (at != 0x0024E31AUL) {
+        while (at != 0x0023C5F0UL) {
             const u32 from = REG32(at);
             const u32 to = REG32(at + 4);
 
@@ -360,7 +363,7 @@ void cold_start(void)
         }
     }
 
-    copy32(0x0024E69AUL, 0x0024E69AUL, 0x0011EF72UL); /* nor this */
+    copy32(0x0023C966UL, 0x0023C966UL, 0x0011EF72UL); /* nor this */
 }
 
 /* H'20B4E2. Fifteen register writes and no loops. The last one enables the
