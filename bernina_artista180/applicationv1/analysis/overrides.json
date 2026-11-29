@@ -1,0 +1,37 @@
+{
+ "_comment": [
+  "Screen-table handlers the alignment did not pair, paired here by screen",
+  "number. The dispatch tables agree index for index everywhere except",
+  "0x3F/0x40, which are swapped between the builds.",
+  "",
+  "Why the alignment missed them: V1's screen bodies use one register higher",
+  "than V2's -- the dispatch pushes R3/ER4/ER5/ER6 where V2 pushes",
+  "R2/ER3/ER4/ER5/ER6 -- and align.py's shape() blanks addresses but not",
+  "registers, so every instruction naming the shifted register reads as",
+  "different. Each pair below was checked twenty instructions deep with the",
+  "registers blanked as well, and matches.",
+  "",
+  "Screens 0x08 and 0x3E are left out: V2 has a BSR there that V1 has not,",
+  "which is a real difference and not a register.",
+  "",
+  "Also here: the link message table (14 entries in V1, 15 in V2 -- V2 added",
+  "message H'0F) and message 5's sub-table (13 in V1, 14 in V2). Both line up",
+  "entry for entry over the entries they share; pairs the alignment missed were",
+  "checked twenty instructions deep with registers blanked."
+ ],
+ "code": {
+  "2244E0": "21E7A6",
+  "224944": "21EBFA",
+  "2256CA": "21F85C",
+  "225A44": "21FBF2",
+  "225D82": "21FF30",
+  "225AEA": "21FC98",
+  "225B90": "21FD3E",
+  "2245A8": "21E86E",
+  "224670": "21E936",
+  "226DB6": "220A70",
+  "226EC0": "220B7A",
+  "225C36": "21FDE4",
+  "225CDC": "21FE8A"
+ }
+}

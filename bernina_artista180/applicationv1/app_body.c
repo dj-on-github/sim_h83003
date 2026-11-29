@@ -2293,69 +2293,7 @@ void screen_body_22(void)
     (void)demo_screen_step(0x00);
 }
 
-/* H'2208CE, screen H'4A: four ways out, over a picture from the table at
- * H'11A666. */
-void screen_body_4A(void)
-{
-    if (REG8(0x0011A661UL) != 0) {
-        u32 src = 0x00118246UL;
-        u32 dst = 0x0011A666UL;
-        u8 n;
 
-        screen_stack_push();
-
-        for (n = 4; n != 0; n--) {
-            REG32(dst) = REG32(src);
-            src += 4;
-            dst += 4;
-        }
-
-        hitbox_reset_all();
-        image_load(REG32(REG32(0x0011A666UL) + 0x0C), LCD_SCRATCH);
-        lcd_buffer_fill(LCD_FRAME_B, 0x00);
-        region_copy(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
-                    REG16(0x0011A66EUL), REG16(0x0011A670UL),
-                    REG16(0x0011A66CUL), LCD_SCRATCH, LCD_FRAME_A);
-        REG8(0x0011A661UL) = 0x00;
-    }
-
-    (void)menu_four_ways();
-}
-
-/* H'2267F6, screen H'48: one of the module's choice screens. Its picture is
- * blitted rather than unpacked -- it is already a bitmap, at +H'50 of the
- * table at H'119E44 -- and the back buffer is blacked out over the same
- * rectangle rather than wiped whole. */
-void screen_body_48(void)
-{
-    if (REG8(0x0011A661UL) != 0) {
-        u32 src = 0x00118A0EUL;
-        u32 dst = 0x0011A666UL;
-        u8 n;
-
-        screen_stack_push();
-
-        for (n = 4; n != 0; n--) {
-            REG32(dst) = REG32(src);
-            src += 4;
-            dst += 4;
-        }
-
-        hitbox_reset_all();
-        bitmap_draw(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
-                    REG16(0x0011A66EUL), REG16(0x0011A670UL),
-                    (const u8 *)REG32(REG32(0x00119E44UL) + 0x50), LCD_SCRATCH);
-        draw_rect(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
-                  REG16(0x0011A66EUL), REG16(0x0011A670UL),
-                  LCD_FRAME_B, 0x00, 0x01);
-        region_copy(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
-                    REG16(0x0011A66EUL), REG16(0x0011A670UL),
-                    REG16(0x0011A66CUL), LCD_SCRATCH, LCD_FRAME_A);
-        REG8(0x0011A661UL) = 0x00;
-    }
-
-    choice_screen_17A();
-}
 
 /* H'21F314, screen H'10: twelve boxes and a picture chosen by H'11A6B6.
  *
@@ -2406,66 +2344,8 @@ void screen_body_10(void)
     (void)menu_twelve_choice();
 }
 
-/* H'2269F6, H'226B08, screens H'49 and H'4C: two more of the module's
- * choice screens, the same shape as H'48 with their own picture and their
- * own press.
- *
- * H'49 is the one that ends two ways: with the module's bit up it goes
- * through the tail that remembers where the machine is, and without it
- * through the one that does not. The answer says which -- H'01 for the
- * ordinary tail. */
-static void module_choice_lay_out(u32 block, u16 offset)
-{
-    u32 src = block;
-    u32 dst = 0x0011A666UL;
-    u8 n;
 
-    screen_stack_push();
 
-    for (n = 4; n != 0; n--) {
-        REG32(dst) = REG32(src);
-        src += 4;
-        dst += 4;
-    }
-
-    hitbox_reset_all();
-    bitmap_draw(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
-                REG16(0x0011A66EUL), REG16(0x0011A670UL),
-                (const u8 *)REG32(REG32(0x00119E44UL) + (u32)offset),
-                LCD_SCRATCH);
-    draw_rect(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
-              REG16(0x0011A66EUL), REG16(0x0011A670UL),
-              LCD_FRAME_B, 0x00, 0x01);
-    region_copy(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
-                REG16(0x0011A66EUL), REG16(0x0011A670UL),
-                REG16(0x0011A66CUL), LCD_SCRATCH, LCD_FRAME_A);
-}
-
-u8 screen_body_49(void)
-{
-    if (REG8(0x0011A661UL) != 0) {
-        module_choice_lay_out(0x00118A1EUL, 0x0048);
-        REG8(0x0011A661UL) = 0x00;
-    }
-
-    if (REG8(0x00FFFEC4UL) & 0x01) {
-        (void)menu_embroidery();
-        return 0x01;
-    }
-
-    choice_screen_1E3();
-    return 0x00;
-}
-
-void screen_body_4C(void)
-{
-    if (REG8(0x0011A661UL) != 0) {
-        module_choice_lay_out(0x00118A2EUL, 0x004C);
-        REG8(0x0011A661UL) = 0x00;
-    }
-
-    (void)module_menu_screen();
-}
 
 /* H'226C08 and H'2209B2, screens H'28 and H'29: two settings screens.
  *
@@ -3271,49 +3151,7 @@ void screen_body_0C(void)
     (void)needle_choice_screen();
 }
 
-/* H'227A94, screen H'4B: another of the module's screens, the plain
- * block-and-picture shape with its press called once on the way in and once
- * every pass. */
-void screen_body_4B(void)
-{
-    if (REG8(0x0011A661UL) != 0) {
-        u32 src = 0x001189C8UL;
-        u32 dst = 0x0011A666UL;
-        u8 n;
 
-        screen_stack_push();
-
-        for (n = 4; n != 0; n--) {
-            REG32(dst) = REG32(src);
-            src += 4;
-            dst += 4;
-        }
-
-        hitbox_reset_all();
-        lcd_buffer_fill(LCD_FRAME_B, 0x00);
-        image_load(REG32(0x0011A666UL), LCD_SCRATCH);
-        region_copy(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
-                    REG16(0x0011A66EUL), REG16(0x0011A670UL),
-                    REG16(0x0011A66CUL), LCD_SCRATCH, LCD_FRAME_A);
-
-        REG8(0x0011A661UL) = 0x00;
-        (void)module_version_screen(0x01);
-    }
-
-    (void)module_version_screen(0x00);
-}
-
-/* H'2268F6, screen H'4D: the module choice shape again, at +H'58, with the
- * press that leaves for whatever H'11AE28 names. */
-void screen_body_4D(void)
-{
-    if (REG8(0x0011A661UL) != 0) {
-        module_choice_lay_out(0x00118A3EUL, 0x0058);
-        REG8(0x0011A661UL) = 0x00;
-    }
-
-    screen_slot_two_screen();
-}
 
 /* H'2217E6, screen H'3F: the length and width of one stitch.
  *
@@ -3813,7 +3651,11 @@ void screen_dispatch(void)
     screen_request();
     screen_put_away();
 
-    if (REG8(0x00115883UL) <= 0x4D) {
+    /* H'21DD9A. Seventy-two screens here, against V2's seventy-eight: the
+     * dispatch bounds the number at H'47, V2's at H'4D. The six V2 added are
+     * H'48 to H'4D and nothing in this build answers to them, so their
+     * bodies are gone with them. See analysis/screens.md. */
+    if (REG8(0x00115883UL) <= 0x47) {
         switch (REG8(0x00115883UL)) {
         case 0x02:
         case 0x07:
@@ -3891,22 +3733,8 @@ void screen_dispatch(void)
         case 0x22:
             screen_body_22();
             break;
-        case 0x4A:
-            screen_body_4A();
-            break;
-        case 0x48:
-            screen_body_48();
-            break;
         case 0x10:
             screen_body_10();
-            break;
-        case 0x49:
-            /* The one body with two ways out: zero means the pass ends
-             * without remembering where the machine is. */
-            if (screen_body_49() == 0) return;
-            break;
-        case 0x4C:
-            screen_body_4C();
             break;
         case 0x28:
             screen_body_28();
@@ -4011,13 +3839,11 @@ void screen_dispatch(void)
         case 0x0C:
             screen_body_0C();
             break;
-        case 0x4B:
-            screen_body_4B();
-            break;
-        case 0x4D:
-            screen_body_4D();
-            break;
-        case 0x3F:
+        /* The screen that does the work is H'40 here and H'3F in V2; the
+         * slot that does nothing is the other one. The bodies are the same
+         * routine -- the code map pairs them -- it is the screen number that
+         * moved. analysis/screens.md has both tables. */
+        case 0x40:
             screen_body_3F();
             break;
         case 0x0A:
@@ -4032,10 +3858,10 @@ void screen_dispatch(void)
         case 0x36:
             screen_body_33();
             break;
-        case 0x40:
+        case 0x3F:
             break;              /* its table entry *is* the tail */
         default:
-            break;              /* nothing else: the table stops at H'4E */
+            break;              /* nothing else: the table stops at H'48 */
         }
     }
 
