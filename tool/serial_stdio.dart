@@ -13,7 +13,10 @@
 // itself, waits for the handshake, and hands over if nobody answers.
 //
 //   dart run tool/serial_stdio.dart <image.bin> [--channel 0|1] [--phi HZ]
-//        [--seconds N] [--quiet] [--dump FILE]
+//        [--seconds N] [--quiet] [--dump FILE] [--eeprom FILE.json]
+//
+// --eeprom puts the serial EEPROM model on port 4 with that file's contents,
+// which is what host/artista180download -f reads through the ROM.
 //
 // --dump writes the machine's memory out when this stops, which is how a
 // burn is checked: what came down the wire should be in the flash.
@@ -22,6 +25,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:sim_h83003/i2c_eeprom.dart';
 import 'package:sim_h83003/flash.dart';
 import 'package:sim_h83003/h8300h.dart';
 import 'package:sim_h83003/hex_files.dart';
@@ -37,7 +41,7 @@ void main(List<String> argv) async {
 
   final args = argv.where((a) => !a.startsWith('--')).toList();
   final skip = <String>{};
-  for (final n in ['--channel', '--phi', '--seconds', '--dump']) {
+  for (final n in ['--channel', '--phi', '--seconds', '--dump', '--eeprom']) {
     final v = opt(n);
     if (v != null) skip.add(v);
   }
@@ -82,6 +86,18 @@ void main(List<String> argv) async {
     }
     say('flash attached: '
         '${artista180Flash.map((r) => r.name).join(', ')}');
+  }
+
+  final eepromFile = opt('--eeprom');
+  if (eepromFile != null) {
+    final e = I2cEeprom();
+    final problem = e.fromJson(File(eepromFile).readAsStringSync());
+    if (problem != null) {
+      stderr.writeln('serial_stdio: $eepromFile: $problem');
+      exit(2);
+    }
+    cpu.attachEeprom(e);
+    say('EEPROM attached on port 4');
   }
 
   cpu.reset();

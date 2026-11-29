@@ -1,17 +1,27 @@
 #!/bin/sh
 # Rebuild and run the cases, all of them or just one routine's.
 #
-# --cap-steps 10000000 is here because this tree is early: a case whose
-# routine does not return burns its whole step limit, 348 of them carry
-# 400,000,000 from the V2 spec, and uncapped a full run takes over two hours.
-# 10M is a little over the 8M default, so only the cases that already ran
-# long are affected.
-# The cap costs a few false "did not return" verdicts. Take it off before
-# quoting a figure as final.
+# The step cap is here because this tree is early: a case whose routine does
+# not return burns its whole step limit, 348 of them carry 400,000,000 from
+# the V2 spec, and uncapped a full run takes over two hours. 10M is a little
+# over the 8M default, so only the cases that already ran long are affected.
+#
+# The cap does not cost a "few" false verdicts -- it costs 159 cases across
+# eighteen routines, and for a long while the four worst-looking routines in
+# the tree were all cap and nothing else. The tally below reports them
+# apart, and failing_routines.txt leaves them out. Before quoting a figure
+# as final, run it off:
+#
+#   CAP=0 tools/check.sh           no cap, over two hours
+#   CAP=50000000 tools/check.sh    a bigger cap
+set -e
 #   tools/check.sh                 everything, with a tally
 #   tools/check.sh touch_hit       one routine, in full
 set -e
 cd "$(dirname "$0")/.."
+
+CAP=${CAP-10000000}
+if [ "$CAP" = "0" ]; then CAPARG=""; else CAPARG="--cap-steps $CAP"; fi
 make >/dev/null
 ./mergeapp -a app.bin \
     -m ../artista180_v1_flat.bin \
@@ -20,12 +30,12 @@ cd ../..
 if [ -n "$1" ]; then
     dart run tool/compare_routines.dart \
         bernina_artista180/applicationv1/routines.json \
-        --rebuilt /tmp/appv1_merged.bin --cap-steps 10000000 --only "$1"
+        --rebuilt /tmp/appv1_merged.bin $CAPARG --only "$1"
 else
     out=$(mktemp)
     dart run tool/compare_routines.dart \
         bernina_artista180/applicationv1/routines.json \
-        --rebuilt /tmp/appv1_merged.bin --cap-steps 10000000 > "$out" 2>&1 || true
+        --rebuilt /tmp/appv1_merged.bin $CAPARG > "$out" 2>&1 || true
     # The compare is run with "|| true" so a long run is not lost to a
     # single bad case. That also hides anything that stops the run dead, so
     # check for completeness directly rather than for one cause of its
