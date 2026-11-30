@@ -1123,3 +1123,49 @@ run without it, B does not merely slow down -- it FAILS, because the two
 sides diverge once both are spinning. The pair was checked both ways before
 it was added, because a regression test that would pass either way records
 nothing.
+
+Where held stops being honest: the four stitch-screen cases
+-----------------------------------------------------------
+
+Twenty-two twins of never-returning cases pass. Four do not, and they are
+all module_sew_screen's stitch-screen arm:
+
+    module_sew_screen (the stitch screen, something to report)
+    module_sew_screen (the stitch screen, a stop asked for)
+    module_sew_screen (the stitch screen, the sewing walk past its last step)
+    module_sew_screen (the stitch screen, the run walk past its last step)
+
+Each differs in about 4,858 bytes of the frame buffer, always "original
+wrote, rebuild unchanged", and `whowrote` says the extra writes come from
+`copy_forward` at H'20D8D6 and two pixels from plot_pixel's two colour arms
+at H'20B752 and H'20B776. `trace_case --watch` puts the parting at call 0,
+`touch_hit`: the original goes on to make 1,399 calls and the rebuild 41.
+So the original found a box under the finger and painted a message where
+the rebuild found none.
+
+They are NOT in the suite, and the reason is the isolation run. Holding
+only the two send flags --
+
+    "held": { "11EEC0": "00", "11EED8": "00" }
+
+-- leaves the case never-returning on both sides, so H'110C8E really is
+needed to satisfy `link_wait_idle`. Holding all three makes it return and
+disagree. And H'110C8E is not the same kind of byte as the other two:
+H'11EEC0 and H'11EED8 are set by `link_send_start` and cleared only by the
+receive interrupt, so holding them at nought is a state the machine really
+reaches, whereas H'110C8E is written in 65 places and read in 142 -- a
+working flag byte whose own writes the hold throws away. Nought for a whole
+run is a state it cannot be in.
+
+So the four are not evidence of a difference in the C. They are the
+measured edge of what `held` can say: it is sound for a flag only an
+interrupt clears, and it stops being sound for a byte the code reads back.
+The entry state was checked and is not the cause -- `case_state_diff` over
+the whole of RAM shows the two sides level everywhere except 70 bytes of
+stack at H'11FF9C, below the frame, and `module_sew_screen` passes
+`touch_hit` nothing but constants and two locals it has already set to
+nought.
+
+What would settle it is the receive interrupt actually firing, so H'11EEC0
+is cleared by the thing that clears it on the machine. That is a bigger
+change than this one and it is not made here.
