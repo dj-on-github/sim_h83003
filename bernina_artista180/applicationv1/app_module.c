@@ -6034,8 +6034,29 @@ static void module_size_touched(void)
     REG8(0x0011EEC3UL) = 0x02;
 }
 
-/* H'22C86C and H'22CBF6. One step down or up, both bytes together, with the
- * ends of the range tested on each byte before either moves. */
+/* H'22572A and H'2259DA, the bodies of module_hoop_screen's keys H'5F and
+ * H'61. Both bytes move together and the end of the range is tested on each
+ * one before either moves -- but THE TWO ARMS ARE NOT MIRROR IMAGES, and
+ * the port had written them as one with `up' choosing the direction:
+ *
+ *   down, H'22572A   bit 4 of H'110C8E set at H'2257A4, BEFORE the two
+ *                    DECs, and nothing asked afterwards.
+ *   up,   H'2259DA   the two INCs first, THEN JSR H'232E20 --
+ *                    module_hoop_fits -- and when that answers nought the
+ *                    arm branches to H'225B16, which DECs both bytes back
+ *                    and returns. The label, H'110C94, H'11EEC3 and bit 4
+ *                    are all skipped on that path, and the BSET is last
+ *                    instead of first, at H'225B10.
+ *
+ * So a step up that would carry the design outside the hoop leaves the
+ * bytes and H'110C8E exactly as it found them. The merged version had set
+ * bit 4 on the way in, kept the larger bytes, drew the label and asked for
+ * the message -- four differences on one key.
+ *
+ * The addresses the comment carried, H'22C86C and H'22CBF6, are neither
+ * arm: H'22C86C is a BNE inside a H'FFFEC0 wait loop and H'22CBF6 is a
+ * BRA. tools/claimedaddr.py had them in its "unreached" class for that
+ * reason, which is what sent me to the listing. */
 static void module_size_step(u8 up)
 {
     const u32 slot = module_slot16();
@@ -6044,14 +6065,29 @@ static void module_size_step(u8 up)
 
     if (up) {
         if (REG8(a) >= 0x64 || REG8(b) >= 0x64) return;
-    } else {
-        if (REG8(a) <= 0x0A || REG8(b) <= 0x0A) return;
+        if (module_link_quiet() == 0) return;
+
+        REG8(a) = (u8)(REG8(a) + 1);
+        REG8(b) = (u8)(REG8(b) + 1);
+
+        if (module_hoop_fits() == 0) {
+            REG8(a) = (u8)(REG8(a) - 1);
+            REG8(b) = (u8)(REG8(b) - 1);
+            return;
+        }
+
+        module_size_percent_label();
+        module_size_touched();
+        REG8(0x00110C8EUL) |= 0x10;
+        return;
     }
+
+    if (REG8(a) <= 0x0A || REG8(b) <= 0x0A) return;
     if (module_link_quiet() == 0) return;
 
     REG8(0x00110C8EUL) |= 0x10;
-    REG8(a) = (u8)(REG8(a) + (up ? 1 : -1));
-    REG8(b) = (u8)(REG8(b) + (up ? 1 : -1));
+    REG8(a) = (u8)(REG8(a) - 1);
+    REG8(b) = (u8)(REG8(b) - 1);
     module_size_percent_label();
     module_size_touched();
 }

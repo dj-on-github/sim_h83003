@@ -243821,6 +243821,46 @@
    "uncapped": true
   },
   {
+   "name": "module_hoop_screen (value 61, the hoop will not take the step)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "61",
+    "115916:1": "32",
+    "115917:1": "32",
+    "115C5A:2": "0001",
+    "115C5C:2": "0001"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 61, a hoop with room to spare)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "61",
+    "115916:1": "32",
+    "115917:1": "32",
+    "115C5A:2": "0FA0",
+    "115C5C:2": "0FA0"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
    "name": "service_motor_home [the panel key released after one pass]",
    "boot": 1900000,
    "fill": {
