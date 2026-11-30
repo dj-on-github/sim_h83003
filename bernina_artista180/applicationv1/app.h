@@ -154,6 +154,31 @@
  * Both lists are a count followed by that many indices; one is read by the
  * menu and the other by the display.
  */
+/* ALL FOUR ADDRESSES ARE V2'S, and ITEM_LIST_DISPLAY's is the one that
+ * matters, because it is the only one of them V1 uses for anything.
+ *
+ * H'11AE2A, H'11AE2C and H'11B08A do not occur once in V1's image --
+ * tools/staleaddr.py has all three in its V2-only class, V2 naming them 7,
+ * 12 and 3 times. H'11AEF6 is in the "both" class instead, and V1's three
+ * sightings of it are not a list at all: they are panel_strip_box's memo
+ * word for key 2, stored at H'2100C2 on the fresh path and read and written
+ * at H'2102AE and H'2102E8 in the key-2 arm. It is one word of the run
+ * H'11AEEC..H'11AF0E, and every other word of that run is V1-only.
+ *
+ * So the four of them stay as transcription rather than being retargeted,
+ * for the reason module_fetch_step does: where V1 keeps these two lists, if
+ * it keeps them at all, is open -- build_tables, which was V2's way of
+ * setting them up, is NOT IN THIS BUILD.
+ *
+ * Nothing live reads them. tools/reach.py says so rather than a reading:
+ * item_run_length_set, queue_items_renumber, queue_entry_delete,
+ * filter_unlisted and build_consecutive_lists are the only users and not
+ * one is reachable from an entry. That is what makes the collision safe
+ * TODAY and worth writing down anyway -- a store through
+ * ITEM_LIST_DISPLAY lands on a word panel_strip_box depends on, so the day
+ * any of those five becomes reachable it corrupts the key-2 strip light
+ * rather than failing visibly.
+ */
 #define ITEM_BASE_INDEX     0x0011AE2AUL
 #define ITEM_RUN_LENGTH     0x0011B08AUL
 #define ITEM_LIST_DISPLAY   0x0011AEF6UL
@@ -235,6 +260,18 @@
 #define MOTOR_C_PHASE   REG8(0x00119DF6UL)
 #define MOTOR_D_PHASE   REG8(0x00119DFBUL)
 
+/* The four tables are at the end of the application, in the last H'300
+ * bytes before V1's code stops. tools/staleaddr.py has the first three in
+ * its "both" class, because V2 happens to name H'23C68C seven times,
+ * H'23C8A6 twice and H'23C7A4 once -- and that means nothing either way at
+ * this address, since the two images put almost nothing in the same place.
+ * What settles them is V1's own code, each read inside the routine the C
+ * routine stands for: motor_1_step is H'2098F8 and indexes H'23C68C at
+ * H'20993E, motor_2_step is H'20999C and indexes H'23C7A4 at H'2099E2, and
+ * motor_3_step is H'209A40 and indexes H'23C8A6 at H'209A7C.
+ * tools/bothsites.py is what checks that, and the three further reads at
+ * H'20961C, H'20968C and H'2096FC belong to the homing code, not to these
+ * three. */
 #define MOTOR_A_TABLE   ((const volatile u8 *)0x0023C68CUL)
 #define MOTOR_B_TABLE   ((const volatile u8 *)0x0023C7A4UL)
 #define MOTOR_C_TABLE   ((const volatile u8 *)0x0023C8A6UL)
@@ -375,6 +412,17 @@
  */
 #define QUEUE           0x0011B7B6UL
 #define QUEUE_POS       REG16(0xFFFEFEUL)
+/* H'115CBA is the worst case tools/staleaddr.py's "both" class has: V1
+ * names it 11 times and V2 150, four bytes from H'115C86, which V1 names 19
+ * times and V2 once. The same H'115Cxx page holds live variables in both
+ * builds, so no count and no range rule can decide a site in it.
+ *
+ * This one is V1's, and the listing says so rather than the count:
+ * selection_group_start's two copies store to it at H'20560A and H'2057B8,
+ * and needle_position_set compares it against H'FFFEFE at H'2046AA -- which
+ * is the site whose arm already carries a note, because V2's H'206652 takes
+ * the group start PLUS ONE and the port had that. Eight more reads sit in
+ * H'2019C4 to H'204EC8. */
 #define QUEUE_GROUP     REG16(0x00115CBAUL)
 #define QUEUE_FIRST     REG16(0x001158D0UL)
 #define QUEUE_LAST      REG16(0x001158D2UL)

@@ -25,6 +25,18 @@ by V1, and H'115C86 19 times by V1 and once by V2 -- the same H'115Cxx page
 holds live variables in both builds, so neither a range rule nor the map's
 vote count can decide a site. Read the routine.
 
+tools/bothsites.py is that reading, done mechanically: for each site it asks
+whether V1's own listing names the address inside the V1 routine the C
+routine stands for. Of the 102 places here, 83 are confirmed that way, 11
+are in transcription and 8 are file-scope macros with no routine to look
+inside. Those eight were read by hand and are recorded in app.h beside the
+macros, and one of them was worth the trouble -- ITEM_LIST_DISPLAY's
+H'11AEF6, which is V2's address and collides with panel_strip_box's memo
+word for key 2.
+
+So the right order is: this tool to sort the classes, bothsites.py to clear
+the "both" one, and a reading only for what is left.
+
 The L column counts the places in routines the build can reach, and all
 six it currently reports are false. It knows nothing about a routine kept
 deliberately as transcription, so sew_params_restore's store to H'11A3E2
@@ -36,6 +48,13 @@ in routines nothing calls. Read the routine before changing anything: a
 non-zero L is a question.
 
   python3 tools/staleaddr.py [--class v2only|both|v1only|neither] [--top N]
+  python3 tools/staleaddr.py --class both --sites
+  python3 tools/staleaddr.py --class both --sites --addr 115CBA,11AEF6
+
+--sites prints every PLACE rather than a count of them, with the routine
+each one is in and whether that routine is live. The "both" class exists
+BECAUSE counting cannot settle it, so a tally is the wrong output shape for
+exactly the class that needs the most reading; --sites is the worklist.
 
 Run it from the REPOSITORY ROOT. The paths below are relative, and from
 anywhere else the globs match nothing; it now dies rather than report the
@@ -111,7 +130,7 @@ DEAD = ('NO V1 ADDRESS', 'UNREACHABLE', 'NOT PLACED', 'DELETED',
 
 
 def live_spans(path):
-    """[(first_line, last_line, live)] for each function in one file."""
+    """[(first_line, last_line, live, name)] for each function in a file."""
     lines = open(path).read().split('\n')
     out, i = [], 0
     while i < len(lines):
@@ -134,23 +153,33 @@ def live_spans(path):
                     p -= 1
                 txt = '\n'.join(blk)
                 out.append((i + 1, k + 1,
-                            not any(d in txt for d in DEAD)))
+                            not any(d in txt for d in DEAD),
+                            DEF.match(lines[i]).group(1)))
                 i = k
         i += 1
     return out
 
 
 def site_is_live(spans, line):
-    for a, b, live in spans:
+    for a, b, live, _name in spans:
         if a <= line <= b:
             return live
     return True      # a table or a macro outside any function
+
+
+def enclosing(spans, line):
+    """The name of the function a line is inside, or '' at file scope."""
+    for a, b, _live, name in spans:
+        if a <= line <= b:
+            return name
+    return ''
 
 
 def main():
     want = 'v2only'
     top = 20
     only = None
+    list_sites = False
     args = sys.argv[1:]
     for i, a in enumerate(args):
         if a == '--class':
@@ -159,6 +188,8 @@ def main():
             top = int(args[i + 1])
         elif a == '--cases':
             want = 'cases'
+        elif a == '--sites':
+            list_sites = True
         elif a == '--addr':
             # Ask about named addresses rather than the worst of a class:
             # settling one routine means asking about the dozen bytes it
@@ -172,6 +203,7 @@ def main():
     occ = collections.Counter()
     live = collections.Counter()
     files = collections.defaultdict(set)
+    sites = collections.defaultdict(list)
     # ROOT is relative, so this must be run from the repository root. Run
     # from tools/ or from applicationv1/ the globs match nothing and every
     # count comes out nought -- which reads as "no stale addresses" and is
@@ -194,8 +226,11 @@ def main():
             if a.startswith('FF') or a < '0E0000':
                 continue
             n = text.count('\n', 0, m.start()) + 1
-            if site_is_live(spans, n):
+            islive = site_is_live(spans, n)
+            if islive:
                 live[a] += 1
+            sites[a].append((os.path.basename(f), n, islive,
+                             enclosing(spans, n)))
         for a in re.findall(r'0x00([0-9A-F]{6})UL', text):
             # Hardware registers and ROM are the same in both builds.
             #
@@ -288,6 +323,22 @@ def main():
                   f"  V2 refs {r2[a]:3}")
             for nm in where[a]:
                 print(f'          {nm}')
+        return
+
+    if list_sites:
+        chosen = [a for a in occ if klass[a] == want
+                  and (only is None or a in only)]
+        chosen.sort(key=lambda a: (-live[a], -occ[a]))
+        print(f'\n{want}, every place: {sum(occ[a] for a in chosen)} in '
+              f'{len(chosen)} addresses, '
+              f'{sum(live[a] for a in chosen)} of them live')
+        for a in chosen:
+            print(f"\n  H'{a}   V1 refs {r1[a]}  V2 refs {r2[a]}"
+                  f"   ({occ[a]} places, {live[a]} live)")
+            for fn, ln, islive, name in sites[a]:
+                print('      %-4s %s:%-5d %s'
+                      % ('live' if islive else '--', fn, ln,
+                         name or '(file scope)'))
         return
 
     print(f'\n{want}, worst first (L = places in LIVE routines):')
