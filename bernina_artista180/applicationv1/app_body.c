@@ -851,14 +851,14 @@ u8 variant_screen(void)
         return 0x00;
     }
 
+    /* H'21753E. The write is NOT conditional: H'217558 goes straight from
+     * the H'7C test to the BSET and the flash write. V2 asks whether the
+     * pending value differs from flash first and draws the picture box and
+     * saves the settings when it does, and the port had all three. */
     if (screen_leave_check(&value, 0x00) == 0x03 && value == KEY_CLR) {
-        if (REG8(0x0011AF7AUL) != CONFIG_BLOCK) {
-            sew_picture_box();
-            settings_save(0x00);
-            FLASH_BUSY |= 0x20;
-            rom_flash_write((const void *)0x0011AF7AUL, 0x0057FF80UL, 1);
-            FLASH_BUSY &= (u8)~0x20;
-        }
+        FLASH_BUSY |= 0x20;
+        rom_flash_write((const void *)0x0011AF7AUL, 0x0057FF80UL, 1);
+        FLASH_BUSY &= (u8)~0x20;
         REG8(0x001158B2UL) = 0x01;
         message_show_held(index);
         REG8(0xFFFEC5UL) = 0x00;
