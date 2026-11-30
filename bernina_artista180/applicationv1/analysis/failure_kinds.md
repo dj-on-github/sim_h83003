@@ -155,19 +155,41 @@ to stop reading.
 
 ### A buffer the original overruns -- not work
 
-`panel_strips_drop_4e`'s two cases and `panel_marks_screen (accepted, H'45
-dropped)` report six-byte-shifted pairs of zero writes: H'FFF66E..H'FFF679
-against the rebuild's H'FFF674..H'FFF679, and H'FFF65A against H'FFF660.
+Six cases: `panel_strips_drop_4e`'s two, and `panel_marks_screen`'s
+"accepted, H'45 dropped", "accepted, H'45 both ways" and "take out, a key no
+box on offer carries".
 
-The buffer is the `u8 buf[0x22]` both routines copy a strip list into. The
-original puts it at H'FFF5D4 and writes H'FFF66E -- H'9A past the start of
-a H'22-byte buffer. `list_delete` walks the list by its own count word, and
-on these inputs the count runs past the end, so the routine writes outside
-its frame; `trace_stack` shows the write coming out of H'218D4E with
-ER6 = H'FFF5D4.
+The buffer is the `u8 buf[0x22]` these routines copy a strip list into.
+`list_delete` shifts the list down by one word with `mem_copy`, and the
+length comes from the list's own count word -- which on these inputs is
+garbage, so the length is H'FFFE. `trace_stack` catches it on both sides at
+once: `mem_copy(H'11AFAC, H'11AFAE, H'FFFE)`. SIXTY-FIVE KILOBYTES move,
+out of the buffer and across everything above it.
 
-Both builds overrun by the same amount. Where it lands is where the
-compiler put the frame, and gcc's is not the original's. Nothing in the C
-decides that, so these three cases cannot pass. The `exclude` mechanism
-could hide them, but an exclude over live stack would hide real differences
-too, so they are left failing and counted here instead.
+Both builds overrun by the same amount, and the overrun is faithful. What
+differs is what it copies and where it lands:
+
+  * H'11FF00..H'11FFFF is the boot's own stack, and the two images leave 69
+    of its last 128 bytes different -- that is the only region outside the
+    application where boot drift remains, and it is not application state.
+  * the frame the buffer sits in is at H'FFF5D4 in the original and six
+    bytes along in the rebuild, because gcc's frame layout is not the
+    original's.
+
+Nothing in the C decides either. The `exclude` mechanism could hide them --
+seventeen cases already exclude H'11FF00:H'0100 for the first reason -- but
+an exclude over live stack would hide real differences too, so they are left
+failing and counted here instead.
+
+### What this section used to say about scan_items -- WRONG
+
+It said scan_items' one case could not pass because the original stores an
+offset from H'119E48 in H'11A650 and the C stores an absolute address. Both
+halves were wrong. The original stores an absolute address, and the junk in
+its top half is an OVERRUN: the second list is long enough to write an item
+index over H'11A650, its own pointer, and V1's stores re-read the base from
+that pointer every time, so from then on they land somewhere else. The C
+held the base in a local and did not follow. One `list_base(slot)` later the
+case passes, and so does display_init, which calls it.
+
+A degenerate-looking case is not a reason to stop reading.

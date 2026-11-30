@@ -7,10 +7,12 @@
 // draws. The figure that matters is which routines no case enters at all,
 // and nothing could say that until this.
 //
-// Runs each case's REBUILT side, records the entry address of every call,
-// and reports the symbols never entered. Only the rebuilt side: the
-// question is which of the C's routines are unverified, and the original's
-// addresses have no symbols here anyway.
+// Runs each case's REBUILT side and marks every instruction address it
+// executes, then reports the symbols none of whose instructions ran. Marking
+// instructions rather than call targets is what makes it right: gcc inlines a
+// routine called from one place, so every screen body would read as never
+// entered when in fact screen_dispatch runs its code. Only the rebuilt side:
+// the question is which of the C's routines are unverified.
 //
 //   dart run tool/coverage.dart <spec.json> [--steps N] [--every N]
 //        [--out FILE]
@@ -137,7 +139,9 @@ void main(List<String> argv) {
 
   // One boot per distinct boot length, put back between cases.
   final booted = <int, Booted>{};
-  final entered = <int>{};
+  // One byte per address over the application's code, marked as it runs.
+  const codeFrom = 0x200000, codeTo = 0x240000;
+  final ran_ = List<bool>.filled(codeTo - codeFrom, false);
   var ran = 0;
 
   for (var ci = 0; ci < cases.length; ci++) {
@@ -182,26 +186,51 @@ void main(List<String> argv) {
     }
     cpu.er[7] = sp0;
     cpu.pc = side.address;
-    entered.add(side.address);
 
     var n = 0;
     while (cpu.pc != sentinel && n < steps) {
-      final call = isCall(cpu, cpu.pc);
+      final pc = cpu.pc;
+      if (pc >= codeFrom && pc < codeTo) ran_[pc - codeFrom] = true;
       cpu.step();
       n++;
-      if (call) entered.add(cpu.pc);
     }
     ran++;
     if (ran % 200 == 0) {
-      stderr.writeln('  $ran cases, ${entered.length} entry points');
+      var hit = 0;
+      for (final b in ran_) {
+        if (b) hit++;
+      }
+      stderr.writeln('  $ran cases, $hit addresses executed');
     }
   }
 
+  // A routine counts as run if any address from its own to the next
+  // symbol's ran. The .L labels are kept out of the symbol list but their
+  // addresses are inside their routine, so the boundaries come from the
+  // sorted T/t symbols that ARE routines.
+  final sorted = symbols.entries.toList()
+    ..sort((a, b) => a.value.compareTo(b.value));
   final never = <String>[];
-  symbols.forEach((name, addr) {
-    if (!name.startsWith('_')) return; // .L labels are not routines
-    if (!entered.contains(addr)) never.add('$name  ${h6(addr)}');
-  });
+  for (var i = 0; i < sorted.length; i++) {
+    final name = sorted[i].key;
+    if (!name.startsWith('_')) continue;
+    final from = sorted[i].value;
+    var to = from + 2;
+    for (var j = i + 1; j < sorted.length; j++) {
+      if (sorted[j].value > from) {
+        to = sorted[j].value;
+        break;
+      }
+    }
+    var hit = false;
+    for (var a = from; a < to && a < codeTo; a++) {
+      if (a >= codeFrom && ran_[a - codeFrom]) {
+        hit = true;
+        break;
+      }
+    }
+    if (!hit) never.add('$name  ${h6(from)}');
+  }
   never.sort();
   final total = symbols.keys.where((n) => n.startsWith('_')).length;
   print('$ran cases run, $total routines in the symbol file,'
