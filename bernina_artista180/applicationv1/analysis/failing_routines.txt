@@ -1,10 +1,6 @@
-analog_input_init
 analog_scan
 bar_width 60->40
-beep_defaults_write
-cold_start
 demo_screen_step
-dialog_show
 feed_demand_apply
 feed_position_set
 first_item_of_category
@@ -27,7 +23,6 @@ isr_motors_12 feed state=05 target=20
 isr_motors_12 feed state=08 target=20
 isr_motors_12 feed state=09 target=20
 isr_motors_12 needle state=05 target=20
-item_flags_clear
 item_preview cat=01
 item_preview cat=04
 item_preview cat=05
@@ -73,16 +68,13 @@ module_pick_screen_b
 module_ready
 module_scale_show
 module_send_step
-module_settings_screen
 module_sew_screen
 module_stitch_marks_clear
-module_switches_show
 motor_a_init
 motor_b_init
 motor_c_init
 motor_d_init
 motor_preset step=7
-motor_pwm_tick
 ms_counters_tick
 needle_demand_apply
 needle_position_apply
@@ -95,10 +87,8 @@ panel_service
 panel_service_idle
 panel_strips_drop_4e
 pattern_defaults_load
-pattern_flags_clear_all
 pattern_list_screen
 pattern_reset_current
-pattern_state_reset
 pattern_strip_restore
 picker_strip_screen
 picture_choice_screen
@@ -139,7 +129,6 @@ screen_body_08
 screen_body_30
 screen_body_3A
 screen_body_41
-screen_hand_over
 screen_request
 screen_touch
 service_exit
@@ -147,8 +136,6 @@ service_pass
 service_readings
 service_tick
 settings_menu_screen
-settings_save clear=0
-settings_save clear=1
 sew_edge_off_b
 sew_lamp_service
 sew_latch_7D4_7
@@ -165,10 +152,8 @@ sew_stop_flags_clear
 sew_watch_7DE
 stitch_advance
 stitch_begin
-stitch_database_open
 stitch_length_screen
 stitch_length_shown
-stitch_size_screen
 stitch_state_init
 stitch_variants_build
 stop_countdown_set

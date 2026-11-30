@@ -907,18 +907,23 @@ void analog_scan(void)
 /* H'200C22. Four P4 pins to outputs, the trim taken from the settings
  * block, the outputs to a known state, and seven passes of the scan so that
  * every channel has a real reading before anything reads one. */
+/* H'207770. The four analogue inputs made outputs, three port-4 data bits
+ * set the way the readings want them, and the baseline taken.
+ *
+ * V2 copies H'57FF92 into H'FFFEDF first and ends by scanning seven times;
+ * H'2077AA goes straight from the last bit-clear to the baseline and
+ * returns. V2's H'20A4D4 was the routine the C had, and its address --
+ * H'200C22 -- was i2c_init's: the case named it and so was running the
+ * wrong routine. */
 void analog_input_init(void)
 {
     u8 v = P4DDR_SHADOW;
-    u8 i;
 
     v = (u8)(v | 0x02); P4DDR = v;
     v = (u8)(v | 0x04); P4DDR = v;
     v = (u8)(v | 0x08); P4DDR = v;
     v = (u8)(v | 0x10); P4DDR = v;
     P4DDR_SHADOW = v;
-
-    INPUT_TRIM = SETTING_TRIM;
 
     P4DR &= (u8)~0x08;
     P4DR |=        0x04;
@@ -927,8 +932,6 @@ void analog_input_init(void)
     P4DR &= (u8)~0x10;
 
     analog_baseline();
-
-    for (i = 7; i != 0; i--) analog_scan();
 }
 
 /* H'206B3C and H'206BA2. The presser-foot demand put aside and given back.

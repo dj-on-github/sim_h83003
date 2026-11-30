@@ -9,42 +9,65 @@
 #include "app_keys.h"
 
 /* ---- bringing the machine up -------------------------------------------
- * H'2064EA, the spine of the whole start-up. Twenty calls in order, ending
- * with the one that brings the display alive. Each is named for its address
- * until it is reconstructed, and a stub does nothing rather than pretending.
+ * H'2064EA, the spine of the whole start-up: nineteen calls in order, with
+ * the settings copy written out in the middle of them.
  *
- * Reconstructed so far: the I2C bus (H'200C22), the settings copy and
- * the configuration block check.
+ * The order is V1's, read off H'2064EA, and it is not V2's. The two the C
+ * had early -- the I2C bus and the configuration copy to the EEPROM -- are
+ * third and second from last here; pattern_flags_clear_all and the clear
+ * of bit 4 of H'FFFEF8 are in the middle and the C had neither; and the
+ * last call is keys_scan_settled, not display_init.
+ *
+ * Four of the nineteen had been reading V2's addresses, which is what made
+ * them look absent from V1's map:
+ *
+ *   H'20678C  port_c_init
+ *   H'207770  analog_input_init     (its case had named i2c_init's H'200C22)
+ *   H'20D99E  display_init
+ *   H'2083AA  keys_scan_settled     (the C's display_init claimed this)
+ *   H'20B4D4  main_motor_init
+ *   H'20AD60  motors_and_timers_init
+ *   H'207278  config_to_eeprom
+ *   H'20501C  stitch_database_open  (its case had named H'2017EA)
+ *
+ * V1 also writes the settings index back to flash when it is out of range,
+ * which the C did not.
  */
 
 void machine_init(void)
 {
-    set_flash_page_buffer();
-    port_shadows_init();
-    adc_start_conversion();
-    input_state_init();
-    sci0_module_init();
-
-    i2c_init();                 /* H'200C22 -- reconstructed */
-
-    config_to_eeprom();
-    config_block_check();
+    set_flash_page_buffer();    /* H'200792 */
+    port_shadows_init();        /* H'206484 */
+    adc_start_conversion();     /* H'2007AA */
+    input_state_init();         /* H'206298 */
+    sci0_module_init();         /* H'232A6C */
+    config_block_check();       /* H'206032 */
 
     ACTIVE_SETTING = SETTING_INDEX;
-    if (ACTIVE_SETTING > 0x10) ACTIVE_SETTING = 0x08;
+    if (ACTIVE_SETTING > 0x10) {
+        ACTIVE_SETTING = 0x08;
+        FLASH_BUSY |= 0x20;
+        rom_flash_write((const void *)0xFFFED8UL, 0x57FF8EUL, 1);
+        FLASH_BUSY &= (u8)~0x20;
+    }
     SETTING_COPY_A = SETTING_WORD_A;
     SETTING_COPY_B = SETTING_WORD_B;
 
-    stitch_database_open();
-    port_c_init();
-    pins_to_input_2061A0();
-    port_b_init();
-    main_motor_init();
-    motors_and_timers_init();
-    keys_scan_settled();
-    analog_input_init();
-    speed_control_init();
-    display_init();
+    pattern_flags_clear_all();  /* H'2017EA */
+    REG8(0xFFFEF8UL) &= (u8)~0x10;
+
+    stitch_database_open();     /* H'20501C */
+    port_c_init();              /* H'20678C */
+    speed_control_init();       /* H'207700 */
+    pins_to_input_2061A0();     /* H'20419A */
+    analog_input_init();        /* H'207770 */
+    port_b_init();              /* H'207AAE */
+    display_init();             /* H'20D99E */
+    main_motor_init();          /* H'20B4D4 */
+    motors_and_timers_init();   /* H'20AD60 */
+    i2c_init();                 /* H'200C22 */
+    config_to_eeprom();         /* H'207278 */
+    keys_scan_settled();        /* H'2083AA */
 }
 
 /* The two subsystems that are still to be reconstructed, and the only two

@@ -109,7 +109,10 @@ void queue_put_byte10(u16 rec, u8 v) { REG8(QREC(rec) + 10) = v; } /* H'222B40 *
 /* H'229214 */ u8 queue_get_top3(u16 rec)  { return (u8)(REG8(QREC(rec) + 4) & 0x80); }
 /* H'2290AE */ u8 queue_get_low2(u16 rec)  { return (u8)(REG8(QREC(rec) + 7) & 0x03); }
 /* H'229114 */ u8 queue_get_bit3(u16 rec)  { return (u8)(REG8(QREC(rec) + 7) & 0x08); }
-/* H'222B40 */ u8 queue_get_high4(u16 rec)
+/* NOT PLACED -- H'222B40 is queue_put_byte10, and V1 has no read-only
+ * high-nibble getter: every read of H'11B7BD in the image is part of a
+ * read-modify-write. The three cases that named it are dropped. */
+u8 queue_get_high4(u16 rec)
 {
     return (u8)((u8)(REG8(QREC(rec) + 7) >> 4) & 0x0F);
 }
@@ -407,7 +410,6 @@ void pattern_take_up(u16 n)
  * the same off-by-one item_flags_clear has. */
 void pattern_flags_clear_all(void)
 {
-    const u16 n = (u16)(REG16(0x00FFFEE0UL) + (u16)REG8(0x00FFFEFDUL));
     u16 i;
 
     for (i = 0; i < 0x03FF; i++) {
@@ -415,7 +417,13 @@ void pattern_flags_clear_all(void)
 
         REG8(flag) = (u8)(REG8(flag) & 0x80);
     }
-    pattern_take_up(n);
+
+    /* H'20181C. V2 finishes by taking the pattern up again; V1 loads the
+     * variant's parameters and puts three things down. */
+    sew_variant_load();
+    REG8(0x00110D05UL) &= (u8)~0x80;
+    REG8(0x00FFFEF8UL) &= (u8)~0x20;
+    REG8(0x00115DACUL) = 0x00;
 }
 
 /* NOT PLACED. A screen handed over, with three ways of getting there.
@@ -600,22 +608,17 @@ void pattern_state_reset(void)
     REG8(0x00FFFEF9UL) = (u8)((u8)(REG8(0x00FFFEF9UL) & 0xF0) & 0x0F);
     REG8(0x00FFFEF5UL) |= 0x04;
 
+    /* H'21D582. The category compared is H'15, not V2's H'16, and the two
+     * stores after it are the end of the routine: V2 goes on to mask
+     * H'FFFEF6, put the needle-stop picture back when bit 5 is down, mask
+     * H'FFFEF5 and raise H'11588E. None of that is here. */
     if (REG8(ITEM_TABLE +
-             (u32)(u16)(ITEM_STRIDE * REG16(0x00FFFEE0UL)) + 0x17) == 0x16) {
-        REG8(0x00FFFEFDUL) = 0x01;   /* H'21D586; V3 writes nought */
+             (u32)(u16)(ITEM_STRIDE * REG16(0x00FFFEE0UL)) + 0x17) == 0x15) {
+        REG8(0x00FFFEFDUL) = 0x01;
     }
 
     REG8(0x00FFFEFCUL) = 0x00;
     REG8(0x00FFFEFBUL) = 0x00;
-
-    REG8(0x00FFFEF6UL) = (u8)(REG8(0x00FFFEF6UL) & 0xF0);
-    if (!(REG8(0x00FFFEF6UL) & 0x20)) {
-        REG8(0x00FFFEF6UL) ^= 0x20;
-        needle_stop_picture();
-    }
-
-    REG8(0x00FFFEF5UL) = (u8)(REG8(0x00FFFEF5UL) & 0xFC);
-    REG8(0x0011588EUL) = 0x01;
 }
 
 /* H'201D02, H'201F2E. The nine settings of one pattern, moved between the
@@ -1471,6 +1474,11 @@ void queue_entry_reset(void)
  * picture and the last mask, and with the catalogue read rather than the
  * flags simply cleared. H'FFFEF9 is anded with H'F0 and then with H'0F,
  * which can only leave nothing; that is in the original, as it is there.
+ *
+ * NOT PLACED. Its five cases named H'21D516, which is pattern_state_reset
+ * -- the original there calls pattern_flags_clear_all and then the exact
+ * bit sequence that routine has -- so they were running a routine this one
+ * is not, and they are dropped. Where V1 keeps this one is open.
  */
 void pattern_reset_current(void)
 {

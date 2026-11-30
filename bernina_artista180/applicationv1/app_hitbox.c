@@ -30,9 +30,13 @@ static void item_preview_clear(void)
               LCD_FRAME_A, 0x00, 0x01);
 }
 
-/* H'20EF36. A stitch: unpacked into the scratch buffer and copied out turned
- * a quarter turn, the source's x becoming the screen's y and running the
- * other way. */
+/* H'20EF96, inlined in item_preview. A stitch: unpacked into the scratch
+ * buffer and copied out turned a quarter turn, the source's x becoming the
+ * screen's y and running the other way.
+ *
+ * H'20EFC4 goes straight from the unpack to the loops: the panel is NOT
+ * cleared first, where the whole-pattern arm does clear it. V2 clears on
+ * both. */
 void item_preview_stitch(u16 item)
 {
     short sy, dx, sx, dy;
@@ -40,7 +44,6 @@ void item_preview_stitch(u16 item)
     bitmap_draw(0x0000, 0x0000, 0x0027, 0x002F,
                 (const u8 *)REG32(item_descriptor(item) + 0x08),
                 PREVIEW_SCRATCH);
-    item_preview_clear();
 
     for (sy = 0x0009, dx = 0x0083; sy <= 0x002D; sy++, dx++) {
         for (sx = 0x0005, dy = 0x0023; sx <= 0x0022; sx++, dy--) {

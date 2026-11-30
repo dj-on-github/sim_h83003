@@ -1467,20 +1467,22 @@ void tick_all(void)
     beep_tick();
     sew_phase_tick();
 
+    /* H'208320. THREE things stop the knobs and the handwheel, not two:
+     * bit 6 of H'110D0D is asked here, once, where V2 asks it and bit 7
+     * separately at each knob. So V1 either does both knobs or neither.
+     * And the H'0A arm falls through to the handwheel rather than
+     * returning. */
     if (REG8(0xFFFEC4UL) & 0x01) return;
+    if (REG8(0x00110D0DUL) & 0x40) return;
     if (REG8(0xFFFEF7UL) & 0x80) return;
 
     if (mode_code() == 0x000A) {
         REG8(0x0011A6B9UL) = knob_a_track(REG8(0x0011A6B9UL), 0x00FF);
-        return;
-    }
-
-    if (!(REG8(0x00110D0DUL) & 0x40)) {
+    } else {
         REG8(0x00119DB3UL) = knob_a_track(REG8(0x00119DB3UL), 0x00C8);
-    }
-    if (!(REG8(0x00110D0DUL) & 0x80)) {
         REG8(0x00119DB4UL) = knob_b_track(REG8(0x00119DB4UL), 0x00C8);
     }
+
     if (REG8(0x00110D0BUL) & 0x04) {
         REG8(0xFFFEF2UL) = handwheel_track(REG8(0xFFFEF2UL));
     }

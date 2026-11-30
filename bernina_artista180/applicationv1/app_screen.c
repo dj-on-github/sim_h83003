@@ -1465,9 +1465,22 @@ void speed_target_service(void)
  * rebuild through a pair of stubs.
  */
 
+/* H'20501C. The pattern state put back to what the machine starts with,
+ * and pattern one made current.
+ *
+ * The handwheel position is the BYTE at H'FFFEF2 and it starts at H'18:
+ * V2's H'119EF2 is a word and it writes H'1000 there -- the same width
+ * difference handwheel_track has. The byte put down before the position is
+ * H'115C82, not H'115C8B. And the tail is one call, pattern_make_current:
+ * V2 reloads the parameters and then calls stitch_state_init.
+ *
+ * Its case named H'2017EA, which is pattern_flags_clear_all -- the two
+ * shared the address, and the original there is the loop over H'115DAE.
+ * V1's machine_init calls H'2017EA where V2's calls this, so the two sit
+ * next to each other in the start-up as well. */
 void stitch_database_open(void)
 {
-    REG16(0xFFFF00UL) = 0x1000;
+    REG8(0xFFFEF2UL) = 0x18;
 
     REG8(0xFFFEF5UL) = 0x04;
     REG8(0xFFFEF6UL) = 0x20;
@@ -1477,13 +1490,12 @@ void stitch_database_open(void)
     REG8(0xFFFEFAUL) = 0x00;
     REG8(0xFFFEFBUL) = 0x00;
     REG8(0xFFFEFCUL) = 0x00;
-    REG8(0x00115C8BUL) = 0x00;
+    REG8(0x00115C82UL) = 0x00;
 
     REG16(0xFFFEE0UL) = 0x0001;
     REG8(0xFFFEFDUL) = 0x00;
 
-    stitch_params_reload();
-    stitch_state_init();
+    pattern_make_current();
 }
 
 /* H'22437C. The big picture of one queue position, drawn at [x],[y].

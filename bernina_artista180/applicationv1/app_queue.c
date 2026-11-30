@@ -391,7 +391,8 @@ void sew_counters_service(void)
     }
 }
 
-/* H'202E7A. The two limits the variant handling worked out, put back into
+/* NOT PLACED -- H'202E7A is sew_params_scale_for_mode. The two limits the
+ * variant handling worked out, put back into
  * the pattern's copy, and the live values clamped down to them. */
 void sew_limits_apply(void)
 {
@@ -913,7 +914,9 @@ void queue_flags_group_end(void)
     REG8(0x00110D0AUL) |=        0x20;
 }
 
-/* H'201846. How many positions are left in the group. */
+/* NOT PLACED -- H'201846 is queue_entry_ref, as the note in
+ * analysis/overrides.json records. How many positions are left in the
+ * group. */
 u16 queue_group_count(void)
 {
     u16 count = 0;
@@ -951,7 +954,8 @@ void queue_step_next(void)
     REG8(0x00110D08UL) |= 0x80;
 }
 
-/* H'202260. The same, but only when there is more than one position, and
+/* NOT PLACED -- H'202260 is variant_step. The same, but only when there
+ * is more than one position, and
  * with the needle-stop pin raised on the way if the pattern says so. */
 void queue_step_or_stop(void)
 {
@@ -971,24 +975,27 @@ void queue_step_or_stop(void)
 
 /* H'202260. On to the next variant of the same pattern, or back to the
  * first and on to the next position. */
+/* H'202260. The variant stepped on, and wrapped back to nought at the
+ * last one.
+ *
+ * Eleven instructions shorter than V2's: no H'115C82, nothing asked of
+ * H'FFFEF8 or H'FFFEC7, and no queue_step_or_stop. The test is BNE, not a
+ * comparison -- only the exact last variant wraps -- and the handwheel
+ * position put back is the BYTE at H'FFFEF2, as everywhere else in V1. */
 void variant_step(void)
 {
-    short last = (short)(u16)((u16)REG8(0x00115D86UL) - 1);
+    const short last = (short)(u16)((u16)REG8(0x00115D86UL) - 1);
 
-    REG8(0x00115C82UL) = 0x01;
-    if (REG8(0xFFFEF8UL) & 0x20) REG8(0xFFFEC7UL) |= 0x40;
-
-    if (last <= (short)(u16)REG8(0x00115D84UL)) {
-        REG8(0x00115D84UL) = 0;
-        if (REG8(0x00110D08UL) & 0x02) {
-            queue_step_or_stop();
-        } else if (REG8(0x00110D04UL) & 0x08) {
-            REG8(0x00115D89UL) = 0x01;
-            REG16(0xFFFF00UL) = 0x1000;
-            REG16(0x00110CFEUL) = 0;
-        }
-    } else {
+    if (last != (short)(u16)REG8(0x00115D84UL)) {
         REG8(0x00115D84UL) = (u8)(REG8(0x00115D84UL) + 1);
+        return;
+    }
+
+    REG8(0x00115D84UL) = 0;
+    if (REG8(0x00110D04UL) & 0x08) {
+        REG8(0x00115D89UL) = 0x01;
+        REG8(0xFFFEF2UL) = 0x18;
+        REG16(0x00110CFEUL) = 0;
     }
 }
 

@@ -223,9 +223,14 @@ void stitch_params_reload(void)
  * H'115C82 collects "this changed" bits for whatever redraws the panel.
  */
 
-/* H'201016, H'201016. The two parameters the knobs drive, each held in a
- * pair of bytes and stored at twice the value it is given. Which of the two
- * is the stitch width and which the length is not established here. */
+/* NOT PLACED. The two parameters the knobs drive, each held in a pair of
+ * bytes and stored at twice the value it is given. Which of the two is the
+ * stitch width and which the length is not established here.
+ *
+ * Both named H'201016, which is sew_variant_load -- the original there
+ * copies H'12 bytes out of the table at H'115CC4 into H'115D8E -- and
+ * sew_variant_load passes its own case at that address. One case each is
+ * dropped. */
 u8 sew_param_a_set(u8 v)
 {
     /* V2 writes two addresses here; both were mapped onto H'119DB3, which
