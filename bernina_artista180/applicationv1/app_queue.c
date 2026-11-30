@@ -2207,6 +2207,29 @@ void pattern_settings_write(u16 n)
     pattern_defaults_load();
 }
 
+/* H'20158E. One default put back: byte H'0F of the current variant's row
+ * becomes the pattern's own byte +4 in flash, the working copy's kind is cut
+ * back to bit 7, and the variants are loaded again.
+ *
+ * Nothing in V2 corresponds; it was one of the two stubs the foot-pressure
+ * screen carried. */
+void pattern_default_restore(void)
+{
+    const u16 n = REG16(0x00115CB2UL);
+    const u32 row =
+        REG32(0x00115CC4UL + (u32)(long)(short)(u16)(REG8(0x00115D84UL) << 2));
+    const u32 copy = 0x00115DAEUL + (u32)((u16)(n << 4));
+    u8 v = REG8(row + 0x0F);
+
+    REG8(copy) = (u8)(REG8(copy) & 0x80);
+
+    FLASH_BUSY |= 0x20;
+    rom_flash_write(&v, 0x0057D004UL + (u32)((u16)((u16)0x000A * n)), 1);
+    FLASH_BUSY &= (u8)~0x20;
+
+    sew_variant_load();
+}
+
 /* H'20127C. The pattern at H'115CB2 written back -- and with it the whole
  * run, when the run is one.
  *

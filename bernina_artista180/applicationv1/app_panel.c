@@ -73,13 +73,9 @@ u8 message_wait_screen(void)
  * takes it from and writes it back to flash at H'57B0F3, and has a fifth
  * box H'1A to cancel. None of that is here.
  *
- * The two calls the H'84 and H'19 arms make, H'20158E and H'20127C, are not
- * reconstructed: both work off H'115CB2 -- one through the variant table at
- * H'115CC4, the other through byte H'17 of the item descriptor -- and
- * neither has a counterpart in the C yet. They stand as stubs rather than
- * being left out, so the shape of the arms is visible. */
-STUB(params_reload_20158E, 20158E)
-STUB(pattern_publish_20127C, 20127C)
+ * The two calls the H'84 and H'19 arms make are H'20158E, which is
+ * pattern_default_restore, and H'20127C, which is pattern_settings_store;
+ * both are in app_queue.c. */
 
 u8 foot_pressure_screen(u8 first_pass)
 {
@@ -103,12 +99,12 @@ u8 foot_pressure_screen(u8 first_pass)
         return 0x00;
     }
     if (value == 0x0084) {
-        params_reload_20158E();
+        pattern_default_restore();
         REG8(0x00FFFEECUL) = REG8(0x0011AF94UL);
         return 0x00;
     }
     if (value == 0x0019) {
-        pattern_publish_20127C();
+        pattern_settings_store();
         screen_switch(0x27, 0x01, 0x00);
     }
     return 0x00;
@@ -930,9 +926,9 @@ u8 pick_screen_1(u8 first_pass)
 /* H'216ECC. The main menu: fifteen boxes, most of them a screen change.
  *
  * Three things happen before the hit test. Two keys held together with a
- * third input low clears the pattern queue out to flash and says so -- the
- * only place in the application that offers it -- and leaving for screen
- * H'77 clears the panel code. Both run on every pass.
+ * leaving for KEY_CLR clears the panel code, and that runs on every pass.
+ * V2 also has a three-input combination that clears the pattern queue out
+ * to flash; V1 has nothing of the sort.
  *
  * The panel code is set from the low byte of the box value before the table
  * is reached, so it is set even for a value the table does not cover.
@@ -956,16 +952,10 @@ u8 main_menu_screen(void)
     u16 value = 0, index = 0;
     u8  hit;
 
-    if ((REG8(0x00FFFEDBUL) & 0x04) && (REG8(0x00FFFEDCUL) & 0x04) &&
-        (REG8(0x00FFFEDDUL) & 0x10)) {
-        sew_picture_box();
-        FLASH_BUSY |= 0x20;
-        queue_clear_to_flash();
-        FLASH_BUSY &= (u8)~0x20;
-        message_show(0x001D);
-        REG8(0x00119E8DUL) = 0x01;
-    }
-
+    /* H'216ED0 is the screen_leave_check's own argument setup: the three
+     * inputs V2 asks about at H'21B60A -- H'FFFEDB, H'FFFEDC and H'FFFEDD,
+     * which clear the pattern queue out to flash and say so -- are not read
+     * anywhere in V1's routine. */
     if (screen_leave_check(&value, 0x00) == 0x03 && value == KEY_CLR) {
         REG8(0x00FFFEC5UL) = 0x00;
     }
