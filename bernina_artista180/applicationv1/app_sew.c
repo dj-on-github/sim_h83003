@@ -980,16 +980,17 @@ void main_motor_service(void)
                 REG16(0x00119E02UL) = 0;
                 return;
             }
+        /* H'20B02E. The winder bit alone: there is no second test. V2 asks
+         * bit 0 of H'FFFEC4 and H'110C98 against H'0B first -- the module
+         * holding the motor -- and the port had it in both of the two
+         * places V2 does, here and in state H'05. */
         } else if (REG8(0xFFFEC7UL) & 0x01) {
-            if (!((REG8(0xFFFEC4UL) & 0x01) &&
-                  REG8(0x00110C98UL) < 0x0B)) {
-                GRA4 = 0x2B98;
-                P4DR |= 0x01;
-                TSTR &= (u8)~0x10;
-                TMDR &= (u8)~0x10;
-                TSTR |=        0x10;
-                REG8(0xFFFEC6UL) = 0x05;
-            }
+            GRA4 = 0x2B98;
+            P4DR |= 0x01;
+            TSTR &= (u8)~0x10;
+            TMDR &= (u8)~0x10;
+            TSTR |=        0x10;
+            REG8(0xFFFEC6UL) = 0x05;
         } else if (REG8(0xFFFEC3UL) == 0x01) {
             REG8(0xFFFEC6UL) = 0x03;
             P4DR &= (u8)~0x01;
@@ -1116,17 +1117,16 @@ void main_motor_service(void)
         REG8(0x00119E00UL) = (v > 0xDC) ? 0xDC : v;
         REG16(0x00119E02UL) = 0;
 
+        /* H'20B34C, the same again: the winder bit gone is the whole test. */
         if (!(REG8(0xFFFEC7UL) & 0x01)) {
-            if (!((REG8(0xFFFEC4UL) & 0x01) && REG8(0x00110C98UL) < 0x0B)) {
-                REG8(0x00119E04UL) &= (u8)~0x20;
-                GRA4 = 0x2B98;
-                TSTR &= (u8)~0x10;
-                pwm4_matcha_off();
-                PBDR &= (u8)~0x08;
-                TMDR |= 0x10;
-                TSTR |= 0x10;
-                REG8(0xFFFEC6UL) = 0x04;
-            }
+            REG8(0x00119E04UL) &= (u8)~0x20;
+            GRA4 = 0x2B98;
+            TSTR &= (u8)~0x10;
+            pwm4_matcha_off();
+            PBDR &= (u8)~0x08;
+            TMDR |= 0x10;
+            TSTR |= 0x10;
+            REG8(0xFFFEC6UL) = 0x04;
         }
         return;
     }

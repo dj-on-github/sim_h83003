@@ -133535,6 +133535,946 @@
    "fillBase": "f305"
   },
   {
+   "name": "main_motor_service (state 0, the brake bit with a zone)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "00",
+    "FFFEC7:1": "80",
+    "FFFEC3:1": "02"
+   }
+  },
+  {
+   "name": "main_motor_service (state 0, the brake bit with no zone)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "00",
+    "FFFEC7:1": "80",
+    "FFFEC3:1": "00"
+   }
+  },
+  {
+   "name": "main_motor_service (state 0, the winder bit, the link holding it)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "00",
+    "FFFEC7:1": "01",
+    "FFFEC4:1": "01",
+    "110C98:1": "05"
+   }
+  },
+  {
+   "name": "main_motor_service (state 0, the winder bit, free)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "00",
+    "FFFEC7:1": "01",
+    "FFFEC4:1": "00",
+    "110C98:1": "05"
+   }
+  },
+  {
+   "name": "main_motor_service (state 0, the first zone)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "00",
+    "FFFEC7:1": "00",
+    "FFFEC3:1": "01"
+   }
+  },
+  {
+   "name": "main_motor_service (state 0, the third zone)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "00",
+    "FFFEC7:1": "00",
+    "FFFEC3:1": "03"
+   }
+  },
+  {
+   "name": "main_motor_service (state 0, the fifth zone)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "00",
+    "FFFEC7:1": "00",
+    "FFFEC3:1": "05"
+   }
+  },
+  {
+   "name": "main_motor_service (state 0, the second zone)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "00",
+    "FFFEC7:1": "00",
+    "FFFEC3:1": "02"
+   }
+  },
+  {
+   "name": "main_motor_service (state 0, nothing asked)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "00",
+    "FFFEC7:1": "00",
+    "FFFEC3:1": "00"
+   }
+  },
+  {
+   "name": "main_motor_service (state 1, the run bit)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "01",
+    "FFFEC7:1": "40",
+    "FFFEC8:1": "40"
+   }
+  },
+  {
+   "name": "main_motor_service (state 1, a low zone)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "01",
+    "FFFEC7:1": "00",
+    "FFFEC3:1": "02"
+   }
+  },
+  {
+   "name": "main_motor_service (state 1, still turning)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "01",
+    "FFFEC7:1": "00",
+    "FFFEC3:1": "04",
+    "1158F8:1": "40"
+   }
+  },
+  {
+   "name": "main_motor_service (state 1, stopped, the wait short)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "01",
+    "FFFEC7:1": "00",
+    "FFFEC3:1": "04",
+    "1158F8:1": "10",
+    "119E02:1": "00",
+    "119E03:1": "10"
+   }
+  },
+  {
+   "name": "main_motor_service (state 1, stopped, the wait out)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "01",
+    "FFFEC7:1": "00",
+    "FFFEC3:1": "04",
+    "1158F8:1": "10",
+    "119E02:1": "20",
+    "119E03:1": "00"
+   }
+  },
+  {
+   "name": "main_motor_service (state 2, the speed under the floor)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "02",
+    "1158FA:1": "10"
+   }
+  },
+  {
+   "name": "main_motor_service (state 2, the wait out)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "02",
+    "1158FA:1": "40",
+    "119E02:1": "10",
+    "119E03:1": "00"
+   }
+  },
+  {
+   "name": "main_motor_service (state 2, the third zone and no run bit)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "02",
+    "1158FA:1": "40",
+    "119E02:1": "00",
+    "119E03:1": "10",
+    "FFFEC3:1": "03",
+    "FFFEC7:1": "00"
+   }
+  },
+  {
+   "name": "main_motor_service (state 2, nothing to do)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "02",
+    "1158FA:1": "40",
+    "119E02:1": "00",
+    "119E03:1": "10",
+    "FFFEC3:1": "01",
+    "FFFEC7:1": "40"
+   }
+  },
+  {
+   "name": "main_motor_service (state 3, the wait short)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "03",
+    "119E02:1": "00",
+    "119E03:1": "10"
+   }
+  },
+  {
+   "name": "main_motor_service (state 3, bit 1 with the flag down, mode 6)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "03",
+    "119E02:1": "00",
+    "119E03:1": "40",
+    "FFFEC7:1": "02",
+    "119E04:1": "00",
+    "FFFEC0:1": "06"
+   }
+  },
+  {
+   "name": "main_motor_service (state 3, bit 1 with the flag up, mode 4)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "03",
+    "119E02:1": "00",
+    "119E03:1": "40",
+    "FFFEC7:1": "02",
+    "119E04:1": "01",
+    "FFFEC0:1": "04"
+   }
+  },
+  {
+   "name": "main_motor_service (state 3, bit 2 with the flag down, mode 1)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "03",
+    "119E02:1": "00",
+    "119E03:1": "40",
+    "FFFEC7:1": "04",
+    "119E04:1": "00",
+    "FFFEC0:1": "01"
+   }
+  },
+  {
+   "name": "main_motor_service (state 3, bit 2 with the flag up, mode 2)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "03",
+    "119E02:1": "00",
+    "119E03:1": "40",
+    "FFFEC7:1": "04",
+    "119E04:1": "02",
+    "FFFEC0:1": "02"
+   }
+  },
+  {
+   "name": "main_motor_service (state 3, the long wait out)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "03",
+    "119E02:1": "10",
+    "119E03:1": "00",
+    "FFFEC7:1": "00",
+    "FFFEC3:1": "00"
+   }
+  },
+  {
+   "name": "main_motor_service (state 3, a zone with no run bit)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "03",
+    "119E02:1": "00",
+    "119E03:1": "10",
+    "FFFEC3:1": "04",
+    "FFFEC7:1": "00"
+   }
+  },
+  {
+   "name": "main_motor_service (state 4, the zone gone)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "04",
+    "FFFEC3:1": "00"
+   }
+  },
+  {
+   "name": "main_motor_service (state 4, a zone still asked)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "04",
+    "FFFEC3:1": "03"
+   }
+  },
+  {
+   "name": "main_motor_service (state 5, the speed up, the mark off)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "05",
+    "FFFEC8:1": "40",
+    "119E04:1": "00",
+    "FFFEC7:1": "01"
+   }
+  },
+  {
+   "name": "main_motor_service (state 5, the speed up, the mark on)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "05",
+    "FFFEC8:1": "40",
+    "119E04:1": "20",
+    "FFFEC7:1": "01"
+   }
+  },
+  {
+   "name": "main_motor_service (state 5, the speed down)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "05",
+    "FFFEC8:1": "05",
+    "119E04:1": "20",
+    "FFFEC7:1": "01"
+   }
+  },
+  {
+   "name": "main_motor_service (state 5, the speed past the cap)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "05",
+    "FFFEC8:1": "F0",
+    "119E04:1": "20",
+    "FFFEC7:1": "01"
+   }
+  },
+  {
+   "name": "main_motor_service (state 5, the winder bit gone, free)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "05",
+    "FFFEC8:1": "40",
+    "FFFEC7:1": "00",
+    "FFFEC4:1": "00"
+   }
+  },
+  {
+   "name": "main_motor_service (state 5, the winder bit gone, held)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "05",
+    "FFFEC8:1": "40",
+    "FFFEC7:1": "00",
+    "FFFEC4:1": "01",
+    "110C98:1": "05"
+   }
+  },
+  {
+   "name": "main_motor_service (state 6, the brake bit up)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "06",
+    "FFFEC7:1": "80",
+    "FFFEC8:1": "40",
+    "1158F8:1": "40",
+    "FFFECE:1": "01",
+    "FFFECF:1": "00"
+   }
+  },
+  {
+   "name": "main_motor_service (state 6, the brake bit gone)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "06",
+    "FFFEC7:1": "00",
+    "FFFEC8:1": "40",
+    "1158F8:1": "40",
+    "FFFECE:1": "01",
+    "FFFECF:1": "00"
+   }
+  },
+  {
+   "name": "main_motor_service (state 7, past the last)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20AFD6"
+   },
+   "rebuilt": {
+    "symbol": "_main_motor_service"
+   },
+   "fillBase": "f775",
+   "fill": {
+    "FFFEC6:1": "07"
+   }
+  },
+  {
    "name": "service_tick",
    "boot": 1900000,
    "seed": {
