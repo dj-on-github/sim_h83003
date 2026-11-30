@@ -637,10 +637,14 @@ void draw_rect(u16 x0, u16 y0, u16 x1, u16 y1, u32 buffer, u8 colour,
 {
     short a, b, y;
 
+    /* H'20BCD6 is CMP.W/BGT and nothing else: the filled rectangle does NOT
+     * put its ends in order, so one that arrives upside down draws nothing.
+     * draw_vline above does swap -- H'20B9FC -- and the C had taken that
+     * for a house style and done it here too, which drew three rows of the
+     * width bar that the original leaves alone when the bar shrinks. */
     if (filled != 0) {
         a = (short)y0;
         b = (short)y1;
-        if (a > b) { short t = a; a = b; b = t; }
         for (y = a; y <= b; y++) draw_hline(x0, x1, (u16)y, buffer, colour);
         return;
     }

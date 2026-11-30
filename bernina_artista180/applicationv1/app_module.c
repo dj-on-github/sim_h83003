@@ -490,7 +490,11 @@ void box5_draw(u8 lit)
 
 /* H'228BD2. A number with "min" after it, in the third left-hand label. The
  * string is built in the RAM buffer at H'11EEF4 and the word itself is
- * spelled out into H'11EEB2 a byte at a time. */
+ * spelled out into H'11EEB2 a byte at a time.
+ *
+ * Nothing is drawn for nought: H'228C1C re-reads the argument and skips the
+ * draw when it is zero, so the string is built and left. V2's H'230A4C
+ * draws whatever it was given. */
 void label_minutes(short value)
 {
     int_to_decimal(value, (char *)0x0011EEF4UL);
@@ -499,7 +503,7 @@ void label_minutes(short value)
     REG8(0x0011EEB4UL) = 0x6E;   /* 'n' */
     REG8(0x0011EEB5UL) = 0x00;
     str_append((char *)0x0011EEF4UL, (const char *)0x0011EEB2UL);
-    text_left_94((const char *)0x0011EEF4UL);
+    if (value != 0) text_left_94((const char *)0x0011EEF4UL);
 }
 
 /* H'22CBCC. The two numbers along the top: which colour is being sewn and
