@@ -2306,8 +2306,11 @@ void screen_body_19(void)
         lcd_buffer_fill(LCD_FRAME_A, 0x00);
         lcd_buffer_fill(LCD_FRAME_B, 0x00);
 
-        if (STITCH_SET == 0xB4) image_load(0x00328984UL, LCD_SCRATCH);
-        else                    image_load(0x00329F56UL, LCD_SCRATCH);
+        /* H'22034E is MOV.L @H'11A666: the picture comes out of the block
+         * like every other screen's. V2 asks the configuration byte and
+         * picks between two constants, H'328984 and H'329F56, and the port
+         * had both -- V1 names neither anywhere. */
+        image_load(REG32(0x0011A666UL), LCD_SCRATCH);
 
         region_copy(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
                     REG16(0x0011A66EUL), REG16(0x0011A670UL),
@@ -2511,8 +2514,7 @@ void screen_body_28(void)
         hitbox_reset_all();
         bitmap_draw(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
                     REG16(0x0011A66EUL), REG16(0x0011A670UL),
-                    (const u8 *)REG32(REG32(0x0011A666UL) + 0x04),
-                    LCD_SCRATCH);
+                    (const u8 *)REG32(0x0011A666UL), LCD_SCRATCH);
         lcd_buffer_fill(LCD_FRAME_A, 0x00);
         lcd_buffer_fill(LCD_FRAME_B, 0x00);
         region_copy(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
@@ -2740,7 +2742,8 @@ void screen_body_2E(void)
 void screen_body_17(void)
 {
     if (REG8(0x0011A661UL) != 0) {
-        u32 src = 0x00117EC0UL;
+        /* H'21FF40. The block is H'113AFC, not V2's H'117EC0. */
+        u32 src = 0x00113AFCUL;
         u32 dst = 0x0011A666UL;
         u8 n;
 
@@ -3008,16 +3011,17 @@ void screen_body_2F(void)
 
         hitbox_reset_all();
 
+        /* H'221096 and H'2210D4. Both pictures are CONSTANTS -- H'3E759C
+         * with the module's configuration byte and H'3E8661 without -- not
+         * longwords out of the block. */
         if (STITCH_SET == 0xB4) {
             bitmap_draw(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
                         REG16(0x0011A66EUL), REG16(0x0011A670UL),
-                        (const u8 *)REG32(REG32(0x0011A666UL) + 0x08),
-                        LCD_SCRATCH);
+                        (const u8 *)0x003E759CUL, LCD_SCRATCH);
         } else {
             bitmap_draw(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
                         REG16(0x0011A66EUL), REG16(0x0011A670UL),
-                        (const u8 *)REG32(REG32(0x0011A666UL) + 0x0C),
-                        LCD_SCRATCH);
+                        (const u8 *)0x003E8661UL, LCD_SCRATCH);
         }
 
         lcd_buffer_fill(LCD_FRAME_B, 0x00);
@@ -4770,6 +4774,9 @@ void screen_body_15(void)
         region_copy(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
                     REG16(0x0011A66EUL), REG16(0x0011A670UL),
                     REG16(0x0011A66CUL), LCD_SCRATCH, LCD_FRAME_A);
+        /* H'21FBCC. Boxes three and four are greyed as the screen is laid
+         * out; V2 has no such call here and the port had none. */
+        hitbox_set_state(0x0003, 0x0004, 0x02, 0);
         REG8(0x0011A661UL) = 0x00;
     }
 
