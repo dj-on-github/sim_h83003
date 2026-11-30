@@ -1011,7 +1011,14 @@ static void strip_page(u16 index, u16 last, u16 step, u8 forward,
 u8 screen_touch(void)
 {
     u16 value = 0;                    /* the box's value, then the message */
-    u16 index = 0;                    /* and which box it was */
+    /* [index] is deliberately left as it comes, the same way
+     * sew_settings_screen's is. H'21AA90 is SUBS #4,ER7 and nothing writes
+     * either word before the hit test, so on the screen_leave_check path --
+     * a panel key pressed while one of these screens is up -- the original
+     * reaches message_show_held with whatever the frame held, and H'115896
+     * takes that. Setting it to nought here made every such press write
+     * nought instead of the H'FFFF the original writes. */
+    u16 index;                        /* and which box it was */
     u8  screen = REG8(0x00115883UL);
     u8  r;
 
@@ -1338,10 +1345,16 @@ u8 screen_touch(void)
             }
             return 0;
 
+        /* H'21BF7E. Eleven instructions after the screen test: the
+         * message, screen_remember(H'01) and screen_switch to H'41. The
+         * port had screen_hand_over(H'41), which is V2's -- it writes
+         * H'11588E, asks H'1158DE and saves the backdrop first, and V1
+         * does none of the three. */
         case 0x0F:
             if (queue_screen(REG8(0x00115883UL))) {
                 message_show_held(index);
-                screen_hand_over(0x41);
+                screen_remember(0x01);
+                screen_switch(0x41, 0x01, 0x00);
             }
             return 0;
 
@@ -1415,14 +1428,18 @@ u8 screen_touch(void)
             screen_switch(0x09, 0x01, 0x00);
             return 0;
 
+        /* H'21C188. Eleven instructions and no gate: V2 asks bit 7 of
+         * H'110D04 first and remembers the screen by writing H'11ADB5
+         * itself, and the port had both. V1 sets H'FFFEFD and then calls
+         * screen_remember(H'01) -- H'21A102, the same call messages H'12
+         * and H'14 make -- which writes H'115884, H'11588C and H'11A6B8.
+         * H'11ADB5 is not written here at all. */
         case 0x13:
             if (hitbox_kind(index) == 0x05) return 0;
             message_show_held(index);
-            if (!(REG8(0x00110D04UL) & 0x80)) {
-                REG8(0x0011ADB5UL) = REG8(0x00115883UL);
-                REG8(0x00FFFEFDUL) = 0x02;
-                screen_switch(0x0B, 0x01, 0x00);
-            }
+            REG8(0x00FFFEFDUL) = 0x02;
+            screen_remember(0x01);
+            screen_switch(0x0B, 0x01, 0x00);
             return 0;
 
         case 0x14:
@@ -1487,8 +1504,12 @@ u8 screen_touch(void)
                 hold_start(0x0064);
                 return 0;
 
+            /* H'21C308. screen_back_out is named by the screen it goes
+             * back TO: H'36 hands it H'35 and H'34 hands it H'33. The port
+             * passed the screen being left, which is one of the two names
+             * screen_back_out does nothing for. */
             case 0x34: case 0x36:
-                screen_back_out(s);
+                screen_back_out((u8)((s == 0x36) ? 0x35 : 0x33));
                 if (REG8(0x00115883UL) == 0x35) {
                     bitmap_draw(0x005E, 0x005E, 0x00E8, 0x00C1,
                                 (const u8 *)0x0036E106UL, LCD_FRAME_A);
@@ -1498,17 +1519,20 @@ u8 screen_touch(void)
                                 (const u8 *)0x0036E3CBUL, LCD_FRAME_A);
                     stitch_stroke_toggle(0x00, 0x01);
                 }
-                screen_hand_over(REG8(0x00115883UL));
                 hold_start(0x0064);
                 return 0;
 
-            case 0x07: case 0x45:
-            case 0x04:
-            case 0x47:
-                screen_back_out(s);
-                screen_hand_over(REG8(0x00115883UL));
-                hold_start(0x0064);
-                return 0;
+            /* H'21C29C, H'21C3FC and H'21C422. Four separate arms, each
+             * naming the screen it goes back to: H'07 to H'02, H'45 to
+             * H'30, H'04 to H'03 and H'47 to H'46. The port had one arm for
+             * all four, handed screen_back_out the screen being left, and
+             * followed it with screen_hand_over -- which is V2's and writes
+             * H'11588E. V1 calls screen_back_out and hold_start, and
+             * nothing else. */
+            case 0x07: screen_back_out(0x02); hold_start(0x0064); return 0;
+            case 0x45: screen_back_out(0x30); hold_start(0x0064); return 0;
+            case 0x04: screen_back_out(0x03); hold_start(0x0064); return 0;
+            case 0x47: screen_back_out(0x46); hold_start(0x0064); return 0;
 
             default:
                 return 0;

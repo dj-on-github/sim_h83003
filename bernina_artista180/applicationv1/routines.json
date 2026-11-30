@@ -89764,6 +89764,5968 @@
    "fillBase": "f000"
   },
   {
+   "name": "screen_touch (screen 02, the message H'01)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'02)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "02"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'03)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "03"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'04)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "04"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'05)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "05"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'06)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "06"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'07)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "07"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'08)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "08"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'09)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "09"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'0A)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0A"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'0B)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0B"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'0C)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0C"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'0D)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0D"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'0E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0E"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'0F)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0F"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'10)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "10"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'11)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "11"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'12)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "12"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'13)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "13"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'14)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "14"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'15)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "15"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'17)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "17",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'18)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "18",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'49)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "49"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'4A)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4A"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'4D)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4D"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'4E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4E"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'4F)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4F"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'50)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "50"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'51)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "51"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'52)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "52"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'72)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "72"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'73)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "73"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'74)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "74"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'7B)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "7B"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'7F)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "7F"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'80)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "80"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 02, the message H'81)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "81"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 03, the message H'0D)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0D",
+    "115883:1": "03"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 03, the message H'0E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0E",
+    "115883:1": "03"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 03, the message H'0F)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0F",
+    "115883:1": "03"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 03, the message H'10)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "10",
+    "115883:1": "03"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 03, the message H'11)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "11",
+    "115883:1": "03"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 03, the message H'15)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "15",
+    "115883:1": "03"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 03, the message H'17)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "17",
+    "115883:1": "03",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 03, the message H'18)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "18",
+    "115883:1": "03",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 03, the message H'49)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "49",
+    "115883:1": "03"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 03, the message H'4A)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4A",
+    "115883:1": "03"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 03, the message H'4E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4E",
+    "115883:1": "03"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 03, the message H'51)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "51",
+    "115883:1": "03"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 03, the message H'72)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "72",
+    "115883:1": "03"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 04, the message H'0D)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0D",
+    "115883:1": "04"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 04, the message H'0E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0E",
+    "115883:1": "04"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 04, the message H'0F)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0F",
+    "115883:1": "04"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 04, the message H'10)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "10",
+    "115883:1": "04"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 04, the message H'11)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "11",
+    "115883:1": "04"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 04, the message H'15)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "15",
+    "115883:1": "04"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 04, the message H'17)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "17",
+    "115883:1": "04",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 04, the message H'18)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "18",
+    "115883:1": "04",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 04, the message H'49)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "49",
+    "115883:1": "04"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 04, the message H'4A)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4A",
+    "115883:1": "04"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 04, the message H'4E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4E",
+    "115883:1": "04"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 04, the message H'51)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "51",
+    "115883:1": "04"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 04, the message H'72)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "72",
+    "115883:1": "04"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 07, the message H'0D)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0D",
+    "115883:1": "07"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 07, the message H'0E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0E",
+    "115883:1": "07"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 07, the message H'0F)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0F",
+    "115883:1": "07"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 07, the message H'10)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "10",
+    "115883:1": "07"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 07, the message H'11)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "11",
+    "115883:1": "07"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 07, the message H'15)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "15",
+    "115883:1": "07"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 07, the message H'17)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "17",
+    "115883:1": "07",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 07, the message H'18)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "18",
+    "115883:1": "07",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 07, the message H'49)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "49",
+    "115883:1": "07"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 07, the message H'4A)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4A",
+    "115883:1": "07"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 07, the message H'4E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4E",
+    "115883:1": "07"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 07, the message H'51)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "51",
+    "115883:1": "07"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 07, the message H'72)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "72",
+    "115883:1": "07"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 18, the message H'0D)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0D",
+    "115883:1": "18"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 18, the message H'0E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0E",
+    "115883:1": "18"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 18, the message H'0F)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0F",
+    "115883:1": "18"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 18, the message H'10)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "10",
+    "115883:1": "18"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 18, the message H'11)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "11",
+    "115883:1": "18"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 18, the message H'15)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "15",
+    "115883:1": "18"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 18, the message H'17)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "17",
+    "115883:1": "18",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 18, the message H'18)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "18",
+    "115883:1": "18",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 18, the message H'49)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "49",
+    "115883:1": "18"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 18, the message H'4A)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4A",
+    "115883:1": "18"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 18, the message H'4E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4E",
+    "115883:1": "18"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 18, the message H'51)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "51",
+    "115883:1": "18"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 18, the message H'72)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "72",
+    "115883:1": "18"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 30, the message H'0D)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0D",
+    "115883:1": "30"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 30, the message H'0E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0E",
+    "115883:1": "30"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 30, the message H'0F)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0F",
+    "115883:1": "30"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 30, the message H'10)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "10",
+    "115883:1": "30"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 30, the message H'11)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "11",
+    "115883:1": "30"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 30, the message H'15)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "15",
+    "115883:1": "30"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 30, the message H'17)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "17",
+    "115883:1": "30",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 30, the message H'18)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "18",
+    "115883:1": "30",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 30, the message H'49)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "49",
+    "115883:1": "30"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 30, the message H'4A)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4A",
+    "115883:1": "30"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 30, the message H'4E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4E",
+    "115883:1": "30"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 30, the message H'51)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "51",
+    "115883:1": "30"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 30, the message H'72)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "72",
+    "115883:1": "30"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 33, the message H'0D)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0D",
+    "115883:1": "33"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 33, the message H'0E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0E",
+    "115883:1": "33"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 33, the message H'0F)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0F",
+    "115883:1": "33"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 33, the message H'10)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "10",
+    "115883:1": "33"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 33, the message H'11)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "11",
+    "115883:1": "33"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 33, the message H'15)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "15",
+    "115883:1": "33"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 33, the message H'17)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "17",
+    "115883:1": "33",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 33, the message H'18)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "18",
+    "115883:1": "33",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 33, the message H'49)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "49",
+    "115883:1": "33"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 33, the message H'4A)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4A",
+    "115883:1": "33"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 33, the message H'4E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4E",
+    "115883:1": "33"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 33, the message H'51)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "51",
+    "115883:1": "33"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 33, the message H'72)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "72",
+    "115883:1": "33"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 34, the message H'0D)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0D",
+    "115883:1": "34"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 34, the message H'0E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0E",
+    "115883:1": "34"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 34, the message H'0F)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0F",
+    "115883:1": "34"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 34, the message H'10)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "10",
+    "115883:1": "34"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 34, the message H'11)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "11",
+    "115883:1": "34"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 34, the message H'15)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "15",
+    "115883:1": "34"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 34, the message H'17)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "17",
+    "115883:1": "34",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 34, the message H'18)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "18",
+    "115883:1": "34",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 34, the message H'49)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "49",
+    "115883:1": "34"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 34, the message H'4A)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4A",
+    "115883:1": "34"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 34, the message H'4E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4E",
+    "115883:1": "34"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 34, the message H'51)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "51",
+    "115883:1": "34"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 34, the message H'72)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "72",
+    "115883:1": "34"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 35, the message H'0D)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0D",
+    "115883:1": "35"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 35, the message H'0E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0E",
+    "115883:1": "35"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 35, the message H'0F)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0F",
+    "115883:1": "35"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 35, the message H'10)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "10",
+    "115883:1": "35"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 35, the message H'11)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "11",
+    "115883:1": "35"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 35, the message H'15)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "15",
+    "115883:1": "35"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 35, the message H'17)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "17",
+    "115883:1": "35",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 35, the message H'18)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "18",
+    "115883:1": "35",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 35, the message H'49)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "49",
+    "115883:1": "35"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 35, the message H'4A)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4A",
+    "115883:1": "35"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 35, the message H'4E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4E",
+    "115883:1": "35"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 35, the message H'51)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "51",
+    "115883:1": "35"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 35, the message H'72)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "72",
+    "115883:1": "35"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 36, the message H'0D)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0D",
+    "115883:1": "36"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 36, the message H'0E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0E",
+    "115883:1": "36"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 36, the message H'0F)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0F",
+    "115883:1": "36"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 36, the message H'10)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "10",
+    "115883:1": "36"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 36, the message H'11)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "11",
+    "115883:1": "36"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 36, the message H'15)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "15",
+    "115883:1": "36"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 36, the message H'17)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "17",
+    "115883:1": "36",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 36, the message H'18)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "18",
+    "115883:1": "36",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 36, the message H'49)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "49",
+    "115883:1": "36"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 36, the message H'4A)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4A",
+    "115883:1": "36"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 36, the message H'4E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4E",
+    "115883:1": "36"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 36, the message H'51)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "51",
+    "115883:1": "36"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 36, the message H'72)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "72",
+    "115883:1": "36"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 42, the message H'0D)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0D",
+    "115883:1": "42"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 42, the message H'0E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0E",
+    "115883:1": "42"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 42, the message H'0F)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0F",
+    "115883:1": "42"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 42, the message H'10)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "10",
+    "115883:1": "42"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 42, the message H'11)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "11",
+    "115883:1": "42"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 42, the message H'15)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "15",
+    "115883:1": "42"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 42, the message H'17)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "17",
+    "115883:1": "42",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 42, the message H'18)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "18",
+    "115883:1": "42",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 42, the message H'49)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "49",
+    "115883:1": "42"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 42, the message H'4A)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4A",
+    "115883:1": "42"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 42, the message H'4E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4E",
+    "115883:1": "42"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 42, the message H'51)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "51",
+    "115883:1": "42"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 42, the message H'72)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "72",
+    "115883:1": "42"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 44, the message H'0D)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0D",
+    "115883:1": "44"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 44, the message H'0E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0E",
+    "115883:1": "44"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 44, the message H'0F)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0F",
+    "115883:1": "44"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 44, the message H'10)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "10",
+    "115883:1": "44"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 44, the message H'11)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "11",
+    "115883:1": "44"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 44, the message H'15)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "15",
+    "115883:1": "44"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 44, the message H'17)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "17",
+    "115883:1": "44",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 44, the message H'18)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "18",
+    "115883:1": "44",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 44, the message H'49)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "49",
+    "115883:1": "44"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 44, the message H'4A)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4A",
+    "115883:1": "44"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 44, the message H'4E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4E",
+    "115883:1": "44"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 44, the message H'51)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "51",
+    "115883:1": "44"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 44, the message H'72)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "72",
+    "115883:1": "44"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 45, the message H'0D)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0D",
+    "115883:1": "45"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 45, the message H'0E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0E",
+    "115883:1": "45"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 45, the message H'0F)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0F",
+    "115883:1": "45"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 45, the message H'10)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "10",
+    "115883:1": "45"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 45, the message H'11)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "11",
+    "115883:1": "45"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 45, the message H'15)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "15",
+    "115883:1": "45"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 45, the message H'17)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "17",
+    "115883:1": "45",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 45, the message H'18)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "18",
+    "115883:1": "45",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 45, the message H'49)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "49",
+    "115883:1": "45"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 45, the message H'4A)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4A",
+    "115883:1": "45"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 45, the message H'4E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4E",
+    "115883:1": "45"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 45, the message H'51)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "51",
+    "115883:1": "45"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 45, the message H'72)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "72",
+    "115883:1": "45"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 46, the message H'0D)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0D",
+    "115883:1": "46"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 46, the message H'0E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0E",
+    "115883:1": "46"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 46, the message H'0F)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0F",
+    "115883:1": "46"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 46, the message H'10)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "10",
+    "115883:1": "46"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 46, the message H'11)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "11",
+    "115883:1": "46"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 46, the message H'15)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "15",
+    "115883:1": "46"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 46, the message H'17)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "17",
+    "115883:1": "46",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 46, the message H'18)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "18",
+    "115883:1": "46",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 46, the message H'49)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "49",
+    "115883:1": "46"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 46, the message H'4A)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4A",
+    "115883:1": "46"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 46, the message H'4E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4E",
+    "115883:1": "46"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 46, the message H'51)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "51",
+    "115883:1": "46"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 46, the message H'72)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "72",
+    "115883:1": "46"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 47, the message H'0D)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0D",
+    "115883:1": "47"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 47, the message H'0E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0E",
+    "115883:1": "47"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 47, the message H'0F)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "0F",
+    "115883:1": "47"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 47, the message H'10)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "10",
+    "115883:1": "47"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 47, the message H'11)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "11",
+    "115883:1": "47"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 47, the message H'15)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "15",
+    "115883:1": "47"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 47, the message H'17)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "17",
+    "115883:1": "47",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 47, the message H'18)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "18",
+    "115883:1": "47",
+    "11A663:1": "01",
+    "11A664:1": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 47, the message H'49)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "49",
+    "115883:1": "47"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 47, the message H'4A)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4A",
+    "115883:1": "47"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 47, the message H'4E)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "4E",
+    "115883:1": "47"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 47, the message H'51)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "51",
+    "115883:1": "47"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 47, the message H'72)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "72",
+    "115883:1": "47"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
    "name": "cold_start",
    "boot": 1900000,
    "original": {
