@@ -133,7 +133,16 @@ void screen_remember(u8 slot)
 }
 
 /* H'20B790. One pixel read back, the mirror of plot_pixel and dispatched
- * through the same kind of table for the same reason. */
+ * through the same kind of table for the same reason.
+ *
+ * H'20B7FA is MULXU.W followed by EXTU.L: the row offset is a SIXTEEN-bit
+ * product, thrown away above H'FFFF, exactly as plot_pixel's H'20B644 is.
+ * The C had it as a 32-bit multiply here and a truncated one there, so the
+ * two disagreed about every row past y = H'333 -- and a mirrored bitmap,
+ * which writes through plot_pixel and reads back through this, is drawn
+ * from a row the writer never wrote. That is what bitmap_draw_mirrored was
+ * reading when the picker drew a thumbnail whose header gave it a negative
+ * top edge. */
 u8 read_pixel(u16 x, u16 y, u32 buffer)
 {
     volatile u8 *p;
@@ -141,8 +150,8 @@ u8 read_pixel(u16 x, u16 y, u32 buffer)
 
     service_hook();
 
-    p = (volatile u8 *)(buffer + (u32)y * LCD_BYTES_PER_LINE +
-                        ((u32)(x >> 3) << 1) + ((x & 7) >> 2));
+    p = (volatile u8 *)(buffer + (u16)((u16)y * LCD_BYTES_PER_LINE) +
+                        (u16)((u16)(x >> 3) << 1) + ((x & 7) >> 2));
     shift = (u8)(6 - 2 * (x & 3));
 
     return (u8)((*p >> shift) & 0x03);
