@@ -807,6 +807,12 @@ void module_panel_box(u8 mode)
                   LCD_FRAME_A, 0x02, 0x01);
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its two callers are module_dots_large and module_dots_small, and the only caller either has is module_count_label, which nothing calls.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'2483E0 and H'24843E. A run of dots plotted from a table of offsets at
  * H'119EFC -- pairs of bytes, x then y, added to the origin given. The first
  * lays down twenty-six of them and the second forty-three, out of the same
@@ -1210,6 +1216,12 @@ void label_colours_picture(void)
  * into H'11EEB2 a byte at a time.
  */
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: nothing in the C calls it.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* UNREACHABLE in this build, and kept only as transcription.
  *
  * V2 calls this once, from the end of module_size_labels (H'230A38). The
@@ -1778,6 +1790,14 @@ u8 module_busy(void)
     return (u8)(busy != 0 ? 0x01 : 0x00);
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its one caller was module_settings_screen's
+ * way out, and H'227F0A shows that V1 leaves unconditionally. Its
+ * address is V2's, above the end of V1's code at H'23C940.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'247CF4. Whether the module screen may be left: anything but H'0D is
  * free to go, and H'0D only while the switches are not being reported. */
 u8 module_screen_free(void)
@@ -2042,14 +2062,15 @@ u8 module_settings_screen(void)
     u16 value = 0, index = 0;
     u16 to = 0;
 
+    /* H'227F0A. The way out is not conditional: V1 stops the switches,
+     * goes to screen H'17 and clears H'FFFEC5. The port asked
+     * module_screen_free first and showed the switches when it said no --
+     * both V2's, and module_screen_free's last call site. */
     if (screen_leave_check(&to, 0x00) == 0x03 && to == KEY_CLR) {
-        if (module_screen_free() != 0) {
-            module_switches_stop();
-            screen_switch(0x17, 0x01, 0x00);
-            REG8(0x00FFFEC5UL) = 0x00;
-            return 0x00;
-        }
-        module_switches_show();
+        module_switches_stop();
+        screen_switch(0x17, 0x01, 0x00);
+        REG8(0x00FFFEC5UL) = 0x00;
+        return 0x00;
     }
 
     if (touch_hit(0x0001, 0x0005, &value, &index) != 0x03) return 0x00;
@@ -2941,6 +2962,12 @@ u8 module_nothing_to_report(void)
     return 0x01;
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its one caller is module_start_step, which nothing calls.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'242C96. Whether the hoop that is on is one that can be sewn: the top
  * three bits of H'114D11 name it, and two of the eight are allowed -- H'40
  * with bit 4 up and word H'110C8A's bit H'4000 down, or H'60 with bit 1 of
@@ -3026,6 +3053,12 @@ void module_area_clear_back(void)
     draw_rect(0x0026, 0x0053, 0x00C1, 0x00EA, LCD_FRAME_B, 0x00, 0x01);
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its one caller is module_colour_swatch, which only module_start_step calls.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'248106 and H'248146. A rectangle blacked in the back buffer, and one
  * drawn as an outline in the front. */
 void module_box_clear_back(u16 x0, u16 y0, u16 x1, u16 y1)
@@ -3425,6 +3458,12 @@ void module_frame_back(u8 colour)
               REG16(0x0011EF02UL), REG16(0x0011EF06UL), LCD_FRAME_B, colour);
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its one caller is module_start_step, which nothing calls.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'23C25C. The colour the module is on, drawn big: a one-bit picture H'48
  * across and H'3E down out of the table at H'0FC29E, with a frame round it
  * three pixels out in the front buffer and two in the back. */
@@ -3467,6 +3506,12 @@ void module_colour_swatch(void)
     }
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: nothing in the C calls it -- the two places that name it are comments, not calls.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'23C0C4. The four steps that start a colour off. H'104076 walks them.
  *
  * Step nought answers the module's own code: H'09 draws the colour when the
