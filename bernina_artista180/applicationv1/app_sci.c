@@ -1130,7 +1130,13 @@ void isr_sci0_txi_body(void)
 }
 
 /* ---- the receive interrupt --------------------------------------------
- * H'232642. The mirror image of the transmit side: one byte per interrupt,
+ * H'22A4EC, not the H'232642 this carried, which is in the middle of
+ * module_run_step's own counting. H'22A4EC is the four pushes, the read of
+ * RDR0 into H'11EEDD, SSR0 bit 6 down and H'FFFF72 zeroed, which is exactly
+ * what the routine below opens with; the transmit body ends at H'22A3C2 and
+ * the error body runs from H'22A3C4 to H'22A4EA.
+ *
+ * The mirror image of the transmit side: one byte per interrupt,
  * put where the message says it goes.
  *
  * H'11EED8 is the receive state -- 0 waiting for the first byte of a frame,
@@ -1500,8 +1506,9 @@ static void rx_msg_02(void)
 {
     const u16 i = REG16(0x0011EEE0UL);
 
+    /* H'22A80C. The length is H'0B, not V2's H'10. */
     if (i == 0x0000) {
-        REG16(0x0011EEE2UL) = 0x0010;
+        REG16(0x0011EEE2UL) = 0x000B;
     } else if (i == 0x0001) {
         REG8(0x00115C6EUL) = REG8(0x0011EEDDUL);
         if (REG8(0x0011EEDDUL) >= 0x1C) REG8(0x00115C6EUL) = 0x1B;
@@ -1567,11 +1574,13 @@ static void rx_msg_08(void)
 }
 
 /* Message 9. Bit 0 of H'110C8F raised when the sub-code is not zero. */
+/* H'22A6D6. Three instructions and a branch: the first byte of the frame
+ * ends it, and nothing else is looked at. V2 raises bit 0 of H'110C8F when
+ * the sub-code is not nought, and the port had that test. */
 static void rx_msg_09(void)
 {
     if (REG16(0x0011EEE0UL) != 0x0000) return;
 
-    if (REG8(0x0011EEDCUL) != 0) REG8(0x00110C8FUL) |= 0x01;
     REG8(0x0011EED8UL) = 0x04;
 }
 
@@ -1604,14 +1613,16 @@ static void rx_msg_0C(void)
 {
     const u16 i = REG16(0x0011EEE0UL);
 
+    /* H'22A982 and H'22A9BA. The length is H'0F, not V2's H'15, and the
+     * block starts at H'0FFFDF, not H'0FFFE1. */
     if (i == 0x0000) {
-        REG16(0x0011EEE2UL) = 0x0015;
+        REG16(0x0011EEE2UL) = 0x000F;
     } else if (i == 0x0001) {
         REG8(0x000FFFF1UL) = REG8(0x0011EEDDUL);
     } else if (i == 0x0002) {
         REG8(0x000FFFF2UL) = REG8(0x0011EEDDUL);
     } else {
-        const u32 at = 0x000FFFE1UL + (u32)(u16)i;
+        const u32 at = 0x000FFFDFUL + (u32)(u16)i;
 
         REG32(0x0011EEE4UL) = at;
         REG8(at) = REG8(0x0011EEDDUL);
