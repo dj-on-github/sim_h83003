@@ -298,7 +298,11 @@ def all_bodies():
     return out
 
 
-_CALLED = re.compile(r'\b([a-z_][a-z0-9_]{2,})\s*\(')
+# \w, not [a-z0-9_]: the tree has motors_pos_FC, motor_1_pos_FF and
+# sew_latch_7D4_7, and a lower-case-only class stops at the first capital
+# so the name never reaches the '(' and the call reads as absent.
+# service_dispatch reported eight calls it makes in plain sight.
+_CALLED = re.compile(r'\b([A-Za-z_]\w{2,})\s*\(')
 
 
 def reaches(text, every, depth=2):
