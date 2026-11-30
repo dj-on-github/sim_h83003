@@ -3128,9 +3128,11 @@ void screen_body_33(void)
         lcd_buffer_fill(LCD_FRAME_B, 0x00);
         image_load(REG32(0x0011A666UL), LCD_FRAME_A);
 
+        /* H'2213C2. The first pair's list is the pointer at H'11A654, not
+         * H'11A650. */
         if (REG8(0x00115883UL) == 0x35 || REG8(0x00115883UL) == 0x36) {
             hitbox_fill_from_list(0x0001, 0x0008, REG16(0x0011A6C0UL),
-                                  REG32(0x0011A650UL));
+                                  REG32(0x0011A654UL));
             bitmap_draw(0x005E, 0x005E, 0x00E8, 0x00C1,
                         (const u8 *)0x0036E106UL, LCD_FRAME_A);
         } else {
@@ -3164,19 +3166,28 @@ void screen_body_33(void)
         REG8(0x0011A662UL) = 0x01;
     }
 
+    /* H'221544. No panel_strip_choose, and the stroke pass is the two calls
+     * written out rather than the press handler run with H'01: H'2215FE is
+     * preview_stroke_draw and H'221608 stitch_stroke_toggle, both with the
+     * variant the screen pair picks and the toggle's second argument ONE,
+     * where the press handler's own first pass uses nought. */
     if (REG8(0x0011A662UL) != 0) {
         bar_width((u16)REG8(0x00FFFEE7UL), 0x01, LCD_FRAME_A, 0x03);
         bar_length((u16)REG8(0x00FFFEE4UL), 0x01, LCD_FRAME_A, 0x03);
         width_strip_draw(0x01);
 
-        panel_strip_choose();
         hitbox_fill_from_list(0x000D, 0x0012, REG16(0x0011A6C4UL),
                               REG32(0x0011589AUL));
         panel_strip_draw(0x000D, 0x0012, 0x01);
         hitbox_select_current(0x0001, 0x0008);
 
-        if (alphabet_pair_a())      (void)stroke_pick_screen_a(0x01);
-        else if (alphabet_pair_b()) (void)stroke_pick_screen_b(0x01);
+        if (alphabet_pair_a()) {
+            preview_stroke_draw((u16)REG8(0x00FFFEFDUL), 0x01, 0x01);
+            stitch_stroke_toggle(0x01, 0x01);
+        } else if (alphabet_pair_b()) {
+            preview_stroke_draw((u16)REG8(0x00FFFEFDUL), 0x00, 0x01);
+            stitch_stroke_toggle(0x00, 0x01);
+        }
 
         if (REG8(0x0011588EUL) != 0) {
             picker_strip_restore();
@@ -3187,6 +3198,9 @@ void screen_body_33(void)
         REG8(0x0011A662UL) = 0x00;
     }
 
+    /* H'22166A. The panel strip is redrawn FIRST in the tail, before the
+     * list arrows; V2 does it after screen_touch. */
+    panel_strip_draw(0x000D, 0x0012, 0x00);
     list_arrows(0x0001, 0x0002, 0x000B, 0x000C, 0x00);
 
     if (REG8(0x00115883UL) == 0x36 || REG8(0x00115883UL) == 0x34) {
@@ -3196,7 +3210,6 @@ void screen_body_33(void)
     width_strip_draw(0x00);
     status_bar_refresh(0x00);
     screen_touch();
-    panel_strip_draw(0x000D, 0x0012, 0x00);
 
     if (alphabet_pair_a())      (void)stroke_pick_screen_a(0x00);
     else if (alphabet_pair_b()) (void)stroke_pick_screen_b(0x00);
