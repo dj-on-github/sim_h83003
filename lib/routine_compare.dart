@@ -125,13 +125,25 @@ class CaseInputs {
   /// it back. `link_send_start` puts H'01 in H'11EEC0 and only the receive
   /// interrupt clears it, so `link_wait_idle` spends its hundred passes and
   /// answers nought -- and everything past it in nine routines is out of
-  /// reach of any case. Holding H'11EEC0, H'11EED8 and H'110C8E at nought
-  /// is the machine state where the module has already answered.
+  /// reach of any case. The same shape turns up with a different clock in
+  /// `foot_zero`, which sets H'110D2E to 500 and loops until the word goes
+  /// negative, and with a different mechanism in `module_park`, where a
+  /// block fill walks over H'FFFED3 between the seed and the test.
   ///
   /// It is applied to BOTH sides, so a difference in the code it unlocks
   /// still shows; what it costs is that the arm taken is the one chosen
-  /// here, not one the case argued its way into. A case using this says in
-  /// its name that the link is idle.
+  /// here, not one the case argued its way into.
+  ///
+  /// It is only SOUND for a byte whose value the code cannot restore for
+  /// itself. H'11EEC0 and H'11EED8 qualify -- `link_send_start` raises them
+  /// and only the receive interrupt clears them, so nought is a state the
+  /// machine really reaches. H'110C8E does NOT: it is written in 65 places
+  /// and read in 142, a working flag whose own writes the hold throws away,
+  /// and nought for a whole run is a state it cannot be in. It is held
+  /// anyway, because `link_wait_idle` tests it and nothing else opens that
+  /// door, and the four module_sew_screen cases that disagree under it are
+  /// left OUT of the suite rather than excluded inside it. See
+  /// analysis/failure_kinds.md for the measurement that drew that line.
   final Map<String, dynamic> held;
 
   int get _count =>
