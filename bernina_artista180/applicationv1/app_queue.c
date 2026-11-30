@@ -457,6 +457,14 @@ u16 mode_code(void)
  *
  * That is the signature halftrans.py looks for, in a routine that runs from
  * service_tick on every pass.
+ *
+ * THE NAME IS A LEFTOVER: in V1 the mode makes no difference. H'202E7E
+ * reads H'57FF80, compares it with H'B4, and on a match reads bit 4 of
+ * H'FFFEF8 -- and all three ways out of that, the BNE at H'202E86, the BNE
+ * at H'202E90 and the BRA at H'202E92, land on H'202E94, the same
+ * instruction. The test is five instructions that do nothing, which the
+ * compiler left behind, so the C has none of it. That is why
+ * tools/constaudit.py reports H'B4 and H'10 as missing here.
  */
 void sew_params_scale_for_mode(void)
 {

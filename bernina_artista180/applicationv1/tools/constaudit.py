@@ -141,6 +141,33 @@ for _round in range(4):
                 del _COMPOSED[_name]
 
 
+# Every byte-sized literal in a macro's DEFINITION, whatever shape the
+# definition has. STITCH_ALT_MODE is (REG8(0x00115D95UL) & 0x40), so the
+# H'40 the original masks with reaches the C only through the macro's text;
+# without this, sew_params_to_working read as missing it. The address in
+# the same line contributes nothing, because anything over H'FFFF is
+# dropped below.
+MACLITS = {}
+for _h in (['app.h', 'app_keys.h', '../bootrom/h8_3003.h']
+           + [os.path.basename(_x) for _x in
+              _glob.glob(os.path.join(HERE, '..', 'app_*.c'))]):
+    try:
+        for _l in open(os.path.join(HERE, '..', _h)):
+            _m = re.match(r'^#define\s+(\w+)(?:\([^)]*\))?\s+(.+)$', _l)
+            if not _m:
+                continue
+            _vals = set()
+            for _x in re.finditer(r'0[xX]([0-9A-Fa-f]{1,4})\b|\b(\d{1,5})\b',
+                                  _m.group(2)):
+                _v = int(_x.group(1), 16) if _x.group(1) else int(_x.group(2))
+                if 0 <= _v <= 0xFFFF:
+                    _vals.add(_v)
+            if _vals:
+                MACLITS.setdefault(_m.group(1), set()).update(_vals)
+    except OSError:
+        pass
+
+
 def c_consts(body):
     out = collections.Counter()
     # the comment blocks inside a body would otherwise contribute every
@@ -159,6 +186,10 @@ def c_consts(body):
     for m in re.finditer(r'\b([A-Z][A-Z0-9_]{2,})\b', body):
         v = MACVAL.get(m.group(1))
         if v is not None and 0 <= v <= 0xFFFF:
+            out[v & 0xFF] += 1
+            out[(v >> 8) & 0xFF] += 1
+            out[v] += 1
+        for v in MACLITS.get(m.group(1), ()):
             out[v & 0xFF] += 1
             out[(v >> 8) & 0xFF] += 1
             out[v] += 1
