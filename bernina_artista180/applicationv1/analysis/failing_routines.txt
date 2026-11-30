@@ -19,7 +19,6 @@ panel_strips_drop_4e
 pattern_list_screen
 pattern_strip_restore
 picker_strip_screen
-picture_choice_screen
 queue_delete_entry
 queue_edit_press
 queue_strip_screen
@@ -32,6 +31,5 @@ screen_request
 screen_touch
 service_exit
 sew_picture_box
-sew_settings_screen
 stitch_begin
 stitch_length_screen

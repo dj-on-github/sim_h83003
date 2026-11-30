@@ -1948,23 +1948,25 @@ void module_hoop_reset(void)
 
 /* H'227DDC. Screen H'4A's press: the hoop moved by hand.
  *
- * Eleven boxes -- the reset, the eight directions, and two ways out -- and
- * the module asked whether it is busy before any of them is acted on.
- * H'11EEBA remembers what the module was doing so that leaving can put it
- * back.
- */
+ * TEN boxes -- the reset, the eight directions, and ONE way out -- and the
+ * module asked whether it is busy before any of them is acted on. H'11EEBA
+ * remembers what the module was doing so that leaving can put it back.
+ *
+ * The way out is box H'0A: it leaves the hoop, puts H'110CC2 back and goes
+ * to screen H'27. V2 has an eleventh box, goes to H'4A either way and pops
+ * the screen stack both times. */
 u8 hoop_nudge_screen(void)
 {
     u16 value = 0, index = 0;
 
-    if (touch_hit(0x0001, 0x000B, &value, &index) != 0x03) return 0x00;
+    if (touch_hit(0x0001, 0x000A, &value, &index) != 0x03) return 0x00;
     message_show_held(index);
 
     if (REG8(0x00110CC2UL) != 0x0B) REG8(0x0011EEBAUL) = REG8(0x00110CC2UL);
     REG8(0x00110CC2UL) = 0x0B;
 
     if (module_busy() != 0) return 0x00;
-    if ((u16)(value - 1) > 0x000A) return 0x00;
+    if ((u16)(value - 1) > 0x0009) return 0x00;
 
     switch (value) {
     case 0x0001: module_hoop_reset();      break;
@@ -1978,16 +1980,12 @@ u8 hoop_nudge_screen(void)
     case 0x0009: module_hoop_down_right(); break;
 
     case 0x000A:
-        screen_stack_pop();
         module_hoop_leave();
         REG8(0x00110CC2UL) = REG8(0x0011EEBAUL);
-        screen_switch(0x4A, 0x01, 0x00);
+        screen_switch(0x27, 0x01, 0x00);
         break;
 
     default:
-        screen_stack_pop();
-        REG8(0x00110CC2UL) = REG8(0x0011EEBAUL);
-        screen_switch(0x4A, 0x01, 0x00);
         break;
     }
 

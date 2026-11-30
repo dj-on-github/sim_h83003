@@ -435,6 +435,12 @@ void link_delay(u16 units);
  *
  * The test is written out twice in the original, the same three conditions
  * each time, and then a fourth on bit 5 of H'110C8E. Reproduced as it is. */
+/* H'236360. The link waited on, up to H'64 passes.
+ *
+ * The busy arm is five instructions longer than V2's: the two bytes the
+ * host watches -- H'110C8E into H'FFFD3E and H'110D15 into H'FFFD3D -- are
+ * published, the host link is turned over, and the wait is H'32 rather than
+ * V2's H'0A. */
 u8 link_wait_idle(void)
 {
     u8 n;
@@ -447,7 +453,10 @@ u8 link_wait_idle(void)
             !(REG8(0x00110C8EUL) & 0x20)) {
             return 0x01;
         }
-        link_delay(0x000A);
+        REG8(0xFFFD3EUL) = REG8(0x00110C8EUL);
+        REG8(0xFFFD3DUL) = REG8(0x00110D15UL);
+        rom_host_service();
+        link_delay(0x0032);
     }
     return 0x00;
 }
