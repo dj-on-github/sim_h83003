@@ -37,9 +37,22 @@ Three kinds of false report, all of them common enough to expect:
 So this is a worklist, not a bug list. A name on it is a question: does the
 original really call that, from inside this routine, and does the C not?
 
-Where it stands as written: 210 of the 750 routines with a usable claim
-report something, 68 further calls are set aside as shared epilogues, and
-NONE of the 210 has been triaged. That is the next job and it is not done
+A fourth false class, and the one that dominates what is left: a comment
+that HEADS A BLOCK of routines. "/* H'20508C. The end of a stitch when the
+pattern has finished ..." sits above stitch_stop_ask, stitch_stop_ask_full
+and stitch_next_or_variant, and H'20508C is the LAST of the three -- so
+stitch_stop_ask takes the claim, its range is really its neighbour's, and
+redraw_after_edit reads as calling the wrong routine when the C has it
+right. Nothing mechanical separates that from a real claim; the only
+remedy is to read the comment.
+
+Where it stands as written: 57 of the 641 routines with a usable claim
+report something, 61 further calls are set aside as shared epilogues, and
+of the 57 only four have been read -- redraw_after_edit and
+isr_itu4_a_body, both false and both of which taught the tool something
+(the block comment above, and that an interrupt body ends in RTE rather
+than RTS), plus module_sew_screen's real one and foot_test_step's, which
+is untriaged. The other 53 are the next job and it is not done here. That is the next job and it is not done
 here. What HAS been established is that the tool works -- remove
 embroidery_panel_save() from module_sew_screen's H'01 arm and it prints
 
@@ -79,6 +92,10 @@ ADDR = re.compile(r"H'(2[0-9A-F]{5})")
 # with no calls in it rather than as a broken pattern.
 CALL = re.compile(r"^\s+H'([0-9A-F]{6})\s+(?:[0-9A-F]{2}\s+)*"
                   r"(?:BSR|JSR)\s+@?H'([0-9A-F]{6})")
+# RTE as well as RTS: an interrupt body ends in RTE, and without it
+# isr_itu4_a_body's range ran past its own three instructions into the next
+# routine and reported that routine's three BSRs as calls it had dropped.
+RTS = re.compile(r"^\s+H'([0-9A-F]{6})\s+(?:[0-9A-F]{2}\s+)*RT[SE]\b")
 
 
 def _cache_dir():
@@ -154,15 +171,27 @@ def bodies():
                     # the opening instead gave one routine four unrelated
                     # ranges and 246 reports, nearly all of them a second
                     # claimant stealing an address from its real owner.
+                    # ANCHORED: the tree writes "/* H'227AE0. What it
+                    # does", so a claim is an address the comment OPENS
+                    # with. Searching the opening instead let
+                    # choice_screen_1E3 -- whose comment explains in prose
+                    # that it has no V1 screen and mentions "touch_hit
+                    # (H'20DD0C)" -- claim touch_hit's address, and every
+                    # one of the fifty-five calls to touch_hit then read as
+                    # a call to a routine nothing names. 75 reports from
+                    # that one comment.
                     opening = head[:cut]
-                    pair = re.match(
-                        r"\s*H'(2[0-9A-F]{5})\s+and\s+H'(2[0-9A-F]{5})\s*$",
+                    lead = re.match(
+                        r"\s*H'(2[0-9A-F]{5})"
+                        r"(?:\s*,\s*H'2[0-9A-F]{5})*"
+                        r"(?:\s+and\s+H'(2[0-9A-F]{5}))?",
                         opening)
-                    if pair:
-                        hits = [pair.group(1), pair.group(2)]
-                    else:
-                        found = ADDR.findall(opening)
-                        hits = found[:1]
+                    if not lead:
+                        blocks = []
+                        continue
+                    hits = [lead.group(1)]
+                    if lead.group(2):
+                        hits.append(lead.group(2))
                     # a comment saying what the address is NOT does not claim it
                     # A comment that disowns its address does not claim
                     # it. module_reply_buffer opens with H'236A78 and says
@@ -171,9 +200,16 @@ def bodies():
                     # own -- taking it as a claim handed that routine an
                     # eleven-byte range in the middle of another and every
                     # call in it read as missing.
+                    # UNREACHABLE belongs here too, and for the same
+                    # reason the others do: pattern_category_12_to_19 opens
+                    # with H'2116B0 and says two paragraphs above that
+                    # "H'2116B0 is V2's: V1 does not call that address", so
+                    # V1's code there is some other routine's and every
+                    # call in it is somebody else's.
                     disowned = ('NOT PLACED', 'NO V1 ADDRESS',
                                 'THE ADDRESS IS NOT AN ENTRY',
-                                'is not an entry')
+                                'is not an entry', 'UNREACHABLE',
+                                "is V2's")
                     if hits and 'not V2' not in head[:cut] \
                             and not any(d in text for d in disowned) \
                             and 'was never' not in head[:cut]:
@@ -204,10 +240,15 @@ def main():
     starts = sorted(owner)
 
     calls = {}
+    rts = []
     for line in listing():
         m = CALL.match(line)
         if m:
             calls.setdefault(int(m.group(1), 16), int(m.group(2), 16))
+        r = RTS.match(line)
+        if r:
+            rts.append(int(r.group(1), 16))
+    rts.sort()
 
     pcs = sorted(calls)
     reports = 0
@@ -220,6 +261,19 @@ def main():
         for at in ats:
             i = bisect.bisect_right(starts, at)
             end = starts[i] if i < len(starts) else 0x23C97C
+            # Also stop at the first RTS. "Up to the next claim" is far too
+            # long wherever the tree has not claimed the code in between --
+            # link_gap's range ran on and swept up 75 of its neighbours'
+            # calls. A routine with more than one RTS is cut short instead,
+            # which under-reports, and for a worklist that is the right way
+            # to be wrong.
+            j = bisect.bisect_left(rts, at)
+            if j >= len(rts) or rts[j] >= end:
+                # No RTS between the claim and the next one, so there is no
+                # telling where this routine stops. help_screen_25's range
+                # came out 1,102 bytes that way. Skip it rather than guess.
+                continue
+            end = rts[j] + 2
             spans.append((at, end))
             lo = bisect.bisect_left(pcs, at)
             hi = bisect.bisect_left(pcs, end)
