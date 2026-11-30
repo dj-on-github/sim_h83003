@@ -137,7 +137,9 @@ void feed_position_set(void)
  * way round. */
 void needle_position_apply(void)
 {
-    u8 trim = REG8(0x0011A4E8UL);
+    /* H'203AFA. The trim is H'FFFEFB, not V2's H'11A4E8, which V1 names
+     * nowhere. */
+    u8 trim = REG8(0x00FFFEFBUL);
     u8 raw  = 0;
     u8 v    = 0;
     u8 t;

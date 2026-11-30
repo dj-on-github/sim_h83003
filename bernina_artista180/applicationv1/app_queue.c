@@ -310,17 +310,22 @@ void queue_advance(void)
 /* H'204138. The speed ceiling, scaled by the pattern's own class: full,
  * three quarters, a half or a quarter. Below H'19 nothing is written -- the
  * ceiling is already as low as it goes. */
+/* H'20413E. The class is the low two bits of H'FFFEF5, not the byte at
+ * H'11A4EC -- which is V2's RAM, named nowhere in V1 -- and the scaling is
+ * BYTE arithmetic, not floating point: three quarters is (v / 4) * 3 with
+ * the divide first, and the halves and quarters are plain divides. V2 does
+ * all three in float. */
 void sew_speed_limit_scale(void)
 {
     u8 v = REG8(0x00115CC2UL);
 
     if (v < 0x19) return;
 
-    switch (REG8(0x0011A4ECUL)) {
-    case 0x00: v = (u8)(int)((float)(u32)v);          break;
-    case 0x01: v = (u8)(int)((float)(u32)v * 0.75f);  break;
-    case 0x02: v = (u8)(int)((float)(u32)v * 0.5f);   break;
-    case 0x03: v = (u8)(int)((float)(u32)v * 0.25f);  break;
+    switch ((u8)(REG8(0x00FFFEF5UL) & 0x03)) {
+    case 0x00: break;
+    case 0x01: v = (u8)((u8)(v / 4) * 3); break;
+    case 0x02: v = (u8)(v / 2);           break;
+    case 0x03: v = (u8)(v / 4);           break;
     default: break;
     }
     REG8(0xFFFECBUL) = v;

@@ -3553,12 +3553,19 @@
    "rebuilt": {
     "symbol": "_sew_speed_limit_scale"
    },
-   "fillBase": "f270"
+   "fillBase": "f270",
+   "fill": {
+    "FFFEF5:1": "00",
+    "115CC2:1": "64"
+   }
   },
   {
    "name": "sew_speed_limit_scale (three quarters)",
    "boot": 1900000,
-   "fill": {},
+   "fill": {
+    "FFFEF5:1": "01",
+    "115CC2:1": "64"
+   },
    "seed": {
     "110D1E": "00",
     "110D1F": "50",
@@ -3576,7 +3583,10 @@
   {
    "name": "sew_speed_limit_scale (half)",
    "boot": 1900000,
-   "fill": {},
+   "fill": {
+    "FFFEF5:1": "02",
+    "115CC2:1": "64"
+   },
    "seed": {
     "110D1E": "00",
     "110D1F": "50",
@@ -3594,7 +3604,10 @@
   {
    "name": "sew_speed_limit_scale (quarter)",
    "boot": 1900000,
-   "fill": {},
+   "fill": {
+    "FFFEF5:1": "03",
+    "115CC2:1": "64"
+   },
    "seed": {
     "110D1E": "00",
     "110D1F": "50",
@@ -5187,7 +5200,8 @@
    "name": "needle_position_apply (left, trimmed)",
    "boot": 1900000,
    "fill": {
-    "115DA2:1": "1A"
+    "115DA2:1": "1A",
+    "FFFEFB:1": "05"
    },
    "seed": {
     "110D1E": "00",
@@ -157052,6 +157066,104 @@
     "symbol": "_isr_sci0_txi_body"
    },
    "steps": 2000000
+  },
+  {
+   "name": "sensor_b_service (the sensor tripped)",
+   "boot": 1900000,
+   "fill": {
+    "FFFEC0:1": "01",
+    "119DCA:1": "01",
+    "119DCB:1": "00",
+    "110D08:1": "00"
+   },
+   "original": {
+    "addr": "206ACA"
+   },
+   "rebuilt": {
+    "symbol": "_sensor_b_service"
+   },
+   "fillBase": "f629",
+   "steps": 2000000
+  },
+  {
+   "name": "sensor_b_service (the sensor clear)",
+   "boot": 1900000,
+   "fill": {
+    "FFFEC0:1": "01",
+    "119DCA:1": "00",
+    "119DCB:1": "00",
+    "110D08:1": "00"
+   },
+   "original": {
+    "addr": "206ACA"
+   },
+   "rebuilt": {
+    "symbol": "_sensor_b_service"
+   },
+   "fillBase": "f629",
+   "steps": 2000000
+  },
+  {
+   "name": "sensor_b_service (the module absent)",
+   "boot": 1900000,
+   "fill": {
+    "FFFEC0:1": "00",
+    "110D08:1": "10"
+   },
+   "original": {
+    "addr": "206ACA"
+   },
+   "rebuilt": {
+    "symbol": "_sensor_b_service"
+   },
+   "fillBase": "f629",
+   "steps": 2000000
+  },
+  {
+   "name": "stitch_next_or_variant (the stop asked)",
+   "boot": 1900000,
+   "fill": {
+    "110D04:1": "10",
+    "110D0B:1": "02"
+   },
+   "original": {
+    "addr": "20508C"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_next_or_variant"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "stitch_next_or_variant (a variant)",
+   "boot": 1900000,
+   "fill": {
+    "110D04:1": "00",
+    "110D0B:1": "00"
+   },
+   "original": {
+    "addr": "20508C"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_next_or_variant"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "stitch_next_or_variant (the queue running)",
+   "boot": 1900000,
+   "fill": {
+    "110D0B:1": "02",
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "02"
+   },
+   "original": {
+    "addr": "20508C"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_next_or_variant"
+   },
+   "steps": 4000000
   }
  ],
  "fills": {

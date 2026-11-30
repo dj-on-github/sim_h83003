@@ -413,16 +413,10 @@ void pedal_scan(void)
         }
     }
 
-    /* One click a movement, not one a scan. */
-    if (mode == 0) {
-        REG8(0x0011A52DUL) = 0;
-    } else if (REG8(0x0011A52DUL) == 0) {
-        /* V2 calls pedal_restart_check here -- H'209AB8, its only caller
-         * over there. V1's H'201BFE has one caller too and it is
-         * sew_running_flags, so this one is V2's. */
-        REG8(0x0011A52DUL) = 1;
-    }
-
+    /* H'206D9C. The reading goes straight into H'FFFEC2: there is no "one
+     * click a movement" byte. V2 keeps one at H'11A52D and calls
+     * pedal_restart_check when it goes up; V1 names H'11A52D nowhere, and
+     * the port had the whole block. */
     PEDAL_LAST = reading;
 
     if ((PEDAL_FLAGS & 0x20) && mode != 0 && MOTOR_MODE != 0x05) return;
