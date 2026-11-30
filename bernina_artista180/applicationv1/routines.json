@@ -142489,6 +142489,195 @@
    },
    "steps": 400000000,
    "uncapped": true
+  },
+  {
+   "name": "module_slot_is_plain (a plain slot)",
+   "boot": 1900000,
+   "fill": {
+    "115C6E:1": "00",
+    "1158FE:1": "32",
+    "1158FF:1": "32",
+    "115903:1": "00",
+    "115904:1": "24"
+   },
+   "original": {
+    "addr": "2343C2",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_slot_is_plain",
+    "result": "r0l"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "module_slot_is_plain (byte nought wrong)",
+   "boot": 1900000,
+   "fill": {
+    "115C6E:1": "00",
+    "1158FE:1": "33",
+    "1158FF:1": "32",
+    "115903:1": "00",
+    "115904:1": "24"
+   },
+   "original": {
+    "addr": "2343C2",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_slot_is_plain",
+    "result": "r0l"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "module_slot_is_plain (byte one wrong)",
+   "boot": 1900000,
+   "fill": {
+    "115C6E:1": "00",
+    "1158FE:1": "32",
+    "1158FF:1": "00",
+    "115903:1": "00",
+    "115904:1": "24"
+   },
+   "original": {
+    "addr": "2343C2",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_slot_is_plain",
+    "result": "r0l"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "module_slot_is_plain (byte five set)",
+   "boot": 1900000,
+   "fill": {
+    "115C6E:1": "00",
+    "1158FE:1": "32",
+    "1158FF:1": "32",
+    "115903:1": "01",
+    "115904:1": "24"
+   },
+   "original": {
+    "addr": "2343C2",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_slot_is_plain",
+    "result": "r0l"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "module_slot_is_plain (byte six wrong)",
+   "boot": 1900000,
+   "fill": {
+    "115C6E:1": "00",
+    "1158FE:1": "32",
+    "1158FF:1": "32",
+    "115903:1": "00",
+    "115904:1": "25"
+   },
+   "original": {
+    "addr": "2343C2",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_slot_is_plain",
+    "result": "r0l"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "module_slot_is_plain (a later slot, plain)",
+   "boot": 1900000,
+   "fill": {
+    "115C6E:1": "03",
+    "115922:1": "32",
+    "115923:1": "32",
+    "115927:1": "00",
+    "115928:1": "24"
+   },
+   "original": {
+    "addr": "2343C2",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_slot_is_plain",
+    "result": "r0l"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "module_slot_is_plain (a later slot, not plain)",
+   "boot": 1900000,
+   "fill": {
+    "115C6E:1": "03",
+    "115922:1": "32",
+    "115923:1": "32",
+    "115927:1": "00",
+    "115928:1": "00"
+   },
+   "original": {
+    "addr": "2343C2",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_slot_is_plain",
+    "result": "r0l"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "module_hoop_reset (the link busy)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "steps": 100000000,
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "236AB8"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_reset"
+   },
+   "fillBase": "f095",
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_reset (the frame bits clear)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "steps": 100000000,
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "236AB8"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_reset"
+   },
+   "fillBase": "f095",
+   "uncapped": true,
+   "fill": {
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00"
+   }
   }
  ],
  "fills": {

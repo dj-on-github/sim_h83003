@@ -1925,9 +1925,13 @@ void module_hoop_up_left(void)
     hoop_offsets_draw();
 }
 
-/* H'246E5C. The hoop taken back to its own zero, in three steps with a
+/* H'236AB8. The hoop taken back to its own zero, in three steps with a
  * picture drawn for each: the offsets forgotten and the frame taken off,
- * the frame put back, and the module sent home. */
+ * the frame put back, and the module sent home.
+ *
+ * The address was H'246E5C, which is V2's. hoop_nudge_screen's own jump
+ * table settles it: H'227E80 is box one and calls H'236AB8, with H'2367C6
+ * and the six beside it on boxes two to nine. */
 void module_hoop_reset(void)
 {
     module_link_wake();
@@ -2920,9 +2924,13 @@ u8 module_hoop_sewable(void)
     return 0x00;
 }
 
-/* H'244828. Whether the slot's own block says it is the one design the
- * machine treats specially: four of its sixteen bytes have to read H'32,
- * H'32, nought and H'24. */
+/* H'2343C2. Whether the slot's own block says it is the one design the
+ * machine treats specially: four of its TWELVE bytes have to read H'32,
+ * H'32, nought and H'24.
+ *
+ * The address was H'244828, which is V2's. The one caller settles it:
+ * H'225C40, inside the key at H'225BD8, asks this and then writes H'03 to
+ * H'115C48 when the answer is one and H'02 when it is nought. */
 u8 module_slot_is_plain(void)
 {
     const u32 e = (u32)(long)(short)(u16)(0x000C * (u16)REG8(0x00115C6EUL));
@@ -5832,7 +5840,12 @@ void module_hoop_screen(void)
         module_size_step(0x01);
         return;
 
-    case 0x005D: module_sizes_job(0x03); return;       /* H'225BD8 */
+    /* H'225C40. The job is not a constant: this key asks
+     * module_slot_is_plain and sends H'03 for a plain slot and H'02 for
+     * anything else. The port had H'03 flat. */
+    case 0x005D:
+        module_sizes_job((u8)(module_slot_is_plain() != 0 ? 0x03 : 0x02));
+        return;                                        /* H'225BD8 */
     case 0x005E: module_sizes_job(0x02); return;       /* H'225C60 */
 
     case 0x005F:                            /* H'225CD6 */
