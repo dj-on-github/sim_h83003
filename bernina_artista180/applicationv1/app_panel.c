@@ -710,19 +710,21 @@ static void pick_box_light(u32 state, u16 value)
     REG16(state) = value;
 }
 
-static void pick_take(u32 held, u16 offset)
-{
-    REG32(held) = REG32(REG32(0x0011B0A8UL) + (u32)offset);
-}
+/* DELETED: pick_take.
+ *
+ * The port had the four pickers taking their pointer out of the table at
+ * H'11B0A8 plus a per-box offset. All four really store an immediate long:
+ * H'216276 and the eight beside it, H'21648C and the eight beside it, and
+ * H'216660 and the five beside it. H'11B0A8 is read nowhere else in this
+ * build.
+ */
 
+/* H'216598. The fourth picker: eight boxes, six immediate pointers. */
 u8 pick_screen_4(u8 first_pass)
 {
     u16 value = 0, index = 0;
 
-    if (first_pass != 0) {
-        screen_stack_push();
-        REG16(PICK4_STATE) = 0x0000;
-    }
+    if (first_pass != 0) REG16(PICK4_STATE) = 0x0000;
 
     if (touch_hit(0x0001, 0x0008, &value, &index) != 0x03) return 0x00;
 
@@ -733,12 +735,12 @@ u8 pick_screen_4(u8 first_pass)
     if ((u16)(value - 1) > 0x0007) return 0x00;
 
     switch (value) {
-    case 0x0001: pick_take(PICK4_HELD, 0x60); break;
-    case 0x0002: pick_take(PICK4_HELD, 0x64); break;
-    case 0x0003: pick_take(PICK4_HELD, 0x68); break;
-    case 0x0005: pick_take(PICK4_HELD, 0x6C); break;
-    case 0x0006: pick_take(PICK4_HELD, 0x70); break;
-    case 0x0007: pick_take(PICK4_HELD, 0x74); break;
+    case 0x0001: REG32(PICK4_HELD) = 0x003D62D8UL; break;
+    case 0x0002: REG32(PICK4_HELD) = 0x003D771AUL; break;
+    case 0x0003: REG32(PICK4_HELD) = 0x003D8310UL; break;
+    case 0x0005: REG32(PICK4_HELD) = 0x003D8EC0UL; break;
+    case 0x0006: REG32(PICK4_HELD) = 0x003D9C23UL; break;
+    case 0x0007: REG32(PICK4_HELD) = 0x003DA70AUL; break;
 
     case 0x0004:
         if (REG16(PICK4_STATE) == 0) break;
@@ -749,8 +751,6 @@ u8 pick_screen_4(u8 first_pass)
         break;
 
     case 0x0008:
-        if (REG8(0x00110D04UL) & 0x80) break;
-        screen_stack_pop();
         message_show_held(index);
         screen_switch(0x39, 0x01, 0x00);
         break;
@@ -761,14 +761,13 @@ u8 pick_screen_4(u8 first_pass)
     return 0x00;
 }
 
+/* H'2163B8. The third picker: the same shape again, nine immediate
+ * pointers, box four the way on and box H'0B the way out. */
 u8 pick_screen_3(u8 first_pass)
 {
     u16 value = 0, index = 0;
 
-    if (first_pass != 0) {
-        screen_stack_push();
-        REG16(PICK3_STATE) = 0x0000;
-    }
+    if (first_pass != 0) REG16(PICK3_STATE) = 0x0000;
 
     if (touch_hit(0x0001, 0x000B, &value, &index) != 0x03) return 0x00;
 
@@ -779,15 +778,15 @@ u8 pick_screen_3(u8 first_pass)
     if ((u16)(value - 1) > 0x000A) return 0x00;
 
     switch (value) {
-    case 0x0001: pick_take(PICK3_HELD, 0x38); break;
-    case 0x0002: pick_take(PICK3_HELD, 0x3C); break;
-    case 0x0003: pick_take(PICK3_HELD, 0x40); break;
-    case 0x0005: pick_take(PICK3_HELD, 0x44); break;
-    case 0x0006: pick_take(PICK3_HELD, 0x48); break;
-    case 0x0007: pick_take(PICK3_HELD, 0x4C); break;
-    case 0x0008: pick_take(PICK3_HELD, 0x50); break;
-    case 0x0009: pick_take(PICK3_HELD, 0x54); break;
-    case 0x000A: pick_take(PICK3_HELD, 0x58); break;
+    case 0x0001: REG32(PICK3_HELD) = 0x003C9C22UL; break;
+    case 0x0002: REG32(PICK3_HELD) = 0x003CAEE1UL; break;
+    case 0x0003: REG32(PICK3_HELD) = 0x003CC4AFUL; break;
+    case 0x0005: REG32(PICK3_HELD) = 0x003CD526UL; break;
+    case 0x0006: REG32(PICK3_HELD) = 0x003CE523UL; break;
+    case 0x0007: REG32(PICK3_HELD) = 0x003CF870UL; break;
+    case 0x0008: REG32(PICK3_HELD) = 0x003D05C8UL; break;
+    case 0x0009: REG32(PICK3_HELD) = 0x003D181FUL; break;
+    case 0x000A: REG32(PICK3_HELD) = 0x003D271AUL; break;
 
     case 0x0004:
         if (REG16(PICK3_STATE) == 0) break;
@@ -798,8 +797,6 @@ u8 pick_screen_3(u8 first_pass)
         break;
 
     case 0x000B:
-        if (REG8(0x00110D04UL) & 0x80) break;
-        screen_stack_pop();
         message_show_held(index);
         screen_switch(0x39, 0x01, 0x00);
         break;
@@ -810,14 +807,17 @@ u8 pick_screen_3(u8 first_pass)
     return 0x00;
 }
 
+/* H'2161A4. The second picker. No screen_stack_push on the first pass --
+ * none of the four has one -- and the nine boxes that take a pointer store
+ * an IMMEDIATE long rather than reading one out of the table at H'11B0A8,
+ * which is what the port had. Box H'0A is the one that looks at the
+ * configuration block. Box H'0C, the way out, has no H'110D04 test and no
+ * screen_stack_pop. */
 u8 pick_screen_2(u8 first_pass)
 {
     u16 value = 0, index = 0;
 
-    if (first_pass != 0) {
-        screen_stack_push();
-        REG16(PICK2_STATE) = 0x0000;
-    }
+    if (first_pass != 0) REG16(PICK2_STATE) = 0x0000;
 
     if (touch_hit(0x0001, 0x000C, &value, &index) != 0x03) return 0x00;
 
@@ -828,19 +828,19 @@ u8 pick_screen_2(u8 first_pass)
     if ((u16)(value - 1) > 0x000B) return 0x00;
 
     switch (value) {
-    case 0x0001: pick_take(PICK2_HELD, 0x04); break;
-    case 0x0002: pick_take(PICK2_HELD, 0x08); break;
-    case 0x0003: pick_take(PICK2_HELD, 0x0C); break;
-    case 0x0004: pick_take(PICK2_HELD, 0x10); break;
-    case 0x0005: pick_take(PICK2_HELD, 0x14); break;
-    case 0x0006: pick_take(PICK2_HELD, 0x18); break;
-    case 0x0007: pick_take(PICK2_HELD, 0x1C); break;
-    case 0x0008: pick_take(PICK2_HELD, 0x20); break;
-    case 0x0009: pick_take(PICK2_HELD, 0x24); break;
+    case 0x0001: REG32(PICK2_HELD) = 0x003B6F2CUL; break;
+    case 0x0002: REG32(PICK2_HELD) = 0x003B8584UL; break;
+    case 0x0003: REG32(PICK2_HELD) = 0x003B9CCDUL; break;
+    case 0x0004: REG32(PICK2_HELD) = 0x003BB6B0UL; break;
+    case 0x0005: REG32(PICK2_HELD) = 0x003BCF37UL; break;
+    case 0x0006: REG32(PICK2_HELD) = 0x003BE187UL; break;
+    case 0x0007: REG32(PICK2_HELD) = 0x003BF7C0UL; break;
+    case 0x0008: REG32(PICK2_HELD) = 0x003C0CA9UL; break;
+    case 0x0009: REG32(PICK2_HELD) = 0x003C1B9EUL; break;
 
     case 0x000A:
-        if (CONFIG_BLOCK == 0xAA) pick_take(PICK2_HELD, 0x2C);
-        else                      pick_take(PICK2_HELD, 0x28);
+        if (CONFIG_BLOCK == 0xAA) REG32(PICK2_HELD) = 0x003C4683UL;
+        else                      REG32(PICK2_HELD) = 0x003C2ED8UL;
         break;
 
     case 0x000B:
@@ -852,8 +852,6 @@ u8 pick_screen_2(u8 first_pass)
         break;
 
     case 0x000C:
-        if (REG8(0x00110D04UL) & 0x80) break;
-        screen_stack_pop();
         message_show_held(index);
         screen_switch(0x39, 0x01, 0x00);
         break;

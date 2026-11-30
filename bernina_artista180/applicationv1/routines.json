@@ -143590,6 +143590,1605 @@
    },
    "steps": 400000000,
    "uncapped": true
+  },
+  {
+   "name": "pick_screen_2 (first pass)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2161A4",
+    "regs": {
+     "er6": "01"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_2",
+    "regs": {
+     "er0": "01"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_2 (no press)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2161A4",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_2",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_2 (box 1)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "1C",
+    "FFFEDA:1": "30",
+    "11AF4B:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2161A4",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_2",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_2 (box 2)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "3C",
+    "FFFEDA:1": "30",
+    "11AF4B:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2161A4",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_2",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_2 (box 3)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "5C",
+    "FFFEDA:1": "30",
+    "11AF4B:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2161A4",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_2",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_2 (box 5)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "9C",
+    "FFFEDA:1": "30",
+    "11AF4B:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2161A4",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_2",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_2 (box 6)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "BC",
+    "FFFEDA:1": "30",
+    "11AF4B:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2161A4",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_2",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_2 (box 7)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "DC",
+    "FFFEDA:1": "30",
+    "11AF4B:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2161A4",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_2",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_2 (box 8)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "FC",
+    "FFFEDA:1": "30",
+    "11AF4B:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2161A4",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_2",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_2 (box 9)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "1C",
+    "FFFEDA:1": "60",
+    "11AF4B:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2161A4",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_2",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_2 (box 10)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "3C",
+    "FFFEDA:1": "60",
+    "11AF4B:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2161A4",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_2",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_2 (box 4, holding nothing)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "7C",
+    "FFFEDA:1": "30"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2161A4",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_2",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_2 (box 4, holding box 1)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "7C",
+    "FFFEDA:1": "30",
+    "11AF4B:1": "01"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2161A4",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_2",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_2 (box 4, holding box 5)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "7C",
+    "FFFEDA:1": "30",
+    "11AF4B:1": "05"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2161A4",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_2",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_2 (box 4, holding box 7)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "7C",
+    "FFFEDA:1": "30",
+    "11AF4B:1": "07"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2161A4",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_2",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_2 (box 4, holding box 3)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "7C",
+    "FFFEDA:1": "30",
+    "11AF4B:1": "03"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2161A4",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_2",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_2 (box 11)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "5C",
+    "FFFEDA:1": "60",
+    "11AF4B:1": "03"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2161A4",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_2",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_2 (box 11, sewing)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "110D04:1": "80",
+    "FFFED9:1": "5C",
+    "FFFEDA:1": "60",
+    "11AF4B:1": "03"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2161A4",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_2",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_2 (box 1, already lit)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "0E2022:1": "01",
+    "0E2034:1": "01",
+    "0E2046:1": "01",
+    "0E2058:1": "01",
+    "FFFED9:1": "1C",
+    "FFFEDA:1": "30",
+    "0E206A:1": "01",
+    "0E207C:1": "01",
+    "0E208E:1": "01",
+    "0E20A0:1": "01",
+    "0E20B2:1": "01",
+    "0E20C4:1": "01",
+    "0E20D6:1": "01",
+    "11AF4B:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2161A4",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_2",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_3 (first pass)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2163B8",
+    "regs": {
+     "er6": "01"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_3",
+    "regs": {
+     "er0": "01"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_3 (no press)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2163B8",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_3",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_3 (box 1)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "1C",
+    "FFFEDA:1": "30",
+    "11AF51:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2163B8",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_3",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_3 (box 2)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "3C",
+    "FFFEDA:1": "30",
+    "11AF51:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2163B8",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_3",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_3 (box 3)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "5C",
+    "FFFEDA:1": "30",
+    "11AF51:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2163B8",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_3",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_3 (box 5)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "9C",
+    "FFFEDA:1": "30",
+    "11AF51:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2163B8",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_3",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_3 (box 6)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "BC",
+    "FFFEDA:1": "30",
+    "11AF51:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2163B8",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_3",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_3 (box 7)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "DC",
+    "FFFEDA:1": "30",
+    "11AF51:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2163B8",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_3",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_3 (box 8)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "FC",
+    "FFFEDA:1": "30",
+    "11AF51:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2163B8",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_3",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_3 (box 9)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "1C",
+    "FFFEDA:1": "60",
+    "11AF51:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2163B8",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_3",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_3 (box 10)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "3C",
+    "FFFEDA:1": "60",
+    "11AF51:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2163B8",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_3",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_3 (box 4, holding nothing)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "7C",
+    "FFFEDA:1": "30"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2163B8",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_3",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_3 (box 4, holding box 1)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "7C",
+    "FFFEDA:1": "30",
+    "11AF51:1": "01"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2163B8",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_3",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_3 (box 4, holding box 5)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "7C",
+    "FFFEDA:1": "30",
+    "11AF51:1": "05"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2163B8",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_3",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_3 (box 4, holding box 7)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "7C",
+    "FFFEDA:1": "30",
+    "11AF51:1": "07"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2163B8",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_3",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_3 (box 4, holding box 3)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "7C",
+    "FFFEDA:1": "30",
+    "11AF51:1": "03"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2163B8",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_3",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_3 (box 11)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "5C",
+    "FFFEDA:1": "60",
+    "11AF51:1": "03"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2163B8",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_3",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_3 (box 11, sewing)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "110D04:1": "80",
+    "FFFED9:1": "5C",
+    "FFFEDA:1": "60",
+    "11AF51:1": "03"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2163B8",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_3",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_3 (box 1, already lit)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "0E2022:1": "01",
+    "0E2034:1": "01",
+    "0E2046:1": "01",
+    "0E2058:1": "01",
+    "FFFED9:1": "1C",
+    "FFFEDA:1": "30",
+    "0E206A:1": "01",
+    "0E207C:1": "01",
+    "0E208E:1": "01",
+    "0E20A0:1": "01",
+    "0E20B2:1": "01",
+    "0E20C4:1": "01",
+    "0E20D6:1": "01",
+    "11AF51:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2163B8",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_3",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_4 (first pass)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "216598",
+    "regs": {
+     "er6": "01"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_4",
+    "regs": {
+     "er0": "01"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_4 (no press)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "216598",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_4",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_4 (box 1)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "1C",
+    "FFFEDA:1": "30",
+    "11AF57:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "216598",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_4",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_4 (box 2)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "3C",
+    "FFFEDA:1": "30",
+    "11AF57:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "216598",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_4",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_4 (box 3)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "5C",
+    "FFFEDA:1": "30",
+    "11AF57:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "216598",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_4",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_4 (box 5)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "9C",
+    "FFFEDA:1": "30",
+    "11AF57:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "216598",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_4",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_4 (box 6)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "BC",
+    "FFFEDA:1": "30",
+    "11AF57:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "216598",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_4",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_4 (box 7)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "DC",
+    "FFFEDA:1": "30",
+    "11AF57:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "216598",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_4",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_4 (box 8)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "FC",
+    "FFFEDA:1": "30",
+    "11AF57:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "216598",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_4",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_4 (box 9)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "1C",
+    "FFFEDA:1": "60",
+    "11AF57:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "216598",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_4",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_4 (box 10)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "3C",
+    "FFFEDA:1": "60",
+    "11AF57:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "216598",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_4",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_4 (box 4, holding nothing)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "7C",
+    "FFFEDA:1": "30"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "216598",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_4",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_4 (box 4, holding box 1)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "7C",
+    "FFFEDA:1": "30",
+    "11AF57:1": "01"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "216598",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_4",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_4 (box 4, holding box 5)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "7C",
+    "FFFEDA:1": "30",
+    "11AF57:1": "05"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "216598",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_4",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_4 (box 4, holding box 7)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "7C",
+    "FFFEDA:1": "30",
+    "11AF57:1": "07"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "216598",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_4",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_4 (box 4, holding box 3)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "7C",
+    "FFFEDA:1": "30",
+    "11AF57:1": "03"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "216598",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_4",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_4 (box 11)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "5C",
+    "FFFEDA:1": "60",
+    "11AF57:1": "03"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "216598",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_4",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_4 (box 11, sewing)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "110D04:1": "80",
+    "FFFED9:1": "5C",
+    "FFFEDA:1": "60",
+    "11AF57:1": "03"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "216598",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_4",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "pick_screen_4 (box 1, already lit)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "0E2022:1": "01",
+    "0E2034:1": "01",
+    "0E2046:1": "01",
+    "0E2058:1": "01",
+    "FFFED9:1": "1C",
+    "FFFEDA:1": "30",
+    "0E206A:1": "01",
+    "0E207C:1": "01",
+    "0E208E:1": "01",
+    "0E20A0:1": "01",
+    "0E20B2:1": "01",
+    "0E20C4:1": "01",
+    "0E20D6:1": "01",
+    "11AF57:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "216598",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_4",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
   }
  ],
  "fills": {
