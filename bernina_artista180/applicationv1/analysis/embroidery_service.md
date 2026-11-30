@@ -67,11 +67,9 @@ early returns.
     H'22B584    106 bytes
     H'22CFA6   1148 bytes
     H'22D478     80 bytes
-    H'22D642    202 bytes
     H'22D9A8    988 bytes
     H'22DF78    654 bytes
     H'22E8FE   1318 bytes
-    H'22F1EA    384 bytes
     H'22F892    542 bytes
     H'2316A8    222 bytes
     H'232328   1078 bytes
@@ -150,6 +148,36 @@ H'46, and the gate is three deep: H'11EF37 down or bit 2 of H'FFFEC1 down
 puts the latch down and does nothing; H'110CB2 up holds everything.  The
 last step puts the latch and H'11EF37 down together and arms H'110CDE
 when H'110CD1 is the second kind of slot and the module has not answered.
+
+H'22D642 is `module_bridge_sequence`, and it brought two more with it:
+H'22D936 is `link_bridge_run` and H'22B6D0 is `link_bridge_pass`, both in
+app_sci.c because what they are is serial. The bridge wires the two SCI
+ports to each other -- a byte off SCI0 goes into SCI1's transmit ring at
+H'0FBC0A, a byte off SCI1 into SCI0's at H'0FBC7D -- and does not come back
+until it has seen "TrME" go out on both. What it counts is what went OUT,
+not what came in, and the byte it expects next is set only when a byte
+arrives, from the count the other direction has reached. Two oddities are
+faithful: a receive error on either port writes H'21 to SCI1's transmit
+register, and the "count is nought" test is a register compare against E6,
+which is nought there only because the EXTU.L four instructions above
+cleared it.
+
+H'22D642 itself is two steps of H'110CCE off the boot ROM's "confirmed"
+thunk at H'23C972. Seven cases cover the arms that return; the two that
+reach step one cannot be tested, because step one waits for H'FD in
+H'110C96 with no timeout at all.
+
+H'22F1EA is `module_colour_sequence`: the colour change the picking grid
+needs before it can page, four steps of H'110CBB, which module_page_back
+and module_page_on raise when a colour boundary falls inside the step they
+were asked to take. H'110CC0 is H'1B for the far colour and picks the
+message byte, the arrow blinked and which of the two paging routines
+finishes. It brought two more: H'22F36A is `module_pick_page_copy` (H'0D14
+bytes from H'0FC29E, or H'2DC6 further on, to H'0E0100 -- the length is a
+constant and the overflow arm above it can never fire) and H'22D4C8 is
+`module_arrow_blink` (lit for nine passes of H'11EF40, dim from the tenth,
+the counter put back past H'14; H'01 is not a blink but both arrows lit).
+Fifteen cases.
 
 H'22D70C is `module_load_sequence`: a new design put on the module in
 eight steps of H'110CB4 off a jump table at H'22D734, started on bit 3 of

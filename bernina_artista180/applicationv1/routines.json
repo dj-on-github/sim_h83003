@@ -136046,6 +136046,506 @@
     "symbol": "_module_load_sequence"
    },
    "steps": 20000000
+  },
+  {
+   "name": "module_bridge_sequence (the link not quiet)",
+   "boot": 1900000,
+   "fill": {
+    "110CCE:1": "00",
+    "110C8E:1": "01",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "110CB4:1": "00",
+    "110CBA:1": "00",
+    "FFFD1C:1": "FF"
+   },
+   "original": {
+    "addr": "22D642"
+   },
+   "rebuilt": {
+    "symbol": "_module_bridge_sequence"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_bridge_sequence (something still going out)",
+   "boot": 1900000,
+   "fill": {
+    "110CCE:1": "00",
+    "110C8E:1": "00",
+    "11EEC0:1": "01",
+    "11EED8:1": "00",
+    "110CB4:1": "00",
+    "110CBA:1": "00",
+    "FFFD1C:1": "FF"
+   },
+   "original": {
+    "addr": "22D642"
+   },
+   "rebuilt": {
+    "symbol": "_module_bridge_sequence"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_bridge_sequence (the second link byte up)",
+   "boot": 1900000,
+   "fill": {
+    "110CCE:1": "00",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "01",
+    "110CB4:1": "00",
+    "110CBA:1": "00",
+    "FFFD1C:1": "FF"
+   },
+   "original": {
+    "addr": "22D642"
+   },
+   "rebuilt": {
+    "symbol": "_module_bridge_sequence"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_bridge_sequence (a load in progress)",
+   "boot": 1900000,
+   "fill": {
+    "110CCE:1": "00",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "110CB4:1": "03",
+    "110CBA:1": "00",
+    "FFFD1C:1": "FF"
+   },
+   "original": {
+    "addr": "22D642"
+   },
+   "rebuilt": {
+    "symbol": "_module_bridge_sequence"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_bridge_sequence (a message in progress)",
+   "boot": 1900000,
+   "fill": {
+    "110CCE:1": "00",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "110CB4:1": "00",
+    "110CBA:1": "02",
+    "FFFD1C:1": "FF"
+   },
+   "original": {
+    "addr": "22D642"
+   },
+   "rebuilt": {
+    "symbol": "_module_bridge_sequence"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_bridge_sequence (a state it does not know)",
+   "boot": 1900000,
+   "fill": {
+    "110CCE:1": "02",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "110CB4:1": "00",
+    "110CBA:1": "00",
+    "FFFD1C:1": "FF"
+   },
+   "original": {
+    "addr": "22D642"
+   },
+   "rebuilt": {
+    "symbol": "_module_bridge_sequence"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_bridge_sequence (a state far past the end)",
+   "boot": 1900000,
+   "fill": {
+    "110CCE:1": "FF",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "110CB4:1": "00",
+    "110CBA:1": "00",
+    "FFFD1C:1": "FF"
+   },
+   "original": {
+    "addr": "22D642"
+   },
+   "rebuilt": {
+    "symbol": "_module_bridge_sequence"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_colour_sequence (the grid copied, the near colour)",
+   "boot": 1900000,
+   "fill": {
+    "110CBB:1": "01",
+    "110CC0:1": "00",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "11EF40:1": "00",
+    "11EF41:1": "00",
+    "110CBF:1": "18",
+    "115C4F:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00"
+   },
+   "original": {
+    "addr": "22F1EA"
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_sequence"
+   },
+   "steps": 40000000
+  },
+  {
+   "name": "module_colour_sequence (the grid copied, the far colour)",
+   "boot": 1900000,
+   "fill": {
+    "110CBB:1": "01",
+    "110CC0:1": "1B",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "11EF40:1": "00",
+    "11EF41:1": "00",
+    "110CBF:1": "18",
+    "115C4F:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00"
+   },
+   "original": {
+    "addr": "22F1EA"
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_sequence"
+   },
+   "steps": 40000000
+  },
+  {
+   "name": "module_colour_sequence (the message, the near colour)",
+   "boot": 1900000,
+   "fill": {
+    "110CBB:1": "02",
+    "110CC0:1": "00",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "11EF40:1": "00",
+    "11EF41:1": "00",
+    "110CBF:1": "18",
+    "115C4F:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00"
+   },
+   "original": {
+    "addr": "22F1EA"
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_sequence"
+   },
+   "steps": 40000000
+  },
+  {
+   "name": "module_colour_sequence (the message, the far colour)",
+   "boot": 1900000,
+   "fill": {
+    "110CBB:1": "02",
+    "110CC0:1": "1B",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "11EF40:1": "00",
+    "11EF41:1": "00",
+    "110CBF:1": "18",
+    "115C4F:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00"
+   },
+   "original": {
+    "addr": "22F1EA"
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_sequence"
+   },
+   "steps": 40000000
+  },
+  {
+   "name": "module_colour_sequence (the message, the link busy)",
+   "boot": 1900000,
+   "fill": {
+    "110CBB:1": "02",
+    "110CC0:1": "00",
+    "110C8E:1": "01",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "11EF40:1": "00",
+    "11EF41:1": "00",
+    "110CBF:1": "18",
+    "115C4F:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00"
+   },
+   "original": {
+    "addr": "22F1EA"
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_sequence"
+   },
+   "steps": 40000000
+  },
+  {
+   "name": "module_colour_sequence (the second message)",
+   "boot": 1900000,
+   "fill": {
+    "110CBB:1": "03",
+    "110CC0:1": "00",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "11EF40:1": "00",
+    "11EF41:1": "00",
+    "110CBF:1": "18",
+    "115C4F:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00"
+   },
+   "original": {
+    "addr": "22F1EA"
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_sequence"
+   },
+   "steps": 40000000
+  },
+  {
+   "name": "module_colour_sequence (the second message, the far colour)",
+   "boot": 1900000,
+   "fill": {
+    "110CBB:1": "03",
+    "110CC0:1": "1B",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "11EF40:1": "00",
+    "11EF41:1": "00",
+    "110CBF:1": "18",
+    "115C4F:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00"
+   },
+   "original": {
+    "addr": "22F1EA"
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_sequence"
+   },
+   "steps": 40000000
+  },
+  {
+   "name": "module_colour_sequence (the second message, the link busy)",
+   "boot": 1900000,
+   "fill": {
+    "110CBB:1": "03",
+    "110CC0:1": "00",
+    "110C8E:1": "02",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "11EF40:1": "00",
+    "11EF41:1": "00",
+    "110CBF:1": "18",
+    "115C4F:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00"
+   },
+   "original": {
+    "addr": "22F1EA"
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_sequence"
+   },
+   "steps": 40000000
+  },
+  {
+   "name": "module_colour_sequence (the page moved back)",
+   "boot": 1900000,
+   "fill": {
+    "110CBB:1": "04",
+    "110CC0:1": "00",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "11EF40:1": "00",
+    "11EF41:1": "00",
+    "110CBF:1": "18",
+    "115C4F:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00"
+   },
+   "original": {
+    "addr": "22F1EA"
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_sequence"
+   },
+   "steps": 40000000
+  },
+  {
+   "name": "module_colour_sequence (the page moved on)",
+   "boot": 1900000,
+   "fill": {
+    "110CBB:1": "04",
+    "110CC0:1": "1B",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "11EF40:1": "00",
+    "11EF41:1": "00",
+    "110CBF:1": "05",
+    "115C4F:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00"
+   },
+   "original": {
+    "addr": "22F1EA"
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_sequence"
+   },
+   "steps": 40000000
+  },
+  {
+   "name": "module_colour_sequence (the page waiting on the link)",
+   "boot": 1900000,
+   "fill": {
+    "110CBB:1": "04",
+    "110CC0:1": "00",
+    "110C8E:1": "01",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "11EF40:1": "00",
+    "11EF41:1": "00",
+    "110CBF:1": "18",
+    "115C4F:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00"
+   },
+   "original": {
+    "addr": "22F1EA"
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_sequence"
+   },
+   "steps": 40000000
+  },
+  {
+   "name": "module_colour_sequence (nothing asked for)",
+   "boot": 1900000,
+   "fill": {
+    "110CBB:1": "00",
+    "110CC0:1": "00",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "11EF40:1": "00",
+    "11EF41:1": "00",
+    "110CBF:1": "18",
+    "115C4F:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00"
+   },
+   "original": {
+    "addr": "22F1EA"
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_sequence"
+   },
+   "steps": 40000000
+  },
+  {
+   "name": "module_colour_sequence (a state it does not know)",
+   "boot": 1900000,
+   "fill": {
+    "110CBB:1": "05",
+    "110CC0:1": "00",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "11EF40:1": "00",
+    "11EF41:1": "00",
+    "110CBF:1": "18",
+    "115C4F:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00"
+   },
+   "original": {
+    "addr": "22F1EA"
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_sequence"
+   },
+   "steps": 40000000
+  },
+  {
+   "name": "module_colour_sequence (the blink nearly round)",
+   "boot": 1900000,
+   "fill": {
+    "110CBB:1": "02",
+    "110CC0:1": "00",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "11EF40:1": "00",
+    "11EF41:1": "09",
+    "110CBF:1": "18",
+    "115C4F:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00"
+   },
+   "original": {
+    "addr": "22F1EA"
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_sequence"
+   },
+   "steps": 40000000
+  },
+  {
+   "name": "module_colour_sequence (the blink past the end)",
+   "boot": 1900000,
+   "fill": {
+    "110CBB:1": "02",
+    "110CC0:1": "00",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "11EF40:1": "00",
+    "11EF41:1": "14",
+    "110CBF:1": "18",
+    "115C4F:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00"
+   },
+   "original": {
+    "addr": "22F1EA"
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_sequence"
+   },
+   "steps": 40000000
   }
  ],
  "fills": {

@@ -128,6 +128,154 @@ void link_clear_0FFC16(void)
     REG8(0x000FBC06UL) = 0x00;
 }
 
+/* H'22B6D0. The two serial ports bridged to each other, and the loop does
+ * not come back until it has seen "TrME" go out on both of them.
+ *
+ * Each port's receive goes into the OTHER port's transmit queue: a byte off
+ * SCI0 lands in the ring at H'0FBC0A, which is SCI1's, and a byte off SCI1
+ * lands in the ring at H'0FBC7D, which is SCI0's.  Both rings are H'6F
+ * bytes with a write index and a read index -- H'0FBC08/H'0FBC09 for the
+ * first, H'0FBC06/H'0FBC07 for the second -- and link_clear_0FFC18 and
+ * link_clear_0FFC16 are what zero the two pairs.
+ *
+ * What is counted is not what came in but what went out: each time a byte
+ * is handed to a transmit register it is compared with the byte expected
+ * next, and four in a row spells H'54 H'72 H'4D H'45 -- "TrME".  A byte
+ * that is not the expected one puts the count back to nought.  The byte
+ * expected next is set only when a byte ARRIVES, from the count the other
+ * direction has reached.
+ *
+ * Two oddities, both faithful.  A receive error on EITHER port writes H'21
+ * to SCI1's transmit register, not to the port that erred.  And the "count
+ * is nought" test is a register compare against E6 rather than an
+ * immediate; E6 is nought there because the EXTU.L four instructions above
+ * cleared it, and the only two paths that reach the test go through that
+ * EXTU.L.
+ *
+ * It answers H'0001, and only ever that. */
+u16 link_bridge_pass(void)
+{
+    u16 sent1 = 0;          /* R3  -- the run of expected bytes out of SCI1 */
+    u16 sent0 = 0;          /* E3  -- and out of SCI0 */
+    u8 want = 0x00;         /* R5H -- the byte expected next */
+
+    link_clear_0FFC18();
+    link_clear_0FFC16();
+    link_line_release();
+
+    while (!(SSR1 & SSR_TDRE)) { }
+    TDR1 = 0x4F;
+    SSR1 &= (u8)~SSR_TDRE;
+
+    for (;;) {
+        if (sent1 == 0x0004 && sent0 == 0x0004) return 0x0001;
+
+        if (SSR1 & SSR_TDRE) {
+            if (REG8(0x000FBC08UL) != REG8(0x000FBC09UL)) {
+                const u8 at = REG8(0x000FBC09UL);
+                u8 b;
+
+                REG8(0x000FBC09UL) = (u8)(at + 1);
+                b = REG8(0x000FBC0AUL + (u32)at);
+                TDR1 = b;
+                if (b == want) sent1++; else sent1 = 0;
+                SSR1 &= (u8)~SSR_TDRE;
+                if (REG8(0x000FBC09UL) > 0x6E) REG8(0x000FBC09UL) = 0x00;
+            }
+        }
+
+        if (SSR0 & SSR_TDRE) {
+            if (REG8(0x000FBC06UL) != REG8(0x000FBC07UL)) {
+                const u8 at = REG8(0x000FBC07UL);
+                u8 b;
+
+                REG8(0x000FBC07UL) = (u8)(at + 1);
+                b = REG8(0x000FBC7DUL + (u32)at);
+                TDR0 = b;
+                if (b == want) sent0++; else sent0 = 0;
+                SSR0 &= (u8)~SSR_TDRE;
+                if (REG8(0x000FBC07UL) > 0x6E) REG8(0x000FBC07UL) = 0x00;
+            }
+        }
+
+        if ((SSR0 & SSR_RX_ERRORS) != 0) {
+            (void)RDR0;
+            SSR0 = (u8)(SSR0 & 0xC7);
+            TDR1 = 0x21;
+            SSR1 &= (u8)~SSR_TDRE;
+        }
+
+        if (SSR0 & SSR_RDRF) {
+            const u8 at = REG8(0x000FBC08UL);
+
+            REG8(0x000FBC08UL) = (u8)(at + 1);
+            REG8(0x000FBC0AUL + (u32)at) = RDR0;
+            if (REG8(0x000FBC08UL) > 0x6E) REG8(0x000FBC08UL) = 0x00;
+            SSR0 &= (u8)~SSR_RDRF;
+
+            if (sent1 == 0x0000)      want = 0x54;
+            else if (sent1 == 0x0001) want = 0x72;
+            else if (sent1 == 0x0002) want = 0x4D;
+            else if (sent1 == 0x0003) want = 0x45;
+        }
+
+        if ((SSR1 & SSR_RX_ERRORS) != 0) {
+            (void)RDR1;
+            SSR1 = (u8)(SSR1 & 0xC7);
+            TDR1 = 0x21;
+            SSR1 &= (u8)~SSR_TDRE;
+        }
+
+        if (SSR1 & SSR_RDRF) {
+            const u8 at = REG8(0x000FBC06UL);
+
+            REG8(0x000FBC06UL) = (u8)(at + 1);
+            REG8(0x000FBC7DUL + (u32)at) = RDR1;
+            if (REG8(0x000FBC06UL) > 0x6E) REG8(0x000FBC06UL) = 0x00;
+            SSR1 &= (u8)~SSR_RDRF;
+
+            if (sent0 == 0x0000)      want = 0x54;
+            else if (sent0 == 0x0001) want = 0x72;
+            else if (sent0 == 0x0002) want = 0x4D;
+            else if (sent0 == 0x0003) want = 0x45;
+        }
+    }
+}
+
+/* H'22D936. The bridge run with interrupts off, and the link put back
+ * afterwards: SCI0's receive interrupt off and on again either side, the
+ * twelve bytes at H'115C46 wiped, the line stopped twice, SCI0's status
+ * flags cleared by hand after the read that arms them, the three low bits
+ * of H'FFFF71 taken down, the whole word at H'110C8A cleared, and bit 4 of
+ * H'110C8D left up to say the screen wants laying out again. */
+void link_bridge_run(void)
+{
+    interrupts_off();
+    SCR0 &= (u8)~0x40;
+
+    REG8(0x00110C93UL) = 0x00;
+    REG8(0x00110C94UL) = 0x00;
+    link_clear_11A612();
+    link_send_stop();
+
+    (void)link_bridge_pass();
+
+    (void)RDR0;
+    SSR0 &= (u8)~0x80;
+    SSR0 &= (u8)~0x40;
+    SSR0 &= (u8)~0x20;
+    SSR0 &= (u8)~0x10;
+    SSR0 &= (u8)~0x08;
+    SCR0 |= 0x40;
+    link_send_stop();
+
+    REG8(0x00110C96UL) = 0x00;
+    REG8(0xFFFF71UL) = (u8)(REG8(0xFFFF71UL) & 0xF8);
+    REG16(0x00110C8AUL) = 0x0000;
+    interrupts_on();
+    REG8(0x00110C8DUL) |= 0x10;
+}
+
 /* ---- the receive-error interrupt --------------------------------------
  * H'22A3C4. Framing, parity and overrun all come here.
  *

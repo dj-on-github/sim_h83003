@@ -6617,14 +6617,200 @@ void module_number_centred(short n, u16 x0, u16 y0, u16 x1, u16 y1)
  * The names are the addresses, because what they do is not known yet.
  */
 STUB(module_sub_22CFA6, 22CFA6)   /* 1148 bytes */
-STUB(module_sub_22D642, 22D642)   /*  202 bytes */
 STUB(module_sub_22D9A8, 22D9A8)   /*  988 bytes */
 STUB(module_sub_22DF78, 22DF78)   /*  654 bytes */
 STUB(module_sub_22E8FE, 22E8FE)   /* 1318 bytes */
-STUB(module_sub_22F1EA, 22F1EA)   /*  384 bytes */
 STUB(module_sub_22F892, 22F892)   /*  542 bytes */
 STUB(module_sub_232328, 232328)   /* 1078 bytes */
 STUB(module_sub_235D66, 235D66)   /*  690 bytes */
+
+/* H'22F36A. The picking grid's page copied into the drawing buffer:
+ * H'0D14 bytes to H'0E0100, from H'0FC29E, or from H'2DC6 further on when
+ * H'110CC0 says the page is the far colour.
+ *
+ * The length is a constant and the test above it -- H'0D14 against H'16F8,
+ * with bit 5 of H'110C8B raised when it is the bigger -- can never fire.
+ * Transcribed as it stands; the original carries the arm too. */
+static void module_pick_page_copy(void)
+{
+    u16 len = 0x0D14;
+    u32 i;
+
+    if (len > 0x16F8) {
+        len = 0x16F8;
+        REG16(0x00110C8AUL) = (u16)(REG16(0x00110C8AUL) | 0x0020);
+    }
+
+    if (REG8(0x00110CC0UL) == 0x1B) {
+        for (i = 0; (u32)len > i; i++) {
+            REG8(0x000E0100UL + i) = REG8(0x000FC29EUL + 0x2DC6UL + i);
+        }
+    } else {
+        for (i = 0; (u32)len > i; i++) {
+            REG8(0x000E0100UL + i) = REG8(0x000FC29EUL + i);
+        }
+    }
+}
+
+/* H'22D4C8. An arrow blinked off the counter at H'11EF40: lit for the
+ * first nine passes after nought, dim from the tenth, and the counter put
+ * back once it is past H'14. H'03 is box ten's arrow, H'04 box eleven's,
+ * H'06 the page-on arrow -- and H'01 is not a blink at all, it lights both
+ * of the first two and leaves the counter where the increment put it. */
+void module_arrow_blink(u8 which)
+{
+    const u16 n = (u16)(REG16(0x0011EF40UL) + 1);
+
+    REG16(0x0011EF40UL) = n;
+
+    if (which == 0x03) {
+        if (n != 0 && REG16(0x0011EF40UL) < 0x000A) {
+            module_arrow_10(0x01);
+        } else {
+            module_arrow_10(0x00);
+            if (REG16(0x0011EF40UL) > 0x0014) REG16(0x0011EF40UL) = 0x0000;
+        }
+        return;
+    }
+
+    if (which == 0x04) {
+        if (n != 0 && REG16(0x0011EF40UL) < 0x000A) {
+            module_arrow_11(0x01);
+        } else {
+            module_arrow_11(0x00);
+            if (REG16(0x0011EF40UL) > 0x0014) REG16(0x0011EF40UL) = 0x0000;
+        }
+        return;
+    }
+
+    if (which == 0x06) {
+        if (n != 0 && REG16(0x0011EF40UL) < 0x000A) {
+            module_page_arrow_on(0x01);
+        } else {
+            module_page_arrow_on(0x00);
+            if (REG16(0x0011EF40UL) > 0x0014) REG16(0x0011EF40UL) = 0x0000;
+        }
+        return;
+    }
+
+    if (which == 0x01) {
+        module_arrow_11(0x01);
+        module_arrow_10(0x01);
+    }
+}
+
+/* H'22F1EA. The colour change the picking grid needs before it can page,
+ * four steps of H'110CBB.
+ *
+ * module_page_back and module_page_on raise H'110CBB when a colour
+ * boundary falls inside the step they were asked to take: the page does not
+ * move, and this sequence tells the module about the colour first and then
+ * moves it. H'110CC0 is H'1B for the far colour and anything else for the
+ * near one, and it picks the message byte, the arrow to blink and which of
+ * the two paging routines finishes the job.
+ *
+ * H'110CBB may be H'01 or H'02 on the way in -- H'01 runs the grid copy
+ * first and falls into H'02 in the same call. Step two asks three of
+ * module_link_quiet's six tests; steps three and four ask all six. Every
+ * step but the last blinks the arrow whether or not it got anywhere, and a
+ * state the dispatch does not know puts H'110CBB down. */
+void module_colour_sequence(void)
+{
+    const u8 st = REG8(0x00110CBBUL);
+    const u8 far = (u8)(REG8(0x00110CC0UL) == 0x1B ? 0x01 : 0x00);
+
+    if (st == 0x01) {
+        module_pick_page_copy();
+        REG8(0x00115C4FUL) = (u8)(far ? 0x0D : 0x0C);
+        REG8(0x00110CBBUL) = (u8)(REG8(0x00110CBBUL) + 1);
+        goto step2;
+    }
+    if (st == 0x02) goto step2;
+
+    if (st == 0x03) {
+        if (module_link_quiet() != 0) {
+            REG8(0x0011EEC3UL) = 0x04;
+            REG8(0x0011EEC4UL) = 0x03;
+            link_send_start();
+            REG8(0x00110CBBUL) = (u8)(REG8(0x00110CBBUL) + 1);
+        }
+        module_arrow_blink((u8)(REG8(0x00110CC0UL) == 0x1B ? 0x04 : 0x03));
+        return;
+    }
+
+    if (st == 0x04) {
+        if (module_link_quiet() != 0) {
+            if (REG8(0x00110CC0UL) == 0x1B) module_page_on();
+            else                            module_page_back();
+            REG8(0x00110CBBUL) = 0x00;
+            return;
+        }
+        module_arrow_blink((u8)(REG8(0x00110CC0UL) == 0x1B ? 0x04 : 0x03));
+        return;
+    }
+
+    REG8(0x00110CBBUL) = 0x00;
+    return;
+
+step2:
+    /* H'22F228. Three tests, and the H'22 half is not among them. */
+    if ((REG8(0x00110C8EUL) & 0x21) == 0 &&
+        REG8(0x0011EEC0UL) == 0 &&
+        REG8(0x0011EED8UL) == 0) {
+        REG8(0x0011EEC3UL) = 0x03;
+        link_send_start();
+        REG8(0x00110CBBUL) = (u8)(REG8(0x00110CBBUL) + 1);
+    }
+    module_arrow_blink((u8)(REG8(0x00110CC0UL) == 0x1B ? 0x04 : 0x03));
+}
+
+/* H'22D642. The way into the service bridge, two steps of H'110CCE.
+ *
+ * embroidery_service reaches it when the boot ROM's own "confirmed" thunk
+ * at H'23C972 answers one. Step nought wants the link quiet and both of
+ * H'110CB4 and H'110CBA down; anything else puts the line back and gives
+ * up, and H'110CCE goes back to nought with it. With all three clear it
+ * falls straight into step one in the same call.
+ *
+ * Step one sends message H'06 and then waits -- no timeout at all -- for
+ * the interrupt to leave H'FD in H'110C96, turning the boot ROM's host
+ * service over while it waits. Then the bridge runs. */
+void module_bridge_sequence(void)
+{
+    const u8 st = REG8(0x00110CCEUL);
+
+    if (st != 0x01) {
+        if (st != 0x00) return;
+
+        if (module_link_quiet() == 0) { link_line_release(); return; }
+        REG8(0x00110CCEUL) = (u8)(REG8(0x00110CCEUL) + 1);
+
+        if (REG8(0x00110CB4UL) != 0) {
+            link_line_release();
+            REG8(0x00110CCEUL) = 0x00;
+            return;
+        }
+        if (REG8(0x00110CBAUL) != 0) {
+            link_line_release();
+            REG8(0x00110CCEUL) = 0x00;
+            return;
+        }
+        /* falls through into step one */
+    }
+
+    link_delay(0x0064);
+    REG8(0x0011EEC3UL) = 0x06;
+    REG8(0x00110CB4UL) = 0x00;
+    REG8(0x00110C96UL) = 0x00;
+    link_send_start();
+
+    while (REG8(0x00110C96UL) != 0xFD) {
+        rom_host_service();
+    }
+
+    REG8(0x00110CCEUL) = 0x00;
+    link_bridge_run();
+}
 
 /* H'22D70C. A new design put on the module, eight steps of H'110CB4 off a
  * jump table at H'22D734. A state above H'07 does nothing at all -- the
@@ -7747,7 +7933,7 @@ static void module_service_tail(void)
     /* H'22BE9E is JSR H'22B584, the tear-down, not H'22B574's
      * four-instruction link_send_stop. */
     if (REG8(0xFFFF71UL) & 0x01) link_shut_down();
-    if (rom_host_confirmed() == 0x0001) module_sub_22D642();
+    if (rom_host_confirmed() == 0x0001) module_bridge_sequence();
     if (REG8(0x00110C8EUL) & 0x10) module_design_outline();
 }
 
@@ -7780,7 +7966,7 @@ static void module_requests_service(void)
     if (REG8(0x00110CC9UL) != 0) module_sub_22CFA6();
     if (REG8(0x00110CB2UL) != 0) module_sub_22E8FE();
     if (REG8(0x00110CB8UL) != 0) module_sub_232328();
-    if (REG8(0x00110CBBUL) != 0) module_sub_22F1EA();
+    if (REG8(0x00110CBBUL) != 0) module_colour_sequence();
     if (REG8(0x00110CBEUL) > 0x05) module_screen_step();
     if (REG8(0x00110CD5UL) != 0) (void)module_running_gate();
     if (REG8(0x00110CD6UL) != 0) (void)module_ready_gate();

@@ -1351,6 +1351,9 @@ void module_present_edge(void);
 void module_busy_message(void);
 u8 module_lid_message(void);
 void module_load_sequence(void);
+void module_bridge_sequence(void);
+void module_arrow_blink(u8 which);
+void module_colour_sequence(void);
 void module_design_draw(void);
 void module_state_readout(void);
 u8 module_running_gate(void);
@@ -1581,6 +1584,8 @@ void screen_action(u16 value, u16 index, u8 second);
 
 /* app_sci.c -- SCI0: the embroidery module's link, and its three interrupts */
 void link_send_start(void);
+u16 link_bridge_pass(void);
+void link_bridge_run(void);
 void link_send_stop(void);
 void link_clear_11A612(void);
 void link_delay(u16 units);
