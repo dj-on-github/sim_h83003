@@ -336,15 +336,46 @@ this build" is checked rather than believed.
     tools/staleaddr.py                  addresses the C uses that V1's image
                                         never names, live code separated
                                         from transcription
+    tools/staleaddr.py --class both --sites
+                                        every PLACE rather than a count,
+                                        with the routine each is in
     tools/staleaddr.py --cases          the same sweep over the SPEC: a fill
                                         that names a V2 address sets a byte
                                         nothing reads
+    tools/bothsites.py                  for each of those places, does V1's
+                                        own listing name the address inside
+                                        the V1 routine the C routine stands
+                                        for
     tools/constaudit.py                 the byte CONSTANTS each routine uses,
                                         V1's against the C's
 
-Each of the three has a header listing the kinds of false report it makes,
-and each list was written by working through them. They answer for the
-paths no case reaches, which is most of them.
+Each of these has a header listing the kinds of false report it makes, and
+each list was written by working through them. They answer for the paths no
+case reaches, which is most of them.
+
+#### All four of staleaddr's classes, as they stand
+
+`staleaddr` sorts 1,146 addresses into four classes by counting references
+in the two images, and three of the four are decided by the count. The
+fourth is not -- H'115CBA is 11 references in V1 and 150 in V2, H'115C86 is
+19 in V1 and 1 in V2, and they are four bytes apart in the same page -- so
+for a long time its header could only say "read the routine", for 102
+places.
+
+| | |
+| --- | --- |
+| V2 only | 73 addresses, 256 places. 68 are in routines nothing reaches; of the five live sites, three are app.h macros at FILE SCOPE, where "live" is the absence of a finding rather than one, and two are help_picture's data pointers. `reach.py` confirms all five |
+| both | 43 addresses, 102 places. `bothsites.py` confirms 83 in the routine itself, 11 are transcription, and the 8 file-scope macros were read by hand -- their verdicts are beside them in `app.h` |
+| V1 only | 1,008 addresses, 7,573 places. Fine by construction |
+| neither | 22 addresses, 31 places, four of them live and all four a computed base or an offset into a block, each recorded where it lives |
+| the SPEC | `--cases` finds no fill or seed key naming a V2-only address |
+
+Two of the counting bugs that turned up doing this are worth knowing about,
+because both made the tool quieter rather than louder: a definition written
+on ONE line matched no span, so every one-line routine counted as live
+whatever its comment said; and a doc comment that QUOTES the code it is
+correcting counted as a use of the address in it, which is the one thing in
+a file that certainly is not one.
 
 ### The port's own tools
 

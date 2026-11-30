@@ -42,6 +42,14 @@ WHAT IT CANNOT SEE, and every one of these shows up as a false report:
 So read every line it prints before believing it. The two real findings came
 out of a list of a hundred, and the other ninety-eight were the four kinds
 above.
+
+Where it stands: THREE reports. Two are the factoring case -- picture_choice
+and module_park, whose stores V1 makes in their callers -- and the third is
+the register case, stitch_variants_build's H'0E0014, which is the example
+the first bullet above uses. V1 builds it with ADD.L #H'000E0000,ER6 then
+ADD.L #H'00000014,ER6 at H'2043C2, so no listing anywhere names it; the
+site in app_queue.c says so beside the store, so the report reads without
+this header.
 """
 import collections
 import os

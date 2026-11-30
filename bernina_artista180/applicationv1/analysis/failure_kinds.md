@@ -1902,3 +1902,85 @@ out inline" -- and the blanket then stands in for reading the entries. Nine
 module routines were in that class. Eight were the blanket; one was this.
 Every entry now carries its own note with the enclosing V1 routine and the
 byte offset into it, so a new entry is visibly new.
+
+The address classes, and why counting cannot finish the job
+-----------------------------------------------------------
+
+`tools/staleaddr.py` asks the cheapest useful question about an absolute
+address in the C: how many times does each image's code name it? An address
+V1 never names and V2 names often is V2's, whatever the data map says, and
+that one question sorted 1,146 addresses into four classes and found most of
+what the port had left behind.
+
+It cannot finish, and the reason is worth stating precisely. The two
+machines' RAM pages overlap. H'115CBA is 11 references in V1 and 150 in V2;
+H'115C86 is 19 in V1 and 1 in V2; they are four bytes apart. No count and no
+range rule can say which build a given SITE in the C came from, so 102
+places in 43 addresses had no verdict at all -- and the header could only
+say "read the routine".
+
+`tools/bothsites.py` is that reading done mechanically, and the question it
+asks has a yes-or-no answer: **does V1's own listing name the address inside
+the V1 routine this C routine stands for?** The routine's V1 address comes
+out of its doc comment, the span runs to the routine's own end, and because
+the C factors helpers out of code V1 writes inline the search is retried in
+the callers, two deep.
+
+    83 of the 102   confirmed in the routine itself
+    11              in routines nothing reaches -- transcription
+     8              at file scope, where there is no routine to look inside
+     0              left
+
+The eight were read by hand and one of them was worth the whole exercise.
+`ITEM_LIST_DISPLAY` is H'11AEF6, and all four `ITEM_*` macros carry V2's
+addresses: H'11AE2A, H'11AE2C and H'11B08A do not occur once in V1's image.
+H'11AEF6 is in the "both" class only because V1 uses it for something else
+-- panel_strip_box's memo word for key 2, stored at H'2100C2 and read and
+written at H'2102AE and H'2102E8, one word of the run H'11AEEC..H'11AF0E
+whose every other word is V1-only. Nothing live reads the macros, so the
+collision is harmless today; a store through ITEM_LIST_DISPLAY lands on a
+word panel_strip_box depends on, so the day one of its five unreachable
+users becomes reachable it corrupts a strip light rather than failing.
+
+### Three span rules, two of them wrong
+
+The yes-or-no question is only as good as the span, and the span rule was
+wrong twice before it was right:
+
+  * **to the next address V1 calls.** A routine's own branch targets are in
+    the entry set, and so is any longword that happens to point inside it,
+    so the span stopped a few instructions in. needle_position_set came out
+    as H'204618..H'204692 when the H'115CBA it was being asked about is at
+    H'2046AA. Fifty-two sites read as not-found from this alone.
+  * **the first inline comment address, for a routine with no comment of
+    its own.** That put isr_motors_12_body at H'209FBE -- a mid-routine arm
+    -- and its span began past five of the table reads in question.
+  * **the group heading above it**, the other obvious fallback, put
+    panel_strip_box at H'210782, which is the routine AFTER it in V1.
+
+The rule that works is the minimum of the last two, because a routine
+starts no later than the earliest address any comment of its own or of its
+group names. Each candidate on its own gets a real case wrong; neither wins
+by argument.
+
+### Two bugs that made the counting quieter
+
+Both would have stayed invisible, because both reduce the number of things
+reported:
+
+  * **a definition on one line matched no span.** `live_spans` wanted a
+    definition line ending in `)` or `{`, so `u8 picker_pos_low(void) {
+    return REG8(0x001158CDUL); }` fell outside every span and the liveness
+    test answered True by its own default. Every one-line routine in the
+    tree counted as live however its comment described it, and
+    picker_pos_low is NOT PLACED.
+  * **a quoted code sample counted as a use.** sew_params_clamp's comment
+    shows the two lines the C used to have, H'11A3E2 among them. That is
+    the one thing in a file that is certainly not a use of the address, and
+    it was the sixth of the six live V2-only sites the header called false.
+
+The habit worth keeping from this: when a tool's header explains a whole
+class in one sentence, the sentence is doing the work the tool was built to
+do. Three of this session's findings -- module_size_step's missing
+hoop-fits, ITEM_LIST_DISPLAY's collision, and the one-line-definition hole
+-- were all inside a class that had a sentence like that over it.

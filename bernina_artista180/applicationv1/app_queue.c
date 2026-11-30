@@ -580,6 +580,13 @@ void stitch_variants_build(void)
     else                      len = (u16)((u16)(len << 1)      + 0x0013);
 
     mem_copy((u8 *)dst, (const u8 *)src, len);
+    /* H'0E0014 spelled out for i == 0 and computed in the loop below, which
+     * is the same slot either way. V1 computes it both times -- ADD.L
+     * #H'000E0000,ER6 then ADD.L #H'00000014,ER6 at H'2043C2 -- so its
+     * listing never names the address, and tools/storeaudit.py reports
+     * "the C stores to H'0E0014" that nothing in V1 appears to. It is the
+     * first of the four false reports storeaudit's own header describes,
+     * and the header uses this very address as its example. */
     REG32(0x0E0014UL) = dst;
     REG32(0x00115CC4UL + (u32)(short)(u16)(i << 2)) = dst;
     i++;

@@ -1977,6 +1977,12 @@ void panel_strip_choose(void)
  * box value is the panel key -- so the same word is both the box's value
  * here and a key over there.
  */
+/* The store to H'FFFEFA is V1's, written out once per arm rather than
+ * factored: H'215018 masks with H'F8 and stores with no OR at all, which is
+ * the code-nought arm, H'2150A2 masks and ORs H'01, and so on through the
+ * six. tools/storeaudit.py reports this as a store the C makes and V1 does
+ * not, which is its second kind of false report -- the store is in the
+ * CALLER in V1 because V1 has no such helper. */
 static void picture_choice(u16 index, u32 picture, u32 second, u8 code)
 {
     message_show_held(index);
