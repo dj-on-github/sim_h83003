@@ -1340,6 +1340,8 @@ void module_go_check(void);
 void module_go_report(void);
 void module_area_restore(void);
 void module_box4_press(u8 on);
+void module_box6_press(u8 on);
+void module_redraw_service(void);
 void module_box34_pick(u8 three);
 void module_lit_box(u16 box);
 void module_box3_grey(void);

@@ -131911,6 +131911,720 @@
    "rebuilt": {
     "symbol": "_service_dispatch"
    }
+  },
+  {
+   "name": "loop_tick",
+   "boot": 1900000,
+   "original": {
+    "addr": "2084A4"
+   },
+   "rebuilt": {
+    "symbol": "_loop_tick"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "foot_zero",
+   "boot": 1900000,
+   "original": {
+    "addr": "208CFE"
+   },
+   "rebuilt": {
+    "symbol": "_foot_zero"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "position_capture_on",
+   "boot": 1900000,
+   "original": {
+    "addr": "20AE0E"
+   },
+   "rebuilt": {
+    "symbol": "_position_capture_on"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "message_state_held",
+   "boot": 1900000,
+   "original": {
+    "addr": "234F92",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_message_state_held",
+    "result": "r0l"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "queue_entry_commit",
+   "boot": 1900000,
+   "original": {
+    "addr": "222D60"
+   },
+   "rebuilt": {
+    "symbol": "_queue_entry_commit"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "pattern_default_restore",
+   "boot": 1900000,
+   "original": {
+    "addr": "20158E"
+   },
+   "rebuilt": {
+    "symbol": "_pattern_default_restore"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "stitch_next_or_variant (a plain pass)",
+   "boot": 1900000,
+   "original": {
+    "addr": "20508C"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_next_or_variant"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "sensor_a_alarm",
+   "boot": 1900000,
+   "original": {
+    "addr": "206A06"
+   },
+   "rebuilt": {
+    "symbol": "_sensor_a_alarm"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "service_motor_cycle",
+   "boot": 1900000,
+   "original": {
+    "addr": "20923C"
+   },
+   "rebuilt": {
+    "symbol": "_service_motor_cycle"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "service_motor_home",
+   "boot": 1900000,
+   "original": {
+    "addr": "2091D6"
+   },
+   "rebuilt": {
+    "symbol": "_service_motor_home"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "service_sew_slow",
+   "boot": 1900000,
+   "original": {
+    "addr": "2090D4"
+   },
+   "rebuilt": {
+    "symbol": "_service_sew_slow"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "service_sew_fast",
+   "boot": 1900000,
+   "original": {
+    "addr": "209036"
+   },
+   "rebuilt": {
+    "symbol": "_service_sew_fast"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "machine_init",
+   "boot": 1900000,
+   "original": {
+    "addr": "2064EA"
+   },
+   "rebuilt": {
+    "symbol": "_machine_init"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "main_loop_service",
+   "boot": 1900000,
+   "original": {
+    "addr": "209492"
+   },
+   "rebuilt": {
+    "symbol": "_main_loop_service"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "main_loop_normal",
+   "boot": 1900000,
+   "original": {
+    "addr": "206020"
+   },
+   "rebuilt": {
+    "symbol": "_main_loop_normal"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "embroidery_service (the link not open yet)",
+   "boot": 1900000,
+   "fill": {},
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (gone for good, state EE)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "EE"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the link not open, the module answering)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "01",
+    "110C8F:1": "80"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the link not open, the retry count at the top)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "01",
+    "110CAE:1": "C8"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the link handed over, state 02)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "02",
+    "FFFEC4:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the link handed over, state 03)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "03",
+    "FFFEC4:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the running state, nothing asked for)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the running state, the machine talking)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110C9C:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the shutdown, the first step)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "FF",
+    "FFFEC4:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the shutdown, the second step)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "FF",
+    "FFFEC4:1": "01",
+    "110CB5:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (a state the dispatch does not cover)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "7F",
+    "FFFEC4:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "module_redraw_service (state 00)",
+   "boot": 1900000,
+   "fill": {
+    "115890:1": "01",
+    "11EF6F:1": "00",
+    "11A661:1": "00",
+    "110CC2:1": "00"
+   },
+   "original": {
+    "addr": "236018"
+   },
+   "rebuilt": {
+    "symbol": "_module_redraw_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "module_redraw_service (state 01)",
+   "boot": 1900000,
+   "fill": {
+    "115890:1": "01",
+    "11EF6F:1": "00",
+    "11A661:1": "00",
+    "110CC2:1": "01"
+   },
+   "original": {
+    "addr": "236018"
+   },
+   "rebuilt": {
+    "symbol": "_module_redraw_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "module_redraw_service (state 02)",
+   "boot": 1900000,
+   "fill": {
+    "115890:1": "01",
+    "11EF6F:1": "00",
+    "11A661:1": "00",
+    "110CC2:1": "02"
+   },
+   "original": {
+    "addr": "236018"
+   },
+   "rebuilt": {
+    "symbol": "_module_redraw_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "module_redraw_service (state 03)",
+   "boot": 1900000,
+   "fill": {
+    "115890:1": "01",
+    "11EF6F:1": "00",
+    "11A661:1": "00",
+    "110CC2:1": "03"
+   },
+   "original": {
+    "addr": "236018"
+   },
+   "rebuilt": {
+    "symbol": "_module_redraw_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "module_redraw_service (state 04)",
+   "boot": 1900000,
+   "fill": {
+    "115890:1": "01",
+    "11EF6F:1": "00",
+    "11A661:1": "00",
+    "110CC2:1": "04"
+   },
+   "original": {
+    "addr": "236018"
+   },
+   "rebuilt": {
+    "symbol": "_module_redraw_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "module_redraw_service (state 05)",
+   "boot": 1900000,
+   "fill": {
+    "115890:1": "01",
+    "11EF6F:1": "00",
+    "11A661:1": "00",
+    "110CC2:1": "05"
+   },
+   "original": {
+    "addr": "236018"
+   },
+   "rebuilt": {
+    "symbol": "_module_redraw_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "module_redraw_service (state 06)",
+   "boot": 1900000,
+   "fill": {
+    "115890:1": "01",
+    "11EF6F:1": "00",
+    "11A661:1": "00",
+    "110CC2:1": "06"
+   },
+   "original": {
+    "addr": "236018"
+   },
+   "rebuilt": {
+    "symbol": "_module_redraw_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "module_redraw_service (state 07)",
+   "boot": 1900000,
+   "fill": {
+    "115890:1": "01",
+    "11EF6F:1": "00",
+    "11A661:1": "00",
+    "110CC2:1": "07"
+   },
+   "original": {
+    "addr": "236018"
+   },
+   "rebuilt": {
+    "symbol": "_module_redraw_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "module_redraw_service (state 08)",
+   "boot": 1900000,
+   "fill": {
+    "115890:1": "01",
+    "11EF6F:1": "00",
+    "11A661:1": "00",
+    "110CC2:1": "08"
+   },
+   "original": {
+    "addr": "236018"
+   },
+   "rebuilt": {
+    "symbol": "_module_redraw_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "module_redraw_service (state 09)",
+   "boot": 1900000,
+   "fill": {
+    "115890:1": "01",
+    "11EF6F:1": "00",
+    "11A661:1": "00",
+    "110CC2:1": "09"
+   },
+   "original": {
+    "addr": "236018"
+   },
+   "rebuilt": {
+    "symbol": "_module_redraw_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "module_redraw_service (state 0A)",
+   "boot": 1900000,
+   "fill": {
+    "115890:1": "01",
+    "11EF6F:1": "00",
+    "11A661:1": "00",
+    "110CC2:1": "0A"
+   },
+   "original": {
+    "addr": "236018"
+   },
+   "rebuilt": {
+    "symbol": "_module_redraw_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "module_redraw_service (state 0B)",
+   "boot": 1900000,
+   "fill": {
+    "115890:1": "01",
+    "11EF6F:1": "00",
+    "11A661:1": "00",
+    "110CC2:1": "0B"
+   },
+   "original": {
+    "addr": "236018"
+   },
+   "rebuilt": {
+    "symbol": "_module_redraw_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "module_redraw_service (nothing asked for)",
+   "boot": 1900000,
+   "fill": {
+    "115890:1": "00"
+   },
+   "original": {
+    "addr": "236018"
+   },
+   "rebuilt": {
+    "symbol": "_module_redraw_service"
+   },
+   "steps": 400000
+  },
+  {
+   "name": "module_redraw_service (the countdown running)",
+   "boot": 1900000,
+   "fill": {
+    "115890:1": "01",
+    "11EF6F:1": "40",
+    "11A661:1": "00"
+   },
+   "original": {
+    "addr": "236018"
+   },
+   "rebuilt": {
+    "symbol": "_module_redraw_service"
+   },
+   "steps": 400000
+  },
+  {
+   "name": "module_redraw_service (the screen not laid out)",
+   "boot": 1900000,
+   "fill": {
+    "115890:1": "01",
+    "11A661:1": "01"
+   },
+   "original": {
+    "addr": "236018"
+   },
+   "rebuilt": {
+    "symbol": "_module_redraw_service"
+   },
+   "steps": 400000
+  },
+  {
+   "name": "module_redraw_service (a state past the table)",
+   "boot": 1900000,
+   "fill": {
+    "115890:1": "01",
+    "11EF6F:1": "00",
+    "11A661:1": "00",
+    "110CC2:1": "20"
+   },
+   "original": {
+    "addr": "236018"
+   },
+   "rebuilt": {
+    "symbol": "_module_redraw_service"
+   },
+   "steps": 400000
+  },
+  {
+   "name": "module_box6_press (put back)",
+   "boot": 1900000,
+   "original": {
+    "addr": "213896",
+    "regs": {
+     "er6": "00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_box6_press",
+    "regs": {
+     "er0": "00"
+    }
+   },
+   "steps": 400000
+  },
+  {
+   "name": "module_box6_press (lit)",
+   "boot": 1900000,
+   "original": {
+    "addr": "213896",
+    "regs": {
+     "er6": "01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_box6_press",
+    "regs": {
+     "er0": "01"
+    }
+   },
+   "steps": 400000
+  },
+  {
+   "name": "module_size_show (both nought)",
+   "boot": 1900000,
+   "original": {
+    "addr": "228478",
+    "regs": {
+     "er6": "0000"
+    },
+    "stack": {
+     "4": "2:0000"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_size_show",
+    "regs": {
+     "er0": "0000",
+     "er1": "0000"
+    }
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_size_show (a small pair)",
+   "boot": 1900000,
+   "original": {
+    "addr": "228478",
+    "regs": {
+     "er6": "0020"
+    },
+    "stack": {
+     "4": "2:0014"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_size_show",
+    "regs": {
+     "er0": "0020",
+     "er1": "0014"
+    }
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_size_show (a large pair)",
+   "boot": 1900000,
+   "original": {
+    "addr": "228478",
+    "regs": {
+     "er6": "012C"
+    },
+    "stack": {
+     "4": "2:00C8"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_size_show",
+    "regs": {
+     "er0": "012C",
+     "er1": "00C8"
+    }
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_size_show (the across only)",
+   "boot": 1900000,
+   "original": {
+    "addr": "228478",
+    "regs": {
+     "er6": "00FA"
+    },
+    "stack": {
+     "4": "2:0000"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_size_show",
+    "regs": {
+     "er0": "00FA",
+     "er1": "0000"
+    }
+   },
+   "steps": 2000000
   }
  ],
  "fills": {

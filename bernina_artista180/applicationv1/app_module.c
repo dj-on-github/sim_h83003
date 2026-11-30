@@ -3044,6 +3044,24 @@ void module_box4_press(u8 on)
     }
 }
 
+/* H'213896. Box SIX lit or put back, the same shape as box four's above.
+ *
+ * It is called from one place, H'23611E, inside the pass the module's
+ * screen settles with. V2 has no counterpart to that pass, which is why
+ * panel_any_set's comment -- the routine V2 reaches H'2138A6 from -- said
+ * nothing in V1 calls this: nothing V2 knows about does. */
+void module_box6_press(u8 on)
+{
+    if (on != 0) {
+        if (hitbox_kind(0x0006) == 0x01) {
+            hitbox_set_state(0x0006, 0x0006, 0x00, 0);
+        }
+        hitbox_set_state(0x0006, 0x0006, 0x01, 0);
+    } else {
+        hitbox_set_state(0x0006, 0x0006, 0x00, 0);
+    }
+}
+
 /* H'21394E. Boxes three and four as a pair: one lit is the other plain. */
 void module_box34_pick(u8 three)
 {
@@ -3486,11 +3504,14 @@ void module_measure_first(void)
     module_colours_show();
 }
 
-/* H'229546 and H'22829C. The two ways the hoop's own numbers are shown.
+/* H'228478 and H'22829C. The two ways the hoop's own numbers are shown.
  *
- * The first puts how big the design is -- the two bytes of the slot's block
- * added -- as a percentage in the top right and the weight underneath it,
- * both built in the scratch string at H'11EEF4 with their unit appended.
+ * The first, H'228478, puts how big the design is -- the two bytes of the
+ * slot's block added -- as a percentage in the top right and the weight
+ * underneath it, both built in the scratch string at H'11EEF4 with their
+ * unit appended. Its address was given as H'229546 and H'22829C, and the
+ * second of those is module_scale_show below; H'2284A0 and H'2284A8, which
+ * read the slot's two bytes and add them, settle it.
  *
  * The second is the four numbers of the scaling screen: the two sizes
  * doubled, and two more taken from two hundred, in the four places down the
@@ -6592,4 +6613,433 @@ void module_number_centred(short n, u16 x0, u16 y0, u16 x1, u16 y1)
     int_to_decimal(n, (char *)0x0011EEF4UL);
     text_draw((const char *)0x0011EEF4UL, x0, y0, x1, y1,
               0x0001, 0x02, (const u8 *)0x00115180UL);
+}
+
+/* ---- the module's own service pass --------------------------------------
+ * H'22B8C0, reached from H'206020 as main_loop_normal's first call, and
+ * until now the last stub in the application.
+ *
+ * Twenty-three of the forty-nine addresses it calls are not reconstructed.
+ * They are stubbed below rather than left out: a stub that does nothing is
+ * visible in a diff, and the paths that do not need one are then right.
+ * analysis/embroidery_service.md lists them with their sizes and the order
+ * to take them in.
+ *
+ * The names are the addresses, because what they do is not known yet.
+ */
+STUB(module_sub_228CE2, 228CE2)   /*  672 bytes */
+STUB(module_sub_22CFA6, 22CFA6)   /* 1148 bytes */
+STUB(module_sub_22D478, 22D478)   /*   80 bytes */
+STUB(module_sub_22D642, 22D642)   /*  202 bytes */
+STUB(module_sub_22D70C, 22D70C)   /*  554 bytes */
+STUB(module_sub_22D9A8, 22D9A8)   /*  988 bytes */
+STUB(module_sub_22DF78, 22DF78)   /*  654 bytes */
+STUB(module_sub_22E37C, 22E37C)   /*  404 bytes */
+STUB(module_sub_22E8FE, 22E8FE)   /* 1318 bytes */
+STUB(module_sub_22F1EA, 22F1EA)   /*  384 bytes */
+STUB(module_sub_22F892, 22F892)   /*  542 bytes */
+STUB(module_sub_2316A8, 2316A8)   /*  222 bytes */
+STUB(module_sub_232328, 232328)   /* 1078 bytes */
+STUB(module_sub_2342DE, 2342DE)   /*  228 bytes */
+STUB(module_sub_234634, 234634)   /*  540 bytes */
+STUB(module_sub_234850, 234850)   /*  412 bytes */
+STUB(module_sub_2349EC, 2349EC)   /*  the owner service, see link_claim */
+STUB(module_sub_234BC2, 234BC2)   /*  312 bytes */
+STUB(module_sub_234E36, 234E36)   /*  320 bytes */
+STUB(module_sub_235D66, 235D66)   /*  690 bytes */
+STUB(module_sub_236C82, 236C82)   /*  218 bytes */
+STUB(module_sub_2370D0, 2370D0)   /*  182 bytes */
+
+/* H'236018. The pass the module's screen settles with: H'11EF6F counts down
+ * from H'7D while H'115890 is up, and when it reaches nought the screen is
+ * redrawn for whichever of twelve states H'110CC2 is in.
+ *
+ * H'236020 writes H'7D whenever H'115890 is DOWN, so a screen that has not
+ * asked for anything keeps the counter loaded; the countdown only runs once
+ * something has asked and the screen has been laid out (H'11A661 nought).
+ *
+ * The twelve arms are the table at H'236088. States nought, one, H'0A and
+ * H'0B do nothing, and the other eight all begin by turning back if
+ * H'110CBA -- the link's refused-owner byte -- is up.
+ */
+void module_redraw_service(void)
+{
+    if (REG8(0x00115890UL) == 0) {
+        REG8(0x0011EF6FUL) = 0x7D;
+        return;
+    }
+    if (REG8(0x0011A661UL) != 0) return;
+
+    if (REG8(0x0011EF6FUL) != 0) {
+        REG8(0x0011EF6FUL) = (u8)(REG8(0x0011EF6FUL) - 1);
+        return;
+    }
+
+    REG8(0x00115890UL) = 0x00;
+    REG8(0x0011EF6FUL) = 0x7D;
+
+    if (REG8(0x00110CC2UL) > 0x0B) return;
+
+    switch (REG8(0x00110CC2UL)) {
+    case 0x00:
+    case 0x01:
+        return;
+
+    /* H'2360C0 and H'2360E6, the same five instructions twice. */
+    case 0x02:
+    case 0x03:
+        if (REG8(0x00110CBAUL) != 0) return;
+        if (REG8(0x00110CBCUL) != 0) {
+            REG8(0x00110CB2UL) = 0x01;
+            REG8(0x00110CDFUL) = 0x01;
+        }
+        return;
+
+    /* H'23610C. The grid handed over: box six lit from H'110CC7, the state
+     * put to H'09, and the design redrawn out of the third buffer. */
+    case 0x04:
+        if (REG8(0x00110CBAUL) != 0) return;
+        module_box6_press(REG8(0x00110CC7UL));
+        (void)module_busy();
+        REG8(0x00110C98UL) = 0x09;
+        REG8(0x00110C9CUL) = 0x01;
+        REG8(0x00110C8EUL) &= (u8)~0x01;
+        REG8(0x00110C8EUL) &= (u8)~0x02;
+        region_copy(0x0026, 0x002C, 0x00EA, 0x00EA, 0x002C,
+                    0x000ED600UL, LCD_FRAME_A);
+        module_colour_bitmap(REG8(0x00110CBDUL));
+        label_colours();
+        module_size_labels((short)REG16(0x0011EF30UL),
+                           (short)REG16(0x0011EF32UL));
+        label_minutes((short)REG16(0x0011EF34UL));
+        return;
+
+    /* H'2361AA. The same redraw, and the cursor asked for afterwards. */
+    case 0x05:
+        if (REG8(0x00110CBAUL) != 0) return;
+        (void)module_busy();
+        region_copy(0x0026, 0x002C, 0x00EA, 0x00EA, 0x002C,
+                    0x000ED600UL, LCD_FRAME_A);
+        module_colour_bitmap(REG8(0x00110CBDUL));
+        module_size_labels((short)REG16(0x0011EF30UL),
+                           (short)REG16(0x0011EF32UL));
+        label_minutes((short)REG16(0x0011EF34UL));
+        REG8(0x00110CC9UL) = 0x01;
+        return;
+
+    /* H'236224. */
+    case 0x06:
+        if (REG8(0x00110CBAUL) != 0) return;
+        (void)module_busy();
+        if (REG8(0x00110CBCUL) != 0) module_grid_draw();
+        return;
+
+    /* H'236244. */
+    case 0x07:
+        if (REG8(0x00110CBAUL) != 0) return;
+        module_colours_show();
+        module_box34_pick(0x01);
+        module_box34_pick(0x00);
+        if (REG8(0x00110CBCUL) != 0) REG8(0x00110C8EUL) |= 0x10;
+        return;
+
+    /* H'236276. */
+    case 0x08:
+        if (REG8(0x00110CBAUL) != 0) return;
+        module_box4_press(REG8(0x00115903UL +
+            (u32)(long)(short)(u16)((u16)(0x000C * (u16)REG8(0x00115C6EUL)))));
+        module_hoop_pictures();
+        module_size_show(REG16(0x0011EF30UL), REG16(0x0011EF32UL));
+        if (REG8(0x00110CBCUL) != 0) REG8(0x00110C8EUL) |= 0x10;
+        return;
+
+    /* H'2362C6. */
+    case 0x09:
+        if (REG8(0x00110CBAUL) != 0) return;
+        module_hoop_pictures();
+        module_scale_show(REG16(0x0011EF30UL), REG16(0x0011EF32UL));
+        if (REG8(0x00110CBCUL) != 0) REG8(0x00110C8EUL) |= 0x10;
+        return;
+
+    case 0x0A:
+    case 0x0B:
+    default:
+        return;
+    }
+}
+
+/* The nine bytes of module state the shadow registers carry, published at
+ * the head of every pass and zeroed again when the link is started. */
+static void module_shadow_publish(void)
+{
+    REG8(0xFFFD3AUL) = REG8(0x00110C8AUL);
+    REG8(0xFFFD3BUL) = REG8(0x00110C8BUL);
+    REG8(0xFFFD3CUL) = REG8(0x00110C8DUL);
+    REG8(0xFFFD3DUL) = REG8(0x00110D15UL);
+    REG8(0xFFFD3EUL) = REG8(0x00110C8EUL);
+    REG8(0xFFFD3FUL) = REG8(0x00110C8FUL);
+    REG8(0xFFFD40UL) = REG8(0x00110C90UL);
+    REG8(0xFFFD41UL) = REG8(0x00110C91UL);
+    REG8(0xFFFD45UL) = REG8(0x000FFFFCUL);
+    REG8(0xFFFD46UL) = REG8(0x000FFFFDUL);
+}
+
+/* H'22B950. The link started: the three timings put down, the shadows
+ * cleared with H'CD in two of them, and the state moved to one. */
+static void module_link_start(void)
+{
+    sci0_module_init();
+
+    REG8(0x00110CE4UL) = 0x1C;
+    REG8(0x00110CE5UL) = 0x3C;
+    REG8(0x00110CE6UL) = 0x96;
+
+    REG8(0xFFFD3AUL) = 0x00;
+    REG8(0xFFFD3BUL) = 0x00;
+    REG8(0xFFFD3CUL) = 0x00;
+    REG8(0xFFFD3DUL) = 0x00;
+    REG8(0xFFFD3EUL) = 0x00;
+    REG8(0xFFFD3FUL) = 0x00;
+    REG8(0xFFFD40UL) = 0x00;
+    REG8(0xFFFD41UL) = 0x00;
+    REG8(0xFFFD42UL) = 0x00;
+    REG8(0xFFFD43UL) = 0x00;
+    REG8(0xFFFD44UL) = 0xCD;
+    REG8(0xFFFD45UL) = 0x00;
+    REG8(0xFFFD46UL) = 0x00;
+    REG8(0xFFFD47UL) = 0xCD;
+
+    REG8(0x00110CACUL) = 0x01;
+}
+
+/* H'22BD50. The hoop's fourteen corner words put back to nought. */
+static void module_corners_clear(void)
+{
+    u32 a;
+
+    REG16(0x0011EF02UL) = 0x0000;
+    REG16(0x0011EF04UL) = 0x0000;
+    REG16(0x0011EF06UL) = 0x0000;
+    REG16(0x0011EF08UL) = 0x0000;
+    for (a = 0x0011EF0CUL; a <= 0x0011EF1EUL; a += 2) {
+        REG16(a) = 0x0000;
+    }
+}
+
+/* H'22BE98. The three things every pass ends with, whatever state it was
+ * in -- except the three states that return before reaching them. */
+static void module_service_tail(void)
+{
+    if (REG8(0xFFFF71UL) & 0x01) link_send_stop();
+    if (rom_host_confirmed() == 0x0001) module_sub_22D642();
+    if (REG8(0x00110C8EUL) & 0x10) module_design_outline();
+}
+
+/* H'22BA82. The fourteen request bytes state 4 asks about in turn, and
+ * whatever each one wants done. */
+static void module_requests_service(void)
+{
+    if (REG8(0x00110C93UL) != 0 && link_idle3() != 0) {
+        REG8(0x0011EEC3UL) = 0x03;
+        link_send_start();
+        REG8(0x00110C93UL) = 0x00;
+    }
+
+    if (REG8(0x00110CAAUL) != 0 && link_idle3() != 0) {
+        draw_rect(0x0026, 0x0053, 0x00C1, 0x00EA, LCD_FRAME_A, 0x00, 0x01);
+        module_hoop_outline();
+        module_hoop_pictures();
+        REG8(0x00110C8EUL) |= 0x10;
+        REG8(0x00110CAAUL) = 0x00;
+    }
+
+    if (REG8(0x00110C94UL) != 0 && module_link_quiet() != 0) {
+        link_send_start();
+        REG8(0x00110C94UL) = 0x00;
+    }
+
+    if (REG8(0x00110CCDUL) != 0) module_reset_wait();
+    if (REG8(0x00110C9FUL) != 0) module_sub_22D9A8();
+    if (REG8(0x00110CAFUL) != 0) module_sub_22DF78();
+    if (REG8(0x00110CC9UL) != 0) module_sub_22CFA6();
+    if (REG8(0x00110CB2UL) != 0) module_sub_22E8FE();
+    if (REG8(0x00110CB8UL) != 0) module_sub_232328();
+    if (REG8(0x00110CBBUL) != 0) module_sub_22F1EA();
+    if (REG8(0x00110CBEUL) > 0x05) module_screen_step();
+    if (REG8(0x00110CD5UL) != 0) (void)module_running();
+    if (REG8(0x00110CD6UL) != 0) module_sub_234634();
+    if (REG8(0x00110CD9UL) != 0) module_sub_234E36();
+    if (REG8(0x00110CD7UL) != 0) (void)module_lid_check();
+    if (REG8(0x00110CDAUL) != 0) module_sub_234BC2();
+    if (REG8(0x00110CDBUL) != 0) module_sub_2349EC();
+
+    module_sub_228CE2();
+    module_sub_236C82();
+
+    /* H'22BC20 reads the WORD at H'110C8A and tests bit 5 of its low half,
+     * which is bit 5 of the byte at H'110C8B. */
+    if (REG8(0x00110C8BUL) & 0x20) module_sub_234850();
+
+    if ((REG8(0x00110C8DUL) & 0x08) || REG8(0x00110CB4UL) != 0) {
+        module_sub_22D70C();
+    }
+    if (REG8(0x00110CE0UL) != 0) module_sub_22D478();
+
+    if (REG8(0x00110C8DUL) & 0x10) {
+        if (REG8(0x00110CC2UL) != 0x01) {
+            module_buffers_clear();
+            REG8(0x00110C9CUL) = 0x00;
+            REG8(0x00110C98UL) = 0x00;
+            module_go_settings();
+        }
+        REG8(0x00110C8DUL) &= (u8)~0x10;
+    }
+
+    module_sub_2342DE();
+    module_redraw_service();
+    module_sub_2370D0();
+    module_sub_2316A8();
+
+    if (REG8(0x00110CB3UL) != 0) module_sub_22F892();
+
+    module_cursor_line(REG8(0x000FFFC0UL));
+    if (REG8(0x000FFFE0UL) != 0) module_send_step();
+    module_colour_step_service();
+
+    if (REG8(0x00110C9DUL) == 0) return;
+
+    module_panel_blink(0x01);
+
+    if (REG8(0x00110C9DUL) == 0x01) {
+        draw_rect(0x0026, 0x0053, 0x00C1, 0x00EA, LCD_FRAME_A, 0x00, 0x01);
+        module_hoop_outline();
+        REG8(0x00110C9DUL) = (u8)(REG8(0x00110C9DUL) + 1);
+    }
+
+    if (REG8(0x00110C8EUL) & 0x04) {
+        REG8(0x00110C8EUL) &= (u8)~0x04;
+        module_fixed_box(0x01);
+        module_sub_22E37C();
+        module_hoop_outline();
+    }
+
+    if (!(REG8(0x00110C8EUL) & 0x08)) {
+        REG8(0x00110C9DUL) = 0x00;
+        module_panel_blink(0x00);
+        module_corners_clear();
+    }
+}
+
+/* H'22BDAA. State H'FF: the link told to stop, then let go of. */
+static void module_shutdown_service(void)
+{
+    REG8(0xFFFD42UL) = REG8(0x00110CB5UL);
+    REG8(0xFFFD47UL) = (u8)(REG8(0xFFFD47UL) + 1);
+
+    if (REG8(0x00110CB5UL) == 0x00) {
+        if (module_link_quiet() == 0) return;
+
+        REG8(0x0011EEC3UL) = 0x03;
+        REG8(0x00115C4EUL) = 0x02;
+        link_send_start();
+        REG8(0x00110CB5UL) = (u8)(REG8(0x00110CB5UL) + 1);
+        return;
+    }
+
+    if (REG8(0x00110CB5UL) != 0x01) return;
+    if (link_idle3() == 0) return;
+
+    REG8(0x00110C8EUL) &= (u8)~0x02;
+    REG8(0x00110C8EUL) &= (u8)~0x01;
+    itu1_return();
+    REG8(0x00110CACUL) = 0xEE;
+    REG8(0x00110C8FUL) &= (u8)~0x80;
+    REG8(0xFFFEC4UL) &= (u8)~0x20;
+    REG8(0xFFFEC4UL) &= (u8)~0x01;
+    /* H'205FA0 is module_unpark -- the saved motor positions copied back
+     * and bits 1 and 5 of H'110D04 cleared -- not module_park, whose
+     * comment claims the same address and whose wait on H'110D28 never
+     * ends with the timers masked. */
+    module_unpark();
+    REG8(0x00110CB5UL) = 0x00;
+    REG8(0x00110CD0UL) = 0x00;
+    REG8(0x00110CC9UL) = 0x00;
+}
+
+/* H'22B8C0. One pass of the embroidery module's own service.
+ *
+ * H'110CAC is the state: H'EE is "gone and staying gone" and returns at
+ * once, nought starts the link up, 1 waits for the module to answer, 2 and
+ * 3 hand the link over, 4 is the long running state, and H'FF is the
+ * shutdown. Anything else falls through to the tail.
+ *
+ * Three of the paths return WITHOUT the tail -- H'22B946, H'22B9FA and
+ * H'22BA1C all branch to H'22BEBE, which is the pop and the RTS.
+ */
+void embroidery_service(void)
+{
+    u8 state;
+
+    module_shadow_publish();
+
+    if (REG8(0x00110CACUL) == 0xEE) return;
+
+    if (REG8(0x00110CACUL) == 0x00) module_link_start();
+
+    /* H'22B9D0. Until bit 0 of H'FFFEC4 is up the link is not open: the
+     * module is given H'C8 passes to answer, each one re-initialising the
+     * port, and when bit 7 of H'110C8F says it has, the link is claimed
+     * and the settings screen asked for. */
+    if (!(REG8(0xFFFEC4UL) & 0x01)) {
+        if (!(REG8(0x00110C8FUL) & 0x80)) {
+            if (REG8(0x00110CAEUL) < 0xC8) {
+                REG8(0x00110CAEUL) = (u8)(REG8(0x00110CAEUL) + 1);
+                sci0_module_init();
+            }
+            return;
+        }
+
+        REG8(0xFFFEC4UL) |= 0x01;
+        REG8(0xFFFEC4UL) |= 0x20;
+        REG8(0x00110CACUL) = 0x02;
+        module_talk_end();
+        module_go_settings();
+        return;
+    }
+
+    state = REG8(0x00110CACUL);
+
+    if (state >= 0x02 && state <= 0x03) {
+        link_line_release();
+        itu1_borrow();
+        module_state_clear();
+        REG8(0x00110CACUL) = 0x04;
+        REG8(0x0011EF37UL) = 0x01;
+        module_service_tail();
+        return;
+    }
+
+    if (state == 0x04) {
+        module_sub_235D66();
+
+        if (REG8(0x00110C9CUL) != 0) {
+            module_state_machine();
+            if (REG8(0xFFFEC6UL) != 0x00 && REG8(0xFFFEC6UL) != 0x05) {
+                module_service_tail();
+                return;
+            }
+            if (REG8(0x00110C98UL) >= 0x0D) {
+                module_service_tail();
+                return;
+            }
+        }
+
+        module_requests_service();
+        module_service_tail();
+        return;
+    }
+
+    if (state == 0xFF) module_shutdown_service();
+
+    module_service_tail();
 }

@@ -70,21 +70,15 @@ void machine_init(void)
     keys_scan_settled();        /* H'2083AA */
 }
 
-/* The two subsystems that are still to be reconstructed, and the only two
- * stubs left in the application.
+/* The screen dispatcher at H'21DD14 and the module's service pass at
+ * H'22B8C0 were the two stubs this file used to carry. Both are now
+ * written: the dispatcher is screen_dispatch in app_screen.c, and
+ * embroidery_service is at the end of app_module.c, where the module code
+ * and the link_idle3 helper it needs already are.
  *
- *   H'21DD14  the screen dispatcher: one switch on H'115883 over 79 screens,
- *             through the table at H'21DDB4. It reaches 354 routines and
- *             about 200 KB of the image -- every screen the operator sees.
- *
- *   H'22B8C0  the embroidery module's state machine, 420 instructions of
- *             sequencing over a further 150 routines in H'23xxxx-H'24xxxx.
- *
- * Both are called from the loops below. Returning from them leaves the
- * machine running with a blank screen and no module, which is what a stub
- * has to do; nothing else in the loops depends on either one.
- */
-STUB(embroidery_service, 2354AE)
+ * The service pass still calls twenty-three routines that are not
+ * reconstructed, and those are stubbed one by one beside it rather than as
+ * one stub over the whole thing -- see analysis/embroidery_service.md. */
 
 /* ---- the diagnostics screen -------------------------------------------
  * H'200F00. Forty-seven numbers put on the screen in four columns, and one
@@ -299,7 +293,11 @@ void service_exit(void)
 
 /* H'205EEC and H'205FA0. The pair that brackets talking to the embroidery
  * module: the first parks the machine and remembers where the steppers were,
- * the second puts them back.
+ * the second puts them back. module_park below is H'205EEC and
+ * module_unpark is H'205FA0 -- worth saying in order, because
+ * embroidery_service's H'22BE7C calls the second and a reader taking the
+ * first address of this comment as module_park's gets a routine whose wait
+ * on H'110D28 never ends with the timers masked.
  *
  * The wait in the middle is a real one -- BHI, so it runs until the tick
  * counter passes H'32 -- unlike the ones in the motor tests, which test the
