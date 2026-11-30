@@ -118115,8 +118115,7 @@
    },
    "fill": {
     "115883:1": "44",
-    "115892:1": "01",
-    "110D04:1": "00"
+    "115892:1": "01"
    },
    "original": {
     "addr": "21DD14"
@@ -118125,8 +118124,7 @@
     "symbol": "_screen_dispatch"
    },
    "fillBase": "f128",
-   "steps": 40000000,
-   "uncapped": true
+   "steps": 8000000
   },
   {
    "name": "screen_body_30 (the editing screen, laid out again)",
