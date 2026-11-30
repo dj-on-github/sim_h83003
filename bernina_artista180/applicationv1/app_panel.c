@@ -2093,11 +2093,11 @@ void screen_slot_two_screen(void)
     message_show_held(index);
 
     if (value == 0x0001) {
-        screen_stack_pop();
+        /* V1 has no screen stack: screen_stack_pop was V2's. */
         queue_save_ranges();
         REG8(0x001158DEUL) = 0x00;
     } else if (value == 0x0002) {
-        screen_stack_pop();
+        /* V1 has no screen stack: screen_stack_pop was V2's. */
         REG8(0x001158DEUL) = 0x00;
     } else {
         return;

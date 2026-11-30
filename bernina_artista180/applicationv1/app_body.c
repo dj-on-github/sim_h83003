@@ -383,12 +383,12 @@ void choice_screen_17A(void)
     message_show_held(index);
 
     if (value == 0x0001) {
-        screen_stack_pop();
+        /* V1 has no screen stack: screen_stack_pop was V2's. */
         REG8(0x00119E8AUL) = 0x01;
         screen_from_slot(0x04);
         REG8(0x00115892UL) = 0x01;
     } else if (value == 0x0002) {
-        screen_stack_pop();
+        /* V1 has no screen stack: screen_stack_pop was V2's. */
         REG8(0x00119E8AUL) = 0x00;
         screen_from_slot(0x04);
         REG8(0x00115892UL) = 0x01;
@@ -415,13 +415,13 @@ void choice_screen_1E3(void)
     message_show_held(index);
 
     if (value == 0x0001) {
-        screen_stack_pop();
+        /* V1 has no screen stack: screen_stack_pop was V2's. */
         REG8(0x00119EEFUL) = 0x01;
         REG8(0x0011A662UL) = 0x01;
         screen_from_slot(0x04);
         REG8(0x00115892UL) = 0x01;
     } else if (value == 0x0002) {
-        screen_stack_pop();
+        /* V1 has no screen stack: screen_stack_pop was V2's. */
         REG8(0x00119EEFUL) = 0x00;
         REG8(0x0011A662UL) = 0x01;
         screen_from_slot(0x04);
@@ -461,14 +461,14 @@ void menu_embroidery(void)
         REG8(0x0011F330UL) = 0x07;
         REG8(0x0011F331UL) = 0x07;
         screen_switch(0x37, 0x01, 0x00);
-        screen_stack_pop();
+        /* V1 has no screen stack: screen_stack_pop was V2's. */
     } else if (value == 0x0002) {
         REG8(0x00110CC2UL) = 0x07;
         REG8(0x0011F102UL) = 0x01;
         REG8(0x0011F330UL) = 0x00;
         REG8(0x0011F331UL) = 0x00;
         screen_switch(0x37, 0x01, 0x00);
-        screen_stack_pop();
+        /* V1 has no screen stack: screen_stack_pop was V2's. */
     }
 }
 
@@ -527,7 +527,7 @@ void menu_four_ways(void)
     else if (value == 0x0002) screen_switch(0x00, 0x01, 0x00);
     else if (value == 0x0003) screen_switch(0x31, 0x01, 0x00);
     else if (value == 0x001A) {
-        screen_stack_pop();
+        /* V1 has no screen stack: screen_stack_pop was V2's. */
         screen_switch(0x27, 0x01, 0x00);
     }
 }
@@ -1071,7 +1071,7 @@ void module_menu_screen(void)
         REG8(0x00110CA8UL) = 0x3E;
         screen_switch(0x37, 0x01, 0x00);
         pattern_mark_ready();
-        screen_stack_pop();
+        /* V1 has no screen stack: screen_stack_pop was V2's. */
         return;
     }
 
@@ -1103,7 +1103,7 @@ void module_menu_screen(void)
         screen_switch(0x12, 0x01, 0x00);
     }
 
-    screen_stack_pop();
+    /* V1 has no screen stack: screen_stack_pop was V2's. */
 }
 
 static u32 status_foot_record(u32 base)
@@ -1360,12 +1360,27 @@ u8 module_version_screen(u8 first_pass)
 
     if (value == 0x001A) {
         message_show_held(index);
-        screen_stack_pop();
+        /* V1 has no screen stack: screen_stack_pop was V2's. */
         screen_switch(0x4A, 0x01, 0x00);
     }
     return 0x00;
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * V1 HAS NO SCREEN STACK. Two arguments, and they are independent.
+ * H'119E8C and H'119E9B -- the flag and the depth-and-slots block the whole
+ * mechanism works through -- do not occur once in V1's image, which
+ * tools/staleaddr.py reports. And the twenty-five call sites the port had
+ * are not in V1 either: screen_body_00 at H'21DED4, to take the first of
+ * them, goes straight from the H'11A661 test to the four-longword copy with
+ * no call in front of it.
+ *
+ * The addresses these six carried -- H'21D0FC, H'21D178, H'21D1A4 and the
+ * rest -- are all inside trim_screen, which is H'21D042.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'21D1A4 and H'21D1AE. How deep the screen stack is, and what is at a
  * given depth. Entry zero of the stack is the depth itself, which is why
  * both read from the same address. */
@@ -1374,6 +1389,21 @@ u16 screen_stack_depth(void)
     return (u16)REG8(0x00119E9BUL);
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * V1 HAS NO SCREEN STACK. Two arguments, and they are independent.
+ * H'119E8C and H'119E9B -- the flag and the depth-and-slots block the whole
+ * mechanism works through -- do not occur once in V1's image, which
+ * tools/staleaddr.py reports. And the twenty-five call sites the port had
+ * are not in V1 either: screen_body_00 at H'21DED4, to take the first of
+ * them, goes straight from the H'11A661 test to the four-longword copy with
+ * no call in front of it.
+ *
+ * The addresses these six carried -- H'21D0FC, H'21D178, H'21D1A4 and the
+ * rest -- are all inside trim_screen, which is H'21D042.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 u8 screen_stack_at(u16 n)
 {
     return REG8(0x00119E9BUL + (u32)(long)(short)n);
@@ -1849,7 +1879,7 @@ void screen_body_00(void)
         u32 dst = 0x0011A666UL;
         u8 n;
 
-        screen_stack_push();
+        /* V1 has no screen stack: screen_stack_push was V2's. */
 
         for (n = 4; n != 0; n--) {
             REG32(dst) = REG32(src);
@@ -1946,7 +1976,7 @@ void screen_body_3E(void)
         u32 dst = 0x0011A666UL;
         u8 n;
 
-        screen_stack_push();
+        /* V1 has no screen stack: screen_stack_push was V2's. */
 
         for (n = 4; n != 0; n--) {
             REG32(dst) = REG32(src);
@@ -1988,7 +2018,7 @@ void screen_body_0D(void)
         u32 dst = 0x0011A666UL;
         u8 n;
 
-        screen_stack_push();
+        /* V1 has no screen stack: screen_stack_push was V2's. */
 
         for (n = 4; n != 0; n--) {
             REG32(dst) = REG32(src);
@@ -2068,7 +2098,7 @@ void screen_body_0E(void)
         u32 dst = 0x0011A666UL;
         u8 n;
 
-        screen_stack_push();
+        /* V1 has no screen stack: screen_stack_push was V2's. */
 
         for (n = 4; n != 0; n--) {
             REG32(dst) = REG32(src);
@@ -2104,7 +2134,7 @@ void screen_body_0F(void)
         u32 dst = 0x0011A666UL;
         u8 n;
 
-        screen_stack_push();
+        /* V1 has no screen stack: screen_stack_push was V2's. */
 
         for (n = 4; n != 0; n--) {
             REG32(dst) = REG32(src);
@@ -2375,7 +2405,7 @@ void screen_body_10(void)
         u32 dst = 0x0011A666UL;
         u8 n;
 
-        screen_stack_push();
+        /* V1 has no screen stack: screen_stack_push was V2's. */
 
         for (n = 4; n != 0; n--) {
             REG32(dst) = REG32(src);
@@ -2824,7 +2854,7 @@ void screen_body_43(void)
         u32 dst = 0x0011A666UL;
         u8 n;
 
-        screen_stack_push();
+        /* V1 has no screen stack: screen_stack_push was V2's. */
 
         for (n = 4; n != 0; n--) {
             REG32(dst) = REG32(src);
@@ -2950,7 +2980,7 @@ void screen_body_2F(void)
 void screen_body_01(void)
 {
     if (REG8(0x0011A661UL) != 0) {
-        screen_stack_push();
+        /* V1 has no screen stack: screen_stack_push was V2's. */
         setting_screen_lay_out(0x001143F0UL);
         REG8(0x0011A661UL) = 0x00;
     }
@@ -3192,7 +3222,7 @@ void screen_body_0C(void)
         u32 dst = 0x0011A666UL;
         u8 n;
 
-        screen_stack_push();
+        /* V1 has no screen stack: screen_stack_push was V2's. */
 
         for (n = 4; n != 0; n--) {
             REG32(dst) = REG32(src);
@@ -3469,7 +3499,7 @@ void screen_body_30(void)
         hitbox_fill_from_list(0x0016, 0x0019, 0x0001, 0x0011171AUL);
 
         if (REG8(0x00115883UL) == 0x44) {
-            screen_stack_push();
+            /* V1 has no screen stack: screen_stack_push was V2's. */
             hitbox_fill_boxed_from_list(0x0026, 0x0028, 0x0001, 0x00112926UL);
         }
 
@@ -3602,7 +3632,7 @@ void screen_body_41(void)
 void screen_body_31(void)
 {
     if (REG8(0x0011A661UL) != 0) {
-        screen_stack_push();
+        /* V1 has no screen stack: screen_stack_push was V2's. */
         plain_screen_lay_out(0x001144C6UL);
         REG8(0x0011A661UL) = 0x00;
     }
@@ -4806,7 +4836,7 @@ void screen_body_11(void)
         u32 dst = 0x0011A666UL;
         u8 n;
 
-        screen_stack_push();
+        /* V1 has no screen stack: screen_stack_push was V2's. */
 
         for (n = 4; n != 0; n--) {
             REG32(dst) = REG32(src);

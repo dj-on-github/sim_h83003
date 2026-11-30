@@ -375,6 +375,21 @@ void hitbox_paint(u16 index, u8 with_picture)
  * somewhere to go. H'119E8C says whether there is anything on it.
  */
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * V1 HAS NO SCREEN STACK. Two arguments, and they are independent.
+ * H'119E8C and H'119E9B -- the flag and the depth-and-slots block the whole
+ * mechanism works through -- do not occur once in V1's image, which
+ * tools/staleaddr.py reports. And the twenty-five call sites the port had
+ * are not in V1 either: screen_body_00 at H'21DED4, to take the first of
+ * them, goes straight from the H'11A661 test to the four-longword copy with
+ * no call in front of it.
+ *
+ * The addresses these six carried -- H'21D0FC, H'21D178, H'21D1A4 and the
+ * rest -- are all inside trim_screen, which is H'21D042.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'21D0FC. The current screen pushed, unless it is already on top. */
 void screen_stack_push(void)
 {
@@ -391,6 +406,21 @@ void screen_stack_push(void)
     REG8(0x00119E8CUL) = 0x01;
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * V1 HAS NO SCREEN STACK. Two arguments, and they are independent.
+ * H'119E8C and H'119E9B -- the flag and the depth-and-slots block the whole
+ * mechanism works through -- do not occur once in V1's image, which
+ * tools/staleaddr.py reports. And the twenty-five call sites the port had
+ * are not in V1 either: screen_body_00 at H'21DED4, to take the first of
+ * them, goes straight from the H'11A661 test to the four-longword copy with
+ * no call in front of it.
+ *
+ * The addresses these six carried -- H'21D0FC, H'21D178, H'21D1A4 and the
+ * rest -- are all inside trim_screen, which is H'21D042.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'21D178. One off the top, and the flag down when it empties. */
 void screen_stack_pop(void)
 {
@@ -459,6 +489,21 @@ u8 touch_allowed(u16 code)
 
 /* ---- three more that the screens share --------------------------------- */
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * V1 HAS NO SCREEN STACK. Two arguments, and they are independent.
+ * H'119E8C and H'119E9B -- the flag and the depth-and-slots block the whole
+ * mechanism works through -- do not occur once in V1's image, which
+ * tools/staleaddr.py reports. And the twenty-five call sites the port had
+ * are not in V1 either: screen_body_00 at H'21DED4, to take the first of
+ * them, goes straight from the H'11A661 test to the four-longword copy with
+ * no call in front of it.
+ *
+ * The addresses these six carried -- H'21D0FC, H'21D178, H'21D1A4 and the
+ * rest -- are all inside trim_screen, which is H'21D042.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'21FA76. Whether leaving for screen H'11A6C6 means the one being left
  * should go on the stack. KEY_75 and KEY_ECO never do; on the sewing
  * screen and the two like it, a jump to one of the settings screens does

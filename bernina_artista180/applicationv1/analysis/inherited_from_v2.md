@@ -568,3 +568,26 @@ more. None of that can be right, and none of it can be fixed one site at
 a time: the shape of V1's stopping sequence has to be read first, out of
 H'234CFA, H'234E36 and H'2289BE together. Left as it stands, with this
 note, rather than guessed at.
+
+## V1 has no screen stack
+
+The port had six routines for it -- screen_stack_push, screen_stack_pop,
+screen_stack_clear, screen_stack_depth, screen_stack_at and
+screen_leave_stacks -- and twenty-five call sites between the first two.
+None of it is V1's, and there are two independent arguments.
+
+H'119E8C and H'119E9B are the flag and the depth-and-slots block the whole
+mechanism works through, and tools/staleaddr.py reports both as V2-only:
+they do not occur once in V1's image. Thirteen of the C's uses were there.
+
+And the call sites are not in V1. screen_body_00 is H'21DED4, and it goes
+straight from the H'11A661 test to the four-longword copy out of H'11190C
+with no call in front of it; the port had a screen_stack_push there.
+
+The addresses the six carried -- H'21D0FC, H'21D178, H'21D1A4 and the rest
+-- are all inside trim_screen, which is H'21D042. claimedaddr.py had them
+in the "unreached" class for exactly that reason.
+
+All twenty-five call sites are gone and the six routines carry the
+UNREACHABLE note. No case moved: a case that reached a push would have
+failed, because the C wrote H'119E9B where the original wrote nothing.

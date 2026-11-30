@@ -1302,7 +1302,7 @@ u8 screen_touch(void)
                 }
             } else if (s == 0x42) {
                 message_show_held(index);
-                screen_stack_pop();
+                /* V1 has no screen stack: screen_stack_pop was V2's. */
                 dialog_backdrop_save(0x01);
                 screen_switch(REG8(0x0011A65CUL), 0x01, 0x00);
                 REG8(0x00FFFEE2UL) = 0x00;

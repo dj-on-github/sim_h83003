@@ -1850,6 +1850,14 @@ void queue_strip_screen(u8 fresh)
     }
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * V1 HAS NO SCREEN STACK -- see screen_stack_push in app_hitbox.c for the
+ * two arguments. H'119E8C and H'119E9B do not occur once in V1's image, and
+ * the call sites the port had are not in V1 either.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'21D1C4. The screen stack emptied. */
 void screen_stack_clear(void)
 {
