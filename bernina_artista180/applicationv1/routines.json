@@ -1660,6 +1660,114 @@
    "fillBase": "f625"
   },
   {
+   "name": "adc_read_sensor_a (the reading over the floor)",
+   "boot": 1900000,
+   "original": {
+    "addr": "207384"
+   },
+   "rebuilt": {
+    "symbol": "_adc_read_sensor_a"
+   },
+   "analog": {
+    "0": "11",
+    "1": "22",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "fillBase": "f625",
+   "fill": {
+    "119DC8:1": "10"
+   },
+   "reading": {
+    "0": "60"
+   }
+  },
+  {
+   "name": "adc_read_sensor_a (the reading over the floor, the count at its top)",
+   "boot": 1900000,
+   "original": {
+    "addr": "207384"
+   },
+   "rebuilt": {
+    "symbol": "_adc_read_sensor_a"
+   },
+   "analog": {
+    "0": "11",
+    "1": "22",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "fillBase": "f625",
+   "fill": {
+    "119DC8:1": "C8"
+   },
+   "reading": {
+    "0": "60"
+   }
+  },
+  {
+   "name": "adc_read_sensor_a (the reading under the floor)",
+   "boot": 1900000,
+   "original": {
+    "addr": "207384"
+   },
+   "rebuilt": {
+    "symbol": "_adc_read_sensor_a"
+   },
+   "analog": {
+    "0": "11",
+    "1": "22",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "fillBase": "f625",
+   "fill": {
+    "119DC8:1": "10"
+   },
+   "reading": {
+    "0": "20"
+   }
+  },
+  {
+   "name": "adc_read_sensor_a (the reading at the floor)",
+   "boot": 1900000,
+   "original": {
+    "addr": "207384"
+   },
+   "rebuilt": {
+    "symbol": "_adc_read_sensor_a"
+   },
+   "analog": {
+    "0": "11",
+    "1": "22",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "fillBase": "f625",
+   "fill": {
+    "119DC8:1": "10"
+   },
+   "reading": {
+    "0": "4C"
+   }
+  },
+  {
    "name": "adc_read_sensor_b",
    "boot": 1900000,
    "original": {
@@ -143706,6 +143814,66 @@
    }
   },
   {
+   "name": "pedal_scan (the last of the six at nought)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "00",
+    "110D23:1": "00",
+    "FFFEC4:1": "10",
+    "1158F7:1": "10"
+   }
+  },
+  {
+   "name": "pedal_scan (the fourth of the six at nought)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "01",
+    "FFFED4:1": "00",
+    "FFFED6:1": "01",
+    "110D23:1": "00",
+    "FFFEC4:1": "10",
+    "1158F7:1": "10"
+   }
+  },
+  {
+   "name": "pedal_scan (the second of the six at nought)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "00",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "110D23:1": "00",
+    "FFFEC4:1": "10",
+    "1158F7:1": "10"
+   }
+  },
+  {
    "name": "pedal_scan (under the first step, idle, state 00, flags 00)",
    "boot": 1900000,
    "original": {
@@ -144019,6 +144187,44 @@
     "1158F7:1": "60",
     "FFFEC6:1": "00",
     "110D0A:1": "40"
+   }
+  },
+  {
+   "name": "pedal_scan (the hold bit up and a zone of nought)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "02",
+    "FFFEC4:1": "10",
+    "1158F7:1": "10",
+    "FFFEC6:1": "00",
+    "110D0A:1": "00"
+   }
+  },
+  {
+   "name": "pedal_scan (the hold bit up and a zone that is not nought)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "02",
+    "FFFEC4:1": "10",
+    "1158F7:1": "60",
+    "FFFEC6:1": "00",
+    "110D0A:1": "00"
    }
   },
   {
