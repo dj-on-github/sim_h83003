@@ -34,6 +34,14 @@ WHAT IT CANNOT SEE, and all of these show up as a false report:
   * a constant that is part of an address. Both sides are filtered to
     bytes, so H'115C84 does not contribute H'84, but a V1 ADD.W #H'FF8B
     does contribute H'8B.
+  * a constant that arrives as an ARGUMENT. foot_ramp_one's H'A9, H'AA and
+    H'10 are in foot_ramp, which passes them; V1 writes the helper out
+    inline at both call sites with the immediates in place, so the audit
+    compares a body that has them against a C function that does not. The
+    callee direction IS followed -- one level down -- but not this one.
+  * a routine the C split into a helper and a wrapper where V1 writes both
+    out together: stitch_stop_ask is three stores and stitch_stop_ask_full
+    is those three plus the H'20, H'80 and H'10 the audit reports.
   * a constant V1 builds by ADDITION from another one. module_strip_scroll
     is the clearest: the C has the strip's bounds as H'2F, H'EA, H'9E and
     H'C1, and H'230578 writes H'2F and H'9E and then ADDs H'BB and H'23 to
