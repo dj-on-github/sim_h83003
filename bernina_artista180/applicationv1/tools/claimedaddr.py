@@ -22,7 +22,13 @@ it is not work.
     v2code     H'23C980 or above, past the end of V1's code at H'23C940:
                the address is V2's own, untranslated
     unreached  real-looking code, but nothing in V1 calls it and no jump
-               table holds it, so it is probably the middle of a routine
+               table holds it, so it is probably the middle of a routine --
+               OR a static helper V1 writes out inline at each call site,
+               which is most of what is left in this class here:
+               category_wanted, list_base, panel_bit, module_service_tail,
+               selection_group_start, selection_take_position and
+               bus_byte_10 are all of that kind, and so are the five
+               module_* routines under embroidery_service
     notcode    outside H'200000..H'23C980 and not V2 code either -- nearly
                always a RAM or flash address the comment names first, so
                not a claim about where the routine is
