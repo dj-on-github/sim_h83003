@@ -1585,17 +1585,21 @@ every row is now pinned by a case that can tell the two directions apart.
 Direction is one thing and the CONSTANTS are another, so both rows were
 perturbed to see whether anything would notice:
 
-    row 3's last    H'14 -> H'0F    4 cases fail: screens H'03 and H'04,
-                                    two of them the new ones. Before, only
-                                    H'04's two could have caught it.
-    row 5's sd      H'13 -> H'14    4 cases fail, and all four are new --
-                                    screens H'34 and H'36. Nothing in the
-                                    suite would have caught a wrong shift
-                                    destination on that row at all.
+    row 1  last H'0F -> H'0E   8 fail   02 18 30 44, existing cases
+    row 2  sd   H'21 -> H'22   4 fail   07 45, ALL FOUR NEW
+    row 3  last H'14 -> H'0F   4 fail   03 04, two of them new
+    row 4  step    2 -> 3      4 fail   33 35, existing cases
+    row 5  sd   H'13 -> H'14   4 fail   34 36, ALL FOUR NEW
 
-994 of the 998 screen_touch cases pass in each run, so the failures are the
-rows' own and nothing else is disturbed. That is what pinning a constant
-looks like: change it and a named, small set of cases fails.
+Every row is pinned, and the failures are always the perturbed row's own
+screens -- 990 or 994 of the 998 screen_touch cases pass in each run, so
+nothing else is disturbed. That is what pinning a constant looks like:
+change it and a named, small set of cases fails.
+
+The two rows carrying the strip parameters are the ones that needed the new
+cases, and they are the rows where a wrong constant does the most damage:
+a wrong shift destination moves a run of boxes to the wrong place. Before
+this, nothing in the suite would have noticed either of them.
 
 The "list NN" family on screen H'02 is worth a note of its own: seven list
 values times two directions, all fourteen byte for byte identical at
