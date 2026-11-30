@@ -1446,9 +1446,17 @@ either form does not help. `hang_profile` says where the time goes:
     16.5%  H'20B500..    the draw primitives under them
 
 which by the test in "the degenerate box" above is a CASE bug, not a
-difference: the arm reaches module_measure_first and something in the
-geometry those cases leave behind is drawing an enormous region. The link
-is not the blocker -- rom_host_service does not appear at all.
+difference. The link is not the blocker -- rom_host_service does not
+appear at all.
+
+And it is not the frame buffer either, which is the part worth knowing
+before anybody starts on it: `whowrote` over the whole of H'0E0000..H'120000
+counts 4,747 writes, the SAME number from corresponding places on both
+sides. So mem_fill is not filling the display; it is spinning on an
+enormous COUNT and writing somewhere outside RAM altogether. The size
+handed to one of those calls is what to find -- a count, not a rectangle --
+and both sides agree on it, which is why this is the case's fault and not
+the C's.
 
 So the 28 bytes are reachable and the remaining work is a case whose
 geometry is sane, the same way the degenerate-box cases were fixed by
