@@ -61,11 +61,11 @@ the four cases that mark where it stops being honest.
 The rest is still read instruction by instruction in the original instead,
 which is how module_hoop_home's one real difference was found.
 
-### Two calls the C was not making
+### Three calls the C was getting wrong
 
 The reason for reaching past those waits is that code no case can enter is
-code nothing checks. Two real differences came out of it, and both were
-calls the C simply did not make:
+code nothing checks. Three real differences came out of it, two of them
+calls the C simply did not make and one a call to the wrong routine:
 
 * `module_sew_screen`'s box H'01 arm never called `embroidery_panel_save`.
   Its own comment said H'22815C "is not placed, so it is not written", and
@@ -77,11 +77,18 @@ calls the C simply did not make:
   `screen_leave_check` at H'218A5C on both paths through the routine and
   redraws the offset numbers when the code is H'7C; the C went straight
   from the fresh block to the touch test.
+* `screen_touch`'s H'72 arm called the wrong routine. V1 calls H'21421C,
+  `preview_stroke_draw`, on each of its two screen arms; the C called
+  `stitch_stroke_toggle`, which is H'214624 and draws nothing at all.
+  V1 does not reach H'214624 anywhere between H'21C308 and the
+  `hold_start`.
 
-The second was found statically, by `tools/missedcall.py`, which reads V1's
+Each has cases that reach it and that fail against a build with the fix
+taken out again; that was checked both ways before any of them went in.
+
+The last two were found statically, by `tools/missedcall.py`, which reads V1's
 instructions at every claimed address and asks whether the C body names
-the routines V1 calls from there. It reports 3 routines of 680 now, two of
-them written up as false and `screen_touch` the one lead left open. The
+the routines V1 calls from there. It reports 2 routines of 680 now, both written up as false. The
 same pass also merged `buffer_fill`, a second C name for H'20B5A6, into
 `lcd_buffer_fill`, and corrected `config_to_eeprom`'s comment, which opened
 with V2's H'209FB0 while its own last line gave the right answer.
