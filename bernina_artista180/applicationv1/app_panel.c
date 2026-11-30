@@ -18,9 +18,13 @@ void isr_sci0_txi(void) { isr_sci0_txi_body(); }
 void isr_sci0_rxi(void) __attribute__((interrupt_handler));
 void isr_sci0_rxi(void) { isr_sci0_rxi_body(); }
 
-/* H'216734. One box, and it goes back to whatever the screen stack has on
- * top -- the depth read first and used as the index, which is entry zero of
- * the stack read again as a number. */
+/* H'216734. One box, and it goes to screen H'39.
+ *
+ * THIRTY-FOUR instructions. V2's H'21AE56 asks bit 7 of H'114D7E, pops the
+ * screen stack, and switches to whatever the stack then has on top through
+ * three more routines. V1 does none of that: H'216774 is MOV.B #H'39 and
+ * the switch is unconditional, so the stack is not touched and the machine
+ * is not asked whether it is running. */
 u8 screen_back_one(void)
 {
     u16 value = 0, index = 0;
@@ -29,9 +33,7 @@ u8 screen_back_one(void)
     message_show_held(index);
     if (value != 0x0001) return 0x00;
 
-    if (REG8(0x00110D04UL) & 0x80) return 0x00;
-    screen_stack_pop();
-    screen_switch(screen_stack_at(screen_stack_depth()), 0x01, 0x00);
+    screen_switch(0x0039, 0x01, 0x00);
     return 0x00;
 }
 

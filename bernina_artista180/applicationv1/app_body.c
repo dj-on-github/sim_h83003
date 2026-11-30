@@ -570,12 +570,15 @@ u8 menu_six_categories(void)
  *
  * The chosen box is remembered in H'1158AA so that the next press can put
  * the old one back to state 0 before lighting the new one, and the choice
- * itself is written to H'11A6B7 as the value plus H'9C. Both exits put the
- * message up before they look at the sewing flag, so a press while the
- * machine is running is announced and then ignored.
+ * itself is written to H'11A6B7 as the value plus H'9C.
  *
  * Box H'19 does nothing at all when nothing is chosen yet: the whole body,
- * message included, sits inside the test on H'1158AA. */
+ * message included, sits inside the test on H'1158AA.
+ *
+ * Neither exit asks whether the machine is running: H'215B60 and H'215B8C
+ * go straight from the message to the switch, where V2's H'219F3C and
+ * H'219F78 both test bit 7 of H'114D7E and give up. The second exit goes to
+ * screen H'0E, not V2's H'0F, and does not pop the screen stack. */
 u8 menu_twelve_choice(void)
 {
     u16 value = 0, index = 0;
@@ -585,7 +588,6 @@ u8 menu_twelve_choice(void)
     if (value == 0x0019) {
         if (REG16(0x001158AAUL) != 0xFFFF) {
             message_show_held(index);
-            if (REG8(0x00110D04UL) & 0x80) return 0x00;
             screen_switch(0x11, 0x02, 0x00);
             REG16(0x001158AAUL) = 0xFFFF;
         }
@@ -594,9 +596,7 @@ u8 menu_twelve_choice(void)
 
     if (value == 0x001A) {
         message_show_held(index);
-        if (REG8(0x00110D04UL) & 0x80) return 0x00;
-        screen_stack_pop();
-        screen_switch(0x0F, 0x01, 0x00);
+        screen_switch(0x0E, 0x01, 0x00);
         REG16(0x001158AAUL) = 0xFFFF;
         return 0x00;
     }

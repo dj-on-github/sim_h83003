@@ -549,20 +549,12 @@ static u16 hitbox_value_of(u32 e, u16 *out_value)
     *out_value = REG16(list +
         (u32)(long)(short)(u16)(REG16(e + 0x08) << 1));
 
-    /* On the three screens that edit a range, a box flagged as one of a
-     * pair pushes the old value down into H'119E98 and takes H'119E96 for
-     * itself. On every other screen -- and on those three for a box that is
-     * not one of a pair -- a flagged box clears both instead. */
-    if ((REG8(0x00115883UL) == 0x44 || REG8(0x00115883UL) == 0x30 ||
-         REG8(0x00115883UL) == 0x45) && REG8(e + 0x0A) == 0x01) {
-        REG16(0x00119E98UL) = REG16(0x0011A6C0UL);
-        REG16(0x0011A6C0UL) = REG16(e + 0x08);
-        return *out_value;
-    }
-    if (REG8(e + 0x0A) == 0x01) {
-        REG16(0x0011A6C0UL) = 0x0000;
-        REG16(0x00119E98UL) = 0x0000;
-    }
+    /* H'20DEF4 goes straight on to touch_allowed. V2's H'2115A4 arrives
+     * there through a screen test -- H'44, H'30 or H'45 -- that pushes the
+     * old H'11A6C0 down into H'119E98 and takes H'11A6C0 for the box, and
+     * clears both for a flagged box on any other screen. V1 reads H'115883
+     * once in the whole routine, at H'20DD56, and writes neither byte: the
+     * pair of them is V2's. */
     return *out_value;
 }
 
