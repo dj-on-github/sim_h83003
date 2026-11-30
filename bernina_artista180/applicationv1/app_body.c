@@ -3298,10 +3298,13 @@ void screen_body_21(void)
  * came back with nothing. The original writes the same six-call tail out
  * twice, once for each way in; it is written once here.
  *
- * The three keys are H'19 -- done, which goes back to H'27 with the cursor
- * put where the queue's own numbering says -- H'10, which writes the
- * patterns the list names down onto their slots, and H'0D, which goes to
- * H'46.
+ * There are TWO keys beside the strip, not three: H'21D7C4 asks touch_hit
+ * for H'26 to H'27. H'19 is done -- the list read back out of flash and the
+ * screen left for H'27, with H'115891 taken down -- and H'10 writes the
+ * list to flash with the busy bit up. V2's H'22320C arm pops the stack,
+ * calls display_init and works out H'11A6C0 from H'FFFEE0 and the base
+ * index, its H'10 arm renumbers and redraws, and it has an H'0D arm for
+ * screen H'46; V1 has none of that, and H'21D848 is the bare exit.
  */
 void queue_edit_press(void)
 {
@@ -3332,33 +3335,19 @@ void queue_edit_press(void)
         return;
     }
 
-    if (touch_hit(0x0026, 0x0028, &hit[0], &hit[1]) != 0x03) return;
+    if (touch_hit(0x0026, 0x0027, &hit[0], &hit[1]) != 0x03) return;
 
     message_show_held(hit[1]);
 
     if (hit[0] == 0x0019) {
-        screen_stack_pop();
-        display_init_223010();
-
-        if (REG16(0x00FFFEE0UL) > REG16(ITEM_BASE_INDEX)) {
-            REG16(0x0011A6C0UL) =
-                (u16)(REG16(0x00FFFEE0UL) - REG16(ITEM_BASE_INDEX));
-        } else {
-            REG16(0x0011A6C0UL) = 0x0000;
-        }
-
+        /* H'21D61C: the H'802 bytes of the list read back from H'57A800. */
+        mem_copy((u8 *)0x0011A6D2UL, (const u8 *)0x0057A800UL, 0x0802);
         screen_switch(0x27, 0x01, 0x00);
         REG8(0x00115891UL) = 0x00;
     } else if (hit[0] == 0x0010) {
-        queue_items_renumber();
-        display_init_223010();
-
-        if (REG16(0x0011A6C0UL) != 0) {
-            REG16(0x00FFFEE0UL) = REG16(ITEM_LIST_OUT +
-                (u32)(long)(short)(u16)((u16)(REG16(0x0011A6C0UL) << 1)));
-        }
-    } else if (hit[0] == 0x000D) {
-        screen_switch(0x46, 0x01, 0x00);
+        FLASH_BUSY |= 0x20;
+        rom_flash_write((const void *)0x0011A6D2UL, 0x0057A800UL, 0x0802);
+        FLASH_BUSY &= (u8)~0x20;
     }
 }
 
