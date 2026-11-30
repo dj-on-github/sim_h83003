@@ -24,8 +24,8 @@ The figures that say how far that has got:
 
 | | |
 | --- | --- |
-| comparison cases | 7,988 |
-| of those, passing | see `tools/check.sh`; the last full run was 7,947 of 7,986. The two after it are the masked hold's leak test, verified on their own |
+| comparison cases | 8,000 |
+| of those, passing | see `tools/check.sh`; the last full run was 7,961 of 8,000 |
 | cases that disagree | 3, all of them screen_body_2B, and explained below |
 | cases whose ORIGINAL never returns | 36. Twenty-six of them now have a twin that uses `held` to satisfy the wait and passes; the originals are kept because what they record is true -- the machine really does sit there until an interrupt it is not getting |
 | routines a case enters | 933 of the 1,138 in the symbol file |
