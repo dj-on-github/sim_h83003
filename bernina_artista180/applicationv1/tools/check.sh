@@ -53,6 +53,35 @@ if missing:
     for m in missing:
         print('   ', m)
     sys.exit(1)
+
+# "ADDR:N" is a REPEAT COUNT, not a width: seedFill writes the SAME byte N
+# times, so a key with a span over one and a value wider than a byte sets
+# neither what it says nor anything useful -- "115C5A:2": "0FA0" writes
+# H'A0 twice and the word reads H'A0A0. The case still passes, because both
+# sides see the same memory, so nothing catches it and the spec carries a
+# number that is not the number anybody meant. Four of these were in the
+# tree, two of them written the same day this check was.
+#
+# The way to write a word is one key a byte, which is what every fill base
+# does: "0E2012:1": "00" then "0E2013:1": "10".
+bad = []
+def look(where, fill):
+    for k, v in (fill or {}).items():
+        parts = k.split(':')
+        span = int(parts[1], 16) if len(parts) > 1 else 1
+        if span > 1 and len((str(v).lstrip('0') or '0')) > 2:
+            bad.append('%s   %s: %s  (a span of %d)' % (where, k, v, span))
+for name, f in (spec.get('fills') or {}).items():
+    look('fill ' + name, f)
+for c in spec['cases']:
+    look('case ' + c['name'], c.get('fill'))
+    look('seed ' + c['name'], c.get('seed'))
+if bad:
+    print('a fill or seed key has a span over one and a value wider than a')
+    print('byte, so the same byte is written N times rather than the word:')
+    for b in bad:
+        print('   ', b)
+    sys.exit(1)
 PYEOF
 
 ./mergeapp -a app.bin \
