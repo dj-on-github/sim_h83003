@@ -185,6 +185,26 @@ class CaseInputs {
     held.forEach((address, value) {
       final at = int.parse(address, radix: 16);
       final name = '$_heldTag H\'${address.toUpperCase()}';
+      if (value is List) {
+        // A SEQUENCE, one entry per read, the last repeating for ever.
+        // service_dispatch needs it and nothing else can give it: the
+        // dispatch switches on H'FFFEC5 and the handler then waits on the
+        // same byte, so it is wanted different on two reads, and no
+        // constant and no mask can do that.
+        //
+        // Soundness is not assumed, it is CHECKED by the comparison. The
+        // index advances on reads of this address, and if the two sides
+        // read it a different number of times they see different values,
+        // take different paths and the case fails. An unsound sequence is
+        // therefore loud, not silent -- which is why it is safe to try one
+        // and read the answer.
+        cpu.externalInputs.add(_SequencedInput(
+          name: name,
+          base: at,
+          values: [for (final v in value) hex(v)],
+        ));
+        return;
+      }
       if (value is Map) {
         // {"clear": "23"} holds only those BITS down and lets the rest of
         // the byte through, which for a working flag is the honest form:
@@ -231,6 +251,30 @@ class _MaskedInput extends ExternalInputs {
   // mem.peek is the raw byte, so there is no way back into readB from here.
   @override
   int? get value => cpu.mem.peek(base) & ~clear & 0xFF;
+
+  @override
+  set value(int? v) {}
+}
+
+/// An address whose reads answer each entry of a list in turn, the last
+/// repeating. See the `held` doc comment for why this exists and why an
+/// unsound use of it fails loudly rather than passing quietly.
+class _SequencedInput extends ExternalInputs {
+  _SequencedInput({
+    required super.name,
+    required super.base,
+    required this.values,
+  }) : super(size: 1);
+
+  final List<int> values;
+  int _at = 0;
+
+  @override
+  int? get value {
+    final v = values[_at];
+    if (_at < values.length - 1) _at++;
+    return v;
+  }
 
   @override
   set value(int? v) {}

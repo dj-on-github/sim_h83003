@@ -72,6 +72,15 @@ print('pass %d   FAIL %d   of %d' % (npass, nfail, got))
 print('    %d disagree, %d hang in the C, %d the original never returns'
       % (counts['mismatch'], counts['rebuild'], counts['original']))
 
+# Cases that pass by WAITING. They are not failures and so never reach the
+# classification above, which is right -- but the figure has to stay in the
+# summary, because a run where it changed would otherwise look identical to
+# one where it did not.
+for line in open(sys.argv[1]):
+    if 'wait for ever, as they say they will' in line:
+        print('    %s' % line.strip())
+        break
+
 if got != spec_cases:
     print('failing_routines.txt left alone -- a partial list is worse than a'
           ' stale one')

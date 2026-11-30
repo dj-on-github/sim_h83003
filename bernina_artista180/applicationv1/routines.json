@@ -243537,6 +243537,164 @@
    },
    "fillBase": "f405",
    "steps": 40000000
+  },
+  {
+   "name": "service_dispatch (code 01, the key released after a pass)",
+   "boot": 1900000,
+   "fill": {
+    "FFFEC5:1": "01",
+    "110D04:01": "00"
+   },
+   "original": {
+    "addr": "20925A"
+   },
+   "rebuilt": {
+    "symbol": "_service_dispatch"
+   },
+   "steps": 40000000,
+   "held": {
+    "FFFEC5": [
+     "01",
+     "01",
+     "00"
+    ]
+   }
+  },
+  {
+   "name": "service_dispatch (code 02, the key released after a pass)",
+   "boot": 1900000,
+   "fill": {
+    "FFFEC5:1": "02",
+    "110D04:01": "00"
+   },
+   "original": {
+    "addr": "20925A"
+   },
+   "rebuilt": {
+    "symbol": "_service_dispatch"
+   },
+   "steps": 40000000,
+   "held": {
+    "FFFEC5": [
+     "02",
+     "02",
+     "00"
+    ]
+   }
+  },
+  {
+   "name": "service_dispatch (code 03, the key released after a pass)",
+   "boot": 1900000,
+   "fill": {
+    "FFFEC5:1": "03",
+    "110D04:01": "00"
+   },
+   "original": {
+    "addr": "20925A"
+   },
+   "rebuilt": {
+    "symbol": "_service_dispatch"
+   },
+   "steps": 40000000,
+   "held": {
+    "FFFEC5": [
+     "03",
+     "03",
+     "00"
+    ]
+   }
+  },
+  {
+   "name": "service_dispatch (code 08, the key released after a pass)",
+   "boot": 1900000,
+   "fill": {
+    "FFFEC5:1": "08",
+    "110D04:01": "00"
+   },
+   "original": {
+    "addr": "20925A"
+   },
+   "rebuilt": {
+    "symbol": "_service_dispatch"
+   },
+   "steps": 40000000,
+   "held": {
+    "FFFEC5": [
+     "08",
+     "08",
+     "00"
+    ]
+   }
+  },
+  {
+   "name": "service_dispatch (code 09, the key released after a pass)",
+   "boot": 1900000,
+   "fill": {
+    "FFFEC5:1": "09",
+    "110D04:01": "00"
+   },
+   "original": {
+    "addr": "20925A"
+   },
+   "rebuilt": {
+    "symbol": "_service_dispatch"
+   },
+   "steps": 40000000,
+   "held": {
+    "FFFEC5": [
+     "09",
+     "09",
+     "00"
+    ]
+   }
+  },
+  {
+   "name": "service_dispatch (code 0A, the key released after a pass)",
+   "boot": 1900000,
+   "fill": {
+    "FFFEC5:1": "0A",
+    "110D04:01": "00"
+   },
+   "original": {
+    "addr": "20925A"
+   },
+   "rebuilt": {
+    "symbol": "_service_dispatch"
+   },
+   "steps": 40000000,
+   "held": {
+    "FFFEC5": [
+     "0A",
+     "0A",
+     "00"
+    ]
+   }
+  },
+  {
+   "name": "service_dispatch (code 04, the motors ready and the key released)",
+   "boot": 1900000,
+   "fill": {
+    "FFFEC5:1": "04",
+    "110D04:01": "00"
+   },
+   "original": {
+    "addr": "20925A"
+   },
+   "rebuilt": {
+    "symbol": "_service_dispatch"
+   },
+   "steps": 40000000,
+   "held": {
+    "FFFEC5": [
+     "04",
+     "04",
+     "00"
+    ],
+    "FFFED2": "01",
+    "FFFED4": "01",
+    "FFFED6": "01",
+    "FFFED0": "01"
+   }
   }
  ],
  "fills": {
