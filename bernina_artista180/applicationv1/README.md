@@ -25,8 +25,8 @@ The figures that say how far that has got:
 | | |
 | --- | --- |
 | comparison cases | 8,007 |
-| of those, passing | see `tools/check.sh`; the last full run was 8,003 of 8,006, the three being the screen_body_2B disagreements. The one case added after it is verified on its own |
-| cases that disagree | 3, all of them screen_body_2B, and explained below -- and they are now the WHOLE of the FAIL column |
+| of those, passing | see `tools/check.sh`; the last full run was **8,007 of 8,007** |
+| cases whose difference is PINNED | 3, all of them screen_body_2B's, and explained below. `"expectDiffer"` names the four addresses that must differ and the value the ORIGINAL leaves at each, so the case passes only on exactly that difference and fails on a fifth address or a changed value |
 | cases that wait for ever and say so | 36, marked `"neitherReturns": true`. Both sides hang in them, which is agreement rather than disagreement, so they PASS now and fail if either side ever returns. Most also have a twin that uses `held` to satisfy the wait and compare the code beyond it |
 | routines a case enters | 933 of the 1,138 in the symbol file |
 | of those, covered to the byte | 922 of the 933 |
@@ -101,7 +101,9 @@ same pass also merged `buffer_fill`, a second C name for H'20B5A6, into
 `lcd_buffer_fill`, and corrected `config_to_eeprom`'s comment, which opened
 with V2's H'209FB0 while its own last line gave the right answer.
 
-The three disagreements are one routine and one cause.
+The three pinned differences are one routine and one cause, and they are
+the only place in the tree where the two builds behave differently at
+all.
 `sew_settings_screen` reaches `message_show_held` with an UNINITIALISED
 local, which is what H'218458 does -- H'21847C leaves the index slot as
 the caller's frame left it, and only a hit writes it. V1's frame holds

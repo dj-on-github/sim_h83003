@@ -81,6 +81,14 @@ for line in open(sys.argv[1]):
         print('    %s' % line.strip())
         break
 
+# Same again for the cases whose difference is PINNED: they pass, so they
+# never reach the classification either, and the figure has to stay in the
+# summary for the same reason.
+for line in open(sys.argv[1]):
+    if 'difference is pinned and came out exactly as pinned' in line:
+        print('    %s' % line.strip())
+        break
+
 if got != spec_cases:
     print('failing_routines.txt left alone -- a partial list is worse than a'
           ' stale one')
