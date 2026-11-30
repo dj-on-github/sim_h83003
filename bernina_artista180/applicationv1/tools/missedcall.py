@@ -386,6 +386,7 @@ def main():
         if only and sym != only:
             continue
         missed, kept, tails = [], [], []
+        went = set()
         named = reaches(text, every)
         spans = []
         for at in ats:
@@ -407,7 +408,8 @@ def main():
             spans.append((at, end))
             lo = bisect.bisect_left(pcs, at)
             hi = bisect.bisect_left(pcs, end)
-            lo0, hi0 = lo, hi
+            went |= {owner[calls[pc]] for pc in pcs[lo:hi]
+                     if calls[pc] in owner}
             for pc in pcs[lo:hi]:
                 tgt = calls[pc]
                 who = owner.get(tgt)
@@ -435,7 +437,7 @@ def main():
         if show_all and kept:
             print('%s  lines up: %s'
                   % (sym, ', '.join(sorted({w for _, _, w in kept}))))
-        if extra:
+        if extra and spans:
             # THE OTHER DIRECTION: what does the C call that V1, at this
             # address, does not? screen_touch's H'72 arm called
             # stitch_stroke_toggle where V1 calls preview_stroke_draw, and
@@ -443,8 +445,6 @@ def main():
             # from this side. Only routines with a claimed address of their
             # own can be checked, since an unclaimed one has no V1 address
             # to look for.
-            went = {owner[calls[pc]] for pc in pcs[lo0:hi0]
-                    if calls[pc] in owner}
             invented = []
             for n in sorted(set(_CALLED.findall(text))):
                 if n == sym or n not in body:
