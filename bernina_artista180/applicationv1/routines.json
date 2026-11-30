@@ -243830,6 +243830,24 @@
      "00"
     ]
    }
+  },
+  {
+   "name": "embroidery_service (the running state, a compare-match on ITU channel one)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 40000000,
+   "itu": {
+    "1": "01"
+   }
   }
  ],
  "fills": {

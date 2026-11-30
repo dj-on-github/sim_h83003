@@ -9678,8 +9678,13 @@ static void module_service_tail(void)
      * word. CaseInputs refuses such a hold outright now rather than letting
      * it look like an answer.
      *
-     * So the arm needs a real compare-match on channel one, as the first
-     * paragraph says, and held is not a way round it. */
+     * The arm needs a real compare-match on channel one, and held is not a
+     * way round it -- but the ITU model is. CaseInputs grew an "itu" key
+     * for the purpose, the same shape as "ssr": `"itu": {"1": "01"}` raises
+     * IMFA on channel one, which is the bit this tests. One
+     * embroidery_service case with it -- the running state, nothing asked
+     * for -- takes this routine to ten of ten, and link_shut_down is
+     * entered from its real caller at last. */
     if (REG8(0xFFFF71UL) & 0x01) link_shut_down();
     if (rom_host_confirmed() == 0x0001) module_bridge_sequence();
     if (REG8(0x00110C8EUL) & 0x10) module_design_outline();

@@ -100,6 +100,7 @@ class CaseInputs {
     this.serial = const {},
     this.ssr = const {},
     this.held = const {},
+    this.itu = const {},
   });
 
   /// The five keys of one case, or nothing at all for a machine being put
@@ -110,6 +111,7 @@ class CaseInputs {
         serial: c['serial'] as Map<String, dynamic>? ?? const {},
         ssr: c['ssr'] as Map<String, dynamic>? ?? const {},
         held: c['held'] as Map<String, dynamic>? ?? const {},
+        itu: c['itu'] as Map<String, dynamic>? ?? const {},
       );
 
   static const none = CaseInputs();
@@ -146,9 +148,20 @@ class CaseInputs {
   /// analysis/failure_kinds.md for the measurement that drew that line.
   final Map<String, dynamic> held;
 
+  /// Timer status flags, per ITU channel. The timer sets these and a CPU
+  /// write can only clear them, so a case that wants a handler to see a
+  /// compare-match has to put it into the model -- exactly as [ssr] does
+  /// for the serial receiver.
+  ///
+  /// `"itu": {"1": "01"}` raises IMFA on channel one, which is the bit
+  /// module_service_tail tests at H'FFFF71 before calling link_shut_down.
+  /// A `held` on that address cannot do it: readB asks the ITU model
+  /// before externalInputs, and CaseInputs refuses such a hold outright.
+  final Map<String, dynamic> itu;
+
   int get _count =>
       analog.length + reading.length + serial.length + ssr.length +
-      held.length;
+      held.length + itu.length;
   bool get isEmpty => _count == 0;
 
   void applyTo(H8Cpu cpu) {
@@ -176,6 +189,9 @@ class CaseInputs {
     for (final ch in cpu.sci) {
       ch.syncToMemory();
     }
+    itu.forEach((channel, value) {
+      cpu.itu.channels[int.parse(channel)].tsr |= hex(value);
+    });
     // Every case gets the machine with exactly ITS held addresses and no
     // others. Removing first is not tidiness: the booted machine is CACHED
     // and handed to case after case, and _restoreBooted puts memory and
