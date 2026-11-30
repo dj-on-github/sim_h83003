@@ -18,9 +18,29 @@ whether the C body mentions that routine at all.
               this side -- so --extra would have found it independently,
               and it does: put the bug back and it prints "the C calls
               stitch_stroke_toggle, and V1 here does not", and with the fix
-              it is silent. It is a SEPARATE worklist from the forward one
-              and a much longer one, because a C body routinely factors
-              work into helpers the original inlined.
+              it is silent. It is a SEPARATE worklist from the forward
+              one.
+
+              It reports 4 routines and all four are one false class: the C
+              factoring into a call what the original writes out inline.
+              module_running_gate and module_ready_gate both call
+              module_running, which V1 has at H'23443C and calls from four
+              places in the H'2277xx region and from NEITHER gate -- each
+              gate writes the 04-or-06 test out itself, at H'2344A2 and
+              H'234550, which is module_running's body verbatim.
+              panel_strip_box's hitbox_kind and sew_service's
+              sew_set_67D_5 are the same shape. Nothing mechanical
+              separates that from a call to the WRONG routine, which is
+              what screen_touch's was, so this list has to be read.
+
+              Two bugs put the first count at 67. A routine whose span was
+              SKIPPED for want of an RTS still ran this pass, against
+              whatever range the previous routine had left behind, and the
+              targets were taken from the last span instead of all of them.
+              Both matter more in THIS direction: a short span
+              under-reports V1's calls, and under-reporting V1 here means
+              over-reporting the C -- the mirror of the forward check,
+              where a short span is the safe way to be wrong.
   --routine   just this one
 
 Run it from anywhere; paths are taken from this file's location.
