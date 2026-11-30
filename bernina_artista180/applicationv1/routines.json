@@ -11167,6 +11167,505 @@
    "fillBase": "f788"
   },
   {
+   "name": "screen_switch (slot one, the same screen already held)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "219E9C",
+    "regs": {
+     "er6": "2B"
+    },
+    "stack": {
+     "4": "2:0001",
+     "6": "2:0000"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_switch",
+    "regs": {
+     "er0": "2B",
+     "er1": "1",
+     "er2": "0"
+    }
+   },
+   "fillBase": "f786",
+   "fill": {
+    "115884:1": "2B",
+    "11A661:1": "01",
+    "115883:1": "12"
+   }
+  },
+  {
+   "name": "screen_switch (slot one, the same screen but no flag)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "219E9C",
+    "regs": {
+     "er6": "2B"
+    },
+    "stack": {
+     "4": "2:0001",
+     "6": "2:0000"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_switch",
+    "regs": {
+     "er0": "2B",
+     "er1": "1",
+     "er2": "0"
+    }
+   },
+   "fillBase": "f786",
+   "fill": {
+    "115884:1": "2B",
+    "11A661:1": "00",
+    "115883:1": "12"
+   }
+  },
+  {
+   "name": "screen_switch (slot two, the same screen already held)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "219E9C",
+    "regs": {
+     "er6": "2B"
+    },
+    "stack": {
+     "4": "2:0002",
+     "6": "2:0000"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_switch",
+    "regs": {
+     "er0": "2B",
+     "er1": "2",
+     "er2": "0"
+    }
+   },
+   "fillBase": "f786",
+   "fill": {
+    "115885:1": "2B",
+    "11A661:1": "01"
+   }
+  },
+  {
+   "name": "screen_switch (slot three, the same screen already held)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "219E9C",
+    "regs": {
+     "er6": "2B"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0000"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_switch",
+    "regs": {
+     "er0": "2B",
+     "er1": "3",
+     "er2": "0"
+    }
+   },
+   "fillBase": "f786",
+   "fill": {
+    "115886:1": "2B",
+    "11A661:1": "01"
+   }
+  },
+  {
+   "name": "screen_switch (slot four, the same screen already held)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "219E9C",
+    "regs": {
+     "er6": "2B"
+    },
+    "stack": {
+     "4": "2:0004",
+     "6": "2:0000"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_switch",
+    "regs": {
+     "er0": "2B",
+     "er1": "4",
+     "er2": "0"
+    }
+   },
+   "fillBase": "f786",
+   "fill": {
+    "115887:1": "2B",
+    "11A661:1": "01"
+   }
+  },
+  {
+   "name": "screen_switch (slot one, remembering)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "219E9C",
+    "regs": {
+     "er6": "2B"
+    },
+    "stack": {
+     "4": "2:0001",
+     "6": "2:0001"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_switch",
+    "regs": {
+     "er0": "2B",
+     "er1": "1",
+     "er2": "1"
+    }
+   },
+   "fillBase": "f786",
+   "fill": {
+    "115883:1": "12"
+   }
+  },
+  {
+   "name": "screen_switch (slot two, remembering)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "219E9C",
+    "regs": {
+     "er6": "2B"
+    },
+    "stack": {
+     "4": "2:0002",
+     "6": "2:0001"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_switch",
+    "regs": {
+     "er0": "2B",
+     "er1": "2",
+     "er2": "1"
+    }
+   },
+   "fillBase": "f786",
+   "fill": {
+    "115883:1": "12"
+   }
+  },
+  {
+   "name": "screen_switch (slot three, remembering)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "219E9C",
+    "regs": {
+     "er6": "2B"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0001"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_switch",
+    "regs": {
+     "er0": "2B",
+     "er1": "3",
+     "er2": "1"
+    }
+   },
+   "fillBase": "f786",
+   "fill": {
+    "115883:1": "12"
+   }
+  },
+  {
+   "name": "screen_switch (slot four, remembering)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "219E9C",
+    "regs": {
+     "er6": "2B"
+    },
+    "stack": {
+     "4": "2:0004",
+     "6": "2:0001"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_switch",
+    "regs": {
+     "er0": "2B",
+     "er1": "4",
+     "er2": "1"
+    }
+   },
+   "fillBase": "f786",
+   "fill": {
+    "115883:1": "12"
+   }
+  },
+  {
+   "name": "screen_switch (slot nought)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "219E9C",
+    "regs": {
+     "er6": "2B"
+    },
+    "stack": {
+     "4": "2:0000",
+     "6": "2:0001"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_switch",
+    "regs": {
+     "er0": "2B",
+     "er1": "0",
+     "er2": "1"
+    }
+   },
+   "fillBase": "f786",
+   "fill": {
+    "115883:1": "12"
+   }
+  },
+  {
+   "name": "screen_switch (slot five)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "219E9C",
+    "regs": {
+     "er6": "2B"
+    },
+    "stack": {
+     "4": "2:0005",
+     "6": "2:0001"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_switch",
+    "regs": {
+     "er0": "2B",
+     "er1": "5",
+     "er2": "1"
+    }
+   },
+   "fillBase": "f786",
+   "fill": {
+    "115883:1": "12"
+   }
+  },
+  {
+   "name": "screen_switch (the dialog backdrop up)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "219E9C",
+    "regs": {
+     "er6": "2B"
+    },
+    "stack": {
+     "4": "2:0001",
+     "6": "2:0000"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_switch",
+    "regs": {
+     "er0": "2B",
+     "er1": "1",
+     "er2": "0"
+    }
+   },
+   "fillBase": "f786",
+   "fill": {
+    "11588E:1": "41",
+    "115883:1": "12"
+   }
+  },
+  {
+   "name": "screen_switch (the dialog backdrop down)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "219E9C",
+    "regs": {
+     "er6": "2B"
+    },
+    "stack": {
+     "4": "2:0001",
+     "6": "2:0000"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_switch",
+    "regs": {
+     "er0": "2B",
+     "er1": "1",
+     "er2": "0"
+    }
+   },
+   "fillBase": "f786",
+   "fill": {
+    "11588E:1": "00",
+    "115883:1": "12"
+   }
+  },
+  {
+   "name": "screen_switch (held off while sewing)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "219E9C",
+    "regs": {
+     "er6": "2B"
+    },
+    "stack": {
+     "4": "2:0001",
+     "6": "2:0001"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_switch",
+    "regs": {
+     "er0": "2B",
+     "er1": "1",
+     "er2": "1"
+    }
+   },
+   "fillBase": "f786",
+   "fill": {
+    "110D04:1": "80"
+   }
+  },
+  {
    "name": "message_show",
    "boot": 1900000,
    "seed": {
@@ -175601,6 +176100,690 @@
     }
    },
    "fillBase": "f173"
+  },
+  {
+   "name": "panel_service_idle (state nought, nothing set)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205880"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_idle"
+   },
+   "fillBase": "f742",
+   "fill": {
+    "115C8B:1": "00",
+    "115C82:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_idle (state nought, the top bit)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205880"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_idle"
+   },
+   "fillBase": "f742",
+   "fill": {
+    "115C8B:1": "00",
+    "115C82:1": "80"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_idle (state nought, the top bit and bit 2)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205880"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_idle"
+   },
+   "fillBase": "f742",
+   "fill": {
+    "115C8B:1": "00",
+    "115C82:1": "84"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_idle (state nought, bit 0)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205880"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_idle"
+   },
+   "fillBase": "f742",
+   "fill": {
+    "115C8B:1": "00",
+    "115C82:1": "01"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_idle (state nought, the top bit and bit 1)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205880"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_idle"
+   },
+   "fillBase": "f742",
+   "fill": {
+    "115C8B:1": "00",
+    "115C82:1": "82"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_idle (state nought, the top bit and bit 3)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205880"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_idle"
+   },
+   "fillBase": "f742",
+   "fill": {
+    "115C8B:1": "00",
+    "115C82:1": "8C"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_idle (state one, bit 1 up)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205880"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_idle"
+   },
+   "fillBase": "f742",
+   "fill": {
+    "115C8B:1": "01",
+    "115C82:1": "02"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_idle (state one, bit 1 down)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205880"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_idle"
+   },
+   "fillBase": "f742",
+   "fill": {
+    "115C8B:1": "01",
+    "115C82:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_idle (state two)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205880"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_idle"
+   },
+   "fillBase": "f742",
+   "fill": {
+    "115C8B:1": "02",
+    "115C82:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_idle (state two, the top bit)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205880"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_idle"
+   },
+   "fillBase": "f742",
+   "fill": {
+    "115C8B:1": "02",
+    "115C82:1": "80"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_idle (state three)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205880"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_idle"
+   },
+   "fillBase": "f742",
+   "fill": {
+    "115C8B:1": "03"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_idle (state four)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205880"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_idle"
+   },
+   "fillBase": "f742",
+   "fill": {
+    "115C8B:1": "04",
+    "115C82:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_idle (state four, bit 0)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205880"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_idle"
+   },
+   "fillBase": "f742",
+   "fill": {
+    "115C8B:1": "04",
+    "115C82:1": "01"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_idle (the last state)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205880"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_idle"
+   },
+   "fillBase": "f742",
+   "fill": {
+    "115C8B:1": "63"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_idle (a state nothing claims)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205880"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_idle"
+   },
+   "fillBase": "f742",
+   "fill": {
+    "115C8B:1": "20"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_running (state nought, nothing set)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205954"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_running"
+   },
+   "fillBase": "f743",
+   "fill": {
+    "115C8B:1": "00",
+    "115C82:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_running (state nought, the top bit)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205954"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_running"
+   },
+   "fillBase": "f743",
+   "fill": {
+    "115C8B:1": "00",
+    "115C82:1": "80"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_running (state nought, the top bit and bit 2)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205954"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_running"
+   },
+   "fillBase": "f743",
+   "fill": {
+    "115C8B:1": "00",
+    "115C82:1": "84"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_running (state nought, bit 0)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205954"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_running"
+   },
+   "fillBase": "f743",
+   "fill": {
+    "115C8B:1": "00",
+    "115C82:1": "01"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_running (state nought, the top bit and bit 1)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205954"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_running"
+   },
+   "fillBase": "f743",
+   "fill": {
+    "115C8B:1": "00",
+    "115C82:1": "82"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_running (state nought, the top bit and bit 3)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205954"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_running"
+   },
+   "fillBase": "f743",
+   "fill": {
+    "115C8B:1": "00",
+    "115C82:1": "8C"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_running (state one, bit 1 up)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205954"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_running"
+   },
+   "fillBase": "f743",
+   "fill": {
+    "115C8B:1": "01",
+    "115C82:1": "02"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_running (state one, bit 1 down)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205954"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_running"
+   },
+   "fillBase": "f743",
+   "fill": {
+    "115C8B:1": "01",
+    "115C82:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_running (state two)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205954"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_running"
+   },
+   "fillBase": "f743",
+   "fill": {
+    "115C8B:1": "02",
+    "115C82:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_running (state two, the top bit)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205954"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_running"
+   },
+   "fillBase": "f743",
+   "fill": {
+    "115C8B:1": "02",
+    "115C82:1": "80"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_running (state three)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205954"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_running"
+   },
+   "fillBase": "f743",
+   "fill": {
+    "115C8B:1": "03"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_running (state four)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205954"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_running"
+   },
+   "fillBase": "f743",
+   "fill": {
+    "115C8B:1": "04",
+    "115C82:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_running (state four, bit 0)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205954"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_running"
+   },
+   "fillBase": "f743",
+   "fill": {
+    "115C8B:1": "04",
+    "115C82:1": "01"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_running (the last state)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205954"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_running"
+   },
+   "fillBase": "f743",
+   "fill": {
+    "115C8B:1": "63"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_running (a state nothing claims)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205954"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_running"
+   },
+   "fillBase": "f743",
+   "fill": {
+    "115C8B:1": "20"
+   },
+   "steps": 40000000,
+   "uncapped": true
   }
  ],
  "fills": {
