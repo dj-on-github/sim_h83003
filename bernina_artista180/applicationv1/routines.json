@@ -160205,6 +160205,468 @@
     }
    },
    "fillBase": "f016"
+  },
+  {
+   "name": "setting_toggle_C7 (the value H'4B)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E201B:1": "4B"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "217DB6",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_setting_toggle_C7",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f049"
+  },
+  {
+   "name": "setting_toggle_C7 (the value H'4C)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E201B:1": "4C"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "217DB6",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_setting_toggle_C7",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f049"
+  },
+  {
+   "name": "setting_toggle_C6 (the value H'4B)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E201B:1": "4B"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "219D2A",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_setting_toggle_C6",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f049"
+  },
+  {
+   "name": "setting_toggle_C6 (the value H'4C)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E201B:1": "4C"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "219D2A",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_setting_toggle_C6",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f049"
+  },
+  {
+   "name": "module_pick_screen (the value H'5A)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "5A"
+   },
+   "original": {
+    "addr": "224FE8"
+   },
+   "rebuilt": {
+    "symbol": "_module_pick_screen"
+   },
+   "fillBase": "f032"
+  },
+  {
+   "name": "module_pick_screen_b (the value H'5A)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "5A"
+   },
+   "original": {
+    "addr": "224D9C"
+   },
+   "rebuilt": {
+    "symbol": "_module_pick_screen_b"
+   },
+   "fillBase": "f032"
+  },
+  {
+   "name": "trim_screen (the value H'19)",
+   "boot": 1900000,
+   "fillBase": "f242",
+   "fill": {
+    "FFFED9:1": "1C",
+    "FFFEDA:1": "30",
+    "0E201B:1": "19",
+    "FFFEDF:1": "50"
+   },
+   "original": {
+    "addr": "21D042",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_trim_screen",
+    "result": "r0l"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "stitch_size_screen (the value H'84)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "84"
+   },
+   "original": {
+    "addr": "2189D6",
+    "regs": {
+     "er6": "00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_stitch_size_screen",
+    "regs": {
+     "er0": "00"
+    }
+   },
+   "fillBase": "f087"
+  },
+  {
+   "name": "foot_pressure_screen (the value H'84)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "1C",
+    "FFFEDA:1": "30",
+    "0E201B:1": "84"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "21850C",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_foot_pressure_screen",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f161"
+  },
+  {
+   "name": "needle_position_screen (the value H'84)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "84",
+    "FFFED9:1": "0C",
+    "FFFEDA:1": "24"
+   },
+   "original": {
+    "addr": "2185CC",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_position_screen",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f065"
+  },
+  {
+   "name": "menu_four_screens (the value H'57)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "215850",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_menu_four_screens",
+    "result": "r0l"
+   },
+   "fillBase": "f205",
+   "fill": {
+    "0E201B:1": "57"
+   }
+  },
+  {
+   "name": "menu_four_screens (the value H'58)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "215850",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_menu_four_screens",
+    "result": "r0l"
+   },
+   "fillBase": "f205",
+   "fill": {
+    "0E201B:1": "58"
+   }
+  },
+  {
+   "name": "menu_four_screens (the value H'59)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "215850",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_menu_four_screens",
+    "result": "r0l"
+   },
+   "fillBase": "f205",
+   "fill": {
+    "0E201B:1": "59"
+   }
+  },
+  {
+   "name": "touch_cal_screen (the value H'55)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "1C",
+    "FFFEDA:1": "30",
+    "1158BE:1": "00",
+    "0E201B:1": "55"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "21CDE4",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_touch_cal_screen",
+    "result": "r0l"
+   },
+   "fillBase": "f148"
+  },
+  {
+   "name": "touch_cal_screen (the value H'56)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "1C",
+    "FFFEDA:1": "30",
+    "1158BE:1": "00",
+    "0E201B:1": "56"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "21CDE4",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_touch_cal_screen",
+    "result": "r0l"
+   },
+   "fillBase": "f148"
+  },
+  {
+   "name": "pick_screen_2 (the value H'0C)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "1C",
+    "FFFEDA:1": "30",
+    "11AF4B:1": "02",
+    "0E201B:1": "0C"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2161A4",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_pick_screen_2",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f063"
+  },
+  {
+   "name": "queue_strip_screen (the value H'49)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "49",
+    "FFFED9:1": "0C",
+    "FFFEDA:1": "24"
+   },
+   "original": {
+    "addr": "2244A0",
+    "regs": {
+     "er6": "00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_queue_strip_screen",
+    "regs": {
+     "er0": "00"
+    }
+   },
+   "fillBase": "f166"
+  },
+  {
+   "name": "queue_strip_screen (the value H'4A)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "4A",
+    "FFFED9:1": "0C",
+    "FFFEDA:1": "24"
+   },
+   "original": {
+    "addr": "2244A0",
+    "regs": {
+     "er6": "00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_queue_strip_screen",
+    "regs": {
+     "er0": "00"
+    }
+   },
+   "fillBase": "f166"
   }
  ],
  "fills": {
