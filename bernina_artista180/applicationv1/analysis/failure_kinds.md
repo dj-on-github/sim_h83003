@@ -858,14 +858,26 @@ finish.
 
 tools/dupcase.py groups the cases by everything that decides what actually
 happens -- the composed fill, the seed, the arguments, the boot, the
-excludes -- and prints the groups with more than one member. On this tree:
+excludes, and the four peripheral-input keys -- and prints the groups with
+more than one member. When it was first written it came back with
 
     7,949 cases, 806 of them in 256 groups that are the same run
 
-550 of those are redundant: 294 in screen_touch, 41 in screen_action, 18 in
+550 of those redundant: 294 in screen_touch, 41 in screen_action, 18 in
 module_busy, 11 in module_sizes_screen, and a long tail of twos and threes
-across 92 routines. Every one of them has a name that claims a distinction
-the fill does not make.
+across 92 routines. Every one of them had a name claiming a distinction the
+fill did not make.
+
+screen_touch's 284 are fixed. Every "(SS, msg MM, list NN)" and
+"(SS, msg MM, pair NN)" case now puts the touch inside box one and box
+one's VALUE word to the NN its name has always claimed, with that box's
+kind at nought, which is what lets the arm store the value at all. Before
+that the touch in both bases -- (H'4C, H'60) and (H'AC, H'74) -- was below
+every box in the table, so all 284 were the no-hit path. They all pass.
+
+With those done and the peripheral keys in the grouping, the count is
+
+    7,949 cases, 458 of them in 210 groups, so 248 redundant
 
 The clearest were module_hoop_fits's eight. "centred, fits", "centred,
 flipped", "turned, fits", "pushed right", "pushed left", "pushed down",

@@ -57,6 +57,13 @@ def main():
             'boot': c.get('boot'),
             'exclude': c.get('exclude'),
             'fill': sorted(compose(c, fills).items()),
+            # The peripheral inputs decide the run as much as the fill does,
+            # and leaving them out reported the three isr_sci0_eri cases that
+            # differ ONLY in the byte that arrived as the same run.
+            'analog': c.get('analog'),
+            'reading': c.get('reading'),
+            'serial': c.get('serial'),
+            'ssr': c.get('ssr'),
         }, sort_keys=True)
         groups[key].append(c['name'])
     dups = [n for n in groups.values() if len(n) > 1]
