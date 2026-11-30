@@ -358,6 +358,11 @@ void module_park(void)
 
     pattern_make_current();
 
+    /* The twenty-four bytes below are out of reach, and a case cannot have
+     * it both ways: the spin waits on H'110D28, which only the millisecond
+     * handler moves, so a case that leaves H'FFFED3 away from H'1B never
+     * returns and one that sets it to H'1B never enters.  module_run_step's
+     * case sets it, which is what lets that routine run every byte. */
     if (REG8(0x00FFFED3UL) != 0x1B) {
         REG8(0x00115CA0UL) = 0x1B;
         REG16(0x00110D28UL) = 0x0000;
