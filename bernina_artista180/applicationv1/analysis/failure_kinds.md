@@ -1795,6 +1795,20 @@ for them or does not.
                           would show the difference, and it is a fault in
                           the original.
 
-Three checked, three sound. The point of writing this down is that the two
-that were WRONG looked exactly as convincing as these three, and the only
+    adc_convert_polled     2 bytes, H'200808..H'20080A, one BRA: the exit
+                          from the spin loop when the conversion has not
+                          finished in H'3E7 turns. It is unreachable for a
+                          reason worth separating from the others -- not
+                          arithmetic, and not nobody-tried, but because
+                          the A/D model always finishes. A conversion
+                          takes 266 system states and sets ADF
+                          unconditionally, and 266 states is some seventy
+                          or eighty turns of a loop whose budget is 999.
+                          Reaching it would mean modelling a converter
+                          that never completes, which is a broken machine
+                          rather than a state a working one reaches, and
+                          that is a different kind of gap from the rest.
+
+Four checked, four sound. The point of writing this down is that the two
+that were WRONG looked exactly as convincing as these four, and the only
 thing that told them apart was `--map` and a disassembly.
