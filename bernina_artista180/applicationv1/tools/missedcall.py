@@ -275,40 +275,38 @@ def all_bodies():
     Needed to follow delegation. app_panel.c writes module_hoop_up as one
     call to module_hoop_nudge, and it is the helper that calls
     link_wait_idle and link_send_start -- so the seven hoop routines each
-    read as dropping two calls when the C has them exactly once, in the
-    right place.
+    read as dropping two calls when the C has them exactly once.
+
+    Matched over the whole file rather than line by line, because a
+    signature may span lines: `static void strip_page(u16 index, u16 last,
+    u16 step, u8 forward,` breaks over four of them, and a line-based match
+    that wanted '{' or ')' at the end skipped it -- so screen_touch's
+    scroll arm, which reaches hitbox_list_scroll_on and
+    hitbox_list_scroll_back THROUGH strip_page, read as dropping fourteen
+    calls. A declaration is excluded by requiring the '{'.
     """
+    DEF = re.compile(
+        r'^(?:static\s+)?(?:void|u8|u16|u32|short|char|float|long|int)'
+        r'\s+\**(\w+)\s*\(([^;{)]*(?:\)[^;{)]*)*?)\)\s*\{',
+        re.M | re.S)
     out = {}
     for path in sorted(glob.glob(os.path.join(HERE, 'app_*.c'))):
-        name, depth, acc = None, 0, []
-        for line in open(path).read().split('\n'):
-            if name is None:
-                bare = line
-                if bare.strip().startswith('/*') and '*/' in bare:
-                    bare = bare[bare.index('*/') + 2:]
-                m = FUNC.match(bare.strip()) if bare is not line \
-                    else FUNC.match(line)
-                if m and bare.rstrip().endswith(('{', ')', '}')) \
-                        and not bare.rstrip().endswith(';'):
-                    if bare.rstrip().endswith('}'):
-                        out[m.group(1)] = bare
-                        continue
-                    name, acc = m.group(1), [bare]
-                    depth = bare.count('{') - bare.count('}')
-                continue
-            acc.append(line)
-            depth += line.count('{') - line.count('}')
-            if depth <= 0 and '{' in ''.join(acc):
-                out[name] = re.sub(r'/\*.*?\*/', '', '\n'.join(acc),
-                                   flags=re.S)
-                name = None
+        text = open(path).read()
+        for m in DEF.finditer(text):
+            i = text.index('{', m.end() - 1)
+            depth = 0
+            for j in range(i, len(text)):
+                if text[j] == '{':
+                    depth += 1
+                elif text[j] == '}':
+                    depth -= 1
+                    if depth == 0:
+                        break
+            body = text[m.start():j + 1]
+            out[m.group(1)] = re.sub(r'/\*.*?\*/', '', body, flags=re.S)
     return out
 
 
-# \w, not [a-z0-9_]: the tree has motors_pos_FC, motor_1_pos_FF and
-# sew_latch_7D4_7, and a lower-case-only class stops at the first capital
-# so the name never reaches the '(' and the call reads as absent.
-# service_dispatch reported eight calls it makes in plain sight.
 _CALLED = re.compile(r'\b([A-Za-z_]\w{2,})\s*\(')
 
 

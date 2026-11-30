@@ -1539,14 +1539,23 @@ u8 screen_touch(void)
              * screen_back_out does nothing for. */
             case 0x34: case 0x36:
                 screen_back_out((u8)((s == 0x36) ? 0x35 : 0x33));
+                /* The second call in each arm was stitch_stroke_toggle,
+                 * which is H'214624 and, as the comment above that routine
+                 * says, draws NOTHING. V1 calls H'21421C here --
+                 * preview_stroke_draw -- at H'21C362 on the first arm and
+                 * H'21C3AA on the second, and between H'21C308 and the
+                 * hold_start it does not reach H'214624 at all: the only
+                 * calls are two screen_back_out, two bitmap_draw, two
+                 * H'21421C and the hold_start. screen_body_33 makes BOTH
+                 * calls and keeps them; this arm makes only this one. */
                 if (REG8(0x00115883UL) == 0x35) {
                     bitmap_draw(0x005E, 0x005E, 0x00E8, 0x00C1,
                                 (const u8 *)0x0036E106UL, LCD_FRAME_A);
-                    stitch_stroke_toggle(0x01, 0x01);
+                    preview_stroke_draw((u16)REG8(0x00FFFEFDUL), 0x01, 0x01);
                 } else {
                     bitmap_draw(0x005E, 0x005E, 0x00E8, 0x00C1,
                                 (const u8 *)0x0036E3CBUL, LCD_FRAME_A);
-                    stitch_stroke_toggle(0x00, 0x01);
+                    preview_stroke_draw((u16)REG8(0x00FFFEFDUL), 0x00, 0x01);
                 }
                 hold_start(0x0064);
                 return 0;
