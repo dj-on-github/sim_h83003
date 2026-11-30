@@ -1,8 +1,3 @@
-module_measure_second
-module_pick_screen
-module_pick_screen_b
-module_sew_screen
 panel_marks_screen
 panel_strips_drop_4e
 scan_items
-screen_body_08

@@ -6,11 +6,11 @@ against whatever happens to be at the address, and a routine with no cases
 is not run at all. `tools/claimedaddr.py` reads the first H'xxxxxx out of
 each function's comment and asks what the V1 image holds there.
 
-V1's application ends at H'23C940. Every 64-byte block from H'23D000 to
+V1's application ends at H'23C940. Every 64-byte block from there to
 H'260000 is H'FF, H'1658 or nought -- V2's is bigger, and forty-one of the
 C's routines carry an address V1 has no code at:
 
-  * **11 filler** -- the address is inside V1's padding: H'FFFF, the H'1658
+  * **3 filler** -- the address is inside V1's padding: H'FFFF, the H'1658
     the image is filled with, or a run of NOPs.
   * **2 rts** -- the address holds a single RTS. One of these,
     module_measure_second at H'23155E, turned out to be right: V1 really
@@ -18,51 +18,81 @@ C's routines carry an address V1 has no code at:
     it. The other, stitch_params_reload at H'208A46, is the tail RTS of the
     routine before it, nothing in V1 calls it and nothing in the C calls it
     either.
-  * **28 v2code** -- the address is H'240000 or above, which is past the end
-    of V1's code. These are V2's own addresses, carried over untranslated.
+  * **36 v2code** -- the address is H'23C980 or above, past the end of V1's
+    code. These are V2's own addresses, carried over untranslated.
 
-None of the forty-one has a comparison case except module_measure_second,
-so none of the rest is covered by anything. That is the point: the suite
-says 5,0xx of 5,203 and these routines are not in the count at all.
+Only module_measure_second has a comparison case. The other forty are not
+covered by anything the suite measures: it says 5,092 of 5,203 and they are
+not in the count.
 
-Three outcomes are possible for each, and only reading V1 can say which:
+## What the call graph says
+
+`tools/placecall.py` takes the other end. For each unplaced routine it finds
+the C routines that call it, keeps those whose own V1 address is real -- it
+must be an address V1 actually calls, because the dead regions disassemble
+into plausible instructions; H'23C25C reads as CMP.B #H'71,R6L -- and lists
+the calls that V1 routine makes which no other C routine has claimed.
+
+    10  no caller in the C at all
+    21  every caller is itself unplaced
+     9  at least one caller is placed
+
+Of the nine, five have NOTHING unclaimed in their caller's call list:
+link_counters_clear, module_fault_report, module_measure_second,
+module_screen_free and module_start_step. V1's caller calls twelve or
+thirteen routines and every one of them belongs to some other routine in
+this build -- so V1's caller does not call these at all. That is the same
+evidence that settled module_pattern_send, where no JSR in V1 names
+H'242ABC.
+
+The four that do have something unclaimed:
+
+    link_claim               module_state_0D  H'22BEC4 -> H'231F46
+    module_area_clear_front  module_design_outline -> H'2005E8
+    module_design_corners    module_design_outline -> H'2005E8
+    module_hoop_reset        hoop_nudge_screen -> seven in H'2368xx..H'236AB8
+
+H'2005E8 is one of the floating-point helpers, which this build does not
+name in a comment, so those two are noise. H'231F46 is a sixty-instruction
+state machine on H'110CB1, not the fourteen-instruction owner latch
+link_claim is -- so module_state_0D does not call link_claim either, and
+one of its twenty-odd sites is now accounted for. The seven in the nudge
+region are hoop_nudge_screen's eight direction handlers, of which the C
+names one address for all of them.
+
+So the weight of the evidence is that these forty are V2-only: V1's
+application is smaller and its callers go straight past them. Each still
+wants a reading of its caller to be certain, and three outcomes remain
+possible for any one of them:
 
   1. V1 has the routine somewhere else and the address wants finding, as
      module_measure_first's did (V2's H'241B36 is V1's H'2314EC, and the
      bodies are not the same routine).
-  2. V1 has no such routine and its callers do not call it, as
-     module_pattern_send's turned out -- no JSR anywhere in V1 names
-     H'242ABC, and both of V2's call sites go straight past it in V1.
+  2. V1 has no such routine and its callers do not call it.
   3. V1 stubs it, as box three is stubbed.
 
-The module layer is where almost all of them are: 38 of the 41 are in
-app_module.c, app_modmath.c or app_press.c. That matches what the link
-protocol work already found -- V1 talks to the embroidery module with a
-smaller set of routines than V2 does -- and it is where the remaining
-"the original did not return" cases live too, because a routine that waits
-on the link cannot be tested without a module to answer.
+Thirty-eight of the forty-one are in app_module.c, app_modmath.c or
+app_press.c. That matches what the link-protocol work already found -- V1
+talks to the embroidery module with a smaller set of routines than V2 does
+-- and it is where the remaining "the original did not return" cases live
+too, because a routine that waits on the link cannot be tested without a
+module to answer.
 
 ## The list
 
 ```
-  filler   H'23F424  pattern_record_at            app_modmath.c:175  H'FFFF repeated
-  filler   H'23F8D6  link_counters_clear          app_module.c:296  H'FFFF repeated
   filler   H'23C3D6  module_minutes_left          app_module.c:999  NOPs
-  filler   H'23F67C  stream_clear                 app_module.c:2837  H'FFFF repeated
-  filler   H'23F6AA  module_slots_clear           app_module.c:3229  H'FFFF repeated
   filler   H'23C0C4  module_start_step            app_module.c:3370  NOPs
-  filler   H'23E93A  module_design_corners        app_module.c:3867  H'FFFF repeated
-  filler   H'23E6EC  module_block_draw            app_module.c:4057  H'FFFF repeated
-  filler   H'23E5CE  module_stitches_walk         app_module.c:4128  H'FFFF repeated
-  filler   H'23E59E  module_stitches_draw         app_module.c:4168  H'FFFF repeated
   filler   H'23C732  module_stop_sequence         app_press.c:55  H'1658 repeated
   rts      H'23155E  module_measure_second        app_module.c:3441  RTS and nothing else
-  rts      H'208A46  stitch_params_reload         app_stitch.c:203  RTS and nothing else
+  rts      H'208A46  stitch_params_reload         app_stitch.c:207  RTS and nothing else  (comment says so)
   v2code   H'2481E2  link_owner_waiting           app_body.c:1381  above V1's code, so V2's own address
   v2code   H'2448D0  link_claim                   app_hitbox.c:543  above V1's code, so V2's own address  (comment says so)
+  v2code   H'23F424  pattern_record_at            app_modmath.c:175  above V1's code, so V2's own address
   v2code   H'240350  pattern_half_extent          app_modmath.c:235  above V1's code, so V2's own address
   v2code   H'240176  pattern_run_extent           app_modmath.c:295  above V1's code, so V2's own address
   v2code   H'2412C8  module_run_step              app_modmath.c:648  above V1's code, so V2's own address
+  v2code   H'23F8D6  link_counters_clear          app_module.c:296  above V1's code, so V2's own address
   v2code   H'248186  pause_button_draw            app_module.c:604  above V1's code, so V2's own address  (comment says so)
   v2code   H'2482A0  module_panel_box             app_module.c:774  above V1's code, so V2's own address
   v2code   H'2483E0  module_dots                  app_module.c:805  above V1's code, so V2's own address
@@ -70,6 +100,7 @@ on the link cannot be tested without a module to answer.
   v2code   H'2410FE  module_ask_time              app_module.c:1028  above V1's code, so V2's own address
   v2code   H'247CF4  module_screen_free           app_module.c:1751  above V1's code, so V2's own address
   v2code   H'246E5C  module_hoop_reset            app_module.c:1920  above V1's code, so V2's own address
+  v2code   H'23F67C  stream_clear                 app_module.c:2837  above V1's code, so V2's own address
   v2code   H'242C84  module_nothing_to_report     app_module.c:2886  above V1's code, so V2's own address
   v2code   H'242C96  module_hoop_sewable          app_module.c:2896  above V1's code, so V2's own address
   v2code   H'244828  module_slot_is_plain         app_module.c:2913  above V1's code, so V2's own address
@@ -77,7 +108,12 @@ on the link cannot be tested without a module to answer.
   v2code   H'247E6E  module_area_clear_front      app_module.c:2956  above V1's code, so V2's own address
   v2code   H'248106  module_box_clear_back        app_module.c:2968  above V1's code, so V2's own address
   v2code   H'2448F8  module_fault_report          app_module.c:3178  above V1's code, so V2's own address
+  v2code   H'23F6AA  module_slots_clear           app_module.c:3229  above V1's code, so V2's own address
   v2code   H'247EE6  module_frame_front           app_module.c:3298  above V1's code, so V2's own address
+  v2code   H'23E93A  module_design_corners        app_module.c:3867  above V1's code, so V2's own address
+  v2code   H'23E6EC  module_block_draw            app_module.c:4057  above V1's code, so V2's own address
+  v2code   H'23E5CE  module_stitches_walk         app_module.c:4128  above V1's code, so V2's own address
+  v2code   H'23E59E  module_stitches_draw         app_module.c:4168  above V1's code, so V2's own address
   v2code   H'246102  module_screen_tick           app_module.c:4189  above V1's code, so V2's own address
   v2code   H'245848  module_turn_clear            app_module.c:5858  above V1's code, so V2's own address
   v2code   H'245848  module_turn_fits             app_module.c:5891  above V1's code, so V2's own address
@@ -90,4 +126,5 @@ on the link cannot be tested without a module to answer.
 
 Run `python3 tools/claimedaddr.py --all` for every routine, including the
 716 whose address does look like code and the 56 whose comment names a RAM
-or flash address before any code address.
+or flash address before any code address. Run
+`python3 tools/placecall.py --all` for the call-graph evidence on each.

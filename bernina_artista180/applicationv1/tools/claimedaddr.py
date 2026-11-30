@@ -14,9 +14,9 @@ what the V1 image holds there:
 
     filler     H'1658 repeated, or H'FFFF, or a run of NOPs -- not code
     rts        a single RTS: a stub, which may be right (see H'23155E)
-    v2code     H'240000 or above, which is past the end of V1's code: the
-               address is V2's own, untranslated
-    notcode    outside H'200000..H'240000 and not V2 code either -- nearly
+    v2code     H'23C980 or above, past the end of V1's code at H'23C940:
+               the address is V2's own, untranslated
+    notcode    outside H'200000..H'23C980 and not V2 code either -- nearly
                always a RAM or flash address the comment names first, so
                not a claim about where the routine is
     code       something else, which this does not try to verify further
@@ -39,9 +39,9 @@ ADDR = re.compile(r"H'([0-9A-F]{6})")
 
 
 def classify(d, a):
-    if 0x240000 <= a < 0x260000:
+    if 0x23C980 <= a < 0x260000:
         return 'v2code', 'above V1\'s code, so V2\'s own address'
-    if not (0x200000 <= a < 0x240000):
+    if not (0x200000 <= a < 0x23C980):
         # Most of these are a RAM or flash address the comment happens to
         # name before any code address; they are not a claim about where the
         # routine is.
