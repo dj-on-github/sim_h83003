@@ -513,7 +513,8 @@ u8 screen_leave_check(u16 *out, u8 forced)
     const u16 to = REG16(0x0011A6C6UL);
 
     if (to == KEY_NONE) return 0x02;
-    if (screen_leave_stacks() != 0) return 0x02;
+    /* H'21A558. V2 asks screen_leave_stacks here and turns back on it; V1
+     * goes straight to the forced test. */
 
     if (forced == 0 && to != KEY_REVERSE) {
         if (REG16(0x00115894UL) == to) return 0x02;

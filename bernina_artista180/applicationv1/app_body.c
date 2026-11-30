@@ -4211,32 +4211,39 @@ u8 module_busy_screen(void)
 }
 
 /* H'218458. The screen that edits the three live settings and can put them
- * back: the three are copied into H'11B17A on the way in, and the way out
- * either keeps what has been done or writes the copies back over it.
+ * back.
  *
- * The hit test is over three boxes, and when it says "nothing" the panel is
+ * There is no lay-out arm: H'218458 goes straight to the hit test, so
+ * [fresh] is not read. V2 pushes the screen stack and takes copies of the
+ * three into H'11B17A on the way in, and the C had that; V1 keeps no copies
+ * and has no H'1A box to put them back from, so the copies would have had
+ * nothing to do.
+ *
+ * The hit test is over TWO boxes, and when it says "nothing" the panel is
  * asked instead -- so the same keys reach it from the glass or from the
- * buttons. Keys H'6E and H'6F are handed straight to the panel, which is how
- * the width strip's two ends work here.
+ * buttons. The message is shown once, before the box is looked at.
+ *
+ * Box H'01 is "put the three back", where V2 uses H'7F. Box H'19 stores the
+ * pattern's settings and leaves, without popping the stack.
+ *
+ * The two keys handed straight to the panel are H'73 and H'74, which are
+ * V2's H'6E and H'6F plus five -- the same shift every panel key in this
+ * build carries. See app_keys.h.
  */
 u8 sew_settings_screen(u8 fresh)
 {
     u16 value = 0, index = 0;
     u8 r;
 
-    if (fresh != 0) {
-        screen_stack_push();
-        REG8(0x0011B17AUL) = sew_param_b_get2();
-        REG8(0x0011B17BUL) = sew_param_a_get2();
-        REG8(0x0011B17CUL) = stitch_width_get2();
-    }
+    (void)fresh;
 
-    r = touch_hit(0x0001, 0x0003, &value, &index);
+    r = touch_hit(0x0001, 0x0002, &value, &index);
     if (r == 0x02) r = screen_leave_check(&value, 0x00);
     if (r != 0x03) return 0x00;
 
-    if (value == 0x007F) {
-        message_show_held(index);
+    message_show_held(index);
+
+    if (value == 0x0001) {
         sew_param_b_load();
         sew_param_a_load();
         stitch_width_load();
@@ -4244,24 +4251,12 @@ u8 sew_settings_screen(u8 fresh)
     }
 
     if (value == 0x0019) {
-        message_show_held(index);
-        screen_stack_pop();
         pattern_settings_store();
         screen_switch(0x27, 0x01, 0x00);
         return 0x00;
     }
 
-    if (value == 0x001A) {
-        message_show_held(index);
-        screen_stack_pop();
-        sew_param_b_put(REG8(0x0011B17AUL));
-        sew_param_a_put(REG8(0x0011B17BUL));
-        stitch_width_put(REG8(0x0011B17CUL));
-        screen_switch(0x27, 0x01, 0x00);
-        return 0x00;
-    }
-
-    if ((short)value >= 0x006E && (short)value <= 0x006F) {
+    if ((short)value >= 0x0073 && (short)value <= 0x0074) {
         (void)panel_switch((u8)value, index, 0x01);
     }
 

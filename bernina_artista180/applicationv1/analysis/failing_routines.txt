@@ -31,15 +31,12 @@ handwheel_track was=03 pins=00/00
 handwheel_track was=03 pins=00/10
 handwheel_track was=03 pins=02/00
 help_page_draw
-hitbox_run_scroll
 hitbox_select_current preview numbers differ
 hitbox_select_current screen H'44 second half
 hitbox_select_current with the preview
 home_state_b
 hook_pos_apply
-hoop_move_screen
 hoop_nudge_screen
-hoop_offsets_draw
 input_state_init
 isr_millisecond
 isr_motors_12 feed state=05 target=20
@@ -101,17 +98,9 @@ module_edge_service H'FFFEF7=07
 module_edge_service H'FFFEF7=FF
 module_home_request asked, at five, latch set
 module_hoop_check
-module_hoop_down
-module_hoop_down_left
-module_hoop_down_right
 module_hoop_home
 module_hoop_leave
-module_hoop_left
 module_hoop_marks
-module_hoop_right
-module_hoop_up
-module_hoop_up_left
-module_hoop_up_right
 module_key
 module_kind_screen
 module_lid_check
@@ -126,7 +115,6 @@ module_page_on
 module_pattern_add
 module_pattern_screen
 module_pause_toggle
-module_pick_row
 module_pick_screen
 module_pick_screen_b
 module_ready
@@ -337,10 +325,8 @@ sew_watch_7DE
 stitch_advance
 stitch_begin
 stitch_database_open
-stitch_length_choose
 stitch_length_screen
 stitch_length_shown
-stitch_number_screen
 stitch_reset_current slot=00 attr=00
 stitch_reset_current slot=00 attr=08
 stitch_reset_current slot=01 attr=00

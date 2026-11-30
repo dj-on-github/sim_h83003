@@ -545,10 +545,14 @@ u8 stroke_pick_screen_b(u8 first_pass)
  * the hoop has been moved from where the module thinks it is, in millimetres
  * each way, and lets it be nudged.
  *
- * H'100C6A and H'100C6B are the two offsets in half-millimetre steps, kept
- * as signed bytes. H'236B70 draws them: each is halved, its sign thrown
- * away, turned into decimal and given "mm", and the two strings go into the
- * two labels down the left edge.
+ * H'100C6A and H'100C6B are the two offsets, kept as signed bytes. H'236B70
+ * draws them: the sign is thrown away, the number turned into decimal and
+ * given "mm", and the two strings go into the two labels down the left edge.
+ *
+ * They are NOT halved. V2 divides each by two first -- DIVXS.B #02 in both
+ * arms, H'246F4A and H'246F8C -- and reads them from H'104CEA, which is
+ * V2's. The C had the halving, and that is what every hoop handler's case
+ * was failing on: the right pixels in the wrong place.
  *
  * The original writes the two halves of that out twice over, once for a
  * negative reading and once for a non-negative one, and the negative half
@@ -566,14 +570,9 @@ static void hoop_offset_label(signed char raw, void (*draw)(const char *))
     suffix[2] = 0x00;
 
     if (raw < 0) {
-        const short q = (short)((short)raw / 2);
-
-        int_to_decimal((short)(signed char)abs_short((short)(signed char)q),
-                       text);
+        int_to_decimal((short)(signed char)abs_short((short)raw), text);
     } else {
-        const short q = (short)((short)raw / 2);
-
-        int_to_decimal((short)(signed char)q, text);
+        int_to_decimal((short)(signed char)raw, text);
     }
 
     str_append(text, suffix);
@@ -601,13 +600,16 @@ void hoop_offsets_draw(void)
  */
 static void hoop_nudge(u8 code, signed char dx, signed char dy)
 {
+    /* H'2367CC. The wait and then straight on: V2 also refuses the nudge
+     * when either offset is already further than H'64 from home, and the C
+     * had both tests. H'11EEC4 is ASSIGNED H'0C here -- every one of the
+     * eight handlers does MOV.B #H'0C then the store -- where V2 ors H'08
+     * into whatever is already there. */
     if (link_wait_idle() == 0) return;
-    if (abs_short((short)(signed char)REG8(0x00100C6AUL)) > 0x0064) return;
-    if (abs_short((short)(signed char)REG8(0x00100C6BUL)) > 0x0064) return;
 
-    REG8(0x0011EEC3UL)  = 0x03;
-    REG8(0x00115C49UL)  = code;
-    REG8(0x0011EEC4UL) |= 0x08;
+    REG8(0x0011EEC3UL) = 0x03;
+    REG8(0x00115C49UL) = code;
+    REG8(0x0011EEC4UL) = 0x0C;
     link_send_start();
 
     if (dx != 0) REG8(0x00100C6AUL) = (u8)(REG8(0x00100C6AUL) + dx);
@@ -631,8 +633,12 @@ static void hoop_reset(void)
     link_delay(0x07D0);
     if (link_wait_idle() == 0) return;
 
-    REG16(PAT_A(0x0C)) = 0x0000;
-    REG16(PAT_A(0x0E)) = 0x0000;
+    /* H'236A2A. Two bytes at a stride of H'0C from H'115907 -- see
+     * module_hoop_leave, which is the same routine written twice. */
+    REG8(0x00115907UL + (u32)(long)(short)(u16)
+         (0x0C * (u16)REG8(0x00115C6EUL))) = 0x00;
+    REG8(0x00115908UL + (u32)(long)(short)(u16)
+         (0x0C * (u16)REG8(0x00115C6EUL))) = 0x00;
     REG8(0x0011EEC3UL) = 0x02;
     link_send_start();
     (void)link_wait_idle();
@@ -2450,14 +2456,16 @@ u16 list_position(const u16 *list, u16 value)
 #define STRIP_LIST_0    0x0057B002UL
 #define STRIP_LIST_STEP 0x0022
 
-/* The list of keys to choose from that goes with each strip -- one set for
- * each of the two data sets -- and where the strip is shown. */
-static const u32 strip_keys_b4[7] = {
-    0x00115AB6UL, 0x00115AD8UL, 0x00115AF6UL, 0x00115B18UL,
-    0x00115B3AUL, 0x00115B52UL, 0x00115B6AUL };
-static const u32 strip_keys_aa[7] = {
-    0x00115B8AUL, 0x00115BAAUL, 0x00115BC6UL, 0x00115BE6UL,
-    0x00115C06UL, 0x00115C1CUL, 0x001118BAUL };
+/* The list of keys to choose from that goes with each strip, and where the
+ * strip is shown.
+ *
+ * ONE list, not one per data set: H'21907C writes H'11AFA0 and nothing asks
+ * STITCH_SET first. V2 keeps two tables in H'115Axx and H'115Bxx and picks
+ * between them, and the C had both; V1's seven are all in H'1118xx, next
+ * door to the shown table. */
+static const u32 strip_keys[7] = {
+    0x00111822UL, 0x00111840UL, 0x00111856UL, 0x00111874UL,
+    0x00111892UL, 0x001118A6UL, 0x001118BAUL };
 static const u32 strip_shown[7] = {
     0x00111734UL, 0x00111756UL, 0x00111778UL, 0x0011179AUL,
     0x001117BCUL, 0x001117DEUL, 0x00111800UL };
@@ -2529,23 +2537,21 @@ u8 panel_marks_screen(u8 fresh)
     if (fresh != 0) {
         u8 k;
 
-        screen_stack_push();
-
+        /* H'219066 goes straight to the strip: no screen_stack_push. */
         for (k = 0; k < 7; k++) {
             if (REG32(0x0011589AUL) !=
                 STRIP_LIST_0 + (u32)(STRIP_LIST_STEP * k)) {
                 continue;
             }
 
-            REG32(0x0011AFA0UL) = (STITCH_SET == 0xB4) ? strip_keys_b4[k]
-                                                       : strip_keys_aa[k];
+            REG32(0x0011AFA0UL) = strip_keys[k];
             REG32(0x0011AF9CUL) = strip_shown[k];
         }
 
+        /* H'2191A2. Four, not five: H'11AFCB is not put down here. */
         REG8(0x0011AFC8UL) = 0x00;
         REG8(0x0011AFC9UL) = 0x00;
         REG8(0x0011AFCAUL) = 0x00;
-        REG8(0x0011AFCBUL) = 0x00;
         REG8(0x0011AFCCUL) = 0x00;
         REG16(0x0011AFC6UL) = REG16(0x0057B0F0UL);
         REG16(0x0011AF98UL) = 0x0000;
@@ -2555,7 +2561,7 @@ u8 panel_marks_screen(u8 fresh)
         mem_copy((u8 *)0x0011AFA4UL, (const u8 *)REG32(0x0011589AUL), 0x0022);
         (void)hitbox_fill_from_list(0x0001, 0x0010, 0x0001,
                                     REG32(0x0011AFA0UL));
-        (void)hitbox_fill_from_list(0x0016, 0x0025, 0x0001, 0x0011AFA4UL);
+        (void)hitbox_fill_from_list(0x0015, 0x0024, 0x0001, 0x0011AFA4UL);
         panel_marks_match((const u16 *)REG32(0x0011AFA0UL),
                           (const u16 *)0x0011AFA4UL, 0x00);
         panel_field_update(REG16(0x0057B0F0UL), 0x01);
@@ -2563,8 +2569,10 @@ u8 panel_marks_screen(u8 fresh)
 
     if (REG8(0x00FFFEDBUL) & 0x40) REG8(0x0011AFCCUL) = 0x01;
 
-    if (touch_hit(0x0001, 0x0025, &value, &index) != 0x03) return 0x00;
-    if ((u16)(index - 1) > 0x0024) return 0x00;
+    /* H'219280. The screen is one box smaller than V2's: H'24 boxes, a
+     * thirty-six entry table, and the strip starts at H'15. */
+    if (touch_hit(0x0001, 0x0024, &value, &index) != 0x03) return 0x00;
+    if ((u16)(index - 1) > 0x0023) return 0x00;
 
     if (index <= 0x0010) {
         /* One of the keys on offer. The one that was lit goes back to
@@ -2580,7 +2588,7 @@ u8 panel_marks_screen(u8 fresh)
         return 0x00;
     }
 
-    if (index >= 0x0016) {
+    if (index >= 0x0015) {
         /* One of the strip as it stands. */
         REG8(0x0011AFC8UL) = 0x01;
         if (hitbox_kind(index) == 0x01) return 0x00;
@@ -2735,8 +2743,8 @@ u8 panel_marks_screen(u8 fresh)
     case 0x0014:
         /* Accept: the working copy and the field written back to flash, and
          * H'45 put into or taken out of every strip if that is what the two
-         * flags have been remembering. */
-        screen_stack_pop();
+         * flags have been remembering. H'21972A does not pop the screen
+         * stack first. */
         message_show_held(index);
 
         if (REG8(0x0011AFCAUL) != 0) {
@@ -2756,14 +2764,9 @@ u8 panel_marks_screen(u8 fresh)
         screen_switch(0x27, 0x01, 0x00);
         break;
 
-    case 0x0015:
-        /* Cancel: the two flags forgotten and nothing written. */
-        screen_stack_pop();
-        REG8(0x0011AFCAUL) = 0x00;
-        REG8(0x0011AFCBUL) = 0x00;
-        message_show_held(index);
-        screen_switch(0x27, 0x01, 0x00);
-        break;
+    /* V2 has a cancel box at H'15 that forgets the two flags and writes
+     * nothing. V1's table has thirty-six entries and H'15 is the first box
+     * of the strip, so there is no such box here. */
 
     default:
         break;
@@ -2775,20 +2778,23 @@ u8 panel_marks_screen(u8 fresh)
 /* H'236812 and the six beside it. The hoop nudged one step, one routine per
  * direction.
  *
- * All seven are the same: the link waited for, both offsets checked against
- * a hundred half-millimetres, the module told which way to go through
- * H'115C49, and the offsets moved to match. The direction number is the
- * message's own, and the two offsets move by nothing, one, or minus one each.
+ * All seven are the same: the link waited for, the module told which way to
+ * go through H'115C49, and the offsets moved to match. The direction number
+ * is the message's own, and the two offsets move by nothing, one, or minus
+ * one each.
+ *
+ * There is no limit test. V2 refuses the nudge when either offset is already
+ * further than a hundred half-millimetres from home, and the C had both
+ * tests. H'11EEC4 is ASSIGNED H'0C -- H'23682E in every one of the seven --
+ * where V2 ors H'08 into what is there.
  */
 static void module_hoop_nudge(u8 dir, signed char dx, signed char dy)
 {
     if (link_wait_idle() == 0) return;
-    if (abs_short((short)(signed char)REG8(0x00100C6AUL)) > 0x0064) return;
-    if (abs_short((short)(signed char)REG8(0x00100C6BUL)) > 0x0064) return;
 
     REG8(0x0011EEC3UL) = 0x03;
     REG8(0x00115C49UL) = dir;
-    REG8(0x0011EEC4UL) |= 0x08;
+    REG8(0x0011EEC4UL) = 0x0C;
     link_send_start();
 
     if (dx != 0) REG8(0x00100C6AUL) = (u8)(REG8(0x00100C6AUL) + dx);

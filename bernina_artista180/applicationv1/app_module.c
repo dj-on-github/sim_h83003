@@ -1755,10 +1755,13 @@ void module_hoop_leave(void)
     link_delay(0x07D0);
     if (link_wait_idle() == 0) return;
 
-    REG16(0x00119F72UL +
-          (u32)(long)(short)(u16)((u16)((u16)REG8(0x00115C6EUL) << 4))) = 0;
-    REG16(0x00119F74UL +
-          (u32)(long)(short)(u16)((u16)((u16)REG8(0x00115C6EUL) << 4))) = 0;
+    /* H'236A2A. Two BYTES at a stride of H'0C from H'115907, not two words
+     * at a stride of sixteen from H'119F72: H'119F72 and H'119F74 are V2's,
+     * and the slot number is multiplied, not shifted. */
+    REG8(0x00115907UL + (u32)(long)(short)(u16)
+         (0x0C * (u16)REG8(0x00115C6EUL))) = 0x00;
+    REG8(0x00115908UL + (u32)(long)(short)(u16)
+         (0x0C * (u16)REG8(0x00115C6EUL))) = 0x00;
 
     REG8(0x0011EEC3UL) = 0x02;
     link_send_start();
@@ -1770,12 +1773,10 @@ void module_hoop_leave(void)
 void module_hoop_up_left(void)
 {
     if (link_wait_idle() == 0) return;
-    if (abs_short((short)(signed char)REG8(0x00100C6AUL)) > 0x0064) return;
-    if (abs_short((short)(signed char)REG8(0x00100C6BUL)) > 0x0064) return;
 
     REG8(0x0011EEC3UL) = 0x03;
     REG8(0x00115C49UL) = 0x08;
-    REG8(0x0011EEC4UL) |= 0x08;
+    REG8(0x0011EEC4UL) = 0x0C;
     link_send_start();
 
     REG8(0x00100C6AUL) = (u8)(REG8(0x00100C6AUL) - 1);
@@ -1808,7 +1809,7 @@ void module_hoop_reset(void)
 
     REG8(0x0011EEC3UL) = 0x03;
     REG8(0x00115C49UL) = 0x09;
-    REG8(0x0011EEC4UL) |= 0x08;
+    REG8(0x0011EEC4UL) = 0x0C;
     link_send_start();
     module_step_picture(0x03, 0x01);
     link_delay(0x03E8);
@@ -1947,7 +1948,13 @@ u8 module_settings_screen(void)
 #define MOD_AT          REG8(0x000FFFB7UL)   /* how far along the strip */
 #define MOD_POS         REG8(0x000FFFB8UL)   /* which entry the cursor is on */
 #define MOD_COUNT       REG8(0x000FFFF1UL)   /* how many entries */
-#define MOD_NUMBERS     0x000FFFF2UL         /* +1 for entry one */
+/* H'2309B6. The numbers table is at H'0FFFE1, not H'0FFFF2: the store is
+ * MOV.B R3L,@(H'0FFFE2,ER6) with the position in ER6, and H'0FFFE2 is
+ * entry one. V2's is H'0FFFF2 and the two are H'11 apart, which is exactly
+ * the gap the failing cases showed. staleaddr.py cannot see this one: it
+ * skips everything under H'100000 as hardware, and the H'0Fxxxx page is
+ * RAM. */
+#define MOD_NUMBERS     0x000FFFE1UL         /* +1 for entry one */
 #define MOD_WIDTHS      0x000FFFA5UL
 #define MOD_PAGE        REG8(0x00110CE2UL)   /* the first thumbnail shown */
 #define MOD_SAVE        0x000ED600UL
@@ -2504,7 +2511,9 @@ void module_pattern_add(u8 box)
     const u8 *bits;
     u16 x;
 
-    if (MOD_COUNT >= 0x14) { (void)link_claim(0x17); return; }
+    /* H'2302D2. Fourteen entries, not twenty, and no link_claim on the way
+     * back: V2 asks for H'17 first. */
+    if (MOD_COUNT >= 0x0E) return;
     if (MOD_COUNT == 0) {
         REG16(0x0011EF48UL) = 0x0000;
         REG16(0x0011EF4AUL) = 0x0000;
@@ -5975,25 +5984,19 @@ void module_pick_row(u8 row, u16 first, u16 count, u16 from_ram)
  * The two arrows are then lit or dimmed by where the page has ended up. */
 void module_page_back(void)
 {
-    u8 k;
-
     if (REG8(0x00110CBFUL) == 0) return;
 
-    /* H'237BB4. Three turns of the loop here, nine in V3. */
-    for (k = 0x01; k < 0x04; k++) {
-        const u16 top   = (u16)((u16)0x001B * (u16)k);
-        const u16 first = (u16)REG8(0x00110CBFUL);
-
-        if ((short)top < (short)first) continue;
-        if ((short)(u16)(top + 0xFFFA) > (short)first) continue;
-        if ((u16)((u16)(k - 1) * (u16)0x001B) == (u16)REG8(0x00110CC0UL)) {
-            continue;
-        }
-
-        REG8(0x00110CC0UL) = (u8)((u8)(k - 1) * (u8)0x1B);
-        REG8(0x00110CBBUL) = 0x02;
-        REG8(0x00115A53UL + module_slot12()) = (u8)(k - 1);
-        REG8(0x00114D69UL) = 0x00;
+    /* H'22EFC4. No loop: one range test, H'15 to H'1B, and then only when
+     * H'110CC0 is not already nought. V2 walks three colour boundaries (and
+     * V3 nine), puts H'110CC0 on whichever one it found, writes H'02 to
+     * H'110CBB and the boundary's number to the slot, and clears H'114D69 --
+     * which is V2's. V1 clears H'110CC0, writes H'01, and puts nought in
+     * the slot. */
+    if (REG8(0x00110CBFUL) >= 0x15 && REG8(0x00110CBFUL) <= 0x1B &&
+        REG8(0x00110CC0UL) != 0) {
+        REG8(0x00110CC0UL) = 0x00;
+        REG8(0x00110CBBUL) = 0x01;
+        REG8(0x00115A53UL + module_slot12()) = 0x00;
         return;
     }
 
@@ -6022,26 +6025,21 @@ void module_page_back(void)
 
 void module_page_on(void)
 {
-    u8 k;
-
-    /* H'237D06 and H'237D12. Eight bits again, and three turns of the loop. */
+    /* H'22F0D8. Eight bits again. */
     if (!((signed char)(u8)((u8)REG8(0x000FBDF0UL)
                             - (u8)REG8(0x00110CBFUL)) > 0x09)) {
         return;
     }
 
-    for (k = 0x01; k < 0x04; k++) {
-        const u16 top   = (u16)((u16)0x001B * (u16)k);
-        const u16 first = (u16)REG8(0x00110CBFUL);
-
-        if ((short)(u16)(top + 0xFFF7) > (short)first) continue;
-        if ((short)(u16)(top + 0xFFFD) < (short)first) continue;
-        if (top == (u16)REG8(0x00110CC0UL)) continue;
-
-        REG8(0x00110CC0UL) = (u8)((u8)0x1B * k);
+    /* H'22F0E2. One range test, H'12 to H'18, and then only when H'110CC0
+     * is not already H'1B. V2 walks three boundaries and writes whichever
+     * one it found; V1 writes H'1B, H'01 and H'01 and does not touch
+     * H'114D69, which is V2's. See module_page_back. */
+    if (REG8(0x00110CBFUL) >= 0x12 && REG8(0x00110CBFUL) <= 0x18 &&
+        REG8(0x00110CC0UL) != 0x1B) {
+        REG8(0x00110CC0UL) = 0x1B;
         REG8(0x00110CBBUL) = 0x01;
-        REG8(0x00115A53UL + module_slot12()) = k;
-        REG8(0x00114D69UL) = 0x01;
+        REG8(0x00115A53UL + module_slot12()) = 0x01;
         return;
     }
 

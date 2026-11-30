@@ -89,7 +89,14 @@ def main():
     for f in glob.glob(f'{SRC}/*.c') + glob.glob(f'{SRC}/*.h'):
         for a in re.findall(r'0x00([0-9A-F]{6})UL', open(f).read()):
             # Hardware registers and ROM are the same in both builds.
-            if a.startswith('FF') or a < '100000':
+            #
+            # The lower bound used to be H'100000, which threw away the
+            # whole H'0Fxxxx page -- and that page is RAM, not hardware.
+            # H'0FFFF2 against H'0FFFE1 in MOD_NUMBERS is exactly the kind
+            # of thing this sweep exists to find, and it was invisible.
+            # H'0E0000 is the real floor: below it is the data area both
+            # builds share.
+            if a.startswith('FF') or a < '0E0000':
                 continue
             occ[a] += 1
             files[a].add(os.path.basename(f))
