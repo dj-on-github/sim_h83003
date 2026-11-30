@@ -1,5 +1,4 @@
 demo_screen_step
-foot_offset_apply
 foot_pressure_screen
 main_menu_screen
 module_measure_second
@@ -7,7 +6,6 @@ module_pick_screen
 module_pick_screen_b
 module_scale_show
 module_sew_screen
-needle_position_apply
 panel_marks_screen
 panel_strips_drop_4e
 pattern_strip_restore
@@ -16,11 +14,8 @@ queue_delete_entry
 scan_items
 screen_body_08
 screen_body_30
-screen_body_3A
 screen_body_41
 screen_request
 screen_touch
-service_exit
-sew_picture_box
 stitch_begin
 stitch_length_screen

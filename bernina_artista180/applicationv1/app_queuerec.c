@@ -614,7 +614,9 @@ void queue_delete_entry(void)
     if (REG16(0x001158CCUL) == 0) return;
     if ((short)REG16(0x001158CCUL) <= (short)REG16(0x001158D0UL)) return;
 
-    REG8(0x001158DEUL) = 0x01;
+    /* H'222782 goes straight to picker_back: V2's H'228CEC raises H'119E94
+     * first, and that byte -- H'1158DE here -- is written nowhere in V1's
+     * routine, the same as in queue_save_ranges. */
     picker_back(0x0001);
     REG16(0x001158D2UL) = (u16)(REG16(0x001158D2UL) - 1);
     list_delete((u16 *)0x0011AFE4UL, (u16)(REG16(0x001158CCUL) + 1));
@@ -2018,7 +2020,7 @@ void picker_strip_screen(u16 mode)
      * nine places in the C and V1 refs none of them -- and H'223500 goes
      * straight from the layout to the touch. */
 
-    if (touch_hit(0x0001, 0x0016, &value, &index) != 0x03) return;
+    if (touch_hit(0x0001, 0x0015, &value, &index) != 0x03) return;
 
     /* The box numbers are V1's own, not V2's shifted: H'10 and H'11 page,
      * H'12 and H'13 are the arrows, H'14 closes a range and H'15 leaves.
