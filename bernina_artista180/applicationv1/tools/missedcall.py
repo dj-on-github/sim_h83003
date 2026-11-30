@@ -8,9 +8,19 @@ it reads V1's own instructions at that address, collects the BSR and JSR
 targets, maps each target back to whichever C routine claims IT, and asks
 whether the C body mentions that routine at all.
 
-    python3 tools/missedcall.py [--all] [--routine NAME]
+    python3 tools/missedcall.py [--all] [--extra] [--routine NAME]
 
   --all       also list the calls that DO line up, per routine
+  --extra     the OTHER direction: what the C calls that V1, at that
+              address, does not. screen_touch's H'72 arm called
+              stitch_stroke_toggle where V1 calls preview_stroke_draw, and
+              that is a missing call from one side and an invented one from
+              this side -- so --extra would have found it independently,
+              and it does: put the bug back and it prints "the C calls
+              stitch_stroke_toggle, and V1 here does not", and with the fix
+              it is silent. It is a SEPARATE worklist from the forward one
+              and a much longer one, because a C body routinely factors
+              work into helpers the original inlined.
   --routine   just this one
 
 Run it from anywhere; paths are taken from this file's location.
@@ -327,6 +337,7 @@ def reaches(text, every, depth=3):
 
 def main():
     show_all = '--all' in sys.argv
+    extra = '--extra' in sys.argv
     only = None
     if '--routine' in sys.argv:
         only = sys.argv[sys.argv.index('--routine') + 1]
@@ -369,6 +380,7 @@ def main():
 
     pcs = sorted(calls)
     reports = 0
+    extras = 0
     _tails = 0
     for sym, (ats, text) in sorted(body.items(), key=lambda kv: kv[1][0][0]):
         if only and sym != only:
@@ -395,6 +407,7 @@ def main():
             spans.append((at, end))
             lo = bisect.bisect_left(pcs, at)
             hi = bisect.bisect_left(pcs, end)
+            lo0, hi0 = lo, hi
             for pc in pcs[lo:hi]:
                 tgt = calls[pc]
                 who = owner.get(tgt)
@@ -422,10 +435,38 @@ def main():
         if show_all and kept:
             print('%s  lines up: %s'
                   % (sym, ', '.join(sorted({w for _, _, w in kept}))))
+        if extra:
+            # THE OTHER DIRECTION: what does the C call that V1, at this
+            # address, does not? screen_touch's H'72 arm called
+            # stitch_stroke_toggle where V1 calls preview_stroke_draw, and
+            # that reads as a missing call from one side and an invented one
+            # from this side. Only routines with a claimed address of their
+            # own can be checked, since an unclaimed one has no V1 address
+            # to look for.
+            went = {owner[calls[pc]] for pc in pcs[lo0:hi0]
+                    if calls[pc] in owner}
+            invented = []
+            for n in sorted(set(_CALLED.findall(text))):
+                if n == sym or n not in body:
+                    continue
+                if n in went:
+                    continue
+                if any(a in went for a in same.get(n, ())):
+                    continue
+                invented.append(n)
+            if invented:
+                extras += 1
+                print('%s  (%s)' % (sym, ', '.join(
+                    "H'%06X..H'%06X" % s_ for s_ in spans)))
+                for n in invented:
+                    print('    the C calls %s, and V1 here does not' % n)
     print('%d of %d routines with a claimed address call something the C '
           'body does not name' % (reports, len(body)))
     print('%d more calls were into the routine the range ends at, which is '
           'the shared-epilogue case and is not reported' % _tails)
+    if extra:
+        print('%d routines call something the original does not call from '
+              'that address' % extras)
 
 
 main()
