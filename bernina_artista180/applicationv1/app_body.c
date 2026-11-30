@@ -3596,8 +3596,14 @@ void screen_body_30(void)
         hitbox_fill_from_list(0x0016, 0x0019, 0x0001, 0x0011171AUL);
 
         if (REG8(0x00115883UL) == 0x44) {
-            /* V1 has no screen stack: screen_stack_push was V2's. */
-            hitbox_fill_boxed_from_list(0x0026, 0x0028, 0x0001, 0x00112926UL);
+            /* V1 has no screen stack: screen_stack_push was V2's.
+             *
+             * TWO boxes, H'26 and H'27. H'21E4D4 pushes H'0027 as the last
+             * of the run; the port had H'28, so the rebuild wrote a third
+             * box's list pointer and state that the original leaves alone.
+             * The lay-out case could not reach this until the hitbox table
+             * pointer in the screen's descriptor block was pinned. */
+            hitbox_fill_boxed_from_list(0x0026, 0x0027, 0x0001, 0x00112926UL);
         }
 
         list_arrows(0x0001, 0x0005, 0x0018, 0x0019, 0x01);
