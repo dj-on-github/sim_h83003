@@ -197496,6 +197496,92 @@
     "116207:1": "91",
     "0E201B:1": "03"
    }
+  },
+  {
+   "name": "pattern_settings_write (the wide variant)",
+   "boot": 1900000,
+   "original": {
+    "addr": "201094",
+    "regs": {
+     "er6": "00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_pattern_settings_write",
+    "regs": {
+     "er0": "00"
+    }
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "115D95:1": "40"
+   }
+  },
+  {
+   "name": "pattern_settings_write (the plain variant)",
+   "boot": 1900000,
+   "original": {
+    "addr": "201094",
+    "regs": {
+     "er6": "00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_pattern_settings_write",
+    "regs": {
+     "er0": "00"
+    }
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "115D95:1": "00"
+   }
+  },
+  {
+   "name": "module_colour_bitmap (runs off the end, a wide design)",
+   "boot": 1900000,
+   "original": {
+    "addr": "22E77A",
+    "regs": {
+     "er6": "01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_bitmap",
+    "regs": {
+     "er0": "01"
+    }
+   },
+   "fillBase": "f860",
+   "fill": {
+    "0FFFFC:1": "40",
+    "0FFFFD:1": "40"
+   }
+  },
+  {
+   "name": "module_colour_bitmap (the offset past a word)",
+   "boot": 1900000,
+   "original": {
+    "addr": "22E77A",
+    "regs": {
+     "er6": "01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_bitmap",
+    "regs": {
+     "er0": "01"
+    }
+   },
+   "fillBase": "f283",
+   "fill": {
+    "0FFFFC:1": "FF",
+    "0FFFFD:1": "FF"
+   },
+   "steps": 60000000,
+   "uncapped": true
   }
  ],
  "fills": {
