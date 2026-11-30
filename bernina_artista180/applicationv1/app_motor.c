@@ -571,7 +571,10 @@ void speed_scale(void)
             }
             target = (u8)(int)((float)(u32)(u8)(target - 0x19) * factor);
             target = (u8)(target + 0x19);
-            if (REG8(0x00110D0DUL) & 0x08) { if (target > 0x96) target = 0x96; }
+            /* H'207108 caps at H'7D and H'207118 at H'96: the two are
+             * NOT the same number. The port had H'96 in both, so the
+             * first cap let through H'19 more than V1 does. */
+            if (REG8(0x00110D0DUL) & 0x08) { if (target > 0x7D) target = 0x7D; }
             if (REG8(0x00110D0BUL) & 0x01) { if (target > 0x96) target = 0x96; }
         }
     } else {
