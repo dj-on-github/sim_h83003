@@ -9522,7 +9522,14 @@ static void module_corners_clear(void)
 static void module_service_tail(void)
 {
     /* H'22BE9E is JSR H'22B584, the tear-down, not H'22B574's
-     * four-instruction link_send_stop. */
+     * four-instruction link_send_stop.
+     *
+     * NO CASE CAN REACH THE link_shut_down. H'FFFF71 is ITU1's status
+     * register and its flags are set by the timer, not by a store: a write
+     * can only CLEAR them, so a fill naming that byte sets nothing at all
+     * -- tool/deadseed.dart lists it. The arm needs a real compare-match on
+     * channel one, which the comparison harness masks the timers to avoid.
+     * Verified by reading H'219DC2 instead. */
     if (REG8(0xFFFF71UL) & 0x01) link_shut_down();
     if (rom_host_confirmed() == 0x0001) module_bridge_sequence();
     if (REG8(0x00110C8EUL) & 0x10) module_design_outline();

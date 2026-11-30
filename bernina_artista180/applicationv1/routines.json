@@ -234229,6 +234229,73 @@
     }
    },
    "fillBase": "f276"
+  },
+  {
+   "name": "speed_control_init (a top speed below the floor)",
+   "boot": 1900000,
+   "original": {
+    "addr": "207700"
+   },
+   "rebuilt": {
+    "symbol": "_speed_control_init"
+   },
+   "fillBase": "f614",
+   "fill": {
+    "57FF8D:1": "10"
+   }
+  },
+  {
+   "name": "speed_control_init (a top speed above the ceiling)",
+   "boot": 1900000,
+   "original": {
+    "addr": "207700"
+   },
+   "rebuilt": {
+    "symbol": "_speed_control_init"
+   },
+   "fillBase": "f614",
+   "fill": {
+    "57FF8D:1": "FE"
+   }
+  },
+  {
+   "name": "speed_control_init (a top speed in range)",
+   "boot": 1900000,
+   "original": {
+    "addr": "207700"
+   },
+   "rebuilt": {
+    "symbol": "_speed_control_init"
+   },
+   "fillBase": "f614",
+   "fill": {
+    "57FF8D:1": "96"
+   }
+  },
+  {
+   "name": "sew_variant_load (the defaults asked for)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "11",
+    "110D20": "B4",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "201016"
+   },
+   "rebuilt": {
+    "symbol": "_sew_variant_load"
+   },
+   "fillBase": "f657",
+   "fill": {
+    "115CB2:1": "00",
+    "115CB3:1": "00",
+    "11B400:200": "00",
+    "115CB2:01": "00",
+    "115CB3:01": "00",
+    "11B416:01": "80"
+   }
   }
  ],
  "fills": {
