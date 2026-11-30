@@ -885,13 +885,23 @@ void hold_start(u16 ticks)
  */
 void splash_and_config(void)
 {
+    /* H'20DAE4. The stroke number comes out of flash first, before
+     * anything else and whether or not the splash is on. The port had no
+     * such store. */
+    REG8(0x00FFFEFDUL) = REG8(0x0057FF92UL);
+
     if (SPLASH_ENABLED != 0) {
         REG8(0x0011588BUL) = 0x01;
 
+        /* H'20DB14 and H'20DB2C are immediates: V2 takes the picture out
+         * of the configuration block at H'11A666 + H'10 or + H'14, and
+         * that pointer is not one in this build -- the decoder ran away on
+         * it and display_init never came back. Screen H'3A had the same
+         * fault and the same cure. */
         if (CONFIG_BLOCK == CONFIG_NO_MODULE) {
-            image_load(REG32(REG32(0x0011A666UL) + 0x10), LCD_SCRATCH);
+            image_load(0x003E3798UL, LCD_SCRATCH);
         } else {
-            image_load(REG32(REG32(0x0011A666UL) + 0x14), LCD_SCRATCH);
+            image_load(0x003E569EUL, LCD_SCRATCH);
         }
         region_copy(0x0000, 0x0000, 0x013F, 0x00EF, 0x0000,
                     LCD_SCRATCH, LCD_FRAME_A);

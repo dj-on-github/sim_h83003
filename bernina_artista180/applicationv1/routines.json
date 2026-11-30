@@ -610,9 +610,9 @@
    "fillBase": "f604"
   },
   {
-   "name": "display_init -- the whole of sub_2105C4",
+   "name": "display_init",
    "original": {
-    "addr": "2083AA"
+    "addr": "20D99E"
    },
    "rebuilt": {
     "symbol": "_display_init"

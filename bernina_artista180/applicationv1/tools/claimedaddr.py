@@ -16,6 +16,8 @@ what the V1 image holds there:
     rts        a single RTS: a stub, which may be right (see H'23155E)
     v2code     H'23C980 or above, past the end of V1's code at H'23C940:
                the address is V2's own, untranslated
+    unreached  real-looking code, but nothing in V1 calls it and no jump
+               table holds it, so it is probably the middle of a routine
     notcode    outside H'200000..H'23C980 and not V2 code either -- nearly
                always a RAM or flash address the comment names first, so
                not a claim about where the routine is
@@ -38,6 +40,33 @@ FUNC = re.compile(r'^(?:static\s+)?(?:void|u8|u16|u32|short|char|float|long|int|
 ADDR = re.compile(r"H'([0-9A-F]{6})")
 
 
+def reachable(d):
+    """Every address V1 calls or holds as a four-byte pointer.
+
+    A routine's address has to be reached somehow: a JSR/BSR, or an entry in
+    one of the jump tables the screen bodies and the message arms are
+    dispatched through. An address in the middle of a routine is reached by
+    neither -- which is how H'21D0FC, claimed by screen_stack_push, shows up
+    as the tail of the picker code instead.
+    """
+    out = set()
+    for a in range(0x200000, 0x23C980):
+        b = d[a]
+        if b == 0x5E:
+            out.add(int.from_bytes(d[a + 1:a + 4], 'big'))
+        elif b == 0x5C and d[a + 1] == 0:
+            disp = int.from_bytes(d[a + 2:a + 4], 'big', signed=True)
+            out.add(a + 4 + disp)
+        elif b == 0x55:
+            disp = d[a + 1] - (256 if d[a + 1] >= 128 else 0)
+            out.add(a + 2 + disp)
+    for a in range(0x200000, 0x23C980, 2):
+        v = int.from_bytes(d[a:a + 4], 'big')
+        if 0x200000 <= v < 0x23C980:
+            out.add(v)
+    return out
+
+
 def classify(d, a):
     if 0x23C980 <= a < 0x260000:
         return 'v2code', 'above V1\'s code, so V2\'s own address'
@@ -55,12 +84,22 @@ def classify(d, a):
         return 'filler', 'NOPs'
     if seg[:2] == b'\x54\x70':
         return 'rts', 'RTS and nothing else'
+    if a not in REACHABLE:
+        why = ''
+        if d[a - 2] == 0x6D and 0xF0 <= d[a - 1] <= 0xF7:
+            why = 'a push ends here, so the entry is earlier'
+        return 'unreached', why
     return 'code', ''
 
 
+REACHABLE = set()
+
+
 def main():
+    global REACHABLE
     show_all = '--all' in sys.argv
     d = open(IMAGE, 'rb').read()
+    REACHABLE = reachable(d)
     rows = []
     for path in sorted(glob.glob(os.path.join(HERE, 'app_*.c'))):
         lines = open(path).read().split('\n')
@@ -75,9 +114,14 @@ def main():
             m = FUNC.match(line)
             if m and comment:
                 text = ' '.join(comment)
-                hits = ADDR.findall(text)
-                if hits:
-                    a = int(hits[0], 16)
+                hits = [int(h, 16) for h in ADDR.findall(text)]
+                # The first address in the code range, not the first address
+                # of any kind: a comment that opens with a RAM address --
+                # "H'119E9B is a depth followed by that many screen numbers"
+                # -- was being read as a claim about where the routine is.
+                code = [h for h in hits if 0x200000 <= h < 0x260000]
+                if code:
+                    a = code[0]
                     kind, why = classify(d, a)
                     rows.append((kind, os.path.basename(path), i + 1,
                                  m.group(1), a, why,
@@ -85,13 +129,14 @@ def main():
                                  'UNREACHABLE' in text))
             if s and not s.startswith('*'):
                 comment = []
-    order = {'filler': 0, 'rts': 1, 'v2code': 2, 'notcode': 3, 'code': 4}
+    order = {'filler': 0, 'rts': 1, 'v2code': 2, 'unreached': 3,
+             'notcode': 4, 'code': 5}
     rows.sort(key=lambda r: (order[r[0]], r[1], r[2]))
     counts = {}
     for r in rows:
         counts[r[0]] = counts.get(r[0], 0) + 1
     print('%d routines carry an address in their comment' % len(rows))
-    for k in ('filler', 'rts', 'v2code', 'notcode', 'code'):
+    for k in ('filler', 'rts', 'v2code', 'unreached', 'notcode', 'code'):
         print('  %-8s %4d' % (k, counts.get(k, 0)))
     print()
     for kind, f, ln, name, a, why, noted in rows:

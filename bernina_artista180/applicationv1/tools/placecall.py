@@ -98,9 +98,11 @@ def scan():
                 continue
             m = FUNC.match(line)
             if m:
-                hits = ADDR.findall(' '.join(comment))
-                out[m.group(1)] = (int(hits[0], 16) if hits else None,
+                hits = [int(h, 16) for h in ADDR.findall(' '.join(comment))]
+                code = [h for h in hits if 0x200000 <= h < 0x260000]
+                out[m.group(1)] = (code[0] if code else None,
                                    os.path.basename(path), i + 1)
+                seen.update(hits)
                 seen.update(int(h, 16) for h in hits)
             if s and not s.startswith('*'):
                 comment = []

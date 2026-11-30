@@ -5347,7 +5347,11 @@ static u8 module_sizes_key_ready(void)
     return (u8)(module_home_request() != 0 ? 0x00 : 0x01);
 }
 
-/* H'226568. Screen H'16's press: the two percentages and the two pairs.
+/* H'226562. Screen H'16's press: the two percentages and the two pairs.
+ *
+ * The cases named H'226568, six bytes in, past PUSH.L ER2 and PUSH.W R3.
+ * The epilogue popped six bytes too many, RTS returned into the frame and
+ * all forty-nine read as "the original did not return".
  *
  * Fifteen boxes against V3's twenty-two, and the seven V3 has on top of
  * these are the ones it added: a key that starts the sewing, three values

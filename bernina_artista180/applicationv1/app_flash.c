@@ -61,7 +61,25 @@ static int item_wanted(u32 table, int i, u8 category, int list)
                                                : REG32(entry + 4)) != 0;
 }
 
-static u16 build_item_list(u32 list, int which)
+/* Where a walk's stores go. [slot] of nought is the first walk, which has
+ * the base as an immediate -- H'20EB14 is MOV.W R5,@(H'119E48:24,ER6).
+ * The other three read it out of the pointer the walk before them left:
+ * H'20EC50, H'20ECF0 and H'20EE2E are MOV.L @H'11A650, @H'11A654 and
+ * @H'11A658, and they are inside the store, re-read EVERY time.
+ *
+ * That is not a detail. The second list is long enough to run past
+ * H'11A650 -- its own pointer -- and write an item index over the top of
+ * it, and from that store on the base has MOVED. The C held the base in a
+ * local, so the overrun changed nothing and the third and fourth lists
+ * landed H'460000 away from the original's. Two hundred and eighty-six
+ * bytes of difference, and scan_items was being written off as a
+ * representation difference in the pointers. */
+static u32 list_base(u32 slot)
+{
+    return slot == 0 ? MENU_LIST : REG32(slot);
+}
+
+static u16 build_item_list(u32 slot, int which)
 {
     const u32 table = ITEM_TABLE;
     u16 count = 0;
@@ -80,7 +98,7 @@ static u16 build_item_list(u32 list, int which)
         if (category == previous) {
             if (category != ITEM_CAT_UNLISTED) {
                 count++;
-                REG16(list + 2 * count) = (u16)i;
+                REG16(list_base(slot) + 2 * count) = (u16)i;
             }
         } else if (category == ITEM_CAT_UNLISTED ||
                    previous == ITEM_CAT_UNLISTED) {
@@ -88,7 +106,7 @@ static u16 build_item_list(u32 list, int which)
              * was already category 1 continues into the new one. */
             if (previous == ITEM_CAT_UNLISTED) {
                 count++;
-                REG16(list + 2 * count) = (u16)i;
+                REG16(list_base(slot) + 2 * count) = (u16)i;
                 previous = category;
             }
         } else {
@@ -97,16 +115,16 @@ static u16 build_item_list(u32 list, int which)
                 u16 pad;
                 for (pad = 1; (MENU_ROW - used) >= pad; pad++) {
                     count++;
-                    REG16(list + 2 * count) = 0;
+                    REG16(list_base(slot) + 2 * count) = 0;
                 }
             }
             count++;
-            REG16(list + 2 * count) = (u16)i;
+            REG16(list_base(slot) + 2 * count) = (u16)i;
             previous = category;
         }
     }
 
-    REG16(list) = count;
+    REG16(list_base(slot)) = count;
     return count;
 }
 
@@ -121,40 +139,48 @@ static u16 build_item_list(u32 list, int which)
  * is the same thing to every reader in it. */
 void scan_items(void)
 {
-    u32 list = MENU_LIST;
+    u16 n;
 
-    list += 2 * (u32)(build_item_list(list, LIST_BELOW_10) + 1);
-    MENU_LIST_2_PTR = list;
+    /* Each pointer is worked out from the one before as it stands AFTER
+     * that walk, not from a running local: H'20ECAC and H'20EDEA read
+     * H'11A650 and H'11A654 back out of memory. The offset is a sixteen-bit
+     * 2 * (count + 1) sign-extended, which is what H'20ECA4..H'20ECAA
+     * does. */
+    n = build_item_list(0x00000000UL, LIST_BELOW_10);
+    MENU_LIST_2_PTR = MENU_LIST + (u32)(long)(short)(u16)(2 * (n + 1));
 
-    list += 2 * (u32)(build_item_list(list, LIST_12_AND_UP) + 1);
-    MENU_LIST_3_PTR = list;
+    n = build_item_list(0x0011A650UL, LIST_12_AND_UP);
+    MENU_LIST_3_PTR =
+        MENU_LIST_2_PTR + (u32)(long)(short)(u16)(2 * (n + 1));
 
-    list += 2 * (u32)(build_item_list(list, LIST_EXACTLY_11) + 1);
-    MENU_LIST_4_PTR = list;
+    n = build_item_list(0x0011A654UL, LIST_EXACTLY_11);
+    MENU_LIST_4_PTR =
+        MENU_LIST_3_PTR + (u32)(long)(short)(u16)(2 * (n + 1));
 
-    build_item_list(list, LIST_EXACTLY_10);
+    build_item_list(0x0011A658UL, LIST_EXACTLY_10);
 }
 
-/* H'2083AA. Brings the display up: the tables it draws from, the controller
- * itself, the buffers cleared, and the touch calibration moved out of flash
- * into RAM where the rest of the code reads it. */
+/* H'20D99E. Brings the display up: the controller itself, the buffers
+ * cleared, and the touch calibration moved out of flash into RAM where the
+ * rest of the code reads it.
+ *
+ * The case named H'2083AA, which is a two-instruction wait on H'119DB7 and
+ * nothing to do with the display. H'20D99E is the entry -- PUSH.L ER5,
+ * PUSH.L ER6, then JSR lcd_controller_init -- and H'20DA22, H'20DA26 and
+ * H'20DA2A are splash_and_config, scan_items and display_init_223010 in
+ * that order, which is what settles it.
+ *
+ * V2 fills six slots of the table at H'119E40 here. V1 fills TWO, and they
+ * are in this routine after all: H'20DA56 and H'20DA64 put H'1113E2 and
+ * H'11159E in the first two, right after asking first_item_of_category for
+ * category 2. The earlier reading had them belonging to "whatever routine
+ * H'20DA34 is" -- it is this one. Slots 2 to 5 are never written, and the
+ * TABLE_* values in app.h are V2's and match neither.
+ *
+ * V1 does not call build_tables; the C's is empty, so the call is left
+ * where it is rather than pretending to a difference. */
 void display_init(void)
 {
-    /* V2 fills six of these slots here. V1 does not fill any of them in the
-     * start-up: H'119E40 is six longwords of nought in the original after
-     * 1.9M steps, where the rebuild had written all six, and V1 never stores
-     * any of the six values as an immediate anywhere.
-     *
-     * The table is real -- V1 reads H'119E40 a hundred and twenty-seven
-     * times -- but only two slots are ever written, and from somewhere else:
-     * H'20DA34 sets slot 0 to H'1113E2 and slot 1 to H'11159E, after asking
-     * first_item_of_category for category 2. Nothing writes slots 2 to 5.
-     *
-     * So the six assignments come out rather than being retargeted: the two
-     * that exist belong to whatever routine H'20DA34 is, which is not this
-     * one -- V2's display_init has no counterpart in V1's code map at all.
-     * The TABLE_* values in app.h are V2's, moved by the data map, and none
-     * of them matches H'1113E2 or H'11159E either. */
     build_tables();
     lcd_controller_init();
     REG8(0x0011A661UL) = 0x01;
@@ -177,10 +203,13 @@ void display_init(void)
      * copies of the chosen position are what the display and the menu each
      * look at. */
     {
-        const u16 selected = first_item_of_category(0x03, MENU_LIST);
+        /* H'20DA38 asks for category 2, not 3. */
+        const u16 selected = first_item_of_category(0x02, MENU_LIST);
 
         REG16(0x0011A6C4UL) = 1;
         REG16(0x0011A6C2UL) = 1;
+        REG32(0x00119E40UL) = 0x001113E2UL;
+        REG32(0x00119E44UL) = 0x0011159EUL;
         REG16(0x0011AED6UL) = REG16(0xFFFEE0UL);
         REG16(0x0011AED8UL) = REG8(0xFFFEFDUL);   /* a byte, widened */
         REG8(0x0011AEDAUL) = REG8(0xFFFEE4UL);
@@ -188,8 +217,9 @@ void display_init(void)
         REG8(0x0011AEDCUL) = REG8(0xFFFEEAUL);
         REG16(0x0011AEDEUL) = selected;
         REG16(0x0011A6C0UL) = selected;
+        /* H'20DABC stores H'115883 and nothing else: the second store, of
+         * H'11588E over the top of it, is V2's. */
         REG8(0x0011AEE0UL) = REG8(0x00115883UL);
-        REG8(0x0011AEE0UL) = REG8(0x0011588EUL);
         REG8(0x0011AEE1UL) = 0x01;
         REG8(0x0011AEE2UL) = 0x00;
 

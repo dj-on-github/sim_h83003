@@ -1,0 +1,217 @@
+// ignore_for_file: avoid_print — command-line tool; stdout is the UI.
+// Which of the rebuilt routines any case actually enters.
+//
+// "583 of 1135 routines have cases" is not the coverage figure, because a
+// routine named by no case may still be run by one: every screen body is
+// reached through screen_dispatch, every drawing primitive through whatever
+// draws. The figure that matters is which routines no case enters at all,
+// and nothing could say that until this.
+//
+// Runs each case's REBUILT side, records the entry address of every call,
+// and reports the symbols never entered. Only the rebuilt side: the
+// question is which of the C's routines are unverified, and the original's
+// addresses have no symbols here anyway.
+//
+//   dart run tool/coverage.dart <spec.json> [--steps N] [--every N]
+//        [--out FILE]
+//
+// --every N runs one case in N, for a quick read. --steps caps each case.
+// --out writes the never-entered list to a file as well as summarising.
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:sim_h83003/h8300h.dart';
+import 'package:sim_h83003/hex_files.dart';
+import 'package:sim_h83003/routine_compare.dart';
+
+int hex(Object? v) =>
+    v == null ? 0 : int.parse(v.toString().replaceAll("H'", ''), radix: 16);
+String h6(int v) => "H'${v.toRadixString(16).toUpperCase().padLeft(6, '0')}";
+
+Map<String, int> loadSymbols(String path) {
+  final out = <String, int>{};
+  for (final line in File(path).readAsLinesSync()) {
+    final parts = line.trim().split(RegExp(r'\s+'));
+    if (parts.length == 3 && (parts[1] == 'T' || parts[1] == 't')) {
+      final addr = int.tryParse(parts[0], radix: 16);
+      if (addr != null) out[parts[2]] = addr;
+    }
+  }
+  return out;
+}
+
+({int index, int width}) parseRegister(String name) {
+  final m = RegExp(r'^(e?)r(\d)([lh]?)$').firstMatch(name.toLowerCase());
+  if (m == null) throw FormatException('not a register: "$name"');
+  return (
+    index: int.parse(m.group(2)!),
+    width: m.group(3)!.isNotEmpty ? 1 : (m.group(1)!.isNotEmpty ? 4 : 2)
+  );
+}
+
+RoutineSide buildSide(Map<String, dynamic> spec, Map<String, int> symbols) {
+  final args = <Placement>[];
+  (spec['regs'] as Map<String, dynamic>? ?? const {}).forEach((n, v) {
+    args.add(RegisterArg(parseRegister(n).index, hex(v)));
+  });
+  (spec['stack'] as Map<String, dynamic>? ?? const {}).forEach((off, s) {
+    final p = s.toString().split(':');
+    args.add(StackArg(hex(off), int.parse(p[0]), hex(p[1])));
+  });
+  final address = spec.containsKey('symbol')
+      ? (symbols[spec['symbol']] ??
+          (throw FormatException('no symbol "${spec['symbol']}"')))
+      : hex(spec['addr']);
+  return RoutineSide(address: address, args: args);
+}
+
+bool isCall(H8Cpu cpu, int pc) {
+  final b = cpu.mem.peek(pc);
+  return b == 0x55 || b == 0x5C || b == 0x5D || b == 0x5E || b == 0x5F;
+}
+
+H8Cpu boot(List<int> image, int steps) {
+  final cpu = H8Cpu();
+  loadRawBinary(image, 0, cpu.mem.poke);
+  cpu.reset();
+  for (var i = 0; i < steps; i++) {
+    cpu.step();
+  }
+  cpu.ccr |= 0x80;
+  for (final tier in [0xFFFF66, 0xFFFF70, 0xFFFF7A, 0xFFFF84, 0xFFFF94]) {
+    cpu.writeB(tier, 0x00);
+  }
+  cpu.writeB(0xFFFF60, 0x00);
+  return cpu;
+}
+
+/// One booted machine, with the state to put it back between cases: the
+/// same trick compare_routines uses, because booting 1.9M steps per case
+/// would cost a day.
+class Booted {
+  Booted(this.cpu, this.state);
+  final H8Cpu cpu;
+  final List<int> state;
+  Map<int, int>? live;
+}
+
+void seedFill(H8Cpu cpu, Map<String, dynamic> fill) {
+  fill.forEach((key, value) {
+    final p = key.split(':');
+    final from = hex(p[0]);
+    final span = p.length > 1 ? hex(p[1]) : 1;
+    for (var i = 0; i < span; i++) {
+      cpu.writeB(from + i, hex(value));
+    }
+  });
+}
+
+void main(List<String> argv) {
+  if (argv.isEmpty) {
+    print('usage: dart run tool/coverage.dart <spec.json> [--steps N]'
+        ' [--every N] [--out FILE]');
+    exit(2);
+  }
+  var steps = 4000000, every = 1;
+  String? out;
+  final rest = <String>[];
+  for (var i = 0; i < argv.length; i++) {
+    switch (argv[i]) {
+      case '--steps':
+        steps = int.parse(argv[++i]);
+      case '--every':
+        every = int.parse(argv[++i]);
+      case '--out':
+        out = argv[++i];
+      default:
+        rest.add(argv[i]);
+    }
+  }
+  final spec =
+      json.decode(File(rest[0]).readAsStringSync()) as Map<String, dynamic>;
+  final symbols = loadSymbols(spec['symbols'] as String);
+  final image = File(spec['rebuiltImage'] as String).readAsBytesSync();
+  final fills = spec['fills'] as Map<String, dynamic>? ?? const {};
+  final cases = (spec['cases'] as List).cast<Map<String, dynamic>>();
+
+  // One boot per distinct boot length, put back between cases.
+  final booted = <int, Booted>{};
+  final entered = <int>{};
+  var ran = 0;
+
+  for (var ci = 0; ci < cases.length; ci++) {
+    if (ci % every != 0) continue;
+    final c = cases[ci];
+    final bootSteps = c['boot'] as int? ?? 0;
+    final entry = booted.putIfAbsent(bootSteps, () {
+      final fresh = boot(image, bootSteps);
+      return Booted(fresh, fresh.saveState());
+    });
+    final cpu = entry.cpu;
+    // Put the machine back the way the boot left it.
+    cpu.mem.undoLog = null;
+    final live = entry.live;
+    if (live != null) {
+      live.forEach(cpu.mem.poke);
+      entry.live = null;
+    }
+    cpu.restoreState(entry.state);
+    entry.live = <int, int>{};
+    cpu.mem.undoLog = entry.live;
+
+    seedFill(cpu, composeFill(c, fills));
+    (c['seed'] as Map<String, dynamic>? ?? const {})
+        .forEach((k, v) => cpu.writeB(hex(k), hex(v)));
+    final side = buildSide(c['rebuilt'] as Map<String, dynamic>, symbols);
+    const sentinel = 0x00FFF800;
+    const sp0 = 0x00FFF600;
+    for (var i = 0; i < 4; i++) {
+      cpu.mem.poke(sp0 + i, (sentinel >> (8 * (3 - i))) & 0xFF);
+    }
+    for (final a in side.args) {
+      switch (a) {
+        case RegisterArg(:final index, :final value):
+          cpu.er[index] = value;
+        case StackArg(:final offset, :final size, :final value):
+          for (var i = 0; i < size; i++) {
+            cpu.mem
+                .poke(sp0 + offset + i, (value >> (8 * (size - 1 - i))) & 0xFF);
+          }
+      }
+    }
+    cpu.er[7] = sp0;
+    cpu.pc = side.address;
+    entered.add(side.address);
+
+    var n = 0;
+    while (cpu.pc != sentinel && n < steps) {
+      final call = isCall(cpu, cpu.pc);
+      cpu.step();
+      n++;
+      if (call) entered.add(cpu.pc);
+    }
+    ran++;
+    if (ran % 200 == 0) {
+      stderr.writeln('  $ran cases, ${entered.length} entry points');
+    }
+  }
+
+  final never = <String>[];
+  symbols.forEach((name, addr) {
+    if (!name.startsWith('_')) return; // .L labels are not routines
+    if (!entered.contains(addr)) never.add('$name  ${h6(addr)}');
+  });
+  never.sort();
+  final total = symbols.keys.where((n) => n.startsWith('_')).length;
+  print('$ran cases run, $total routines in the symbol file,'
+      ' ${total - never.length} entered, ${never.length} never');
+  if (out != null) {
+    File(out).writeAsStringSync('${never.join('\n')}\n');
+    print('never-entered list written to $out');
+  } else {
+    for (final n in never) {
+      print('  $n');
+    }
+  }
+}
