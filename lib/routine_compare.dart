@@ -318,9 +318,32 @@ class RoutineRun {
 
 /// The outcome of comparing two runs.
 class RoutineComparison {
-  RoutineComparison(this.name, this.original, this.rebuilt, this.differences);
+  RoutineComparison(this.name, this.original, this.rebuilt, this.differences,
+      {this.neitherReturns = false});
 
   final String name;
+
+  /// Set by a case that says BOTH sides are expected to sit in a wait and
+  /// never come back, which is a real machine state and not a fault: 36
+  /// cases wait on a link reply or a panel key the harness does not supply.
+  /// Without this they can never pass, because [passed] wants both sides
+  /// returned -- so they sat in the FAIL column asserting nothing at all.
+  ///
+  /// With it they assert the one thing that is worth asserting: that
+  /// NEITHER side came back. If a change lets one of them out of the wait
+  /// while the other still waits, that is a divergence and it fails.
+  ///
+  /// It does NOT compare what they wrote, and the reason matters. A side
+  /// that does not return has its write log thrown away -- see `writes:
+  /// returned ? _writesFromLog(...) : const {}` in [_run] -- so both
+  /// write-sets are empty by construction and `differences.isEmpty` is
+  /// true whatever happened. Checking it here would read like a second
+  /// assertion and be worth nothing. Collecting the writes instead was
+  /// considered and left alone: a run cut off at the step cap stops
+  /// wherever it stops, and the two sides reach different points in the
+  /// same loop, so the comparison would be sound only as long as both
+  /// happened to finish a whole pass.
+  final bool neitherReturns;
   final RoutineRun original;
   final RoutineRun rebuilt;
 
@@ -346,8 +369,17 @@ class RoutineComparison {
   }
 
   bool get bothReturned => original.returned && rebuilt.returned;
-  bool get passed =>
-      bothReturned && resultsMatch && flagsMatch && differences.isEmpty;
+
+  /// True when the case said neither side would return and neither did.
+  bool get waitedAsExpected =>
+      neitherReturns && !original.returned && !rebuilt.returned;
+
+  // The result register, the flags and the writes all say nothing about a
+  // run that never reached its return, so the expectation is just that
+  // neither side did.
+  bool get passed => neitherReturns
+      ? waitedAsExpected
+      : bothReturned && resultsMatch && flagsMatch && differences.isEmpty;
 }
 
 /// Runs routines and compares them.
@@ -482,8 +514,8 @@ class RoutineComparer {
   }
 
   /// Compares two runs of the same routine.
-  RoutineComparison compare(
-      String name, RoutineRun original, RoutineRun rebuilt) {
+  RoutineComparison compare(String name, RoutineRun original,
+      RoutineRun rebuilt, {bool neitherReturns = false}) {
     final differences = <int, (int, int)>{};
     final addresses = {...original.writes.keys, ...rebuilt.writes.keys};
     for (final a in addresses) {
@@ -494,6 +526,7 @@ class RoutineComparer {
       // invisible either way.
       if (o != n) differences[a] = (o ?? -1, n ?? -1);
     }
-    return RoutineComparison(name, original, rebuilt, differences);
+    return RoutineComparison(name, original, rebuilt, differences,
+        neitherReturns: neitherReturns);
   }
 }

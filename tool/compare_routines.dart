@@ -341,6 +341,8 @@ void main(List<String> args) {
   final fills = spec['fills'] as Map<String, dynamic>? ?? const {};
 
   var passed = 0, failed = 0, skipped = 0;
+  // Passes that are cases waiting for ever on purpose.
+  var waited = 0;
 
   for (final raw in spec['cases'] as List) {
     final c = raw as Map<String, dynamic>;
@@ -470,7 +472,11 @@ void main(List<String> args) {
         seed, afterSeed: inputs.applyTo);
     final b = comparer.run(load(rebuiltPath, bootRebuilt, inputs),
         rebuiltSide, seed, afterSeed: inputs.applyTo);
-    final result = comparer.compare(name, a, b);
+    // A case may say both sides are expected to sit in a wait for ever.
+    final neitherReturns = c['neitherReturns'] == true;
+    final result =
+        comparer.compare(name, a, b, neitherReturns: neitherReturns);
+    if (neitherReturns && result.passed) waited++;
 
     if (Platform.environment['COMPARE_SHOW_FLAGS'] != null) {
       print('  [flags] $name original=${flagNames(a.flags ?? 0)} '
@@ -498,8 +504,21 @@ void main(List<String> args) {
       continue;
     }
     print('  FAIL  $name');
-    if (!a.returned) print('        the original did not return');
-    if (!b.returned) print('        the rebuild did not return');
+    if (neitherReturns) {
+      // The case said neither side would come back, so the news is that
+      // one of them did.
+      if (a.returned) {
+        print('        the original RETURNED, and the case says it '
+            'should not');
+      }
+      if (b.returned) {
+        print('        the rebuild RETURNED, and the case says it '
+            'should not');
+      }
+    } else {
+      if (!a.returned) print('        the original did not return');
+      if (!b.returned) print('        the rebuild did not return');
+    }
     if (a.returned && b.returned && !result.resultsMatch) {
       if (a.resultLow != null || b.resultLow != null) {
         print('        result: original ${h8(a.result ?? 0)}'
@@ -532,5 +551,13 @@ void main(List<String> args) {
   print('');
   print('$passed passed, $failed failed'
       '${skipped > 0 ? ", $skipped not selected" : ""}');
+  // Kept visible on purpose. These cases pass by WAITING, so they vanish
+  // from tally.py, which only classifies failures -- and a run where the
+  // number of expected waits changed without anybody noticing is exactly
+  // what this line is for.
+  if (waited > 0) {
+    print('$waited of the passes are cases that wait for ever, as they say '
+        'they will');
+  }
   exit(failed == 0 ? 0 : 1);
 }

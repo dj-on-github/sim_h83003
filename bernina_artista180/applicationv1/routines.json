@@ -167461,7 +167461,8 @@
    "rebuilt": {
     "symbol": "_module_measure_first"
    },
-   "fillBase": "f074"
+   "fillBase": "f074",
+   "neitherReturns": true
   },
   {
    "name": "module_measure_first (already measured)",
@@ -167481,7 +167482,8 @@
    "rebuilt": {
     "symbol": "_module_measure_first"
    },
-   "fillBase": "f074"
+   "fillBase": "f074",
+   "neitherReturns": true
   },
   {
    "name": "module_measure_first (nothing attached)",
@@ -167501,7 +167503,8 @@
    "rebuilt": {
     "symbol": "_module_measure_first"
    },
-   "fillBase": "f074"
+   "fillBase": "f074",
+   "neitherReturns": true
   },
   {
    "name": "module_scale_show (a plain one)",
@@ -171874,7 +171877,8 @@
     "result": "r0l",
     "regs": {}
    },
-   "fillBase": "f051"
+   "fillBase": "f051",
+   "neitherReturns": true
   },
   {
    "name": "module_sew_step (the link busy)",
@@ -171899,7 +171903,8 @@
     "result": "r0l",
     "regs": {}
    },
-   "fillBase": "f051"
+   "fillBase": "f051",
+   "neitherReturns": true
   },
   {
    "name": "module_sew_step (the hoop measured)",
@@ -171924,7 +171929,8 @@
     "result": "r0l",
     "regs": {}
    },
-   "fillBase": "f051"
+   "fillBase": "f051",
+   "neitherReturns": true
   },
   {
    "name": "module_sew_step (the slot colour cleared)",
@@ -171949,7 +171955,8 @@
     "result": "r0l",
     "regs": {}
    },
-   "fillBase": "f051"
+   "fillBase": "f051",
+   "neitherReturns": true
   },
   {
    "name": "module_sew_step (a design past the page)",
@@ -171974,7 +171981,8 @@
     "result": "r0l",
     "regs": {}
    },
-   "fillBase": "f051"
+   "fillBase": "f051",
+   "neitherReturns": true
   },
   {
    "name": "module_colour_run (neither bit of H'114D51)",
@@ -172250,7 +172258,8 @@
    "rebuilt": {
     "symbol": "_module_colour_run"
    },
-   "fillBase": "f041"
+   "fillBase": "f041",
+   "neitherReturns": true
   },
   {
    "name": "module_colour_run (step one, the whole of it sewn, the other hoop)",
@@ -172272,7 +172281,8 @@
    "rebuilt": {
     "symbol": "_module_colour_run"
    },
-   "fillBase": "f041"
+   "fillBase": "f041",
+   "neitherReturns": true
   },
   {
    "name": "module_colour_run (step one, the last colour reached)",
@@ -173008,7 +173018,8 @@
    "rebuilt": {
     "symbol": "_module_colour_back"
    },
-   "fillBase": "f356"
+   "fillBase": "f356",
+   "neitherReturns": true
   },
   {
    "name": "module_colour_back (the whole run given up, the hoop taken off)",
@@ -173051,7 +173062,8 @@
    "rebuilt": {
     "symbol": "_module_colour_back"
    },
-   "fillBase": "f029"
+   "fillBase": "f029",
+   "neitherReturns": true
   },
   {
    "name": "module_colour_back (the whole run given up, no screen to go to)",
@@ -173579,7 +173591,8 @@
    "rebuilt": {
     "symbol": "_module_sew_screen"
    },
-   "fillBase": "f262"
+   "fillBase": "f262",
+   "neitherReturns": true
   },
   {
    "name": "module_sew_screen (the stitch screen, a stop asked for)",
@@ -173600,7 +173613,8 @@
    "rebuilt": {
     "symbol": "_module_sew_screen"
    },
-   "fillBase": "f262"
+   "fillBase": "f262",
+   "neitherReturns": true
   },
   {
    "name": "module_sew_screen (the stitch screen, the sewing walk past its last step)",
@@ -173621,7 +173635,8 @@
    "rebuilt": {
     "symbol": "_module_sew_screen"
    },
-   "fillBase": "f262"
+   "fillBase": "f262",
+   "neitherReturns": true
   },
   {
    "name": "module_sew_screen (the stitch screen, the run walk past its last step)",
@@ -173642,7 +173657,8 @@
    "rebuilt": {
     "symbol": "_module_sew_screen"
    },
-   "fillBase": "f262"
+   "fillBase": "f262",
+   "neitherReturns": true
   },
   {
    "name": "module_sew_screen (the plain screen, something to report)",
@@ -173660,7 +173676,8 @@
    "rebuilt": {
     "symbol": "_module_sew_screen"
    },
-   "fillBase": "f358"
+   "fillBase": "f358",
+   "neitherReturns": true
   },
   {
    "name": "module_sew_screen (the plain screen, a stop asked for)",
@@ -173681,7 +173698,8 @@
    "rebuilt": {
     "symbol": "_module_sew_screen"
    },
-   "fillBase": "f358"
+   "fillBase": "f358",
+   "neitherReturns": true
   },
   {
    "name": "module_sew_screen (the plain screen, the sewing walk past its last step)",
@@ -173702,7 +173720,8 @@
    "rebuilt": {
     "symbol": "_module_sew_screen"
    },
-   "fillBase": "f358"
+   "fillBase": "f358",
+   "neitherReturns": true
   },
   {
    "name": "module_sew_screen (the plain screen, the run walk past its last step)",
@@ -173723,7 +173742,8 @@
    "rebuilt": {
     "symbol": "_module_sew_screen"
    },
-   "fillBase": "f358"
+   "fillBase": "f358",
+   "neitherReturns": true
   },
   {
    "name": "module_sew_screen (a colour run)",
@@ -173767,7 +173787,8 @@
    "rebuilt": {
     "symbol": "_module_sew_screen"
    },
-   "fillBase": "f357"
+   "fillBase": "f357",
+   "neitherReturns": true
   },
   {
    "name": "module_sew_screen (a colour taken back)",
@@ -173785,7 +173806,8 @@
    "rebuilt": {
     "symbol": "_module_sew_screen"
    },
-   "fillBase": "f580"
+   "fillBase": "f580",
+   "neitherReturns": true
   },
   {
    "name": "module_sew_screen (a colour taken back, the last colour only)",
@@ -173864,7 +173886,8 @@
    "rebuilt": {
     "symbol": "_module_sew_screen"
    },
-   "fillBase": "f429"
+   "fillBase": "f429",
+   "neitherReturns": true
   },
   {
    "name": "module_sew_screen (the first corner, the hoop measured)",
@@ -173885,7 +173908,8 @@
    "rebuilt": {
     "symbol": "_module_sew_screen"
    },
-   "fillBase": "f429"
+   "fillBase": "f429",
+   "neitherReturns": true
   },
   {
    "name": "module_sew_screen (the first corner, the line taken by another)",
@@ -173906,7 +173930,8 @@
    "rebuilt": {
     "symbol": "_module_sew_screen"
    },
-   "fillBase": "f429"
+   "fillBase": "f429",
+   "neitherReturns": true
   },
   {
    "name": "module_sew_screen (the box at 05)",
@@ -184867,7 +184892,8 @@
    "rebuilt": {
     "symbol": "_service_dispatch"
    },
-   "steps": 300000
+   "steps": 300000,
+   "neitherReturns": true
   },
   {
    "name": "service_dispatch (code 02, the wait only the panel ends)",
@@ -184881,7 +184907,8 @@
    "rebuilt": {
     "symbol": "_service_dispatch"
    },
-   "steps": 300000
+   "steps": 300000,
+   "neitherReturns": true
   },
   {
    "name": "service_dispatch (code 03, the wait only the panel ends)",
@@ -184895,7 +184922,8 @@
    "rebuilt": {
     "symbol": "_service_dispatch"
    },
-   "steps": 300000
+   "steps": 300000,
+   "neitherReturns": true
   },
   {
    "name": "service_dispatch (code 04, the wait only the panel ends)",
@@ -184909,7 +184937,8 @@
    "rebuilt": {
     "symbol": "_service_dispatch"
    },
-   "steps": 300000
+   "steps": 300000,
+   "neitherReturns": true
   },
   {
    "name": "service_dispatch (code 08, the wait only the panel ends)",
@@ -184923,7 +184952,8 @@
    "rebuilt": {
     "symbol": "_service_dispatch"
    },
-   "steps": 300000
+   "steps": 300000,
+   "neitherReturns": true
   },
   {
    "name": "service_dispatch (code 09, the wait only the panel ends)",
@@ -184937,7 +184967,8 @@
    "rebuilt": {
     "symbol": "_service_dispatch"
    },
-   "steps": 300000
+   "steps": 300000,
+   "neitherReturns": true
   },
   {
    "name": "service_dispatch (code 0A, the wait only the panel ends)",
@@ -184951,7 +184982,8 @@
    "rebuilt": {
     "symbol": "_service_dispatch"
    },
-   "steps": 300000
+   "steps": 300000,
+   "neitherReturns": true
   },
   {
    "name": "service_dispatch (code 0D)",
@@ -184978,7 +185010,8 @@
    "rebuilt": {
     "symbol": "_service_dispatch"
    },
-   "steps": 300000
+   "steps": 300000,
+   "neitherReturns": true
   },
   {
    "name": "service_dispatch (code 80)",
@@ -185481,7 +185514,8 @@
    "rebuilt": {
     "symbol": "_foot_zero"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "neitherReturns": true
   },
   {
    "name": "position_capture_on",
@@ -185571,7 +185605,8 @@
    "rebuilt": {
     "symbol": "_service_motor_home"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "neitherReturns": true
   },
   {
    "name": "service_sew_slow",
@@ -202346,7 +202381,8 @@
     "result": "r0l"
    },
    "steps": 40000000,
-   "uncapped": true
+   "uncapped": true,
+   "neitherReturns": true
   },
   {
    "name": "module_lid_sequence (as the boot leaves it)",
