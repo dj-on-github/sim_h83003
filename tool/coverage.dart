@@ -210,6 +210,25 @@ void main(List<String> argv) {
     (c['seed'] as Map<String, dynamic>? ?? const {})
         .forEach((k, v) => cpu.writeB(hex(k), hex(v)));
     seedFill(cpu, composeFill(c, fills));
+
+    // The peripheral inputs, which compare_routines sets through the models
+    // rather than through memory: an ADC result register the CPU writes to
+    // is overwritten by the converter, and the SCI receive register is
+    // read-only to the CPU. A case that asks for a reading or a received
+    // byte took a different path here than in the comparison without
+    // these, so its arm read as never covered.
+    (c['analog'] as Map<String, dynamic>? ?? const {}).forEach((ch, v) {
+      cpu.adc.setInput8(int.parse(ch), hex(v));
+    });
+    (c['reading'] as Map<String, dynamic>? ?? const {}).forEach((ch, v) {
+      cpu.adc.setResult8(int.parse(ch), hex(v));
+    });
+    (c['serial'] as Map<String, dynamic>? ?? const {}).forEach((ch, v) {
+      (int.parse(ch) == 0 ? cpu.sci0 : cpu.sci1).rdr = hex(v);
+    });
+    for (final ch in cpu.sci) {
+      ch.syncToMemory();
+    }
     final side = buildSide(c['rebuilt'] as Map<String, dynamic>, symbols);
     const sentinel = 0x00FFF800;
     const sp0 = 0x00FFF600;

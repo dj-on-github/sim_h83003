@@ -171,6 +171,19 @@ class AdConverter {
   void setInput8(int channel, int value) =>
       setInput(channel, (value.clamp(0, 255)) << 2);
 
+  /// Puts a finished conversion into [channel]'s result register, as the
+  /// 8-bit value firmware reads from its high byte.
+  ///
+  /// setInput only moves the pin; the result register changes when a
+  /// conversion ends. A routine that reads the PREVIOUS conversion -- the
+  /// whole adc_read_sensor_* family does, because each one starts the next
+  /// channel and returns the last answer -- therefore cannot be given a
+  /// reading by setting the pin, and seeding the register through memory is
+  /// no good either because this model holds it.
+  void setResult8(int channel, int value) {
+    results[registerFor(channel)] = (value.clamp(0, 255) & 0xFF) << 8;
+  }
+
   /// The value firmware would read from the high byte of [channel]'s result.
   int result8(int channel) => (results[registerFor(channel)] >> 8) & 0xFF;
 

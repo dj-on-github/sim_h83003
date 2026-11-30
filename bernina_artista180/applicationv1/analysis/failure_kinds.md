@@ -575,3 +575,36 @@ and one in queue_step_or_stop -- which is the same conjunction, has no
 caller, and whose claimed address is variant_step's. The self-ASSIGNMENT
 form finds three more, all in routines already marked unreachable, where
 the note above each one says so.
+
+## Two peripheral inputs the coverage tool was not setting
+
+tool/compare_routines.dart puts a case's `analog` into the ADC model and
+its `serial` into the SCI model, because seeding either result register
+through memory is no good -- the models hold those registers and overwrite
+them. tool/coverage.dart did neither, so any case that asks for a reading
+or a received byte ran a different path under the coverage tool than under
+the comparison, and its arm read as never covered. Both are set now.
+
+And a third, which neither tool had: `reading`, a conversion that has
+already FINISHED. The whole adc_read_sensor_* family starts the next
+channel and returns the PREVIOUS channel's answer, so setting the pin with
+`analog` does nothing for it -- the result register was filled before the
+pin moved. `"reading": {"2": "60"}` puts H'60 into channel 2's result
+register through the model, which is the only way to give those routines a
+value. adc_read_sensor_b goes from 94 to 120 of 120 bytes with it, and its
+H'4C-to-H'96 window is tested at both ends for the first time.
+
+## A countdown only the millisecond handler moves
+
+foot_zero sets H'110D2E to H'01F4 and spins until it goes negative. The
+millisecond handler is what decrements it, a case runs with interrupts
+masked, and so the routine never comes back -- on either side. The same
+shape stops service_motor_home and, through foot_zero,
+service_foot_calibrate, which reads 4 of its 48 bytes because its first
+call never returns.
+
+There is no case-level fix for this one: the harness would have to run the
+timer handler while the routine spins, which is a simulator feature rather
+than a case. It is the third of the three shapes that cost a routine its
+coverage without costing it a failing case -- the other two being the wait
+for a module that is not there and the arm behind an uninitialised local.

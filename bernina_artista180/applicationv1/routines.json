@@ -194079,6 +194079,126 @@
    "uncapped": true
   },
   {
+   "name": "adc_read_sensor_b (the reading in the window, the count low)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2073E0"
+   },
+   "rebuilt": {
+    "symbol": "_adc_read_sensor_b"
+   },
+   "fillBase": "f626",
+   "fill": {
+    "110D04:1": "80",
+    "119DCA:1": "10"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "reading": {
+    "2": "60"
+   }
+  },
+  {
+   "name": "adc_read_sensor_b (the reading in the window, the count at its top)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2073E0"
+   },
+   "rebuilt": {
+    "symbol": "_adc_read_sensor_b"
+   },
+   "fillBase": "f626",
+   "fill": {
+    "110D04:1": "80",
+    "119DCA:1": "C8"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "reading": {
+    "2": "60"
+   }
+  },
+  {
+   "name": "adc_read_sensor_b (the reading under the window)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2073E0"
+   },
+   "rebuilt": {
+    "symbol": "_adc_read_sensor_b"
+   },
+   "fillBase": "f626",
+   "fill": {
+    "110D04:1": "80",
+    "119DCA:1": "10"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "reading": {
+    "2": "20"
+   }
+  },
+  {
+   "name": "adc_read_sensor_b (the reading over the window)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2073E0"
+   },
+   "rebuilt": {
+    "symbol": "_adc_read_sensor_b"
+   },
+   "fillBase": "f626",
+   "fill": {
+    "110D04:1": "80",
+    "119DCA:1": "10"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "reading": {
+    "2": "C0"
+   }
+  },
+  {
+   "name": "adc_read_sensor_b (the reading at the window floor)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2073E0"
+   },
+   "rebuilt": {
+    "symbol": "_adc_read_sensor_b"
+   },
+   "fillBase": "f626",
+   "fill": {
+    "110D04:1": "80",
+    "119DCA:1": "10"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "reading": {
+    "2": "4C"
+   }
+  },
+  {
+   "name": "adc_read_sensor_b (the reading at the window ceiling)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2073E0"
+   },
+   "rebuilt": {
+    "symbol": "_adc_read_sensor_b"
+   },
+   "fillBase": "f626",
+   "fill": {
+    "110D04:1": "80",
+    "119DCA:1": "10"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "reading": {
+    "2": "96"
+   }
+  },
+  {
    "name": "adc_read_sensor_b (sewing, the count at its top)",
    "boot": 1900000,
    "original": {

@@ -231,13 +231,14 @@ void _checkRestored(_Booted b) {
 }
 
 H8Cpu load(String path, int boot, Map<String, dynamic> analog,
+    Map<String, dynamic> reading,
     Map<String, dynamic> serial) {
   final key = '$path|$boot';
   final cached = bootCache ? _bootCache[key] : null;
   if (cached != null) {
     _restoreBooted(cached);
     if (verifyRestore) _checkRestored(cached);
-    _prepare(cached.cpu, analog, serial);
+    _prepare(cached.cpu, analog, reading, serial);
     cached.live = <int, int>{};
     cached.cpu.mem.undoLog = cached.live;
     return cached.cpu;
@@ -253,11 +254,11 @@ H8Cpu load(String path, int boot, Map<String, dynamic> analog,
   // timer enables and the counters have been dealt with, not before: with the
   // timers still running, restoring would leave the counters to jump the
   // moment anything read them.
-  _prepare(cpu, const {}, const {});
+  _prepare(cpu, const {}, const {}, const {});
   final entry = _Booted(cpu, cpu.saveState());
   if (verifyRestore) entry.pristine = _wholeMemory(cpu);
   if (bootCache) _bootCache[key] = entry;
-  _prepare(cpu, analog, serial);
+  _prepare(cpu, analog, reading, serial);
   entry.live = <int, int>{};
   cpu.mem.undoLog = entry.live;
   return cpu;
@@ -278,6 +279,7 @@ void _restoreBooted(_Booted b) {
 
 /// What every case needs set before it runs, cached machine or fresh one.
 void _prepare(H8Cpu cpu, Map<String, dynamic> analog,
+    Map<String, dynamic> reading,
     Map<String, dynamic> serial) {
   // Interrupts off before the routine runs. The two images are never at the
   // same point in the boot after the same number of steps -- the rebuild is
@@ -306,6 +308,14 @@ void _prepare(H8Cpu cpu, Map<String, dynamic> analog,
   // result register is no good because the model overwrites it.
   analog.forEach((channel, value) {
     cpu.adc.setInput8(int.parse(channel), hex(value));
+  });
+  // "reading": a conversion that has already FINISHED, which is what the
+  // adc_read_sensor_* family actually reads -- each one starts the next
+  // channel and returns the previous channel's answer, so setting the pin
+  // above does nothing for it. The model holds the result register, so this
+  // has to go through the model as well.
+  reading.forEach((channel, value) {
+    cpu.adc.setResult8(int.parse(channel), hex(value));
   });
   // The serial receive registers are read-only to the CPU and the model
   // holds them, so a byte a routine is supposed to have received has to be
@@ -479,11 +489,13 @@ void main(List<String> args) {
         buildSide(c['rebuilt'] as Map<String, dynamic>, symbols);
 
     final analog = c['analog'] as Map<String, dynamic>? ?? const {};
+    final reading = c['reading'] as Map<String, dynamic>? ?? const {};
     final serial = c['serial'] as Map<String, dynamic>? ?? const {};
     final a =
-        comparer.run(load(originalPath, boot, analog, serial), originalSide, seed);
+        comparer.run(load(originalPath, boot, analog, reading, serial),
+            originalSide, seed);
     final b =
-        comparer.run(load(rebuiltPath, bootRebuilt, analog, serial),
+        comparer.run(load(rebuiltPath, bootRebuilt, analog, reading, serial),
             rebuiltSide, seed);
     final result = comparer.compare(name, a, b);
 
