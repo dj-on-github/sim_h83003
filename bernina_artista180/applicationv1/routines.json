@@ -146856,6 +146856,231 @@
    "uncapped": true
   },
   {
+   "name": "module_lid_sequence (the start)",
+   "boot": 1900000,
+   "fill": {
+    "110CBA:1": "00"
+   },
+   "original": {
+    "addr": "234CFA",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_lid_sequence",
+    "result": "r0l"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_lid_sequence (the first countdown running)",
+   "boot": 1900000,
+   "fill": {
+    "110CBA:1": "01",
+    "11EF6A:2": "0020"
+   },
+   "original": {
+    "addr": "234CFA",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_lid_sequence",
+    "result": "r0l"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_lid_sequence (the first countdown out)",
+   "boot": 1900000,
+   "fill": {
+    "110CBA:1": "01",
+    "11EF6A:2": "0000",
+    "11A661:1": "00"
+   },
+   "original": {
+    "addr": "234CFA",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_lid_sequence",
+    "result": "r0l"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_lid_sequence (the first countdown out, a screen change in hand)",
+   "boot": 1900000,
+   "fill": {
+    "110CBA:1": "01",
+    "11EF6A:2": "0000",
+    "11A661:1": "01"
+   },
+   "original": {
+    "addr": "234CFA",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_lid_sequence",
+    "result": "r0l"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_lid_sequence (the message put up)",
+   "boot": 1900000,
+   "fill": {
+    "110CBA:1": "02"
+   },
+   "original": {
+    "addr": "234CFA",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_lid_sequence",
+    "result": "r0l"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_lid_sequence (the message not yet held)",
+   "boot": 1900000,
+   "fill": {
+    "110CBA:1": "03"
+   },
+   "original": {
+    "addr": "234CFA",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_lid_sequence",
+    "result": "r0l"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_lid_sequence (the second countdown running)",
+   "boot": 1900000,
+   "fill": {
+    "110CBA:1": "04",
+    "11EF6A:2": "0030"
+   },
+   "original": {
+    "addr": "234CFA",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_lid_sequence",
+    "result": "r0l"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_lid_sequence (the second countdown out, a screen change in hand)",
+   "boot": 1900000,
+   "fill": {
+    "110CBA:1": "04",
+    "11EF6A:2": "0000",
+    "11A661:1": "01"
+   },
+   "original": {
+    "addr": "234CFA",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_lid_sequence",
+    "result": "r0l"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_lid_sequence (the end, box 4)",
+   "boot": 1900000,
+   "fill": {
+    "110CBA:1": "04",
+    "11EF6A:2": "0000",
+    "11A661:1": "00",
+    "110CC2:1": "04",
+    "110CC7:1": "02"
+   },
+   "original": {
+    "addr": "234CFA",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_lid_sequence",
+    "result": "r0l"
+   },
+   "steps": 2000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   }
+  },
+  {
+   "name": "module_lid_sequence (the end, box 8)",
+   "boot": 1900000,
+   "fill": {
+    "110CBA:1": "04",
+    "11EF6A:2": "0000",
+    "11A661:1": "00",
+    "110CC2:1": "08",
+    "115C6E:1": "00",
+    "115903:1": "00"
+   },
+   "original": {
+    "addr": "234CFA",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_lid_sequence",
+    "result": "r0l"
+   },
+   "steps": 40000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fillBase": "f007"
+  },
+  {
+   "name": "module_lid_sequence (the end, another box)",
+   "boot": 1900000,
+   "fill": {
+    "110CBA:1": "04",
+    "11EF6A:2": "0000",
+    "11A661:1": "00",
+    "110CC2:1": "01"
+   },
+   "original": {
+    "addr": "234CFA",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_lid_sequence",
+    "result": "r0l"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_lid_sequence (a step past the end)",
+   "boot": 1900000,
+   "fill": {
+    "110CBA:1": "05"
+   },
+   "original": {
+    "addr": "234CFA",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_lid_sequence",
+    "result": "r0l"
+   },
+   "steps": 2000000
+  },
+  {
    "name": "display_init_223010 (as the boot leaves it)",
    "boot": 1900000,
    "original": {
@@ -157679,6 +157904,706 @@
     "symbol": "_stitch_next_or_variant"
    },
    "steps": 4000000
+  },
+  {
+   "name": "module_sew_run (the last state)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF8:1": "05"
+   },
+   "original": {
+    "addr": "23131C"
+   },
+   "rebuilt": {
+    "symbol": "_module_sew_run"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "module_sew_run (a state past the end)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF8:1": "06"
+   },
+   "original": {
+    "addr": "23131C"
+   },
+   "rebuilt": {
+    "symbol": "_module_sew_run"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "module_sew_run (the percentage, under five)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF8:1": "04",
+    "FFFF4:1": "03"
+   },
+   "original": {
+    "addr": "23131C"
+   },
+   "rebuilt": {
+    "symbol": "_module_sew_run"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "module_sew_run (the percentage, over five)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF8:1": "04",
+    "FFFF4:1": "09"
+   },
+   "original": {
+    "addr": "23131C"
+   },
+   "rebuilt": {
+    "symbol": "_module_sew_run"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "module_sew_run (the percentage at five)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF8:1": "04",
+    "FFFF4:1": "05"
+   },
+   "original": {
+    "addr": "23131C"
+   },
+   "rebuilt": {
+    "symbol": "_module_sew_run"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "service_hall_trim (one pass, the hall reading low)",
+   "boot": 1900000,
+   "fill": {
+    "FFFEC5:1": "00",
+    "FFFEC3:1": "01",
+    "110D2E:2": "0010"
+   },
+   "original": {
+    "addr": "209118"
+   },
+   "rebuilt": {
+    "symbol": "_service_hall_trim"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "service_hall_trim (one pass, the reading past H'64)",
+   "boot": 1900000,
+   "fill": {
+    "FFFEC5:1": "00",
+    "FFFEC3:1": "01",
+    "110D2E:2": "0100"
+   },
+   "original": {
+    "addr": "209118"
+   },
+   "rebuilt": {
+    "symbol": "_service_hall_trim"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "service_hall_trim (one pass, the window reset)",
+   "boot": 1900000,
+   "fill": {
+    "FFFEC5:1": "00",
+    "FFFEC3:1": "00"
+   },
+   "original": {
+    "addr": "209118"
+   },
+   "rebuilt": {
+    "symbol": "_service_hall_trim"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "service_hall_trim (one pass, the trim held off)",
+   "boot": 1900000,
+   "fill": {
+    "FFFEC5:1": "00",
+    "FFFEC3:1": "01",
+    "110D06:1": "80"
+   },
+   "original": {
+    "addr": "209118"
+   },
+   "rebuilt": {
+    "symbol": "_service_hall_trim"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "module_hoop_screen (value 05, the slot flag already up)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "05",
+    "11591B:1": "01"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 05, the home asked and granted)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "05",
+    "110CC5:1": "01",
+    "FFFEC6:1": "00"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 05, the home already on its way)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "05",
+    "110C9C:1": "01"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 05, the home asked while busy)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "05",
+    "110CC5:1": "01",
+    "FFFEC6:1": "05"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 05, the lid message in hand)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "05",
+    "110CCF:1": "01"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 10, the lid message in hand)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "10",
+    "110CCF:1": "01"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 10, the panel job set)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "10",
+    "110CA8:1": "06"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 19, the panel job set)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "19",
+    "110CA8:1": "03"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 5B, the panel job set)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "5B",
+    "110CA8:1": "02"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 5B, the lid message in hand)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "5B",
+    "110CCF:1": "01"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 5C, the reset walk)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "5C",
+    "110CCF:1": "01"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 5E, the home asked)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "5E",
+    "110CC5:1": "01"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 5F, the size at the bottom)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "5F",
+    "115916:1": "0A",
+    "115917:1": "0A"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 5F, the size in the middle)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "5F",
+    "115916:1": "32",
+    "115917:1": "32"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 5F, one byte at the bottom)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "5F",
+    "115916:1": "0B",
+    "115917:1": "0A"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 60, the size away from the middle)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "60",
+    "115916:1": "10",
+    "115917:1": "10"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 60, the size already middling)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "60",
+    "115916:1": "32",
+    "115917:1": "32"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 61, the size at the top)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "61",
+    "115916:1": "64",
+    "115917:1": "64"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 61, the size in the middle)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "61",
+    "115916:1": "32",
+    "115917:1": "32"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 62, a plain slot)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "62",
+    "115916:1": "32",
+    "115917:1": "32",
+    "11591B:1": "00",
+    "11591C:1": "24"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 62, a slot that has been worked on)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "62",
+    "115916:1": "20",
+    "11591C:1": "30"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 64, the ready gate open)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "64",
+    "110CD0:1": "01"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 64, the talk ended)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "64",
+    "110CD0:1": "00"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 64, the home on its way)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "64",
+    "110C9C:1": "01"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 65, the slot asked to be re-read)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "65",
+    "110CA9:1": "01"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 65, the slot moved)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "65",
+    "115916:1": "20",
+    "11EF22:1": "32"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 65, the slot the same)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "65",
+    "115916:1": "32",
+    "11EF22:1": "32",
+    "115917:1": "32",
+    "11EF23:1": "32",
+    "11591B:1": "00",
+    "11EF24:1": "00"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 66, the home asked)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "66",
+    "110CC5:1": "01"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 6A, the centre with the home asked)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "6A",
+    "110CC5:1": "01"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 6F, the angle at the wrap)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "6F",
+    "11EEB0:2": "014A",
+    "11591C:1": "30"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 6F, the angle put back)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "6F",
+    "11591C:1": "24"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 6F, the byte about to wrap)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "6F",
+    "11591C:1": "06"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
   }
  ],
  "fills": {

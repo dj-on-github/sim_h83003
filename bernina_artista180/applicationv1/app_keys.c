@@ -112,7 +112,14 @@ void key_scan_compare(void)
     if (!((short)(a - 2) <= b && (short)(a + 2) >= b)) REG8(0x00119DC1UL) = 0x02;
 }
 /* H'206816. The first pass: read, and keep what was read as the reference
- * every later pass is measured against. */
+ * every later pass is measured against.
+ *
+ * NOT A CALLABLE ENTRY. H'206816 is the first arm of key_scan_step's jump
+ * table at H'2067EE, and key_scan_step opens with PUSH.W R5 and PUSH.L ER6;
+ * every arm leaves by BRA H'20698C, which pops both and returns. Entering
+ * H'206816 with only a return address on the stack unbalances it -- the run
+ * reaches the end of key_banks_read and then goes to H'00000F -- so no case
+ * can call it directly. It is covered through key_scan_step instead. */
 void key_scan_first(void)
 {
     KEY_PASS++;
@@ -132,6 +139,10 @@ void key_scan_again(void)
     key_scan_compare();
 }
 /* H'2068A8. The tenth pass, which publishes.
+ *
+ * NOT A CALLABLE ENTRY, for the same reason as key_scan_first: it is the
+ * last arm of key_scan_step's table and it leaves by BRA H'20698C, which
+ * pops what H'2067BE pushed. Covered through key_scan_step.
  *
  * The three banks go to H'FFFEDB..H'FFFEDD. If any key came through, a
  * hold-off of H'96 goes into H'119DB6 and no further scan starts until an
