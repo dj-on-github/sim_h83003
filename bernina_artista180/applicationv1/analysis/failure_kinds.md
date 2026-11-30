@@ -193,3 +193,25 @@ held the base in a local and did not follow. One `list_base(slot)` later the
 case passes, and so does display_init, which calls it.
 
 A degenerate-looking case is not a reason to stop reading.
+
+### The step cap, not a hang -- "uncapped": true
+
+Six cases wait out the module link's one-second delays: `module_hoop_home`'s
+three, `module_hoop_leave`'s three, and three of `hoop_nudge_screen`'s. They
+take about 8.8 million steps on the original side and about 11.0 million on
+the rebuilt one -- gcc's code for the same waiting loop is some twenty-four
+per cent longer -- and the default cap of ten million lands between the two.
+So the original returns, the rebuild is stopped mid-delay, and the tally
+calls it a hang in the C.
+
+They were read as a regression once, and bisecting four commits backwards
+found them failing at every one of them, because nothing about them had
+changed: the last full run before them had simply been made with a larger
+cap. The measurement that settles it is `CAP=0 tools/check.sh <name>`, which
+passes all nine in about a minute.
+
+`compare_routines` now takes `"uncapped": true` on a case, which exempts it
+from `--cap-steps` and nothing else, and those nine carry it. The rule for
+putting it on a case is the same rule check.sh's own header gives: measure
+with CAP=0 first. A case that fails uncapped is a bug, and the flag would
+hide it behind a long run rather than a short one.

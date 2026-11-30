@@ -538,15 +538,19 @@ u8 screen_leave_check(u16 *out, u8 forced)
  *              H'22BC0C, which turns H'2349EC over while it is up.
  *   H'110CBA   where a refused owner goes. module_busy's states H'04,
  *              H'05, H'08 and H'09 read this one, not the latch.
- *   H'110CD5   what two of the screens put up instead of claiming:
- *              H'22624E and H'225BE6 store H'01 there when
- *              module_running says no, where V2 calls link_claim(3).
+ *   H'110CD5   the latch of module_running_gate (H'234452), raised by the
+ *              ten key handlers that call the gate -- the nine pad
+ *              directions and the two size jobs -- when it answers nought,
+ *              where V2 calls link_claim(3). embroidery_service then turns
+ *              the gate over every pass until it answers.
+ *   H'110CD6   the same thing for module_ready_gate (H'234634), raised at
+ *              H'225CEE by the one key that calls it inline.
  *
  * So there is no one mechanism to find: each site does its own thing, and
  * each of the twenty-odd the port carried has to be read against its V1
- * routine. Five are settled -- module_busy's five states,
- * module_hoop_centre, module_sizes_job and module_hoop_step (which asks
- * H'110C9C and claims nothing at all). The rest are listed in
+ * routine. Five are settled -- module_busy's five states, module_sizes_job
+ * and module_hoop_step, which between them are the ten sites that raise
+ * H'110CD5 when module_running_gate says no. The rest are listed in
  * analysis/unplaced_routines.md, because fifteen of them sit in routines
  * whose own address is not V1 code.
  *

@@ -64,22 +64,18 @@ Nothing in the C mentions any of these addresses. The byte count is to the
 first RTS, so it is a floor rather than a measure -- several of them have
 early returns.
 
-    H'228CE2    672 bytes
     H'22B584    106 bytes
     H'22CFA6   1148 bytes
     H'22D478     80 bytes
     H'22D642    202 bytes
-    H'22D70C    554 bytes
     H'22D9A8    988 bytes
     H'22DF78    654 bytes
-    H'22E37C    404 bytes
     H'22E8FE   1318 bytes
     H'22F1EA    384 bytes
     H'22F892    542 bytes
     H'2316A8    222 bytes
     H'232328   1078 bytes
     H'2342DE    228 bytes
-    H'234634    540 bytes
     H'234BC2    312 bytes
     H'234E36    320 bytes
     H'235D66    690 bytes
@@ -154,3 +150,67 @@ H'46, and the gate is three deep: H'11EF37 down or bit 2 of H'FFFEC1 down
 puts the latch down and does nothing; H'110CB2 up holds everything.  The
 last step puts the latch and H'11EF37 down together and arms H'110CDE
 when H'110CD1 is the second kind of slot and the module has not answered.
+
+H'22D70C is `module_load_sequence`: a new design put on the module in
+eight steps of H'110CB4 off a jump table at H'22D734, started on bit 3 of
+H'110C8D and kept going while H'110CB4 is up. Step five clears that bit;
+step seven puts the counter down, so it runs once. A state above H'07 does
+nothing -- the BHI turns back before the table. The record it writes is the
+H'12 byte one at H'115A4E, not the H'0C byte one at H'1158FE, and byte H'00
+of it is then the index into H'0FBE0C that step four reads the module's own
+number out of. Step three asks the whole of module_link_quiet; step four
+asks three of its six tests and not the H'21 half. Seventeen cases.
+
+H'22E37C is `module_design_draw`: the bitmap the link left in low RAM --
+H'0FFFFA across, H'0FFFFB down, data from H'0FFFFF -- plotted a bit at a
+time, centred on the slot's own position (bytes H'07 and H'08 of the H'0C
+byte record, scaled by 0.76 and taken off H'73 across and H'9E down).
+Noughts are plotted as colour 0, which is how the previous design is rubbed
+out in the same pass. Twelve cases, the float arithmetic included.
+
+H'228CE2 is `module_state_readout`: H'110C8A, H'110C8B, H'110C8D and
+H'110C8E as four decimal numbers down the right-hand edge, H'14 apart. Bits
+6 and 7 of H'FFFEDB held together latch H'110CE8 and draw every pass;
+otherwise the latch has to be up and the word at H'110C8A has to have a bit
+in it other than bit 8 -- the one bit the chain of BTSTs leaves out -- and
+H'11EEBE counts twenty passes from the last change. Fourteen cases.
+
+H'234634 is `module_ready_gate`, and reading it turned up its twin: see
+below.
+
+## The two gates, and what module_running is not
+
+H'234452 is not module_running. module_running is H'23443C, the ten bytes
+above it -- `H'FFFEC0 is H'04 or H'06`, nothing else, and four routines in
+H'2277xx-H'2279xx are all that call it.
+
+H'234452 and H'234634 are four-state nags, and between them they are what
+twelve of the C's old `module_running()` and `module_can_talk()` call sites
+really wanted. A key handler calls one; a nought back means "not yet, and I
+have put a message up", and the handler raises the gate's latch --
+H'110CD5 for H'234452, H'110CD6 for H'234634 -- so embroidery_service keeps
+turning it over until it answers. A one back means the way is clear, or
+that the nag has run its course, in which case the box the press came from
+is put back first.
+
+With the machine running and nothing in the way, state H'00 runs straight
+through H'01 and H'02 in the one call and answers one. That is why the
+port's plain module_running() passed for as long as it did: the two part
+company only when the gate does not clear.
+
+H'234452 is the lighter: countdown H'11EF5C, flag H'11EF5E, messages H'03
+and H'04. H'234634 adds bit 3 of H'FFFEC1 as a third condition and is the
+only one that beeps -- message H'02 with noise H'06 -- with countdown
+H'11EF60 and flag H'11EF62.
+
+The ten sites that raise H'110CD5 are module_sizes_job's two keys and the
+nine pad directions, which are one routine: H'225E02, H'225E8A, H'225F12,
+H'225F9A, H'226022, H'2260A8, H'226130, H'2261B8 and H'226240 are the same
+fourteen instructions with the direction in H'115C49, the centre included.
+The port had the centre written out separately as module_hoop_centre, with
+V2's H'11EEC4 increment and its H'114D6B bit; V1 clears H'11EEC4 outright
+and has neither. H'225D62 looks like a tenth and is not -- that one asks
+H'110C9C and walks the slot.
+
+The one site that raises H'110CD6 is the key at H'225CD6, where the port
+had module_can_talk.

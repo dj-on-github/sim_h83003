@@ -458,7 +458,18 @@ void main(List<String> args) {
     // link waits out are longer than anything else in the application, and
     // the default limit stops in the middle of one.
     var stepLimit = (c['steps'] as int?) ?? 8000000;
-    if (capSteps != null && stepLimit > capSteps) stepLimit = capSteps;
+    // "uncapped": true exempts one case from --cap-steps. The six cases
+    // that wait out the module link's one-second delays need about eleven
+    // million steps on the rebuilt side against the original's nine, so the
+    // default ten-million cap stops the rebuild in the middle of a delay
+    // and the tally calls it a hang. Exempting them costs about a minute of
+    // a full run and stops six cap verdicts being read as six bugs. Put it
+    // on a case only after measuring it with CAP=0.
+    if (capSteps != null &&
+        stepLimit > capSteps &&
+        c['uncapped'] != true) {
+      stepLimit = capSteps;
+    }
     final comparer =
         RoutineComparer(excluded: excluded, stepLimit: stepLimit);
 
