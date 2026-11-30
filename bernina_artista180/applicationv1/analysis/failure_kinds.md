@@ -1679,16 +1679,41 @@ leading entries:
       396 /     397 /     744 bytes written
 
 rising monotonically on both sides, each extra entry buying one more pass of
-the handler's loop. All seven codes now return and agree: 01, 02, 03, 08,
-09 and 0A directly, and 04 with the four motor-ready holds as well, because
-service_motor_home hangs in motor_N_wait_ready long before it reaches the
-panel wait. That closes service_motor_home's four dead bytes.
+the handler's loop. All seven codes returned and agreed, and the seven
+cases went in -- and then the next full run failed one of them.
+
+That is the part worth keeping. `service_dispatch (code 08)` passes alone,
+passes after twenty other service_dispatch cases, and FAILS in a run of
+eight thousand, where the two sides part on H'110D22, H'FFFEC3, H'FFFEC6
+and H'FFFFC7. The cause shows in the step counts: in the full run codes
+01, 02 and 03 wrote 409, 874 and 39 bytes where alone they wrote 397, 862
+and 30. Every one of them does slightly MORE work in a long run, because
+the booted machine is cached and handed from case to case and its
+peripheral state drifts a little. service_dispatch calls loop_tick() and
+service_readings() before the switch, and how many times those read
+H'FFFEC5 depends on that state -- so the sequence index arrives at the
+switch off by one, and the two sides, which drift differently, take
+different paths.
+
+So a read-counted sequence is sound only where NOTHING reads the byte
+between the routine's entry and the loop that waits on it. The seven cases
+were backed out. What they had closed -- service_motor_home's four dead
+bytes -- is closed instead by a case on service_motor_home DIRECTLY, where
+the only reads of H'FFFEC5 are the closing loop's own: it gives 749 steps
+and 53 bytes written alone and after sixty preceding cases alike, and puts
+the routine at 94 of 94. service_dispatch is 234 of 234 from its own
+forty-seven cases without any of them.
 
 Where the lead has to be counted
 --------------------------------
 
-The same trick on module_switches_toggle and module_switches_ask took four
-attempts, and the reason is worth keeping: `link_wait_idle` sits between
+These two survive the same test the service_dispatch seven failed: both
+give byte-for-byte identical figures in a run of eight thousand and alone
+-- 138/134 steps and 5 bytes, 10,716/9,973 and 26 -- because
+`link_wait_idle`'s reads of H'11EEC0 are its own logic's and do not depend
+on drifting peripheral state the way loop_tick's do.
+
+Getting there took four attempts, and the reason is worth keeping: `link_wait_idle` sits between
 the entry and the closing wait and reads H'11EEC0 TWICE per pass, so it
 eats the front of the sequence. Three leading quiet reads put the busy
 entry on the closing loop's own first test; two or four do not, and the
