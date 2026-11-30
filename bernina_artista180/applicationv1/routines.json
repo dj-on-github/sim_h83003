@@ -235836,6 +235836,63 @@
     "symbol": "_screen_dispatch"
    },
    "fillBase": "f108"
+  },
+  {
+   "name": "speed_target_set (zone two, the fast bit)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206EAC"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_set"
+   },
+   "fillBase": "f617",
+   "fill": {
+    "110D23:1": "00",
+    "FFFEC4:1": "00",
+    "FFFEC3:1": "02",
+    "110D06:1": "20"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "speed_target_set (zone three, the fast bit)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206EAC"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_set"
+   },
+   "fillBase": "f617",
+   "fill": {
+    "110D23:1": "00",
+    "FFFEC4:1": "00",
+    "FFFEC3:1": "03",
+    "110D06:1": "20"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "speed_target_set (zone five, the fast bit)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206EAC"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_set"
+   },
+   "fillBase": "f617",
+   "fill": {
+    "110D23:1": "00",
+    "FFFEC4:1": "00",
+    "FFFEC3:1": "05",
+    "110D06:1": "20"
+   },
+   "steps": 40000000,
+   "uncapped": true
   }
  ],
  "fills": {

@@ -188,7 +188,8 @@ void draw_hline(u16 x0, u16 x1, u16 y, u32 buffer, u8 colour)
      * frame held it, because V1 never initialises R1L and no caller passes
      * 1. The nought here is the port's choice, and a case on colour 1 shows
      * it -- the original writes whatever was in R1L, H'66 from the harness's
-     * boot. Left as nought; there is nothing to match. */
+     * boot. Left as nought; there is nothing to match, which is why the two
+     * bytes of the else stay dead in the coverage figure and must. */
     if (colour == 0x00)      fill = 0x00;
     else if (colour == 0x02) fill = 0xAA;
     else if (colour == 0x03) fill = 0xFF;
