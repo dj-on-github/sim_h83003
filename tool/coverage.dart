@@ -23,10 +23,20 @@
 // the question is which of the C's routines are unverified.
 //
 //   dart run tool/coverage.dart <spec.json> [--steps N] [--every N]
-//        [--out FILE]
+//        [--out FILE] [--partial FILE]
 //
 // --every N runs one case in N, for a quick read. --steps caps each case.
 // --out writes the never-entered list to a file as well as summarising.
+//
+// --partial writes the OTHER half of the question, which is the one that
+// finds untested arms: for every routine some case did enter, how much of
+// it never ran. A routine whose cases all turn back at the first gate reads
+// as entered and tells you nothing; this says so. The figure is in bytes
+// from the symbol to the next one, not in instructions, which is close
+// enough for a ratio and needs no disassembler. Inlining makes a routine's
+// span read as partly dead when gcc put the body at the call site instead,
+// so a high figure is a question, not a finding -- the same caveat the
+// never-entered list carries.
 
 import 'dart:convert';
 import 'dart:io';
@@ -125,6 +135,7 @@ void main(List<String> argv) {
   }
   var steps = 4000000, every = 1;
   String? out;
+  String? partial;
   final rest = <String>[];
   for (var i = 0; i < argv.length; i++) {
     switch (argv[i]) {
@@ -134,6 +145,8 @@ void main(List<String> argv) {
         every = int.parse(argv[++i]);
       case '--out':
         out = argv[++i];
+      case '--partial':
+        partial = argv[++i];
       default:
         rest.add(argv[i]);
     }
@@ -240,6 +253,44 @@ void main(List<String> argv) {
     if (!hit) never.add('$name  ${h6(from)}');
   }
   never.sort();
+
+  // The partial list: routines that ran, with how much of their span did
+  // not. Built from the same boundaries as the never-entered list.
+  final partialRows = <({String name, int from, int ran, int span})>[];
+  for (var i = 0; i < sorted.length; i++) {
+    final name = sorted[i].key;
+    if (!name.startsWith('_')) continue;
+    final from = sorted[i].value;
+    var to = from + 2;
+    for (var j = i + 1; j < sorted.length; j++) {
+      if (sorted[j].value > from) {
+        to = sorted[j].value;
+        break;
+      }
+    }
+    var hit = 0, span = 0;
+    for (var a = from; a < to && a < codeTo; a++) {
+      if (a < codeFrom) continue;
+      span++;
+      if (ran_[a - codeFrom]) hit++;
+    }
+    if (hit > 0 && hit < span) {
+      partialRows.add((name: name, from: from, ran: hit, span: span));
+    }
+  }
+  partialRows.sort((a, b) => (b.span - b.ran).compareTo(a.span - a.ran));
+  if (partial != null) {
+    final b = StringBuffer();
+    for (final r in partialRows) {
+      b.writeln('${(r.span - r.ran).toString().padLeft(6)}'
+          ' ${r.ran.toString().padLeft(6)}/${r.span.toString().padLeft(6)}'
+          '  ${h6(r.from)}  ${r.name}');
+    }
+    File(partial).writeAsStringSync(b.toString());
+    print('${partialRows.length} routines ran in part;'
+        ' the list is in $partial');
+  }
+
   final total = symbols.keys.where((n) => n.startsWith('_')).length;
   print('$ran cases run, $total routines in the symbol file,'
       ' ${total - never.length} entered, ${never.length} never');

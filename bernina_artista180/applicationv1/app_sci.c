@@ -1454,12 +1454,19 @@ static void rx_frame_done(void)
     REG16(0xFFFF72UL) = 0x0000;
 
     switch (REG8(0x0011EEDBUL)) {
+    /* H'22B424. H'110CA6 is written on every path, and the test is the whole
+     * byte against H'0C, not a bit: H'22B432 branches to the "answer one"
+     * store when H'115C49 is nought, and H'22B43C branches to the same
+     * store when H'11EEDC is H'0C, so only a direction with something other
+     * than H'0C in the reply puts it down. The port asked bit 3 instead,
+     * did nothing at all when H'115C49 was nought, and carried two writes
+     * to H'114D34 -- V2's RAM, named nowhere in V1's image. */
     case 0x03:
         REG8(0x00110C93UL) = 0x01;
-        if (REG8(0x00115C49UL) != 0) {
-            REG8(0x00110CA6UL) = (u8)((REG8(0x0011EEDCUL) & 0x08) ? 0x01 : 0x00);
-            if (REG8(0x0011EEDCUL) & 0x01) REG8(0x00114D34UL) |=        0x01;
-            else                         REG8(0x00114D34UL) &= (u8)~0x01;
+        if (REG8(0x00115C49UL) != 0 && REG8(0x0011EEDCUL) != 0x0C) {
+            REG8(0x00110CA6UL) = 0x00;
+        } else {
+            REG8(0x00110CA6UL) = 0x01;
         }
         break;
     case 0x04:

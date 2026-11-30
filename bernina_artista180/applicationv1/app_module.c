@@ -5107,8 +5107,11 @@ u8 module_machine_running(void)
  * of H'115C4C between them -- the turn is bit 7 -- and light the matching
  * arrow. H'19 is the way out, to screen H'23.
  *
- * H'114D6D counts the presses and H'114D6E says which of the two codes goes
- * into H'115C4C before the bit is put on it.
+ * The code is H'01 flat. H'227994 and H'227A14 both put H'01 into H'115C4C
+ * and H'115C4E out of the one register, and neither reads anything to
+ * choose it: V2's H'22A0DE counts the presses in H'114D6D and picks H'0A or
+ * H'01 out of H'114D6E, and the port had that and an increment of H'11EEC3
+ * in front of it. H'114D6D and H'114D6E are named nowhere in V1's image.
  *
  * Both arms finish by masking H'115C4C -- with H'3F in one and H'BF in the
  * other -- and neither mask can do anything: the line above has just put
@@ -5129,9 +5132,8 @@ void module_turn_screen(void)
         if (module_machine_running() == 0) return;
         if (module_link_quiet() == 0) return;
 
-        REG8(0x0011EEC3UL) = (u8)(REG8(0x0011EEC3UL) + 1);
-        REG8(0x00115C4CUL) = (u8)(REG8(0x00114D6EUL) != 0 ? 0x0A : 0x01);
         REG8(0x0011EEC3UL) = 0x03;
+        REG8(0x00115C4CUL) = 0x01;
         REG8(0x00115C4EUL) = 0x01;
         REG8(0x00115C4CUL) = (u8)(REG8(0x00115C4CUL) & 0x3F);
         link_send_start();
@@ -5144,9 +5146,8 @@ void module_turn_screen(void)
         if (module_machine_running() == 0) return;
         if (module_link_quiet() == 0) return;
 
-        REG8(0x0011EEC3UL) = (u8)(REG8(0x0011EEC3UL) + 1);
-        REG8(0x00115C4CUL) = (u8)(REG8(0x00114D6EUL) != 0 ? 0x0A : 0x01);
         REG8(0x0011EEC3UL) = 0x03;
+        REG8(0x00115C4CUL) = 0x01;
         REG8(0x00115C4EUL) = 0x01;
         REG8(0x00115C4CUL) =
             (u8)((u8)(REG8(0x00115C4CUL) | 0x80) & 0xBF);

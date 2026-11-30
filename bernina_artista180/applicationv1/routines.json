@@ -1013,6 +1013,57 @@
    "fillBase": "f442"
   },
   {
+   "name": "config_block_check (the block not stamped)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206032"
+   },
+   "rebuilt": {
+    "symbol": "_config_block_check"
+   },
+   "fillBase": "f442",
+   "fill": {
+    "57FF81:1": "00"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "config_block_check (the block stamped, the version the same)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206032"
+   },
+   "rebuilt": {
+    "symbol": "_config_block_check"
+   },
+   "fillBase": "f442",
+   "fill": {
+    "57FF81:1": "A5",
+    "57FFB0:0A": "00"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "config_block_check (the block stamped, the version different)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206032"
+   },
+   "rebuilt": {
+    "symbol": "_config_block_check"
+   },
+   "fillBase": "f442",
+   "fill": {
+    "57FF81:1": "A5",
+    "57FFB0:1": "58",
+    "57FFB1:1": "00"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
    "name": "pins_to_input_2061A0",
    "boot": 1900000,
    "seed": {
@@ -5434,6 +5485,1470 @@
     "result": "r0l"
    },
    "fillBase": "f756"
+  },
+  {
+   "name": "needle_step_mirrored (step 0, rep 03, H'110D0B 20)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "00",
+    "110CFA:1": "03",
+    "110D0B:1": "20"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 0, rep 03, H'110D0B 40)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "00",
+    "110CFA:1": "03",
+    "110D0B:1": "40"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 0, rep 04, H'110D0B 20)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "00",
+    "110CFA:1": "04",
+    "110D0B:1": "20"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 0, rep 04, H'110D0B 40)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "00",
+    "110CFA:1": "04",
+    "110D0B:1": "40"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 0, rep 02, H'110D0B 00)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "00",
+    "110CFA:1": "02",
+    "110D0B:1": "00"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 0, rep 02, H'110D0B 60)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "00",
+    "110CFA:1": "02",
+    "110D0B:1": "60"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 1, rep 03, H'110D0B 20)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "01",
+    "110CFA:1": "03",
+    "110D0B:1": "20"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 1, rep 03, H'110D0B 40)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "01",
+    "110CFA:1": "03",
+    "110D0B:1": "40"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 1, rep 04, H'110D0B 20)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "01",
+    "110CFA:1": "04",
+    "110D0B:1": "20"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 1, rep 04, H'110D0B 40)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "01",
+    "110CFA:1": "04",
+    "110D0B:1": "40"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 1, rep 02, H'110D0B 00)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "01",
+    "110CFA:1": "02",
+    "110D0B:1": "00"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 1, rep 02, H'110D0B 60)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "01",
+    "110CFA:1": "02",
+    "110D0B:1": "60"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 2, rep 03, H'110D0B 20)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "02",
+    "110CFA:1": "03",
+    "110D0B:1": "20"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 2, rep 03, H'110D0B 40)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "02",
+    "110CFA:1": "03",
+    "110D0B:1": "40"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 2, rep 04, H'110D0B 20)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "02",
+    "110CFA:1": "04",
+    "110D0B:1": "20"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 2, rep 04, H'110D0B 40)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "02",
+    "110CFA:1": "04",
+    "110D0B:1": "40"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 2, rep 02, H'110D0B 00)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "02",
+    "110CFA:1": "02",
+    "110D0B:1": "00"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 2, rep 02, H'110D0B 60)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "02",
+    "110CFA:1": "02",
+    "110D0B:1": "60"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 3, rep 03, H'110D0B 20)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "03",
+    "110CFA:1": "03",
+    "110D0B:1": "20"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 3, rep 03, H'110D0B 40)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "03",
+    "110CFA:1": "03",
+    "110D0B:1": "40"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 3, rep 04, H'110D0B 20)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "03",
+    "110CFA:1": "04",
+    "110D0B:1": "20"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 3, rep 04, H'110D0B 40)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "03",
+    "110CFA:1": "04",
+    "110D0B:1": "40"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 3, rep 02, H'110D0B 00)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "03",
+    "110CFA:1": "02",
+    "110D0B:1": "00"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 3, rep 02, H'110D0B 60)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "03",
+    "110CFA:1": "02",
+    "110D0B:1": "60"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 4, rep 03, H'110D0B 20)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "04",
+    "110CFA:1": "03",
+    "110D0B:1": "20"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 4, rep 03, H'110D0B 40)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "04",
+    "110CFA:1": "03",
+    "110D0B:1": "40"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 4, rep 04, H'110D0B 20)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "04",
+    "110CFA:1": "04",
+    "110D0B:1": "20"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 4, rep 04, H'110D0B 40)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "04",
+    "110CFA:1": "04",
+    "110D0B:1": "40"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 4, rep 02, H'110D0B 00)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "04",
+    "110CFA:1": "02",
+    "110D0B:1": "00"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 4, rep 02, H'110D0B 60)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "04",
+    "110CFA:1": "02",
+    "110D0B:1": "60"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 5, rep 03, H'110D0B 20)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "05",
+    "110CFA:1": "03",
+    "110D0B:1": "20"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 5, rep 03, H'110D0B 40)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "05",
+    "110CFA:1": "03",
+    "110D0B:1": "40"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 5, rep 04, H'110D0B 20)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "05",
+    "110CFA:1": "04",
+    "110D0B:1": "20"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 5, rep 04, H'110D0B 40)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "05",
+    "110CFA:1": "04",
+    "110D0B:1": "40"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 5, rep 02, H'110D0B 00)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "05",
+    "110CFA:1": "02",
+    "110D0B:1": "00"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 5, rep 02, H'110D0B 60)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "05",
+    "110CFA:1": "02",
+    "110D0B:1": "60"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 6, rep 03, H'110D0B 20)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "06",
+    "110CFA:1": "03",
+    "110D0B:1": "20"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 6, rep 03, H'110D0B 40)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "06",
+    "110CFA:1": "03",
+    "110D0B:1": "40"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 6, rep 04, H'110D0B 20)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "06",
+    "110CFA:1": "04",
+    "110D0B:1": "20"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 6, rep 04, H'110D0B 40)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "06",
+    "110CFA:1": "04",
+    "110D0B:1": "40"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 6, rep 02, H'110D0B 00)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "06",
+    "110CFA:1": "02",
+    "110D0B:1": "00"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 6, rep 02, H'110D0B 60)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "06",
+    "110CFA:1": "02",
+    "110D0B:1": "60"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 7, rep 03, H'110D0B 20)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "07",
+    "110CFA:1": "03",
+    "110D0B:1": "20"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 7, rep 03, H'110D0B 40)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "07",
+    "110CFA:1": "03",
+    "110D0B:1": "40"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 7, rep 04, H'110D0B 20)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "07",
+    "110CFA:1": "04",
+    "110D0B:1": "20"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 7, rep 04, H'110D0B 40)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "07",
+    "110CFA:1": "04",
+    "110D0B:1": "40"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 7, rep 02, H'110D0B 00)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "07",
+    "110CFA:1": "02",
+    "110D0B:1": "00"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 7, rep 02, H'110D0B 60)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "07",
+    "110CFA:1": "02",
+    "110D0B:1": "60"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 8, rep 03, H'110D0B 20)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "08",
+    "110CFA:1": "03",
+    "110D0B:1": "20"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 8, rep 03, H'110D0B 40)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "08",
+    "110CFA:1": "03",
+    "110D0B:1": "40"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 8, rep 04, H'110D0B 20)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "08",
+    "110CFA:1": "04",
+    "110D0B:1": "20"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 8, rep 04, H'110D0B 40)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "08",
+    "110CFA:1": "04",
+    "110D0B:1": "40"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 8, rep 02, H'110D0B 00)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "08",
+    "110CFA:1": "02",
+    "110D0B:1": "00"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 8, rep 02, H'110D0B 60)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "08",
+    "110CFA:1": "02",
+    "110D0B:1": "60"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 9, rep 03, H'110D0B 20)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "09",
+    "110CFA:1": "03",
+    "110D0B:1": "20"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 9, rep 03, H'110D0B 40)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "09",
+    "110CFA:1": "03",
+    "110D0B:1": "40"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 9, rep 04, H'110D0B 20)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "09",
+    "110CFA:1": "04",
+    "110D0B:1": "20"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 9, rep 04, H'110D0B 40)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "09",
+    "110CFA:1": "04",
+    "110D0B:1": "40"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 9, rep 02, H'110D0B 00)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "09",
+    "110CFA:1": "02",
+    "110D0B:1": "00"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step 9, rep 02, H'110D0B 60)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "09",
+    "110CFA:1": "02",
+    "110D0B:1": "60"
+   }
+  },
+  {
+   "name": "needle_step_mirrored (step A, rep 03, H'110D0B 20)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2030F6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_step_mirrored",
+    "result": "r0l"
+   },
+   "fillBase": "f754",
+   "fill": {
+    "110CF9:1": "0A",
+    "110CFA:1": "03",
+    "110D0B:1": "20"
+   }
   },
   {
    "name": "display_refresh_tick (due)",
@@ -168320,6 +169835,105 @@
     "result": "r0l"
    },
    "fillBase": "f350",
+   "uncapped": true
+  },
+  {
+   "name": "module_sizes_screen (the value H'19)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "19"
+   },
+   "original": {
+    "addr": "226562"
+   },
+   "rebuilt": {
+    "symbol": "_module_sizes_screen"
+   },
+   "fillBase": "f017",
+   "uncapped": true
+  },
+  {
+   "name": "picker_strip_screen (the value H'13)",
+   "boot": 1900000,
+   "steps": 40000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E50AB:1": "0E",
+    "FFFED9:1": "8C",
+    "FFFEDA:1": "24",
+    "0E201B:1": "13"
+   },
+   "original": {
+    "addr": "22345A",
+    "regs": {
+     "er6": "0003"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_picker_strip_screen",
+    "regs": {
+     "er0": "0003"
+    }
+   },
+   "fillBase": "f047",
+   "uncapped": true
+  },
+  {
+   "name": "picture_choice_screen (asked for H'73)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "11A6C6:1": "00",
+    "11A6C7:1": "73"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "21528C",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_picture_choice_screen",
+    "result": "r0l"
+   },
+   "fillBase": "f048",
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "picture_choice_screen (asked for H'74)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "11A6C6:1": "00",
+    "11A6C7:1": "74"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "21528C",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_picture_choice_screen",
+    "result": "r0l"
+   },
+   "fillBase": "f048",
+   "steps": 40000000,
    "uncapped": true
   }
  ],

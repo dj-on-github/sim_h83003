@@ -520,7 +520,9 @@ void config_block_check(void)
         b = 0x0F; rom_flash_write(&b, 0x57FF8CUL, 1);
         b = 0x8C; rom_flash_write(&b, 0x57FF8DUL, 1);
         b = 0x08; rom_flash_write(&b, 0x57FF8EUL, 1);
-        b = 0x08; rom_flash_write(&b, 0x0057B0F3UL, 1);
+        /* H'206186 goes straight on to H'57FF90. V2's H'208146 writes H'08
+         * to H'57B0F3 between the two, and the port had it; V1 writes that
+         * byte only in settings_save, and with H'01. */
         b = 0x40; rom_flash_write(&b, 0x57FF90UL, 1);
         b = 0x40; rom_flash_write(&b, 0x57FF91UL, 1);
         b = 0x32; rom_flash_write(&b, 0x57FF92UL, 1);
