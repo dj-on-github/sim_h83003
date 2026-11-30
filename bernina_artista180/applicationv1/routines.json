@@ -235893,6 +235893,62 @@
    },
    "steps": 40000000,
    "uncapped": true
+  },
+  {
+   "name": "stitch_variants_build (a block three bytes to the stitch)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "20433E"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_variants_build"
+   },
+   "fillBase": "f467",
+   "fill": {
+    "0E0007:1": "80",
+    "0E0008:1": "02",
+    "0E0014:01": "00",
+    "0E0015:01": "0E",
+    "0E0016:01": "01",
+    "0E0017:01": "00",
+    "0E0110:01": "00",
+    "0E0111:01": "08",
+    "0E0106:01": "04"
+   }
+  },
+  {
+   "name": "stitch_variants_build (a block two bytes to the stitch)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "20433E"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_variants_build"
+   },
+   "fillBase": "f467",
+   "fill": {
+    "0E0007:1": "80",
+    "0E0008:1": "02",
+    "0E0014:01": "00",
+    "0E0015:01": "0E",
+    "0E0016:01": "01",
+    "0E0017:01": "00",
+    "0E0110:01": "00",
+    "0E0111:01": "08",
+    "0E0106:01": "00"
+   }
   }
  ],
  "fills": {

@@ -479,7 +479,12 @@ void isr_motors_12_body(void)
 
             latch_a_off(0x08, 0x10);
 
-            /* Half the distance, because the feed steps by two. */
+            /* Half the distance, because the feed steps by two.
+             *
+             * Two bytes of the rebuild are dead here and cannot be
+             * otherwise: gcc's signed divide adds one before the shift when
+             * the numerator is negative, and both arms have already made
+             * sure it is not -- H'20BA22 is that INC. */
             if (REG8(0x00119DF2UL) > tgt) {
                 REG8(0x00119DE7UL) &= (u8)~0x08;
                 REG8(0x00119DE9UL) =
