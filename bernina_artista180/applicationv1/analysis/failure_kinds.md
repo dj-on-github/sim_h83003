@@ -1351,116 +1351,44 @@ The guard against all of this is one check, re-run after every change --
 take `embroidery_panel_save()` out of module_sew_screen and the tool must
 print it, put it back and it must not.
 
-The 14 that are left, and how far each got:
+Where the triage ended: ONE report left, of 680 routines with a usable
+claim, and it is false.
 
-    hoop_move_screen        FALSE. It calls a local `hoop_nudge` where V1
-                            calls the nine module_hoop_* one-liners, and
-                            `hoop_nudge` and `module_hoop_nudge` are two
-                            byte-identical static helpers in one file. The
-                            C skips the one-liners and does the same work.
-    module_running_gate     PROBABLY FALSE, not settled. It is credited
-                            with two spans, and the beep at H'234756 is in
-                            the second -- but its own comment says H'234452
-                            "is the lighter of the two", so the heavier
-                            routine at H'234634 is a different one and that
-                            span is not this routine's. Whether the C has
-                            the heavier twin at all is the open question.
-    module_size_show        FALSE, and its own comment says so: it is
-                            credited with H'22829C as well, and H'22829C is
-                            module_area_show -- "this routine with a
-                            region_copy in front of it" -- which the C has,
-                            with the copy, under its own address H'2281A2.
-    module_pattern_add,     FALSE, all three, and one cause. The comment
-    module_list_back,       "H'236FA0, H'236FEC, H'237038 and H'237084. The
-    module_list_delete      four arrows ..." names four addresses for the
-                            four routines under it IN ORDER, so H'237084 is
-                            module_list_arrow_back's and not
-                            module_page_arrow_back's. All three callers call
-                            module_list_arrow_back, correctly.
-    queue_edit_press        FALSE. V1 calls H'21D61C there and the C
-                            writes that routine's one mem_copy out by hand,
-                            with "/* H'21D61C: ... */" over it.
-                            display_init_223010 is exactly that one
-                            mem_copy, so the inline is complete.
-    picker_forward,         FALSE, both, and the same cause as the four
-    picker_back             arrows with N=2. "H'222618, H'222688. The
-                            strip's contents shifted left and right"
-                            names dialog_scroll_left and
-                            dialog_scroll_right in order, and "H'22264A,
-                            H'2225DC" names the two shift_to_edge routines
-                            in order -- so H'222688 is dialog_scroll_right's
-                            and H'2225DC is dialog_shift_to_right_edge's,
-                            which is what the C calls in each case.
-    config_to_eeprom        REAL, and a documentation bug rather than a
-                            code one. Its comment OPENED with H'209FB0 --
-                            V2's -- and ended eleven lines later with
-                            "H'207278, not V2's H'209FB0". Every tool reads
-                            the opening, so V1's six motor calls at
-                            H'209FB0 read as calls this routine had
-                            dropped. H'207278 is this routine instruction
-                            for instruction. Corrected.
-    module_sizes_screen     FALSE. Its twelve int_to_decimal calls are
-                            reached through module_pct_up and
-                            module_size_label, one level deeper than the
-                            delegation check went. The check now goes
-                            three.
-    stop_step_a,            All gone once the address lists were handed out
-    redraw_full,            in order; they were the four-arrows class in
-    panel_strips_add_4e,    other clothes.
-    queue_strip_forward,
-    module_sew_sequence
+Three of the reports were real and all three are fixed:
 
-    screen_touch            THE ONE OPEN LEAD, and it may be real. V1 calls
-                            H'20F992 six times and H'20FA74 six times from
-                            inside screen_touch -- hitbox_list_scroll_on
-                            and hitbox_list_scroll_back, which both claim
-                            those addresses -- plus H'21421C,
-                            preview_stroke_draw, twice. The C's
-                            screen_touch calls neither pair: it calls
-                            hitbox_run_scroll, ONE routine taking first and
-                            last, whose body shifts in a single direction
-                            (hitbox_run_shift(first + 1, last, first)) and
-                            so cannot stand for both of V1's. And
-                            hitbox_list_scroll_on and
-                            hitbox_list_scroll_back are both on the
-                            never-entered list, which is what you would
-                            expect if nothing calls them.
+    stitch_size_screen      its whole clear-key block was missing. Two
+                            cases hold it now; both fail with the block
+                            taken out again.
+    screen_touch            its H'72 arm called stitch_stroke_toggle,
+                            which is H'214624 and draws nothing, where V1
+                            calls H'21421C, preview_stroke_draw. Two cases
+                            hold it; the trick to reaching the arm was
+                            making touch_hit MISS, because only the
+                            screen_leave_check path turns a panel key into
+                            the value the inner switch reads.
+    config_to_eeprom        a documentation bug, not a code one: the
+                            comment OPENED with V2's H'209FB0 while its own
+                            last line gave H'207278. Every tool reads the
+                            opening.
 
-                            Over-reach was the first thing to rule out and
-                            it is ruled out: between H'21AA82 and H'21C488
-                            there is exactly ONE return, at H'21C486, so
-                            V1's screen_touch really is a single
-                            6,662-byte routine and all fourteen calls are
-                            its own.
+Two more real things came out of it that the tool was not looking for:
+buffer_fill was a second C name for H'20B5A6 and is merged into
+lcd_buffer_fill, and queue_edit_press wrote display_init_223010's one
+mem_copy out by hand where V1 calls it.
 
-                            The signatures match exactly. V1 at H'21B790
-                            calls H'20FA74 with R6 = H'0001 and H'000F,
-                            H'0005 on the stack and stores the word it
-                            returns to H'11A6C0; the C has
-                            `u16 hitbox_list_scroll_back(u16 first, u16
-                            last, u16 step)`. So the port knows the
-                            routine, knows its shape, and calls it from
-                            somewhere else: app_queuerec.c:1011-1012 and
-                            app_panel.c:181 and 194 -- and with DIFFERENT
-                            constants, (H'0001, H'000C, H'0003) against
-                            V1's (H'0001, H'000F, H'0005). Both C callers
-                            are themselves on the never-entered list,
-                            which is why the two routines read as never
-                            entered at all.
+The one left is hoop_move_screen, and it is false for a reason worth
+keeping: this tree describes the eight hoop-nudge routines in THREE places
+-- hoop_nudge in app_panel.c claiming "H'2367C6 and the seven below it",
+the eight one-line wrappers further down claiming the same eight
+addresses, and module_hoop_up_left in app_module.c claiming H'2367C6 on
+its own. hoop_move_screen calls the first, so the call is there; the tool
+names the second because two symbols own one address. Chasing it would
+mean picking one of the three representations over the other two, which is
+a bigger decision than a false report justifies.
 
-                            So the shape of it is that V1 scrolls the list
-                            from inside screen_touch and the port moved
-                            that work into helpers, changing the bounds on
-                            the way. Settling it means reading V1's
-                            screen_touch arm by arm against the C's switch
-                            and deciding, per call site, whether the C's
-                            arm does the same thing by another route or
-                            does not do it at all. Twelve sites plus two
-                            preview_stroke_draw. Not started -- it is a
-                            session's work, not a patch.
-
-Two of the first four read turned out real, so the rest are worth the
-reading. Handing the N-address list out in order was tried, to kill the
+One of those three also contradicted the code -- hoop_nudge's comment had
+all eight refusing on an H'64 limit that only V2 has, where its own body
+comment and the second copy both say there is no limit test. Corrected.
 four-arrows class properly: it took the count from 14 to 4 and lost the
 module_sew_screen find with them, because H'22815C then belonged to
 embroidery_panel_save_b and no caller uses that name. It was withdrawn.
@@ -1476,4 +1404,20 @@ the same body -- was in place by then and never got the chance to fire. So
 in-order assignment PLUS the twin check is probably right, and would take
 the four arrows, picker_forward, picker_back and probably more with it;
 what it needs is the plumbing written carefully rather than the idea
-rethought. That is the first thing to try on this tool next.
+rethought.
+
+It was then written carefully, as TWO PASSES -- the first walking each file
+into groups of (addresses a comment opens with, routines following it), the
+second resolving each group -- and it worked: the four arrows, both
+pickers, panel_strips_add_4e, queue_strip_forward, redraw_full,
+stop_step_a and module_sew_sequence all went, and both known finds stayed
+sensitive and specific. The running list failed because there was nowhere
+to hold a group until it could be resolved; two passes gives it somewhere.
+
+The two-addresses-over-one-routine special case went with it, which was the
+last wrong rule. "H'228478 and H'22829C. The two ways the hoop's own
+numbers are shown" has one routine under it and the second address belongs
+to module_scale_show further down, so in-order with the extras left unowned
+is right everywhere -- the ROM-duplicate form does not need the special
+case, because embroidery_panel_save and its _b copy are BOTH under their
+comment and the twin check lets a call to either satisfy both.
