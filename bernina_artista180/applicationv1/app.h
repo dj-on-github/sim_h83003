@@ -1357,6 +1357,8 @@ void module_colour_sequence(void);
 void module_pick_sequence(void);
 void module_colour_track(u8 index);
 void module_colours_sequence(void);
+void module_fetch_sequence(void);
+void module_cursor_blink(void);
 void module_design_draw(void);
 void module_state_readout(void);
 u8 module_running_gate(void);

@@ -241,3 +241,31 @@ side of them, and the drawing they do -- the four arrows and the region copy
 -- has cases of its own at module_list_arrow_back, module_page_arrow_on and
 region_copy. Keeping them would have added two permanent failures that say
 nothing about the port.
+
+### An uninitialised register in the original -- excluded, and measured
+
+`module_cursor_blink` (H'22CFA6) saves the H'19 by H'19 square under the
+cursor into the buffer at H'0F2100 before it draws, and the first of its two
+saves -- H'22D19C -- takes its coordinates from R2 and E2, which the routine
+has not written yet. ER2 is pushed on entry and nothing touches it before
+that call, so what the original saves is a square at whatever position the
+CALLER left in ER2. R2 and E2 are written four instructions later, at
+H'22D1E0.
+
+The C uses the position it is about to draw at, which is what the save is
+for, and which is what the second save at H'22D29A writes over the first
+with on every pass where the cursor moved.
+
+Measured: with the harness entering the routine directly, the original's
+garbage save lands in H'0F1E6A..H'0F20EE -- forty-five bytes, all of them
+just BELOW the buffer -- and nothing else differs. The real save, which goes
+to H'0F2100 plus about H'2900, matches byte for byte. So the fourteen cases
+carry `"exclude": ["0F1C00:600"]`, which covers the garbage and nothing
+that is meant to be written. Everything the routine is for -- the cursor
+lines in H'40000, the two offsets at H'115C5E, the remembered position at
+H'11EF2C and the counter at H'11EF3A -- is compared as usual.
+
+This is not the overrun class above: there both builds overrun by the same
+amount and the exclude would have hidden live stack. Here the original
+writes somewhere the C cannot be made to write, because where it writes is
+not a function of anything the C has.

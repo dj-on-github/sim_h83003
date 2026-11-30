@@ -6618,11 +6618,241 @@ void module_number_centred(short n, u16 x0, u16 y0, u16 x1, u16 y1)
  *
  * The names are the addresses, because what they do is not known yet.
  */
-STUB(module_sub_22CFA6, 22CFA6)   /* 1148 bytes */
-STUB(module_sub_22D9A8, 22D9A8)   /*  988 bytes */
 STUB(module_sub_22E8FE, 22E8FE)   /* 1318 bytes */
 STUB(module_sub_232328, 232328)   /* 1078 bytes */
 STUB(module_sub_235D66, 235D66)   /*  690 bytes */
+
+/* H'22CFA6. The cursor over the design, blinked off the counter at
+ * H'11EF3A: colour nought on pass H'64 and colour H'03 on pass H'C8, the
+ * counter running from one to H'C9 and then round again. Nothing at all
+ * happens while H'110CCA is up or bit 5 of H'110C8E is.
+ *
+ * Where the cursor goes is the design's own bounding box, which
+ * module_colour_track left in the four words at H'115C62, mapped through
+ * the two scales at H'115C6A and H'115C6C and the pattern's own size:
+ *
+ *   H'115C5E = (maxx - minx) * H'115C6A / H'100BEE[pattern]
+ *   H'115C60 = (maxy - miny) * H'115C6C / H'100C26[pattern]
+ *
+ * all in float, and added to the bitmap's own origin plus the box's centre
+ * offset -- (maxx + minx - H'110) / 2 + 5 across and
+ * (maxy + miny - H'116) / 2 + 3 down. The result is clamped to the bitmap's
+ * own rectangle.
+ *
+ * The H'19 by H'19 square the cursor sits in is kept in the buffer at
+ * H'0F2100: when the cursor moves, the old square is put back from there
+ * and the new one taken, and when it has not moved neither happens.
+ *
+ * ONE DIFFERENCE, and it is the original's own bug. The first of those
+ * saves -- H'22D19C -- takes its coordinates from R2 and E2, which this
+ * routine has not written yet: ER2 was pushed on entry and nothing has
+ * touched it since, so what is saved is a square at whatever position the
+ * CALLER happened to leave in ER2. The C uses the position it is about to
+ * draw at, which is what the save is for, and which is also what the
+ * second save at H'22D29A writes over the first with on every pass where
+ * the cursor moved. The two part company only on a pass where the cursor
+ * did not move, and then only in the contents of H'0F2100.
+ * failure_kinds.md has the measurement. */
+void module_cursor_blink(void)
+{
+    const u32 pat = (u32)(long)(short)(u16)((u16)REG8(PAT_B(0x00)) << 1);
+    u16 halfw, halfh, x0, y0, cx, cy, edge;
+
+    if (REG8(0x00110CCAUL) != 0) return;
+    if (REG8(0x00110C8EUL) & 0x20) return;
+
+    if (REG16(0x0011EF3AUL) != 0x0064 && REG16(0x0011EF3AUL) != 0x00C8) {
+        goto tail;
+    }
+
+    halfw = (u16)(short)((short)(u16)((u16)REG8(0x000FFFFCUL) << 3) / 2);
+    halfh = (u16)(REG8(0x000FFFFDUL) / 2);
+    x0 = (u16)(0x0088 - halfw);
+    y0 = (u16)(0x008B - halfh);
+
+    x0 = (u16)(x0 + (u16)((short)(u16)((u16)(REG16(0x00115C66UL)
+                                             + REG16(0x00115C62UL))
+                                       - 0x0110) / 2) + 0x0005);
+    y0 = (u16)(y0 + (u16)((short)(u16)((u16)(REG16(0x00115C68UL)
+                                             + REG16(0x00115C64UL))
+                                       - 0x0116) / 2) + 0x0003);
+
+    REG16(0x00115C5EUL) = (u16)(int)
+        ((float)(u32)(u16)(REG16(0x00115C66UL) - REG16(0x00115C62UL))
+         * (float)(u32)REG16(0x00115C6AUL)
+         / (float)(u32)REG16(0x00100BEEUL + pat));
+    REG16(0x00115C60UL) = (u16)(int)
+        ((float)(u32)(u16)(REG16(0x00115C68UL) - REG16(0x00115C64UL))
+         * (float)(u32)REG16(0x00115C6CUL)
+         / (float)(u32)REG16(0x00100C26UL + pat));
+
+    cx = (u16)(REG16(0x00115C5EUL) + x0);
+    cy = (u16)(REG16(0x00115C60UL) + y0);
+
+    if ((short)cx < (short)x0) cx = x0;
+    edge = (u16)((u16)(halfw << 1) + x0);
+    if ((short)edge < (short)cx) cx = edge;
+    if ((short)cy < (short)y0) cy = y0;
+    edge = (u16)((u16)(halfh << 1) + y0);
+    if ((short)edge < (short)cy) cy = edge;
+
+    /* H'22D19C, with the position the original reads out of ER2. */
+    region_copy((u16)(cx - 0x0C), (u16)(cy - 0x0C),
+                (u16)(cx + 0x0C), (u16)(cy + 0x0C), (u16)(cy - 0x0C),
+                LCD_FRAME_A, 0x000F2100UL);
+
+    if (REG16(0x0011EF2CUL) != cx || REG16(0x0011EF2EUL) != cy) {
+        if (REG16(0x0011EF2CUL) != 0 && REG16(0x0011EF2EUL) != 0) {
+            region_copy((u16)(REG16(0x0011EF2CUL) - 0x0C),
+                        (u16)(REG16(0x0011EF2EUL) - 0x0C),
+                        (u16)(REG16(0x0011EF2CUL) + 0x0C),
+                        (u16)(REG16(0x0011EF2EUL) + 0x0C),
+                        (u16)(REG16(0x0011EF2EUL) - 0x0C),
+                        0x000F2100UL, LCD_FRAME_A);
+        }
+        region_copy((u16)(cx - 0x0C), (u16)(cy - 0x0C),
+                    (u16)(cx + 0x0C), (u16)(cy + 0x0C), (u16)(cy - 0x0C),
+                    LCD_FRAME_A, 0x000F2100UL);
+    }
+
+    /* H'22D2DE. Both ways in come here, the shortcut included. */
+    if (REG16(0x0011EF3AUL) == 0x0064) {
+        draw_line((u16)(cx - 0x0C), cy, (u16)(cx + 0x0C), cy,
+                  LCD_FRAME_A, 0x00);
+        draw_line(cx, (u16)(cy - 0x0C), cx, (u16)(cy + 0x0C),
+                  LCD_FRAME_A, 0x00);
+    }
+    if (REG16(0x0011EF3AUL) == 0x00C8) {
+        draw_line((u16)(cx - 0x0C), cy, (u16)(cx + 0x0C), cy,
+                  LCD_FRAME_A, 0x03);
+        draw_line(cx, (u16)(cy - 0x0C), cx, (u16)(cy + 0x0C),
+                  LCD_FRAME_A, 0x03);
+    }
+    REG16(0x0011EF2CUL) = cx;
+    REG16(0x0011EF2EUL) = cy;
+
+tail:
+    if (REG8(0x00110CCBUL) != 0 &&
+        REG8(0x0011EEC0UL) == 0 && REG8(0x0011EED8UL) == 0) {
+        REG8(0x0011EEC3UL) = 0x03;
+        REG8(0x00115C4EUL) = 0x01;
+        REG8(0x00110CCBUL) = 0x00;
+        link_send_start();
+    }
+
+    {
+        u16 n = REG16(0x0011EF3AUL);
+
+        if ((short)n > (short)0x00C8) {
+            REG16(0x0011EF3AUL) = 0x0000;
+            n = 0x0000;
+        }
+        REG16(0x0011EF3AUL) = (u16)(n + 1);
+    }
+}
+
+/* H'22D9A8. The design fetched from the module, seven steps of H'110C9F.
+ *
+ * Nothing happens at all while bit 3 of the pattern's attribute byte is up:
+ * the step counter goes straight back to nought. Otherwise six messages go
+ * out in turn -- H'01, H'03 with H'115C4F H'04, H'04 with H'11EEC4 H'02,
+ * H'04 with H'11EEC4 H'01, H'02, and H'03 with H'115C4E H'01 -- and step
+ * seven is the sanity check: a width over H'060E or a height over H'07D0
+ * in the pattern's own two words is thrown away as nought.
+ *
+ * Step one clears those two words and the third at H'100BB6 before it asks,
+ * and step two gives up quietly when bit 3 of H'110C8D is up, having
+ * already raised the counter -- so the H'03 is skipped and the sequence
+ * carries on regardless.
+ *
+ * The gates alternate: steps one and four ask module_link_quiet's six
+ * tests, steps two and three three of them, and steps five, six and seven
+ * ask all six in the other order. */
+void module_fetch_sequence(void)
+{
+    const u32 pat = (u32)(long)(short)(u16)((u16)REG8(PAT_B(0x00)) << 1);
+    u8 st;
+
+    if (pattern_attr_bit3() != 0) {
+        REG8(0x00110C9FUL) = 0x00;
+        return;
+    }
+
+    st = REG8(0x00110C9FUL);
+
+    if (st == 0x01) {
+        if (module_link_quiet() == 0) return;
+        REG8(0x00110C9FUL) = (u8)(REG8(0x00110C9FUL) + 1);
+        REG8(0x00110CC9UL) = 0x00;
+        REG8(0x000FFFC0UL) = 0x00;
+        REG16(0x00100BEEUL + pat) = 0x0000;
+        REG16(0x00100C26UL + pat) = 0x0000;
+        REG16(0x00100BB6UL + pat) = 0x0000;
+        REG8(0x0011EEC3UL) = 0x01;
+        link_send_start();
+        return;
+    }
+
+    if (st == 0x02) {
+        if ((REG8(0x00110C8EUL) & 0x22) != 0) return;
+        if (REG8(0x0011EEC0UL) != 0) return;
+        if (REG8(0x0011EED8UL) != 0) return;
+        REG8(0x00110C9FUL) = (u8)(REG8(0x00110C9FUL) + 1);
+        if (REG8(0x00110C8DUL) & 0x08) return;
+        REG8(0x0011EEC3UL) = 0x03;
+        REG8(0x00115C4FUL) = 0x04;
+        link_send_start();
+        return;
+    }
+
+    if (st == 0x03) {
+        if ((REG8(0x00110C8EUL) & 0x21) != 0) return;
+        if (REG8(0x0011EEC0UL) != 0) return;
+        if (REG8(0x0011EED8UL) != 0) return;
+        REG8(0x00110C9FUL) = (u8)(REG8(0x00110C9FUL) + 1);
+        REG8(0x0011EEC3UL) = 0x04;
+        REG8(0x0011EEC4UL) = 0x02;
+        REG8(0x00110C8EUL) |= 0x02;
+        link_send_start();
+        return;
+    }
+
+    if (st == 0x04) {
+        if (module_link_quiet() == 0) return;
+        REG8(0x00110C9FUL) = (u8)(REG8(0x00110C9FUL) + 1);
+        REG8(0x0011EEC3UL) = 0x04;
+        REG8(0x0011EEC4UL) = 0x01;
+        REG8(0x00110C8EUL) |= 0x02;
+        link_send_start();
+        return;
+    }
+
+    if (st == 0x05) {
+        if (module_link_quiet() == 0) return;
+        REG8(0x00110CC1UL) = REG8(0x000FBE0CUL + (u32)REG8(PAT_B(0x00)));
+        REG8(0x0011EEC3UL) = 0x02;
+        link_send_start();
+        REG8(0x00110C9FUL) = (u8)(REG8(0x00110C9FUL) + 1);
+        return;
+    }
+
+    if (st == 0x06) {
+        if (module_link_quiet() == 0) return;
+        REG8(0x00110CC9UL) = 0x00;
+        REG8(0x0011EEC3UL) = 0x03;
+        REG8(0x00115C4EUL) = 0x01;
+        link_send_start();
+        REG8(0x00110C9FUL) = (u8)(REG8(0x00110C9FUL) + 1);
+        return;
+    }
+
+    if (st != 0x07) return;
+    if (module_link_quiet() == 0) return;
+
+    if (REG16(0x00100BEEUL + pat) > 0x060E) REG16(0x00100BEEUL + pat) = 0x0000;
+    if (REG16(0x00100C26UL + pat) > 0x07D0) REG16(0x00100C26UL + pat) = 0x0000;
+    REG8(0x00110C9FUL) = 0x00;
+}
 
 /* H'22E510. The same bitmap as module_colour_bitmap, drawn differently and
  * measured as it goes.
@@ -8253,9 +8483,9 @@ static void module_requests_service(void)
     }
 
     if (REG8(0x00110CCDUL) != 0) module_reset_wait();
-    if (REG8(0x00110C9FUL) != 0) module_sub_22D9A8();
+    if (REG8(0x00110C9FUL) != 0) module_fetch_sequence();
     if (REG8(0x00110CAFUL) != 0) module_colours_sequence();
-    if (REG8(0x00110CC9UL) != 0) module_sub_22CFA6();
+    if (REG8(0x00110CC9UL) != 0) module_cursor_blink();
     if (REG8(0x00110CB2UL) != 0) module_sub_22E8FE();
     if (REG8(0x00110CB8UL) != 0) module_sub_232328();
     if (REG8(0x00110CBBUL) != 0) module_colour_sequence();
