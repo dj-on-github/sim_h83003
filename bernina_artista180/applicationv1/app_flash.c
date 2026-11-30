@@ -175,7 +175,8 @@ void scan_items(void)
  * H'11159E in the first two, right after asking first_item_of_category for
  * category 2. The earlier reading had them belonging to "whatever routine
  * H'20DA34 is" -- it is this one. Slots 2 to 5 are never written, and the
- * TABLE_* values in app.h are V2's and match neither.
+ * eleven TABLE_* constants the port carried in app.h were V2's and matched
+ * neither; they are gone.
  *
  * V1 does not call build_tables; the C's is empty, so the call is left
  * where it is rather than pretending to a difference. */

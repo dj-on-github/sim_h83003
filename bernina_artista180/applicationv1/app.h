@@ -58,21 +58,15 @@
 #define LCD_SCRATCH  0x000E4000UL
 
 /* ---- tables the display works from -------------------------------------
- * H'21098E and its neighbours: each returns the address of one table. They
- * are one instruction and a return in the original, and the addresses are
- * what matters, so they are kept as named constants rather than functions.
+ * The port carried eleven TABLE_* constants here, one per one-instruction
+ * getter around V2's H'21098E, with V2's address in each NAME and a
+ * mechanically translated address as each VALUE. Both halves were V2's:
+ * V1's image names none of H'114D9E, H'114F8A, H'11500E, H'11507E,
+ * H'3D069E, H'1150B6, H'1150CA, H'115136, H'11514A, H'1151CE or H'1151E6,
+ * and nothing in this tree ever used one of the macros. They are gone.
+ * Whatever V1's own getters return has still to be found, and the place to
+ * start is the routine that wants a table rather than this list.
  */
-#define TABLE_114DE6    0x00114D9EUL
-#define TABLE_114FDA    0x00114F8AUL
-#define TABLE_115066    0x0011500EUL
-#define TABLE_1150D6    0x0011507EUL
-#define TABLE_3D4250    0x003D069EUL   /* in the pattern data */
-#define TABLE_11510E    0x001150B6UL
-#define TABLE_115122    0x001150CAUL
-#define TABLE_11518E    0x00115136UL
-#define TABLE_1151A2    0x0011514AUL
-#define TABLE_115226    0x001151CEUL
-#define TABLE_11523E    0x001151E6UL
 
 /* Where sub_2105C4 keeps them. */
 #define TABLE_SLOT(n)   REG32(0x00119E40UL + 4 * (n))
@@ -170,11 +164,12 @@
  * primitives around H'20E1xx and H'20C8A4.
  */
 
-#define TABLE_SLOT_6        REG32(0x0011A666UL)
-#define TABLE_SLOT_7        REG32(0x0011B0B8UL)
-#define TABLE_SLOT_8        REG32(0x0011B0BCUL)
-#define TABLE_SLOT_9        REG32(0x0011B0C0UL)
-#define TABLE_SLOT_10       REG32(0x0011B0C4UL)
+/* TABLE_SLOT_6 to TABLE_SLOT_10 were here, pointers at H'11A666 and
+ * H'11B0B8 to H'11B0C4. Nothing used them -- the two names that survive in
+ * the tree are inside comments explaining what V2 did -- and the four from
+ * H'11B0B8 up are V2's RAM, which V1's image names nowhere. See
+ * app_boot.c's note on the slots that do not exist here.
+ */
 
 /* H'20E428. Hold whatever is on the screen for [ticks].
  *

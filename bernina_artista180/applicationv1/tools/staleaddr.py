@@ -209,16 +209,28 @@ def main():
         # sets a byte nothing in this build reads -- so the case is weaker
         # than its name says and nothing will ever say so. setting_toggle_C7
         # had six cases filling H'57EFC7 where the routine reads H'57B0F3.
+        #
+        # Three addresses that came out of this and turned out to be fine
+        # are listed in `computed` below, each with why. Everything else
+        # that has ever been reported here was a real stale fill.
         import json as _json
         spec = _json.load(open(os.path.join(SRC, 'routines.json')))
         places = collections.Counter()
         where = collections.defaultdict(list)
+        # Settled: a base V1 reaches only by computing it, so its first byte
+        # is named in neither image and a fill of it is perfectly good.
+        # Checked one at a time; a new one belongs here only with its reason.
+        computed = {
+            '115DC6',   # stitch_work(n) -- the working-parameter slots
+            '115A72',   # H'115A4E + H'12 * 2 -- pattern record 2
+            '0E0200',   # the thumbnail bitmap, cleared as a 6E0-byte block
+        }
         for case in spec['cases']:
             keys = list((case.get('fill') or {}).keys())
             keys += list((case.get('seed') or {}).keys())
             for k in keys:
                 a = k.split(':')[0].upper().zfill(6)
-                if a.startswith('FF') or a < '0E0000':
+                if a.startswith('FF') or a < '0E0000' or a in computed:
                     continue
                 if r1[a] == 0 and r2[a] > 0:
                     places[a] += 1

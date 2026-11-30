@@ -2162,10 +2162,9 @@ void screen_body_0E(void)
 
         hitbox_reset_all();
         lcd_buffer_fill(LCD_FRAME_B, 0x00);
-        /* H'21F184 is MOV.L @H'11A666, one indirection. The port had
-         * REG32(TABLE_SLOT_6 + 4), which is the longword four bytes past
-         * wherever the first longword points -- a second indirection and an
-         * offset, neither of which is there. */
+        /* H'21F184 is MOV.L @H'11A666, one indirection. The port read the
+         * longword four bytes past wherever that first longword points --
+         * a second indirection and an offset, neither of which is there. */
         image_load(REG32(0x0011A666UL), LCD_SCRATCH);
         region_copy(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
                     REG16(0x0011A66EUL), REG16(0x0011A670UL),
@@ -2212,9 +2211,9 @@ void screen_body_0F(void)
                     REG16(0x0011A66EUL), REG16(0x0011A670UL),
                     REG16(0x0011A66CUL), LCD_SCRATCH, LCD_FRAME_A);
 
-        /* H'21F29E. The list is the constant H'110D30. The port had
-         * TABLE_SLOT_8, which is REG32(H'11B0BC) -- V2's RAM, and not a
-         * word V1 names anywhere. */
+        /* H'21F29E. The list is the constant H'110D30. The port read it
+         * through REG32(H'11B0BC) -- V2's RAM, and not a word V1 names
+         * anywhere. */
         hitbox_fill_from_list(0x0001, 0x000C, 0x0001, 0x00110D30UL);
         list_arrows(0x0001, 0x0003, 0x000D, 0x000F, 0x01);
 
