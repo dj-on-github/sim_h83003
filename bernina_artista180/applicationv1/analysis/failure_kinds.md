@@ -1295,3 +1295,82 @@ already has it at 28, and leaves the other two exactly where they were. A
 case that passes and covers nothing the suite does not already cover is
 redundancy with a new name on it. The step counts had looked encouraging
 and said nothing; the coverage run is what settled it.
+
+The call V1 makes and the C does not
+------------------------------------
+
+module_sew_screen's missing `embroidery_panel_save` took a new case input,
+a day's work on the harness and four failing cases to find. The same class
+is checkable statically, and `tools/missedcall.py` does it: for every C
+routine whose comment claims a V1 address, read V1's instructions there,
+collect the BSR and JSR targets, map each back to whichever C routine
+claims IT, and ask whether this body names that routine at all.
+
+It found a second real one within the hour. `stitch_size_screen` was
+missing its whole clear-key block -- V1 runs `screen_leave_check` at
+H'218A5C on both paths through the routine and redraws the offset numbers
+when the code is H'7C, and the C went straight from the fresh block to the
+touch test. Two cases now hold it: 238 bytes written on the two-number arm
+and 119 on the one, agreeing on both sides, and both FAIL with the block
+taken out again.
+
+It also found that `buffer_fill` was a second C name for H'20B5A6, byte for
+byte the same `mem_fill` as `lcd_buffer_fill`, so two symbols owned one
+address and display_init's three calls were naming the copy nothing else
+used. Merged.
+
+Getting from 210 reporting routines to 14 was seven passes, and the thing
+worth recording is that every one of the seven was found by reading a
+report rather than by thinking about the code:
+
+    joining all comment blocks        a section header's address read as
+                                      the routine's
+    searching the whole opening       choice_screen_1E3 took touch_hit's
+                                      H'20DD0C out of its own prose; 75
+                                      reports from one comment
+    first address only                embroidery_panel_save opens "H'228118
+                                      and H'22815C" and the SECOND is the
+                                      one that matters
+    first routine under a comment     a comment heading a BLOCK belongs to
+                                      the first NON-static routine; the
+                                      static ones are the port's helpers
+    endswith('*/')                    "/* H'236812 */ void f(void) { ... }"
+                                      left the comment open and swallowed
+                                      seven routines
+    no delegation                     module_hoop_up is one call to
+                                      module_hoop_nudge, and the helper
+                                      makes the calls
+    [a-z0-9_] in the name pattern     stopped at the capital in
+                                      motors_pos_FC, so service_dispatch
+                                      reported eight calls it plainly makes
+
+And the worst of them, because it fails silently in the direction of good
+news: the CALL pattern did not allow for disasm.dart's raw-byte column,
+matched nothing in a 4 MB listing, and printed a tree with no calls in it.
+The guard against all of this is one check, re-run after every change --
+take `embroidery_panel_save()` out of module_sew_screen and the tool must
+print it, put it back and it must not.
+
+The 14 that are left, and how far each got:
+
+    hoop_move_screen        FALSE. It calls a local `hoop_nudge` where V1
+                            calls the nine module_hoop_* one-liners, and
+                            `hoop_nudge` and `module_hoop_nudge` are two
+                            byte-identical static helpers in one file. The
+                            C skips the one-liners and does the same work.
+    module_running_gate     PROBABLY FALSE, not settled. It is credited
+                            with two spans, and the beep at H'234756 is in
+                            the second -- but its own comment says H'234452
+                            "is the lighter of the two", so the heavier
+                            routine at H'234634 is a different one and that
+                            span is not this routine's. Whether the C has
+                            the heavier twin at all is the open question.
+    the other twelve        NOT READ: redraw_partial, config_to_eeprom,
+                            panel_strips_add_4e, screen_touch,
+                            queue_edit_press, queue_strip_forward,
+                            module_size_show, module_load_sequence,
+                            module_pattern_add, module_list_back,
+                            module_list_delete, module_sew_sequence.
+
+Two of the first four read turned out real, so the remaining twelve are
+worth the reading.
