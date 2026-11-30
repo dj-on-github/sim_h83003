@@ -98359,40 +98359,6 @@
    "fillBase": "f184"
   },
   {
-   "name": "queue_items_renumber (two of them)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "original": {
-    "addr": "23C96A"
-   },
-   "rebuilt": {
-    "symbol": "_queue_items_renumber"
-   },
-   "fillBase": "f965"
-  },
-  {
-   "name": "queue_items_renumber (none)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "original": {
-    "addr": "23C96A"
-   },
-   "rebuilt": {
-    "symbol": "_queue_items_renumber"
-   },
-   "fillBase": "f966"
-  },
-  {
    "name": "queue_edit_press (the strip, a box past the first)",
    "boot": 1900000,
    "seed": {

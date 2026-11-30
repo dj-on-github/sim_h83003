@@ -1596,7 +1596,14 @@ void item_descriptor_copy(u16 from, u16 to)
     FLASH_BUSY &= (u8)~0x20;
 }
 
-/* H'23C96A. The patterns the queue names copied down onto the slots the
+/* NOT PLACED, and nothing in this build calls it. H'23C96A is not a routine
+ * at all: H'23C966..H'23C972 is a table of seven JMP @@aa:8 thunks into the
+ * boot ROM -- @@H'04 is rom_host_service at H'1090, @@H'0C is the flash
+ * writer at H'0ADC, which is what H'23C96A reaches. The two cases called
+ * the flash writer with this routine's arguments and the original never
+ * came back; they are dropped.
+ *
+ * The patterns the queue names copied down onto the slots the
  * display list gives them, descriptor and side records both.
  *
  * H'11AE2C says which pattern each position is and H'11AEF6 says where it

@@ -63,6 +63,20 @@ def push_before(d, a):
     return None
 
 
+def classify(d, a):
+    """What the V1 image holds at a case address."""
+    if not (0x200000 <= a < 0x260000):
+        return 'outside'
+    if 0x23C966 <= a <= 0x23C973:
+        return 'ROM THUNK'
+    seg = d[a:a + 8]
+    if seg[:4] in (b'\xff\xff\xff\xff', b'\x16\x58\x16\x58') or seg == b'\x00' * 8:
+        return 'filler'
+    if a >= 0x23C980:
+        return 'past the end'
+    return 'code'
+
+
 def main():
     d = open(IMAGE, 'rb').read()
     spec = json.load(open(os.path.join(HERE, 'routines.json')))
@@ -91,6 +105,21 @@ def main():
         rows.append((len(cases[a]), a, entry, reached,
                      sorted(set(cases[a]))[:2]))
     rows.sort(reverse=True)
+
+    # A second check, and the one that found queue_items_renumber: a case
+    # address that is not application code at all. H'23C966..H'23C973 is a
+    # table of JMP @@aa:8 thunks into the boot ROM, so a case there calls
+    # the ROM's flash writer or host service with the routine's arguments.
+    bad = []
+    for a in sorted(cases):
+        k = classify(d, a)
+        if k != 'code':
+            bad.append((len(cases[a]), a, k, sorted(set(cases[a]))[:2]))
+    bad.sort(reverse=True)
+    print('%d case addresses are not V1 application code' % len(bad))
+    for n, a, k, syms in bad:
+        print("  %4d cases  H'%06X  %-12s %s" % (n, a, k, ' '.join(syms)))
+    print()
     print('%d case addresses have a push immediately before them' % len(rows))
     print()
     for n, a, entry, reached, syms in rows:
