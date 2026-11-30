@@ -37,6 +37,14 @@ there is no rename that fixes it.
   python3 tools/halftrans.py [--self] [--double]
 
 With neither flag, both.
+
+Where the eleven it reports now stand: every one of them is inside a
+routine already marked UNREACHABLE or NOT AN ENTRY --
+sew_params_from_pattern, sew_params_capture and module_fault_report -- so
+none can be settled against the original and none is costing a case. They
+are the inventory of what has to be worked out when those three are
+placed, which is why they are left where they are rather than guessed at.
+
 """
 import collections
 import glob
