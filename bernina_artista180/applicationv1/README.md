@@ -29,8 +29,8 @@ The figures that say how far that has got:
 | cases that disagree | 3, all of them screen_body_2B, and explained below -- and they are now the WHOLE of the FAIL column |
 | cases that wait for ever and say so | 36, marked `"neitherReturns": true`. Both sides hang in them, which is agreement rather than disagreement, so they PASS now and fail if either side ever returns. Most also have a twin that uses `held` to satisfy the wait and compare the code beyond it |
 | routines a case enters | 933 of the 1,138 in the symbol file |
-| of those, covered to the byte | 916 of the 933 |
-| bytes no case runs, in the 17 that are short | 68, and no routine has more than ten |
+| of those, covered to the byte | 922 of the 933 |
+| bytes no case runs, in the 11 that are short | 46. Eighteen are inside libgcc; the other twenty-eight are seven arms, and every one has a checked argument for why nothing can reach it |
 
 No case enters 205 of the symbols at all. Thirty-six of those are not
 routines -- switch tables, constant pools, gcc clones, libgcc -- and all

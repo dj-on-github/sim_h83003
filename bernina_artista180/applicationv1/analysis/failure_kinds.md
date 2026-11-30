@@ -1477,8 +1477,28 @@ caught me anyway: a case that reaches new code through a routine that
 PAINTS needs the geometry set, and "no geometry" is not neutral -- it is
 the worst possible geometry.
 
-The 68 bytes that are left, all of them
+The 46 bytes that are left, all of them
 --------------------------------------
+
+Measured on all 8,007 cases: 933 routines entered of 1,138, 922 covered to
+the byte, 46 bytes no case runs over eleven routines. Eighteen of the 46
+are inside libgcc's own helpers -- ___clzsi2 8, ___mulsi3 4, ___gtsf2 4,
+___unpack_f 2 -- and the other twenty-eight are seven arms of the port's
+own code: menu_repick 10, module_thumb_page_on 8, and two each in
+adc_convert_polled, build_item_list, draw_hline, isr_motors_12_body and
+alphabet_pair_b. All seven are checked above, and nothing on the list is a
+difference between the two builds.
+
+What follows is the list as it stood at 68 bytes, before the twenty-two
+that this session closed -- service_motor_home's four,
+module_switches_ask's four, module_switches_toggle's four,
+module_present_edge's four, module_size_step's two and
+module_service_tail's four. It is kept because the reasons it gives for
+each are still the reasons, and because three of them turned out to be
+wrong in ways worth remembering.
+
+The 68 as they were
+-------------------
 
 Coverage over all 7,986 cases: 933 routines entered of 1,138, 916 covered
 to the byte, 68 bytes no case runs over seventeen routines. It was 594 over
