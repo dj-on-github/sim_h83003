@@ -1615,3 +1615,95 @@ values times two directions, all fourteen byte for byte identical at
 168,866 steps and 37 bytes. They vary box one's slot value, which the
 scroll's answer is read from, and on that screen's data it changes nothing.
 They are not wrong, but they are not testing what their names suggest.
+
+The thirty-six waits, turned into assertions
+--------------------------------------------
+
+Thirty-six cases sat in the FAIL column asserting nothing at all. In every
+one of them BOTH sides hang -- the original and the C alike sit in a wait
+for a link reply or a panel key the harness does not supply -- so they are
+agreement, not disagreement, and `passed` could never be true for them
+because it wants both sides returned.
+
+    "neitherReturns": true
+
+PASS when neither side came back, FAIL when either does. It deliberately
+does NOT compare what they wrote: a side that does not return has its write
+log thrown away in `_run`, so both write-sets are empty by construction and
+`differences.isEmpty` is true whatever happened. Checking it would read
+like a second assertion and be worth nothing. What it DOES assert is worth
+having -- if a change lets one side out of a wait the other still sits in,
+that fails now, and it did not before.
+
+With the thirty-six marked, the full run reads
+
+    pass 7997   FAIL 3   of 8000
+        3 disagree, 0 hang in the C, 0 the original never returns
+        36 of the passes are cases that wait for ever, as they say they will
+
+and the three are the screen_body_2B disagreements. tally.py echoes that
+last line on purpose: these cases pass, so they never reach its failure
+classification, and a run where the number of expected waits had changed
+would otherwise look identical to one where it had not.
+
+Their cost was measured rather than assumed, because the obvious guess was
+wrong. At the run's 10,000,000-step cap the thirty-six take 58 seconds of a
+fifty-minute run -- 1.7 per cent, not the half I had estimated from the
+step budgets in the file. At a 1,000,000-step cap they take 8.5 seconds and
+all thirty-six still hang, so the budget could be cut; it is not worth
+cutting for 50 seconds, and a smaller budget is weaker evidence that a wait
+is really endless.
+
+A sequence, and what makes it safe
+----------------------------------
+
+service_dispatch switches on H'FFFEC5 and the handler then waits on the
+SAME byte, so it is wanted different on two reads. No constant and no mask
+can do that, and seven cases sat in the never-return column for it. This
+was written up earlier as deliberately not worth having, on the grounds
+that the original and gcc need not read an address the same number of
+times. That is the right worry and the wrong conclusion.
+
+    "held": { "FFFEC5": ["08", "08", "00"] }
+
+answers each entry in turn, the last repeating -- and an unsound use of it
+is LOUD. The index advances on reads, so two sides that read the byte a
+different number of times see different values, take different paths, and
+the case fails. So it can be tried and the answer read off instead of
+argued about.
+
+The evidence that it is in step, for code H'08 with one, two and three
+leading entries:
+
+    9,024 / 13,034 / 17,020 steps on the original
+      396 /     397 /     744 bytes written
+
+rising monotonically on both sides, each extra entry buying one more pass of
+the handler's loop. All seven codes now return and agree: 01, 02, 03, 08,
+09 and 0A directly, and 04 with the four motor-ready holds as well, because
+service_motor_home hangs in motor_N_wait_ready long before it reaches the
+panel wait. That closes service_motor_home's four dead bytes.
+
+Where the lead has to be counted
+--------------------------------
+
+The same trick on module_switches_toggle and module_switches_ask took four
+attempts, and the reason is worth keeping: `link_wait_idle` sits between
+the entry and the closing wait and reads H'11EEC0 TWICE per pass, so it
+eats the front of the sequence. Three leading quiet reads put the busy
+entry on the closing loop's own first test; two or four do not, and the
+coverage figure says so plainly -- 84, 88, 84 bytes of 94 for leads of two,
+three and four.
+
+module_switches_toggle needed one thing more: its 'already idle' twin has
+H'110CD3 set and so takes the stop-message arm and never reaches the
+closing loop at all. With that byte cleared and the three-deep sequence it
+reaches the `rom_host_service` body, and the twin covers the arm it skips,
+so between them the routine is fully covered. module_switches_ask is 94 of
+94 the same way.
+
+Four attempts and each one measured, rather than one argument. The step
+counts were misleading throughout -- 62, 75, 75, 138 steps for sequences
+that differ only in their lead -- and only `--map`, which names the runs of
+addresses no case executed, showed which of them had actually reached the
+body.

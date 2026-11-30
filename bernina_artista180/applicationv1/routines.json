@@ -243695,6 +243695,80 @@
     "FFFED6": "01",
     "FFFED0": "01"
    }
+  },
+  {
+   "name": "module_switches_toggle [no stop pending, the send answering after one pass]",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "23668A"
+   },
+   "rebuilt": {
+    "symbol": "_module_switches_toggle"
+   },
+   "fillBase": "f330",
+   "fill": {
+    "110CD3:1": "01",
+    "110CD2:1": "01",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "115C4E:1": "00",
+    "11EEC3:1": "00",
+    "110CD3:01": "00"
+   },
+   "held": {
+    "110C8E": "00",
+    "11EED8": "00",
+    "11EEC0": [
+     "00",
+     "00",
+     "00",
+     "01",
+     "00"
+    ]
+   },
+   "steps": 40000000
+  },
+  {
+   "name": "module_switches_ask_12 [the send answering after one pass]",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "236486"
+   },
+   "rebuilt": {
+    "symbol": "_module_switches_ask_12"
+   },
+   "fillBase": "f095",
+   "steps": 40000000,
+   "held": {
+    "110C8E": "00",
+    "11EED8": "00",
+    "11EEC0": [
+     "00",
+     "00",
+     "00",
+     "01",
+     "00"
+    ]
+   }
   }
  ],
  "fills": {
