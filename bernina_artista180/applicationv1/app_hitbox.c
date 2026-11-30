@@ -1304,6 +1304,11 @@ void menu_repick(void)
 {
     const u16 first = first_item_of_category(REG8(0x0011AED4UL), MENU_LIST);
 
+    /* H'20F382 is MOV.W R5,R5 / BNE: the test is against NOUGHT, as here.
+     * It cannot fire. first_item_of_category answers the index it found and
+     * ONE when it found nothing -- never nought -- so the ten bytes below
+     * are dead in the original too, and no case can reach them. Kept
+     * because the original keeps them. */
     if (first == 0) {
         REG8(0x0011588AUL) = 0x00;
         return;
