@@ -1,3 +1,2 @@
 panel_marks_screen
 panel_strips_drop_4e
-scan_items

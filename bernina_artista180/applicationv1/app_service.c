@@ -943,11 +943,19 @@ void foot_test_step(void)
 
 /* ---- the tests themselves ---------------------------------------------- */
 
-/* H'2090D6. Code 01: sew at speed 1 until the panel changes. */
+/* H'2090D4. Code 01: sew the pattern that is already chosen until the panel
+ * changes.
+ *
+ * The cases named H'2090D6, two bytes past PUSH.W R5. And V2 sets H'FFFEE0
+ * to one and the stroke to nought first -- "sew pattern 1 at speed 1" --
+ * where V1 leaves both alone and makes current whatever they already say:
+ * H'2090E8 is the pattern plus the stroke into H'115CB2, and H'2090EE is
+ * pattern_make_current. */
 void service_sew_slow(void)
 {
-    REG16(0xFFFEE0UL) = 0x0001;
-    REG8(0xFFFEFDUL) = 0x00;
+    REG16(0x00115CB2UL) =
+        (u16)((u16)REG16(0xFFFEE0UL) + (u16)REG8(0xFFFEFDUL));
+    pattern_make_current();
 
     do {
         loop_tick();
@@ -957,13 +965,17 @@ void service_sew_slow(void)
     service_exit();
 }
 
-/* H'20BF16. Code 02: sew at H'3FC, and when it stops, the position the
+/* H'209036. Code 02: sew pattern H'3FC, and when it stops, the position the
  * needle came to rest at goes into the settings block -- but only if it is
- * H'10 or below, which is the range a correctly stopped needle lands in. */
+ * H'10 or below, which is the range a correctly stopped needle lands in.
+ *
+ * H'209052 and H'209058 make the pattern current, which V2 does not. */
 void service_sew_fast(void)
 {
     REG16(0xFFFEE0UL) = 0x03FC;
     REG8(0xFFFEFDUL) = 0x00;
+    REG16(0x00115CB2UL) = 0x03FC;
+    pattern_make_current();
 
     if (REG8(0x57FF80UL) == 0xAA) REG8(0xFFFEF9UL) = 0x20;
 
@@ -981,7 +993,7 @@ void service_sew_fast(void)
     service_exit();
 }
 
-/* H'20C120. Code 03: the eight-step motor sequence. */
+/* H'20923C. Code 03: the eight-step motor sequence. */
 void service_motor_cycle(void)
 {
     while (REG8(0xFFFEC5UL) == 0x03) {
@@ -991,27 +1003,23 @@ void service_motor_cycle(void)
     service_exit();
 }
 
-/* H'20C098. Code 04: each motor waited for in turn and then parked at its
- * home position. The gaps between them are register spin loops -- the count
- * starts from whatever the caller left in R6H, so only the first of the four
- * runs at all, and even that one is at most 250 turns. */
+/* H'2091D6. Code 04: each motor waited for in turn and then parked at its
+ * home position.
+ *
+ * H'2091D8, H'2091EA, H'2091FC and H'209214 are the four waits with nothing
+ * at all between them: V2 has a register spin loop before each, and the
+ * port had those. */
 void service_motor_home(void)
 {
-    volatile u8 spin = 0;
-
-    while (spin < 0xFA) spin++;
     motor_1_wait_ready();
     REG8(0xFFFED3UL) = 0x1A; REG8(0x00115CA0UL) = 0x1A;
 
-    while (spin < 0xFA) spin++;
     motor_2_wait_ready();
     REG8(0xFFFED5UL) = 0x00; REG8(0x00115CA1UL) = 0x00;
 
-    while (spin < 0xFA) spin++;
     motor_3_wait_ready();
     REG8(0xFFFED7UL) = 0x19; REG8(0x00115CA2UL) = 0x19; REG8(0x00115CA3UL) = 0x19;
 
-    while (spin < 0xFA) spin++;
     motor_4_wait_ready();
     REG8(0xFFFED1UL) = 0x19; REG8(0x00115CA4UL) = 0x19;
 
@@ -1174,8 +1182,12 @@ void service_dispatch(void)
     case 0x08: service_hall_trim();      break;
     case 0x09: service_analog_show();    break;
     case 0x0A: service_hall_watch();     break;
-    case 0x0D: service_module_test();    break;
-    case 0x0E: loop_tick();           break;
+    /* H'2093A8 is one BRA: V1's code H'0D handler does nothing. V2's calls
+     * its module test, and V2's key table has an H'0E as well, whose
+     * handler is a bare service_tick. V1's forty-three keys are
+     * 01 02 03 04 08 09 0A 0D 0F, 80..84, B1..B5 and C0..F5, and H'0E is
+     * not among them. */
+    case 0x0D: break;
     case 0x0F: service_foot_calibrate(); break;
 
     case 0x80: case 0x81: case 0x82: case 0x83: case 0x84: break;

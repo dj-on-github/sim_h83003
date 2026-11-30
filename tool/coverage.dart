@@ -7,6 +7,14 @@
 // draws. The figure that matters is which routines no case enters at all,
 // and nothing could say that until this.
 //
+// A caveat that has to be read with the figure: gcc emits BOTH an inlined
+// copy and an out-of-line body for an extern function it inlines at its one
+// call site, and the out-of-line body is then dead. All seventy-one screen
+// bodies read as never run for that reason while screen_dispatch runs their
+// code inline. The figure is "was this out-of-line body executed", which is
+// the best a symbol table supports; a name on the list is a question, not a
+// finding.
+//
 // Runs each case's REBUILT side and marks every instruction address it
 // executes, then reports the symbols none of whose instructions ran. Marking
 // instructions rather than call targets is what makes it right: gcc inlines a
