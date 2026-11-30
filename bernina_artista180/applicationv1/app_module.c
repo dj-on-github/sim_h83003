@@ -291,8 +291,12 @@ void pattern_slot_begin(void)
     stitch_reset_current();
 }
 
-/* H'23F8D6. Fourteen words of module counters, H'11EF02 to H'11EF1E, and
- * the original clears them in an order of its own. */
+/* NO V1 ADDRESS: inlined. The port gave this H'23F8D6, which is V2's.
+ * module_state_clear at H'23284A writes the whole block out itself --
+ * there is no call in its first H'96 bytes at all -- and
+ * module_block_draw, its other caller, is unreachable. Kept as a
+ * helper of the port's, with no address rather than a wrong one.
+ */
 void link_counters_clear(void)
 {
     REG16(0x0011EF14UL) = 0x0000;
@@ -1001,6 +1005,16 @@ void module_speed_show(u16 value, u16 hold)
  */
 
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: module_state_0E's two calls went when that arm
+ * was read against V1's state H'0C at H'22C830, and module_ask_time,
+ * its only other caller, is unreachable too. Four of the addresses it
+ * works through -- H'11A35C, H'11A360, H'11F37C and the H'11EF39 that
+ * chose the mode -- do not occur once in V1's image.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'2411C2. How many minutes are left, worked out in floating point and
  * drawn in the third left-hand label only when the number changes.
  *
@@ -3041,8 +3055,12 @@ void plot_pixel_back(u16 x, u16 y, u8 colour)
     plot_pixel(x, y, LCD_FRAME_B, colour);
 }
 
-/* H'247E6E and H'247EAA. The whole of the module's own rectangle blacked,
- * in the front buffer and in the back one. */
+/* NO V1 ADDRESS: inlined. The port gave this H'247E6E, which is V2's,
+ * and V1 has no routine of its own here -- the code is written out at
+ * H'235028, inside module_design_outline. It is kept as a helper of the port's
+ * because two places want it, and it keeps no address rather than a
+ * wrong one.
+ */
 void module_area_clear_front(void)
 {
     draw_rect(0x0026, 0x0053, 0x00C1, 0x00EA, LCD_FRAME_A, 0x00, 0x01);
@@ -3579,8 +3597,11 @@ void module_start_step(u8 code)
  *
  * H'227BF0 is the JSR, so the pairing is not in doubt -- the arm that
  * V2 sends to its own measure-the-second-corner routine goes here, and here
- * is an empty stub. V1 does the whole measurement in the box-four routine
- * below and leaves box three doing nothing.
+ * is an empty stub -- H'23155E is a lone RTS, which is the claim this
+ * comment makes and which claimedaddr.py reports as such. V1 does the whole
+ * measurement in the box-four routine below and leaves box three doing
+ * nothing. THE ADDRESS IS RIGHT and the routine is empty because the
+ * original is: this is not a misplacement to chase.
  *
  * The port had V2's body: six waits on the link with three messages sent
  * between them, and a gate on H'104071, which is not one of V1's bytes at
@@ -4028,24 +4049,11 @@ static void module_turn_point(float px, float py, float cs, float sn,
                          (short)(long)oy) + 0x009E);
 }
 
-/* H'23E93A, and the first half of H'234FA2.
- *
- * The design's rectangle turned by the angle the slot is set to, and the
- * eight points it comes out as put in the twelve words at H'11EF02.
- *
- * The rectangle is the design's size out of the two tables at H'100BEE and
- * H'100C26, scaled by the slot's own two percentages, taken about its centre
- * and turned by *minus* the angle. The turned corners go on the screen at
- * H'73 across and H'9E down with the design's own offset added. Three more
- * points make the little arrow at the far corner that says which way up it
- * is, and H'119F6B mirrors it.
- *
- * Turning leaves corners a pixel out of square, so each pair is compared and
- * one snapped to the other when they differ by exactly one -- eight
- * comparisons in a fixed order, each seeing what the one before it changed.
- *
- * H'234FA2 works this out and then draws it; H'23E93A works it out and stops,
- * which is what the screens that only need to know where the design is call.
+/* NO V1 ADDRESS: inlined. The port gave this H'23E93A, which is V2's,
+ * and V1 has no routine of its own here -- the code is written out at
+ * H'23505A, inside module_design_outline. It is kept as a helper of the port's
+ * because two places want it, and it keeps no address rather than a
+ * wrong one.
  */
 void module_design_corners(void)
 {

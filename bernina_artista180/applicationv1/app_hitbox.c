@@ -554,8 +554,16 @@ u8 screen_leave_check(u16 *out, u8 forced)
  * analysis/unplaced_routines.md, because fifteen of them sit in routines
  * whose own address is not V1 code.
  *
- * Kept as transcription of V2: one owner at a time for the module link, the
- * first caller gets it, and anyone else is refused and left in H'11F334. */
+ * NO V1 ADDRESS. The port gave this H'2448D0, which is V2's; there is no
+ * V1 routine for it, and H'114D71 -- the byte it holds the owner in --
+ * does not occur once in V1's image. Three of its six call sites went in
+ * this pass with module_can_talk and module_pause_toggle; the three that
+ * are left are in module_state_0D, module_state_machine's state H'04 and
+ * module_sizes_flag's successor, and each wants its own V1 arm read.
+ *
+ * Kept as transcription of V2: one owner at a time for the module link,
+ * the first caller gets it, and anyone else is refused and left in
+ * H'11F334. */
 u8 link_claim(u8 owner)
 {
     if (REG8(0x00114D71UL) != 0 && REG8(0x00114D71UL) != owner) {

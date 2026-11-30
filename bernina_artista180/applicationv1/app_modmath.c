@@ -1046,14 +1046,11 @@ static void module_state_0E(u8 *wait)
     REG8(0x00115C4AUL) = 0x02;
     link_send_start();
     REG8(0x00110C98UL) = 0x0B;
-
-    if (REG8(0x0011EF39UL) != 0) {
-        module_minutes_left(0x02);
-        REG8(0x0011EF39UL) = 0x00;
-        REG8(0x00110C98UL) = 0x09;
-    } else {
-        module_minutes_left(0x01);
-    }
+    /* H'22C8EE and H'22C94E both end the arm here. The port followed them
+     * with an H'11EF39 test that put the state back to H'09 and called
+     * module_minutes_left either way -- and H'11EF39, H'11F37C, H'11A35C
+     * and H'11A360, which that routine works through, are four addresses
+     * V1's image never names. */
 }
 
 /* H'232CEC's own reset: everything cleared and message H'03/H'04 sent. */

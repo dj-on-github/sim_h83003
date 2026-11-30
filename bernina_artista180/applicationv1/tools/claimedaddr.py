@@ -12,6 +12,11 @@ case runs the C against whatever happens to be at that address.
 This reads the first H'xxxxxx out of each function's doc comment and asks
 what the V1 image holds there:
 
+A comment that says NOT PLACED, UNREACHABLE, NO V1 ADDRESS or ADDRESS IS
+RIGHT is tagged
+"(comment says so)": the address in it is wrong and the routine says why, so
+it is not work.
+
     filler     H'1658 repeated, or H'FFFF, or a run of NOPs -- not code
     rts        a single RTS: a stub, which may be right (see H'23155E)
     v2code     H'23C980 or above, past the end of V1's code at H'23C940:
@@ -126,7 +131,9 @@ def main():
                     rows.append((kind, os.path.basename(path), i + 1,
                                  m.group(1), a, why,
                                  'NOT PLACED' in text or
-                                 'UNREACHABLE' in text))
+                                 'UNREACHABLE' in text or
+                                 'NO V1 ADDRESS' in text or
+                                 'ADDRESS IS RIGHT' in text))
             if s and not s.startswith('*'):
                 comment = []
     order = {'filler': 0, 'rts': 1, 'v2code': 2, 'unreached': 3,

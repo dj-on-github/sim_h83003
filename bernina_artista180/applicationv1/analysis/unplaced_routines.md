@@ -211,3 +211,32 @@ find:
     module_minutes_left     module_state_0E
     module_screen_free      module_settings_screen
     module_start_step       module_sew_screen
+
+## The v2code class is closed
+
+Every entry claimedaddr.py reports as filler, rts or v2code now carries its
+reason in the routine's own comment, and the tool tags them "(comment says
+so)". Four phrases do it: NOT PLACED, UNREACHABLE, NO V1 ADDRESS and
+ADDRESS IS RIGHT.
+
+The last five were settled by reading the caller rather than searching for
+a routine, and four of the five turned out not to be routines at all:
+
+    module_area_clear_front  inlined at H'235028, inside module_design_outline
+    module_design_corners    inlined at H'23505A, inside the same routine
+    link_counters_clear      inlined in module_state_clear at H'23284A, which
+                             has no call at all in its first H'96 bytes
+    module_minutes_left      UNREACHABLE. module_state_0E's two calls went
+                             when that arm was read against V1's state H'0C
+                             at H'22C830, and four of the addresses the
+                             routine works through -- H'11A35C, H'11A360,
+                             H'11F37C and the H'11EF39 that chose the mode --
+                             do not occur once in V1's image
+    link_claim               NO V1 ADDRESS. H'114D71, the byte it holds the
+                             owner in, does not occur once either. Three of
+                             its six call sites went in this pass; the three
+                             left each want their own V1 arm read
+
+A helper the port made because two places want it is not a fault, and it is
+not a V1 routine either. Those keep no address rather than a wrong one, so
+the report stays usable.
