@@ -6014,6 +6014,353 @@
    "fillBase": "f738"
   },
   {
+   "name": "panel_selection_check (no queue, the variant moved)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205542"
+   },
+   "rebuilt": {
+    "symbol": "_panel_selection_check"
+   },
+   "fillBase": "f734",
+   "fill": {
+    "FFFEFE:1": "FF",
+    "FFFEFF:1": "FF",
+    "115D84:1": "01",
+    "115D85:1": "02"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_selection_check (no queue, the pattern moved)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205542"
+   },
+   "rebuilt": {
+    "symbol": "_panel_selection_check"
+   },
+   "fillBase": "f734",
+   "fill": {
+    "FFFEFE:1": "FF",
+    "FFFEFF:1": "FF",
+    "115D84:1": "01",
+    "115D85:1": "01",
+    "115CB6:1": "00",
+    "115CB7:1": "05"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_selection_check (no queue, nothing moved)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205542"
+   },
+   "rebuilt": {
+    "symbol": "_panel_selection_check"
+   },
+   "fillBase": "f734",
+   "fill": {
+    "FFFEFE:1": "FF",
+    "FFFEFF:1": "FF",
+    "115D84:1": "01",
+    "115D85:1": "01",
+    "FFFEE0:1": "00",
+    "FFFEE1:1": "01",
+    "FFFEFD:1": "00",
+    "115CB6:1": "00",
+    "115CB7:1": "01"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_selection_check (the queue just appeared)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205542"
+   },
+   "rebuilt": {
+    "symbol": "_panel_selection_check"
+   },
+   "fillBase": "f734",
+   "fill": {
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "03",
+    "1158D0:1": "00",
+    "1158D1:1": "01",
+    "1158D2:1": "00",
+    "1158D3:1": "06",
+    "110D08:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_selection_check (the queue just appeared, one position)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205542"
+   },
+   "rebuilt": {
+    "symbol": "_panel_selection_check"
+   },
+   "fillBase": "f734",
+   "fill": {
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "01",
+    "1158D0:1": "00",
+    "1158D1:1": "01",
+    "1158D2:1": "00",
+    "1158D3:1": "01",
+    "110D08:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_selection_check (the queue running, the variant moved)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205542"
+   },
+   "rebuilt": {
+    "symbol": "_panel_selection_check"
+   },
+   "fillBase": "f734",
+   "fill": {
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "03",
+    "1158D0:1": "00",
+    "1158D1:1": "01",
+    "1158D2:1": "00",
+    "1158D3:1": "06",
+    "110D08:1": "02",
+    "115D84:1": "01",
+    "115D85:1": "02"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_selection_check (the queue running, the position moved)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205542"
+   },
+   "rebuilt": {
+    "symbol": "_panel_selection_check"
+   },
+   "fillBase": "f734",
+   "fill": {
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "03",
+    "1158D0:1": "00",
+    "1158D1:1": "01",
+    "1158D2:1": "00",
+    "1158D3:1": "06",
+    "110D08:1": "02",
+    "115D84:1": "01",
+    "115D85:1": "01",
+    "115CB8:1": "00",
+    "115CB9:1": "01"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_selection_check (the queue running, the position the same)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205542"
+   },
+   "rebuilt": {
+    "symbol": "_panel_selection_check"
+   },
+   "fillBase": "f734",
+   "fill": {
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "03",
+    "1158D0:1": "00",
+    "1158D1:1": "01",
+    "1158D2:1": "00",
+    "1158D3:1": "06",
+    "110D08:1": "02",
+    "115D84:1": "01",
+    "115D85:1": "01",
+    "115CB8:1": "00",
+    "115CB9:1": "03"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_selection_check (the queue running, the number moved)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205542"
+   },
+   "rebuilt": {
+    "symbol": "_panel_selection_check"
+   },
+   "fillBase": "f734",
+   "fill": {
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "03",
+    "1158D0:1": "00",
+    "1158D1:1": "01",
+    "1158D2:1": "00",
+    "1158D3:1": "06",
+    "110D08:1": "02",
+    "115D84:1": "01",
+    "115D85:1": "01",
+    "115CB8:1": "00",
+    "115CB9:1": "03",
+    "FFFEE0:1": "00",
+    "FFFEE1:1": "09",
+    "FFFEFD:1": "00",
+    "115CB6:1": "00",
+    "115CB7:1": "01"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_selection_check (the queue running, the end moved)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205542"
+   },
+   "rebuilt": {
+    "symbol": "_panel_selection_check"
+   },
+   "fillBase": "f734",
+   "fill": {
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "03",
+    "1158D0:1": "00",
+    "1158D1:1": "01",
+    "1158D2:1": "00",
+    "1158D3:1": "06",
+    "110D08:1": "02",
+    "115D84:1": "01",
+    "115D85:1": "01",
+    "115CB8:1": "00",
+    "115CB9:1": "03",
+    "FFFEE0:1": "00",
+    "FFFEE1:1": "01",
+    "FFFEFD:1": "00",
+    "115CB6:1": "00",
+    "115CB7:1": "01",
+    "115CBC:1": "00",
+    "115CBD:1": "09"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_selection_check (the queue running, nothing moved)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205542"
+   },
+   "rebuilt": {
+    "symbol": "_panel_selection_check"
+   },
+   "fillBase": "f734",
+   "fill": {
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "03",
+    "1158D0:1": "00",
+    "1158D1:1": "01",
+    "1158D2:1": "00",
+    "1158D3:1": "06",
+    "110D08:1": "02",
+    "115D84:1": "01",
+    "115D85:1": "01",
+    "115CB8:1": "00",
+    "115CB9:1": "03",
+    "FFFEE0:1": "00",
+    "FFFEE1:1": "01",
+    "FFFEFD:1": "00",
+    "115CB6:1": "00",
+    "115CB7:1": "01",
+    "115CBC:1": "00",
+    "115CBD:1": "06"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
    "name": "redraw_full",
    "boot": 1900000,
    "seed": {
