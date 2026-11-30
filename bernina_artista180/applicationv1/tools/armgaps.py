@@ -11,6 +11,15 @@ bytes, so a new case can be aimed at them.
     tools/armgaps.py module_state_machine
     tools/armgaps.py screen_body_30 --all
 
+For the whole tree at once, which is this question asked of every routine
+rather than one, use coverage.dart's --own:
+
+    dart run tool/coverage.dart <spec> --rebuilt IMG --own FILE
+
+That is one pass of the suite instead of one dart start-up and one boot per
+routine, and it applies the same two ownership rules. Come here afterwards
+for the routine you want the byte ranges of.
+
 By default only the cases whose rebuilt symbol IS this routine are run,
 which is seconds rather than the hour a whole-spec coverage run costs.  That
 undercounts: a routine is also entered through its callers, and an arm this
@@ -25,7 +34,18 @@ The step cap matters and is easy to be fooled by. Marking stops when the
 budget does, so a case that has not finished leaves everything after its
 last call reading as never run -- which looks exactly like an untested
 arm. This defaults to twenty million; raise it with --steps if a routine
-has cases that draw more than one screenful.
+has cases that draw more than one screenful. Since tool/coverage.dart
+started honouring each case's own "steps" and "uncapped", the cap here is
+the CEILING rather than the limit, so a case that carries 400,000,000 gets
+them.
+
+--every is the same trap one step further on, and it fooled me rather than
+somebody else. A sampled run is not a smaller version of the real answer:
+at --every 40 module_state_machine read as 64 of 854 bytes with two cases,
+and it is 854 of 854 with all 104. Every figure a sample prints is a floor,
+and for a routine whose cases are many and similar the floor is nowhere
+near the answer. Use --every to see whether the machinery works, never to
+decide whether an arm is covered.
 
 What comes out is a byte range, not an instruction: a run starts at the
 first byte no case reached, which is an instruction boundary only when the

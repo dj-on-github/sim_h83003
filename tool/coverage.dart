@@ -52,6 +52,16 @@
 // runs of addresses inside its span that no case executed, longest first.
 // That is the list a new case can be aimed at -- disassemble a run to see
 // which arm it is.
+//
+// --own FILE asks tools/armgaps.py's question for every routine in one
+// pass: not "did ANY case execute this byte" but "did a case belonging to
+// this routine execute it". A case belongs to a routine when it names its
+// symbol, or when the case's own name starts with the routine's -- the
+// second rule is what every screen body needs, because gcc inlines the
+// body into screen_dispatch and the case calls the dispatcher. The gap
+// between the two answers is where nothing is AIMED: an arm reached only
+// through some caller's case is compared, but no case asserts it, and
+// that is where a V2 leftover can sit through a clean run.
 
 import 'dart:convert';
 import 'dart:io';
@@ -164,6 +174,14 @@ void main(List<String> argv) {
   String? rebuilt;
   String? out;
   String? partial;
+  // --own answers tools/armgaps.py's question for every routine at once:
+  // not "did anything execute this byte" but "did a case BELONGING TO THIS
+  // ROUTINE execute it". The two are far apart, and the gap is where a V2
+  // leftover can sit: an arm only ever run through some caller's case is
+  // compared, but nothing is aimed at it, so it is nobody's assertion.
+  // Running armgaps per routine costs a dart start-up each; this is one
+  // pass.
+  String? own;
   final map = <String>[];
   final rest = <String>[];
   for (var i = 0; i < argv.length; i++) {
@@ -180,6 +198,8 @@ void main(List<String> argv) {
         map.addAll(argv[++i].split(',').map((n) => n.trim()));
       case '--rebuilt':
         rebuilt = argv[++i];
+      case '--own':
+        own = argv[++i];
       default:
         rest.add(argv[i]);
     }
@@ -197,7 +217,58 @@ void main(List<String> argv) {
   // One byte per address over the application's code, marked as it runs.
   const codeFrom = 0x200000, codeTo = 0x240000;
   final ran_ = List<bool>.filled(codeTo - codeFrom, false);
+  // The same array for the --own answer. One array is enough because the
+  // spans do not overlap: a case marks only the addresses it runs inside
+  // the span of the routine it belongs to, so a byte in routine X's span
+  // is set only by X's own cases.
+  final ownRan_ = own == null ? null : List<bool>.filled(codeTo - codeFrom, false);
   var ran = 0;
+
+  // Where each routine's span starts and ends, by name. Built once.
+  final sortedEarly = symbols.entries.toList()
+    ..sort((a, b) => a.value.compareTo(b.value));
+  final spanOf = <String, ({int from, int to})>{};
+  for (var i = 0; i < sortedEarly.length; i++) {
+    final from = sortedEarly[i].value;
+    var to = from + 2;
+    for (var j = i + 1; j < sortedEarly.length; j++) {
+      if (sortedEarly[j].value > from) {
+        to = sortedEarly[j].value;
+        break;
+      }
+    }
+    spanOf[sortedEarly[i].key] = (from: from, to: to);
+  }
+  // Longest name first, so "_module_sizes_screen" wins over "_module_s".
+  final byLength = symbols.keys.where((n) => n.startsWith('_')).toList()
+    ..sort((a, b) => b.length.compareTo(a.length));
+
+  /// The routines a case belongs to: the symbol it calls, AND the symbol
+  /// its NAME starts with. Both, not one or the other, which is the union
+  /// tools/armgaps.py selects on -- and taking only the first of them gets
+  /// real cases wrong in both directions.
+  ///
+  /// The name rule is what every screen body needs: gcc inlines the body
+  /// into screen_dispatch, so a case named "screen_body_30 (box 1)" calls
+  /// the dispatcher and the body has no case by symbol at all. The symbol
+  /// rule is what the ISR bodies need: a case named "isr_sci0_txi msg=01"
+  /// enters _isr_sci0_txi_body, and the name alone matches the shorter
+  /// _isr_sci0_txi, which is the thunk.
+  List<String> ownersOf(Map<String, dynamic> c) {
+    final out = <String>[];
+    final sym = (c['rebuilt'] as Map<String, dynamic>?)?['symbol'] as String?;
+    if (sym != null && spanOf.containsKey(sym)) out.add(sym);
+    final name = c['name'] as String? ?? '';
+    for (final s in byLength) {
+      if (name.startsWith(s.substring(1))) {
+        if (!out.contains(s)) out.add(s);
+        break;
+      }
+    }
+    return out;
+  }
+
+  final ownCases = <String, int>{};
 
   for (var ci = 0; ci < cases.length; ci++) {
     if (ci % every != 0) continue;
@@ -273,6 +344,14 @@ void main(List<String> argv) {
     var limit = (c['steps'] as int?) ?? 8000000;
     if (limit > steps && c['uncapped'] != true) limit = steps;
 
+    final owned = <({int from, int to})>[];
+    if (ownRan_ != null) {
+      for (final o in ownersOf(c)) {
+        owned.add(spanOf[o]!);
+        ownCases[o] = (ownCases[o] ?? 0) + 1;
+      }
+    }
+
     var n = 0;
     while (cpu.pc != sentinel && n < limit) {
       final pc = cpu.pc;
@@ -286,6 +365,14 @@ void main(List<String> argv) {
         final n = widthAt(cpu, pc);
         for (var a = pc; a < pc + n && a < codeTo; a++) {
           ran_[a - codeFrom] = true;
+          if (ownRan_ != null) {
+            for (final sp in owned) {
+              if (a >= sp.from && a < sp.to) {
+                ownRan_[a - codeFrom] = true;
+                break;
+              }
+            }
+          }
         }
       }
       cpu.step();
@@ -365,6 +452,46 @@ void main(List<String> argv) {
     File(partial).writeAsStringSync(b.toString());
     print('${partialRows.length} routines ran in part;'
         ' the list is in $partial');
+  }
+
+  // --own: for every routine that has cases of its own, how much of its
+  // span those cases never reached. A routine fully covered by the suite
+  // and barely covered by its own cases is not wrong -- it is a routine
+  // whose arms are reached from somewhere else -- but it is where nothing
+  // is AIMED, and that is the half of the question "which cases fail"
+  // leaves out.
+  if (own != null) {
+    final rows = <({String name, int from, int ran, int span, int cases})>[];
+    for (final e in ownCases.entries) {
+      final sp = spanOf[e.key]!;
+      var hit = 0, span = 0;
+      for (var a = sp.from; a < sp.to && a < codeTo; a++) {
+        if (a < codeFrom) continue;
+        span++;
+        if (ownRan_![a - codeFrom]) hit++;
+      }
+      if (span > 0 && hit < span) {
+        rows.add((
+          name: e.key,
+          from: sp.from,
+          ran: hit,
+          span: span,
+          cases: e.value
+        ));
+      }
+    }
+    rows.sort((a, b) => (b.span - b.ran).compareTo(a.span - a.ran));
+    final b = StringBuffer();
+    for (final r in rows) {
+      b.writeln('${(r.span - r.ran).toString().padLeft(6)}'
+          ' ${r.ran.toString().padLeft(6)}/${r.span.toString().padLeft(6)}'
+          '  ${r.cases.toString().padLeft(4)} cases'
+          '  ${h6(r.from)}  ${r.name}');
+    }
+    File(own).writeAsStringSync(b.toString());
+    print('${ownCases.length} routines have cases of their own;'
+        ' ${rows.length} are not covered to the byte BY THOSE CASES'
+        ' -- the list is in $own');
   }
 
   // --map: the unexecuted runs inside one routine's span, so a case can be
