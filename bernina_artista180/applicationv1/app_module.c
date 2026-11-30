@@ -6641,9 +6641,155 @@ STUB(module_sub_232328, 232328)   /* 1078 bytes */
 STUB(module_sub_234634, 234634)   /*  540 bytes */
 STUB(module_sub_234850, 234850)   /*  412 bytes */
 STUB(module_sub_2349EC, 2349EC)   /*  the owner service, see link_claim */
-STUB(module_sub_234BC2, 234BC2)   /*  312 bytes */
-STUB(module_sub_234E36, 234E36)   /*  320 bytes */
 STUB(module_sub_235D66, 235D66)   /*  690 bytes */
+
+/* The slot's byte H'05, which both of the message services below put the
+ * box back from. A slot is H'0C bytes and the index is H'115C6E. */
+static u8 module_slot_byte5(void)
+{
+    return REG8(0x00115903UL +
+        (u32)(long)(short)(u16)((u16)(0x000C * (u16)REG8(0x00115C6EUL))));
+}
+
+/* H'234BC2. Message H'09 put up and taken down again, over six steps of
+ * H'110CBA with a countdown in H'11EF68.
+ *
+ * H'110CBA is the link's refused-owner byte, and this is what a refusal
+ * looks like to the operator: the message state is cleared, H'110CDA is
+ * raised so embroidery_service keeps coming back, and H'46 passes go by
+ * before the message is put up. H'11A661 -- a screen waiting to be laid
+ * out -- restarts the countdown rather than letting it finish. Taking the
+ * message down puts the state box back: box six on state H'04, box four on
+ * state H'08. */
+void module_busy_message(void)
+{
+    const u8 st = REG8(0x00110CBAUL);
+
+    if (st <= 0x01) {
+        message_state_clear();
+        REG8(0x00110CDAUL) = 0x01;
+        REG16(0x0011EF68UL) = 0x0046;
+        REG8(0x00110CBAUL) = 0x02;
+        REG8(0x00110CC9UL) = 0x00;
+        return;
+    }
+
+    if (st == 0x02) {
+        if (REG16(0x0011EF68UL) != 0) {
+            REG16(0x0011EF68UL) = (u16)(REG16(0x0011EF68UL) - 1);
+            return;
+        }
+        if (REG8(0x0011A661UL) != 0) {
+            REG16(0x0011EF68UL) = 0x0046;
+            return;
+        }
+        REG16(0x0011EF68UL) = 0x007D;
+        REG8(0x00110CBAUL) = (u8)(REG8(0x00110CBAUL) + 1);
+        return;
+    }
+
+    if (st == 0x03) {
+        message_show(0x0009);
+        REG8(0x00110CBAUL) = (u8)(REG8(0x00110CBAUL) + 1);
+        return;
+    }
+
+    if (st == 0x04) {
+        if (message_state_held() != 0) {
+            REG8(0x00110CBAUL) = (u8)(REG8(0x00110CBAUL) + 1);
+        }
+        return;
+    }
+
+    if (st != 0x05) return;
+
+    if (REG16(0x0011EF68UL) != 0) {
+        REG16(0x0011EF68UL) = (u16)(REG16(0x0011EF68UL) - 1);
+        return;
+    }
+    if (REG8(0x0011A661UL) != 0) {
+        REG16(0x0011EF68UL) = 0x0046;
+        return;
+    }
+
+    message_state_clear();
+    REG8(0x00110CBAUL) = 0x00;
+    REG8(0x00110CDAUL) = 0x00;
+
+    if (REG8(0x00110CC2UL) == 0x04) {
+        module_box6_press(REG8(0x00110CC7UL));
+    } else if (REG8(0x00110CC2UL) == 0x08) {
+        module_box4_press(module_slot_byte5());
+    }
+}
+
+/* H'234E36. Message H'07, the same six steps over again with H'11EF6C for
+ * the countdown and H'110CD9 for the request.
+ *
+ * Nothing happens at all unless H'110CCF is up, and the answer says whether
+ * anything did -- nought when H'110CCF is down, one otherwise. The step
+ * numbering is one lower than H'234BC2's: it starts at nought rather than
+ * folding nought and one together. */
+u8 module_lid_message(void)
+{
+    if (REG8(0x00110CCFUL) == 0) return 0x00;
+
+    switch (REG8(0x00110CBAUL)) {
+    case 0x00:
+        message_state_clear();
+        REG8(0x00110CD9UL) = 0x01;
+        REG16(0x0011EF6CUL) = 0x0046;
+        REG8(0x00110CBAUL) = (u8)(REG8(0x00110CBAUL) + 1);
+        break;
+
+    case 0x01:
+        if (REG16(0x0011EF6CUL) != 0) {
+            REG16(0x0011EF6CUL) = (u16)(REG16(0x0011EF6CUL) - 1);
+            break;
+        }
+        if (REG8(0x0011A661UL) != 0) {
+            REG16(0x0011EF6CUL) = 0x0046;
+            break;
+        }
+        REG16(0x0011EF6CUL) = 0x007D;
+        REG8(0x00110CBAUL) = (u8)(REG8(0x00110CBAUL) + 1);
+        break;
+
+    case 0x02:
+        message_show(0x0007);
+        REG8(0x00110CBAUL) = (u8)(REG8(0x00110CBAUL) + 1);
+        break;
+
+    case 0x03:
+        if (message_state_held() != 0) {
+            REG8(0x00110CBAUL) = (u8)(REG8(0x00110CBAUL) + 1);
+        }
+        break;
+
+    case 0x04:
+        if (REG16(0x0011EF6CUL) != 0) {
+            REG16(0x0011EF6CUL) = (u16)(REG16(0x0011EF6CUL) - 1);
+            break;
+        }
+        if (REG8(0x0011A661UL) != 0) {
+            REG16(0x0011EF6CUL) = 0x0046;
+            break;
+        }
+        message_state_clear();
+        REG8(0x00110CBAUL) = 0x00;
+        REG8(0x00110CD9UL) = 0x00;
+        if (REG8(0x00110CC2UL) == 0x04) {
+            module_box6_press(REG8(0x00110CC7UL));
+        } else if (REG8(0x00110CC2UL) == 0x08) {
+            module_box4_press(module_slot_byte5());
+        }
+        break;
+
+    default:
+        break;
+    }
+    return 0x01;
+}
 
 /* H'22D478. The box blinked while bit 5 of H'110C8E is up, and put back
  * once it is down. H'11EF3E remembers that it was blinking, so the box is
@@ -7078,9 +7224,9 @@ static void module_requests_service(void)
     if (REG8(0x00110CBEUL) > 0x05) module_screen_step();
     if (REG8(0x00110CD5UL) != 0) (void)module_running();
     if (REG8(0x00110CD6UL) != 0) module_sub_234634();
-    if (REG8(0x00110CD9UL) != 0) module_sub_234E36();
+    if (REG8(0x00110CD9UL) != 0) (void)module_lid_message();
     if (REG8(0x00110CD7UL) != 0) (void)module_lid_check();
-    if (REG8(0x00110CDAUL) != 0) module_sub_234BC2();
+    if (REG8(0x00110CDAUL) != 0) module_busy_message();
     if (REG8(0x00110CDBUL) != 0) module_sub_2349EC();
 
     module_sub_228CE2();

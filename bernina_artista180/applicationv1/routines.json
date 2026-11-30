@@ -133051,6 +133051,351 @@
     "110CC2:1": "02",
     "110CD1:1": "00"
    }
+  },
+  {
+   "name": "module_busy_message (the start)",
+   "boot": 1900000,
+   "fill": {
+    "110CBA:1": "00",
+    "11EF68:2": "00",
+    "11A661:1": "00",
+    "110CC2:1": "04"
+   },
+   "original": {
+    "addr": "234BC2"
+   },
+   "rebuilt": {
+    "symbol": "_module_busy_message"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_busy_message (the start again)",
+   "boot": 1900000,
+   "fill": {
+    "110CBA:1": "01",
+    "11EF68:2": "00",
+    "11A661:1": "00",
+    "110CC2:1": "04"
+   },
+   "original": {
+    "addr": "234BC2"
+   },
+   "rebuilt": {
+    "symbol": "_module_busy_message"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_busy_message (the countdown)",
+   "boot": 1900000,
+   "fill": {
+    "110CBA:1": "02",
+    "11EF68:2": "00",
+    "11A661:1": "00",
+    "110CC2:1": "04"
+   },
+   "original": {
+    "addr": "234BC2"
+   },
+   "rebuilt": {
+    "symbol": "_module_busy_message"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_busy_message (the message put up)",
+   "boot": 1900000,
+   "fill": {
+    "110CBA:1": "03",
+    "11EF68:2": "00",
+    "11A661:1": "00",
+    "110CC2:1": "04"
+   },
+   "original": {
+    "addr": "234BC2"
+   },
+   "rebuilt": {
+    "symbol": "_module_busy_message"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_busy_message (the message held)",
+   "boot": 1900000,
+   "fill": {
+    "110CBA:1": "04",
+    "11EF68:2": "00",
+    "11A661:1": "00",
+    "110CC2:1": "04"
+   },
+   "original": {
+    "addr": "234BC2"
+   },
+   "rebuilt": {
+    "symbol": "_module_busy_message"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_busy_message (the message taken down)",
+   "boot": 1900000,
+   "fill": {
+    "110CBA:1": "05",
+    "11EF68:2": "00",
+    "11A661:1": "00",
+    "110CC2:1": "04"
+   },
+   "original": {
+    "addr": "234BC2"
+   },
+   "rebuilt": {
+    "symbol": "_module_busy_message"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_busy_message (a step past the end)",
+   "boot": 1900000,
+   "fill": {
+    "110CBA:1": "06",
+    "11EF68:2": "00",
+    "11A661:1": "00",
+    "110CC2:1": "04"
+   },
+   "original": {
+    "addr": "234BC2"
+   },
+   "rebuilt": {
+    "symbol": "_module_busy_message"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_busy_message (the countdown running)",
+   "boot": 1900000,
+   "fill": {
+    "110CBA:1": "02",
+    "11EF68:1": "00",
+    "11EF69:1": "40",
+    "11A661:1": "00"
+   },
+   "original": {
+    "addr": "234BC2"
+   },
+   "rebuilt": {
+    "symbol": "_module_busy_message"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_busy_message (a screen still to lay out)",
+   "boot": 1900000,
+   "fill": {
+    "110CBA:1": "02",
+    "11EF68:2": "00",
+    "11A661:1": "01"
+   },
+   "original": {
+    "addr": "234BC2"
+   },
+   "rebuilt": {
+    "symbol": "_module_busy_message"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_busy_message (taken down on state 08)",
+   "boot": 1900000,
+   "fill": {
+    "110CBA:1": "05",
+    "11EF68:2": "00",
+    "11A661:1": "00",
+    "110CC2:1": "08"
+   },
+   "original": {
+    "addr": "234BC2"
+   },
+   "rebuilt": {
+    "symbol": "_module_busy_message"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_lid_message (nothing to say)",
+   "boot": 1900000,
+   "fill": {
+    "110CCF:1": "00"
+   },
+   "original": {
+    "addr": "234E36",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_lid_message",
+    "result": "r0l"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_lid_message (the start)",
+   "boot": 1900000,
+   "fill": {
+    "110CCF:1": "01",
+    "110CBA:1": "00",
+    "11EF6C:2": "00",
+    "11A661:1": "00",
+    "110CC2:1": "04"
+   },
+   "original": {
+    "addr": "234E36",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_lid_message",
+    "result": "r0l"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_lid_message (the countdown)",
+   "boot": 1900000,
+   "fill": {
+    "110CCF:1": "01",
+    "110CBA:1": "01",
+    "11EF6C:2": "00",
+    "11A661:1": "00",
+    "110CC2:1": "04"
+   },
+   "original": {
+    "addr": "234E36",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_lid_message",
+    "result": "r0l"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_lid_message (the message put up)",
+   "boot": 1900000,
+   "fill": {
+    "110CCF:1": "01",
+    "110CBA:1": "02",
+    "11EF6C:2": "00",
+    "11A661:1": "00",
+    "110CC2:1": "04"
+   },
+   "original": {
+    "addr": "234E36",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_lid_message",
+    "result": "r0l"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_lid_message (the message held)",
+   "boot": 1900000,
+   "fill": {
+    "110CCF:1": "01",
+    "110CBA:1": "03",
+    "11EF6C:2": "00",
+    "11A661:1": "00",
+    "110CC2:1": "04"
+   },
+   "original": {
+    "addr": "234E36",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_lid_message",
+    "result": "r0l"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_lid_message (the message taken down)",
+   "boot": 1900000,
+   "fill": {
+    "110CCF:1": "01",
+    "110CBA:1": "04",
+    "11EF6C:2": "00",
+    "11A661:1": "00",
+    "110CC2:1": "04"
+   },
+   "original": {
+    "addr": "234E36",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_lid_message",
+    "result": "r0l"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_lid_message (a step past the end)",
+   "boot": 1900000,
+   "fill": {
+    "110CCF:1": "01",
+    "110CBA:1": "05",
+    "11EF6C:2": "00",
+    "11A661:1": "00",
+    "110CC2:1": "04"
+   },
+   "original": {
+    "addr": "234E36",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_lid_message",
+    "result": "r0l"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_lid_message (the countdown running)",
+   "boot": 1900000,
+   "fill": {
+    "110CCF:1": "01",
+    "110CBA:1": "01",
+    "11EF6C:1": "00",
+    "11EF6D:1": "20",
+    "11A661:1": "00"
+   },
+   "original": {
+    "addr": "234E36",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_lid_message",
+    "result": "r0l"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "module_lid_message (taken down on state 08)",
+   "boot": 1900000,
+   "fill": {
+    "110CCF:1": "01",
+    "110CBA:1": "04",
+    "11EF6C:2": "00",
+    "11A661:1": "00",
+    "110CC2:1": "08"
+   },
+   "original": {
+    "addr": "234E36",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_lid_message",
+    "result": "r0l"
+   },
+   "steps": 2000000
   }
  ],
  "fills": {
