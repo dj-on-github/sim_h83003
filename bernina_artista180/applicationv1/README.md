@@ -112,15 +112,28 @@ in the slot on both sides.
 
 Four bytes differ in each of the three. Two of them are the index word
 itself: H'115896 and H'115897 are where `message_show_held` stores its
-argument. The other two, H'10C41A and H'117972, are each written once by a
-single instruction on ONE side only -- H'20E0FE on the original's side and
-nothing at all on the rebuild's for the first, the other way about for the
-second -- and they follow from the same garbage. By what path is NOT
-established: deriving them from `hitbox_set_state`'s stride gives
-H'0DD448 and H'0E89A0, and neither side writes those, so the arithmetic
-that would explain them is not the arithmetic that produces them. An
-earlier version of this paragraph said flatly that they were "the two box
-bytes the two values pick", which is more than has been shown.
+argument. The other two, H'10C41A and H'117972, are the box state bytes the two
+indices pick, and the derivation closes exactly. `message_show_held` calls
+`hitbox_set_state(msg, msg, 1, 0)`, which computes
+`HITBOX_TABLE + (short)(u16)(H'12 * index)` and stores at +H'10. Working
+backwards from each observed address:
+
+    original  index H'403C   H'12*H'403C mod H'10000 = H'8438 = -31688
+                             H'10C41A - H'10 + 31688 = H'113FD2
+    rebuild   index H'5888   H'12*H'5888 mod H'10000 = H'3990 = +14736
+                             H'117972 - H'10 - 14736 = H'113FD2
+
+Two different garbage indices, two different addresses, and both give the
+SAME table pointer -- H'113FD2, which is what the screen body's own
+descriptor block leaves in H'11A672, not the H'0E5000 the case's fill
+starts it at. That agreement is the check: nothing else would make the two
+sums meet.
+
+It is worth saying that this was doubted and written up as unexplained
+first, because the sums were done with the fill's table pointer instead of
+the run-time one and so missed by H'31FD2. The lesson is the same one the
+dead-byte claims taught: the arithmetic has to use the value the machine
+has at that moment.
 
 Nothing is EXCLUDED to make them pass. Instead the three cases pin the
 difference: `"expectDiffer"` names those four addresses and the value the
