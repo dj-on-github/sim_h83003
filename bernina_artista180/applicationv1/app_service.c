@@ -278,6 +278,8 @@ void service_exit(void)
     REG8(0xFFFEF9UL) = 0x00;
     REG8(0xFFFEC7UL) &= (u8)~0x80;
     REG8(0x00110D06UL) &= (u8)~0x40;
+    /* H'20844A. Not in V2, which goes straight on to bit 7. */
+    REG8(0x00115C82UL) |= 0x02;
     REG8(0x00110D06UL) |=        0x80;
     REG8(0xFFFEC8UL) = 0x00;
     REG8(0x00119DE1UL) = 0x00;
@@ -289,11 +291,10 @@ void service_exit(void)
     REG8(0x00110D04UL) &= (u8)~0x20;
     REG8(0x00110D0BUL) &= (u8)~0x02;
 
-    REG16(0xFFFEE0UL) = 0x0004;
+    /* H'20848C is H'0001, not V2's H'0004, and H'20849E returns: the
+     * H'FFFEC5 store and the service_pass after it are V2's. */
+    REG16(0xFFFEE0UL) = 0x0001;
     REG8(0xFFFEFDUL) = 0x00;
-    REG8(0xFFFEC5UL) = 0x00;
-
-    service_pass();
 }
 
 /* H'205EEC and H'205FA0. The pair that brackets talking to the embroidery

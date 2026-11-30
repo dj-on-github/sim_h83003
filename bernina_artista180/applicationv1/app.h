@@ -118,9 +118,12 @@
 #define MENU_ROW            5
 #define CONFIG_ALT_POINTER  0xAA
 
-/* Where each list after the first records its address. */
+/* Where each list after the first records its address. H'20EB78, H'20ECB6
+ * and H'20EDF4 are the three stores; the second of them was carrying the
+ * first one's address, so the third list's pointer was never written and
+ * the second's was written twice. */
 #define MENU_LIST_2_PTR     REG32(0x0011A650UL)
-#define MENU_LIST_3_PTR     REG32(0x0011A650UL)
+#define MENU_LIST_3_PTR     REG32(0x0011A654UL)
 #define MENU_LIST_4_PTR     REG32(0x0011A658UL)
 
 /* Which categories a list takes. */

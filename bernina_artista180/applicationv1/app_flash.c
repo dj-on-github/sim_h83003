@@ -35,13 +35,16 @@
  *    pads out to a row boundary before starting the next. Category 1 is
  *    never listed at all.
  */
+/* H'20EA98, H'20EBBC, H'20ECFA and H'20EE38 hold H'0F, H'11, H'10 and H'0F:
+ * all four categories run one lower than V2's H'10, H'12, H'11 and H'10,
+ * the same shift the category numbering carries everywhere else here. */
 static int category_wanted(u8 category, int list)
 {
     switch (list) {
-    case LIST_BELOW_10:  return category < 0x10;
-    case LIST_12_AND_UP: return category >= 0x12;
-    case LIST_EXACTLY_11: return category == 0x11;
-    default:             return category == 0x10;
+    case LIST_BELOW_10:  return category < 0x0F;
+    case LIST_12_AND_UP: return category >= 0x11;
+    case LIST_EXACTLY_11: return category == 0x10;
+    default:             return category == 0x0F;
     }
 }
 
@@ -69,7 +72,9 @@ static u16 build_item_list(u32 list, int which)
         const u8 category =
             REG8(table + (u32)ITEM_STRIDE * (u32)i + ITEM_CATEGORY);
 
-        if (category == ITEM_CAT_END) break;
+        /* H'20EA86 goes straight to the configuration test: there is no
+         * terminator here, and the walk runs the whole H'400. V2 stops on
+         * category H'02. */
         if (!item_wanted(table, i, category, which)) continue;
 
         if (category == previous) {
@@ -105,6 +110,15 @@ static u16 build_item_list(u32 list, int which)
     return count;
 }
 
+/* H'20EA48. The four lists built one after another.
+ *
+ * What the original leaves in the three pointers is the OFFSET from
+ * H'119E48, not the address: every store is `MOV.L ER6,@H'11A65x` with ER6
+ * the running offset, and every reader is `@(H'119E48:24,ER5)`. The top
+ * half of that register is whatever the arithmetic left in it, so the
+ * pointers do not read as addresses at all -- the one case here still
+ * differs on those four bytes. This build keeps absolute addresses, which
+ * is the same thing to every reader in it. */
 void scan_items(void)
 {
     u32 list = MENU_LIST;
