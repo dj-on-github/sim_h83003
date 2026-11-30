@@ -99,3 +99,41 @@ H'221EE2 is the dispatch's own epilogue, so screen H'3F has no body -- which
 is the swap the section above describes. Screens H'03 and H'04 share one
 block, as do H'33 to H'36, H'30 with H'44 and H'45, H'02 with H'07, and
 H'46 with H'47.
+
+## The dispatch tables, checked against the C arm by arm
+
+Four of the big tables were decoded out of the image and compared with the
+C's switch, not by reading but by partitioning: two screens that share a V1
+target must call the same C routine, and two that do not must not.
+
+**screen_dispatch, H'21DDB4, seventy-two longwords indexed by the screen
+number.** Sixty-four groups in the image and sixty-four in the C, and the
+two partitions are identical -- H'33, H'34, H'35 and H'36 share H'221362,
+H'3F is the slot that does nothing, and every other screen has a body of its
+own. Nothing to correct.
+
+**screen_touch's message table, H'21B33A, a hundred and twenty-nine
+longwords indexed by the message less one.** Twenty-two distinct targets:
+ninety-one messages to the "no body" arm, eighteen to the panel group
+(H'01..H'0A, H'0C, H'4D, H'50, H'52, H'73, H'74, H'7B, H'80) and twenty with
+a body of their own. The C's switch has exactly those twenty and exactly
+that panel group.
+
+**module_hoop_screen's table, H'225410, H'6B longwords indexed by the value
+less five.** Twenty-four arms -- H'05, H'10, H'19 and H'5B to H'6F -- and
+eighty-three values to the arm that answers nought. The C has the same
+twenty-four, and the nine pad arms' directions read out of the image are
+H'66 to H'08, H'67 to H'01, H'68 to H'02, H'69 to H'07, H'6A to H'09, H'6B
+to H'03, H'6C to H'06, H'6D to H'05 and H'6E to H'04, which is what the C
+passes module_hoop_step.
+
+**the service dispatch, codes at H'209299 and targets at H'20936C counting
+down.** Forty-three codes, and the C's switch names the same forty-three in
+the same groups. Every one has a case.
+
+**the help tables.** help_by_value's hundred and thirty-five entries were
+compared against the offset each of V1's hundred and thirty-five arms puts
+into H'111940: no entry differs. help_kind_key's forty-seven match the words
+at H'212732 exactly, and help_kind_value's match the arms behind H'212790
+read in reverse, which is the reversed-table idiom. help_by_category's
+eleven match the three arms at H'212CFE, H'212D16 and H'212D2E.
