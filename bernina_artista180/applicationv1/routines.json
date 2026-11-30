@@ -39430,7 +39430,7 @@
    "fillBase": "f228"
   },
   {
-   "name": "module_box6_press (box five name) lit=00 kind=00",
+   "name": "module_box6_press (box six) lit=00 kind=00",
    "boot": 1900000,
    "fill": {
     "0E2017:1": "1E",
@@ -39440,7 +39440,8 @@
     "0E202B:1": "30",
     "0E2037:1": "30",
     "0E203B:1": "3E",
-    "0E203D:1": "30"
+    "0E203D:1": "30",
+    "0E207C:1": "00"
    },
    "original": {
     "addr": "213896",
@@ -39457,7 +39458,7 @@
    "fillBase": "f070"
   },
   {
-   "name": "module_box6_press (box five name) lit=01 kind=00",
+   "name": "module_box6_press (box six) lit=01 kind=00",
    "boot": 1900000,
    "fill": {
     "0E2017:1": "1E",
@@ -39467,7 +39468,8 @@
     "0E202B:1": "30",
     "0E2037:1": "30",
     "0E203B:1": "3E",
-    "0E203D:1": "30"
+    "0E203D:1": "30",
+    "0E207C:1": "00"
    },
    "original": {
     "addr": "213896",
@@ -39484,7 +39486,7 @@
    "fillBase": "f070"
   },
   {
-   "name": "module_box6_press (box five name) lit=01 kind=01",
+   "name": "module_box6_press (box six) lit=01 kind=01",
    "boot": 1900000,
    "fill": {
     "0E2017:1": "1E",
@@ -39495,7 +39497,7 @@
     "0E2037:1": "30",
     "0E203B:1": "3E",
     "0E203D:1": "30",
-    "0E206A:1": "01"
+    "0E207C:1": "01"
    },
    "original": {
     "addr": "213896",
@@ -39512,7 +39514,7 @@
    "fillBase": "f070"
   },
   {
-   "name": "module_box6_press (box five name) lit=00 kind=01",
+   "name": "module_box6_press (box six) lit=00 kind=01",
    "boot": 1900000,
    "fill": {
     "0E2017:1": "1E",
@@ -39523,7 +39525,7 @@
     "0E2037:1": "30",
     "0E203B:1": "3E",
     "0E203D:1": "30",
-    "0E206A:1": "01"
+    "0E207C:1": "01"
    },
    "original": {
     "addr": "213896",
@@ -39540,7 +39542,7 @@
    "fillBase": "f070"
   },
   {
-   "name": "module_box6_press (box five name) lit=01 kind=02",
+   "name": "module_box6_press (box six) lit=01 kind=02",
    "boot": 1900000,
    "fill": {
     "0E2017:1": "1E",
@@ -39551,7 +39553,7 @@
     "0E2037:1": "30",
     "0E203B:1": "3E",
     "0E203D:1": "30",
-    "0E206A:1": "02"
+    "0E207C:1": "02"
    },
    "original": {
     "addr": "213896",
@@ -141201,7 +141203,10 @@
      "er0": "01"
     }
    },
-   "fillBase": "f007"
+   "fillBase": "f007",
+   "fill": {
+    "0E519C:1": "00"
+   }
   },
   {
    "name": "module_box4_press (lit again)",
@@ -141214,7 +141219,7 @@
     "110D21": "00"
    },
    "fill": {
-    "0E5058:1": "01"
+    "0E519C:1": "01"
    },
    "original": {
     "addr": "2138F2",
@@ -141241,7 +141246,7 @@
     "110D21": "00"
    },
    "fill": {
-    "0E5058:1": "01"
+    "0E519C:1": "01"
    },
    "original": {
     "addr": "2138F2",
@@ -141279,7 +141284,10 @@
      "er0": "00"
     }
    },
-   "fillBase": "f007"
+   "fillBase": "f007",
+   "fill": {
+    "0E519C:1": "00"
+   }
   },
   {
    "name": "module_box34_pick (three)",
@@ -156945,7 +156953,10 @@
      "er0": "00"
     }
    },
-   "steps": 400000
+   "steps": 400000,
+   "fill": {
+    "0E207C:1": "00"
+   }
   },
   {
    "name": "module_box6_press (lit)",
@@ -156962,7 +156973,10 @@
      "er0": "01"
     }
    },
-   "steps": 400000
+   "steps": 400000,
+   "fill": {
+    "0E207C:1": "00"
+   }
   },
   {
    "name": "module_size_show (both nought)",
@@ -194488,8 +194502,8 @@
    "fill": {
     "FFFB8:1": "01",
     "FFFF1:1": "05",
-    "FFFA6:1": "08",
-    "FFFB7:1": "BA"
+    "0FFFA7:1": "08",
+    "FFFB7:1": "C0"
    },
    "uncapped": true
   },
@@ -199701,6 +199715,28 @@
     "119DC1:1": "4F",
     "FFFFE8:1": "00"
    }
+  },
+  {
+   "name": "module_list_back (back to the first entry)",
+   "boot": 1900000,
+   "steps": 60000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0FFFB7:1": "04",
+    "0FFFB8:1": "01"
+   },
+   "original": {
+    "addr": "23071E"
+   },
+   "rebuilt": {
+    "symbol": "_module_list_back"
+   },
+   "fillBase": "f005"
   }
  ],
  "fills": {
