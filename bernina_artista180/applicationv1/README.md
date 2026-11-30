@@ -24,13 +24,13 @@ The figures that say how far that has got:
 
 | | |
 | --- | --- |
-| comparison cases | 7,965 |
+| comparison cases | 7,966 |
 | of those, passing | see `tools/check.sh`; the last full run was 7,896 of 7,935 |
 | cases that disagree | 3, all of them screen_body_2B, and explained below |
 | cases whose ORIGINAL never returns | 36, in loops that want a touch or a link reply the harness does not supply |
-| routines a case enters | 933 of the 1,139 in the symbol file |
-| of those, covered to the byte | 907 of the 933 |
-| bytes no case runs, in the 26 that are short | 594, of which 464 are the module link routines below |
+| routines a case enters | 934 of the 1,139 in the symbol file |
+| of those, covered to the byte | 913 of the 934 |
+| bytes no case runs, in the 21 that are short | 250, of which 126 are the module link routines below |
 
 Of the 209 routines no case enters at all, 165 say in their own comment why
 -- UNREACHABLE, NOT AN ENTRY, NOT PLACED -- and twenty-nine of those were
@@ -40,16 +40,22 @@ Their doc comments were naming a V2 address: H'242C44 for module_is_idle,
 H'242CD8 for stop_key_down, and twenty-seven more, all of them past
 H'23C940 where V1's code ends.
 
-The 464 bytes are nine routines in the module link family --
-module_hoop_reset, module_hoop_home, module_hoop_leave,
-module_switches_ask, module_switches_toggle, module_sew_step,
-module_settings_screen, module_present_edge and module_send_0B. Everything
-past the first `link_send_start` in any of them is out of reach: that
-routine puts H'01 in H'11EEC0 and only the receive interrupt puts it back,
-so the `link_wait_idle` after it spends its hundred passes and answers
-nought whatever else is true. They are verified by reading the original
-instruction by instruction instead, which is how module_hoop_home's one
-real difference was found.
+The 126 bytes are five routines in the module link family --
+module_switches_toggle 52, module_settings_screen 30, module_present_edge
+28, module_sew_step 12 and module_switches_ask 4. It was 464 over nine, and
+what shrank it is the `held` input: `link_send_start` puts H'01 in H'11EEC0
+and only the receive interrupt puts it back, so the `link_wait_idle` after
+it spends its hundred passes and answers nought whatever else is true, and
+everything past it was out of reach of any case. An address whose READS
+answer a fixed byte for the whole run reaches it where a seed cannot,
+because the routine sets the byte itself after the seed. Thirty-three cases
+now enter these routines with the wait already satisfied, and
+module_hoop_reset, module_hoop_home and module_hoop_leave are off the list
+altogether. `analysis/failure_kinds.md` has the mechanism, what it cost and
+the four cases that mark where it stops being honest.
+
+The rest is still read instruction by instruction in the original instead,
+which is how module_hoop_home's one real difference was found.
 
 The three disagreements are one routine and one cause.
 `sew_settings_screen` reaches `message_show_held` with an UNINITIALISED

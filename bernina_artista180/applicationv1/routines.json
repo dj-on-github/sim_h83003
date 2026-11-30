@@ -242260,6 +242260,25 @@
     "110D2F": "FF",
     "110D0C": "20"
    }
+  },
+  {
+   "name": "service_foot_calibrate [the countdown run out and the foot found]",
+   "boot": 1900000,
+   "fill": {
+    "FFFEC5:1": "0F"
+   },
+   "original": {
+    "addr": "208FFE"
+   },
+   "rebuilt": {
+    "symbol": "_service_foot_calibrate"
+   },
+   "steps": 12000000,
+   "held": {
+    "110D2E": "FF",
+    "110D2F": "FF",
+    "110D0C": "20"
+   }
   }
  ],
  "fills": {
