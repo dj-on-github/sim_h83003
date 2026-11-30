@@ -99,15 +99,17 @@ class CaseInputs {
     this.reading = const {},
     this.serial = const {},
     this.ssr = const {},
+    this.held = const {},
   });
 
-  /// The four keys of one case, or nothing at all for a machine being put
+  /// The five keys of one case, or nothing at all for a machine being put
   /// back the way the boot left it.
   factory CaseInputs.of(Map<String, dynamic> c) => CaseInputs(
         analog: c['analog'] as Map<String, dynamic>? ?? const {},
         reading: c['reading'] as Map<String, dynamic>? ?? const {},
         serial: c['serial'] as Map<String, dynamic>? ?? const {},
         ssr: c['ssr'] as Map<String, dynamic>? ?? const {},
+        held: c['held'] as Map<String, dynamic>? ?? const {},
       );
 
   static const none = CaseInputs();
@@ -117,8 +119,24 @@ class CaseInputs {
   final Map<String, dynamic> serial;
   final Map<String, dynamic> ssr;
 
+  /// Addresses whose READS answer a fixed byte for the whole run, whatever
+  /// the routine writes to them. A seed cannot do this: the routine sets the
+  /// address itself, after the seed, and then waits for an interrupt to put
+  /// it back. `link_send_start` puts H'01 in H'11EEC0 and only the receive
+  /// interrupt clears it, so `link_wait_idle` spends its hundred passes and
+  /// answers nought -- and everything past it in nine routines is out of
+  /// reach of any case. Holding H'11EEC0, H'11EED8 and H'110C8E at nought
+  /// is the machine state where the module has already answered.
+  ///
+  /// It is applied to BOTH sides, so a difference in the code it unlocks
+  /// still shows; what it costs is that the arm taken is the one chosen
+  /// here, not one the case argued its way into. A case using this says in
+  /// its name that the link is idle.
+  final Map<String, dynamic> held;
+
   int get _count =>
-      analog.length + reading.length + serial.length + ssr.length;
+      analog.length + reading.length + serial.length + ssr.length +
+      held.length;
   bool get isEmpty => _count == 0;
 
   void applyTo(H8Cpu cpu) {
@@ -146,7 +164,22 @@ class CaseInputs {
     for (final ch in cpu.sci) {
       ch.syncToMemory();
     }
+    // Every case gets the machine with exactly ITS held addresses and no
+    // others. Removing first is not tidiness: the booted machine is CACHED
+    // and handed to case after case, and _restoreBooted puts memory and
+    // registers back but knows nothing about these, so appending would
+    // leave one case's held address answering for every case after it.
+    cpu.externalInputs.removeWhere((e) => e.name.startsWith(_heldTag));
+    held.forEach((address, value) {
+      cpu.externalInputs.add(ExternalInputs(
+        name: '$_heldTag H\'${address.toUpperCase()}',
+        base: int.parse(address, radix: 16),
+        size: 1,
+      )..value = hex(value));
+    });
   }
+
+  static const _heldTag = 'held';
 
   static SciChannel _channel(H8Cpu cpu, String channel) =>
       int.parse(channel) == 0 ? cpu.sci0 : cpu.sci1;

@@ -1057,3 +1057,69 @@ eleven above. So the text comparison adds nothing the address comparison
 missed, and the reason to write this down is the opposite one: a reader who
 runs the text diff and finds 206 names should know that 52 are the shift
 working as designed and 154 have nothing in them that could have shifted.
+
+The wait only an interrupt can end
+----------------------------------
+
+Thirty-six cases failed because the ORIGINAL never returned, and nine
+routines account for all of them: module_sew_screen 13, service_dispatch 8,
+module_sew_step 5, module_measure_first 3, module_colour_run 2,
+module_colour_back 2, and one each of service_motor_home, module_send_0B and
+foot_zero.
+
+Six of the nine wait on the same thing. `link_send_start` puts H'01 in
+H'11EEC0, and only the receive interrupt puts it back, so the
+`link_wait_idle` after it reads
+
+    (REG8(0x110C8E) & 0x21) == 0 && REG8(0x11EEC0) == 0 &&
+    REG8(0x11EED8) == 0 && ...
+
+a hundred times, answers nought, and everything past it is out of reach.
+foot_zero is the same shape with a different clock: it sets H'110D2E to 500
+and loops until the word goes negative, which only the timer interrupt can
+do.
+
+A seed cannot reach either, because the routine sets the address ITSELF,
+after the seed. What was needed is an address whose READS answer a fixed
+byte for the whole run whatever the routine writes to it, and the CPU
+already had the hook: `externalInputs` is consulted in `readB` before
+memory, and `readW` is two `readB` calls, so a sixteen-bit countdown is
+reachable as two bytes. `CaseInputs` grew a fifth key for it:
+
+    "held": { "11EEC0": "00", "11EED8": "00", "110C8E": "00" }
+    "held": { "110D2E": "FF", "110D2F": "FF" }     foot_zero's countdown
+
+It is applied to BOTH sides, so the comparison is still a comparison: the
+code it unlocks is reached with the same values on each, and a difference
+in that code still shows. What it costs is that the arm taken is the one
+chosen here rather than one the case argued its way into, which is the same
+concession `serial`, `ssr` and `reading` already make. A case using it says
+so in its name.
+
+What it bought, measured: module_hoop_reset's case wrote 2 bytes before and
+731 after. module_sew_step, module_send_0B and foot_zero returned on
+NEITHER side before and now return and agree on both. The partial-coverage
+list went from 37 routines to 26.
+
+The leak that a cached machine makes
+------------------------------------
+
+The first version of this appended to `cpu.externalInputs` and was wrong,
+for a reason nothing in the case itself shows: the booted machine is CACHED
+and handed to case after case, and `_restoreBooted` puts memory, registers
+and the peripheral models back but knows nothing about that list. One
+case's held address therefore went on answering for every case after it, in
+file order, silently.
+
+`applyTo` now removes its own entries before adding, so every case gets
+exactly its own. Two cases in the suite hold the invariant down:
+
+    A: link_wait_idle, HELD BUSY        H'11EEC0 held at 01
+    B: link_wait_idle, plain            must stay at 25 steps
+
+A spins its hundred passes, 8,807,407 steps. B is the next case and reads
+the same address. Run with the fix, B is 25 steps, exactly as it is alone;
+run without it, B does not merely slow down -- it FAILS, because the two
+sides diverge once both are spinning. The pair was checked both ways before
+it was added, because a regression test that would pass either way records
+nothing.
