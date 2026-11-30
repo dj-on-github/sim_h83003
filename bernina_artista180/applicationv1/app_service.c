@@ -81,7 +81,14 @@ void machine_init(void)
  * one stub over the whole thing -- see analysis/embroidery_service.md. */
 
 /* ---- the diagnostics screen -------------------------------------------
- * H'200F00. Forty-seven numbers put on the screen in four columns, and one
+ * UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: V1's key_and_diag is three instructions and has no
+ * arm for it, and the service dispatch's own table at H'2092C4 -- 43 codes,
+ * every one accounted for -- has no entry that reaches it either. H'200F00
+ * is V2's address; in V1 it is the middle of a speed clamp.
+ *
+ * Forty-seven numbers put on the screen in four columns, and one
  * temperature worked out in floating point. Nothing here changes the
  * machine: it is the page a technician turns on with the key combination
  * H'205DCA watches for, and after that it redraws itself once every 256
@@ -224,8 +231,15 @@ void loop_tick(void)
  * finishes by calling service_exit to put the machine back as it was.
  */
 
-/* H'2007CA. A number drawn into a 16 x 8 box at (x, y), in the middle of
- * the box, from the font at H'115500. Used only by the service screens. */
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: diag_screen below is V2-only and
+ * service_foot_calibrate's two calls are V2's as well. H'2007CA is V2's
+ * address; in V1 it is the RTS of the routine at H'2007B6, and the font at
+ * H'115500 is named in only three places in V1, all of them inline.
+ *
+ * A number drawn into a 16 x 8 box at (x, y), in the middle of the box,
+ * from the font at H'115500. */
 void number_draw(u16 value, u16 x, u16 y)
 {
     char buf[8];
@@ -235,7 +249,12 @@ void number_draw(u16 value, u16 x, u16 y)
               0x0001, 0x02, (const u8 *)0x00115500UL);
 }
 
-/* H'20A080. The two foot-lift end stops written into the settings block. */
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its one caller was service_foot_calibrate, which in
+ * V1 calls trim_to_eeprom instead. H'20A080 is V2's address.
+ *
+ * The two foot-lift end stops written into the settings block. */
 void foot_calibration_save(void)
 {
     FLASH_BUSY |= 0x20;
@@ -1190,9 +1209,20 @@ void service_module_test(void)
     service_exit();
 }
 
-/* H'208FFE, not V2's H'20BE40. Code 0F: the foot-lift calibration. The two
- * end stops are put on
- * the screen when it finishes, and written into the settings block. */
+/* H'208FFE, not V2's H'20BE40. Code 0F: the foot-lift calibration.
+ *
+ * TWENTY instructions. The two stops are zeroed, the motor is cycled and
+ * the foot driven up until the panel changes the code or bit 5 of H'110D0C
+ * comes up, and then the two trim bytes go out through trim_to_eeprom --
+ * H'209022 is a JSR to H'2072C2, which is the routine the handwheel trim
+ * uses, not a flash-only writer of its own.
+ *
+ * V2's H'20BE40 scales the two stops into H'FFFEE4 and H'FFFEE7 on every
+ * pass of the loop and again at the end, draws both of them on the screen,
+ * and writes them to flash with a routine of its own. V1 has none of that:
+ * no scaling, no number drawn, and the EEPROM written as well as the flash.
+ * Those were the only live calls number_draw had, and the only one
+ * foot_calibration_save had. */
 void service_foot_calibrate(void)
 {
     foot_zero();
@@ -1201,20 +1231,9 @@ void service_foot_calibrate(void)
         loop_tick();
         motor_2_cycle();
         foot_test_step();
-
-        REG8(0xFFFEE4UL) =
-            (u8)((u16)(0x64 * (u16)REG8(0xFFFEF3UL)) / 0x0100);
-        REG8(0xFFFEE7UL) =
-            (u8)((u16)(0x64 * (u16)REG8(0xFFFEF4UL)) / 0x0100);
     } while (REG8(0xFFFEC5UL) == 0x0F && !(REG8(0x00110D0CUL) & 0x20));
 
-    number_draw(REG8(0xFFFEF3UL), 0x00B5, 0x00A2);
-    number_draw(REG8(0xFFFEF4UL), 0x00CE, 0x00A2);
-
-    REG8(0xFFFEE4UL) = (u8)((u16)(0x64 * (u16)REG8(0xFFFEF3UL)) / 0x0100);
-    REG8(0xFFFEE7UL) = (u8)((u16)(0x64 * (u16)REG8(0xFFFEF4UL)) / 0x0100);
-
-    foot_calibration_save();
+    trim_to_eeprom();
     REG8(0xFFFEC5UL) = 0x00;
 
     service_exit();
