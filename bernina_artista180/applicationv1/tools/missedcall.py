@@ -21,15 +21,16 @@ whether the C body mentions that routine at all.
               it is silent. It is a SEPARATE worklist from the forward
               one.
 
-              It reports 4 routines and all four are one false class: the C
+              It reports 5 routines and all five are one false class: the C
               factoring into a call what the original writes out inline.
               module_running_gate and module_ready_gate both call
               module_running, which V1 has at H'23443C and calls from four
               places in the H'2277xx region and from NEITHER gate -- each
               gate writes the 04-or-06 test out itself, at H'2344A2 and
               H'234550, which is module_running's body verbatim.
-              panel_strip_box's hitbox_kind and sew_service's
-              sew_set_67D_5 are the same shape. Nothing mechanical
+              panel_strip_box's hitbox_kind, panel_strip_draw's
+              panel_strip_box and sew_service's sew_set_67D_5 are the same
+              shape. Nothing mechanical
               separates that from a call to the WRONG routine, which is
               what screen_touch's was, so this list has to be read.
 
