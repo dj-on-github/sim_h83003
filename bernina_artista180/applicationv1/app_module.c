@@ -1487,7 +1487,9 @@ void screen_request(void)
         return;
 
     case KEY_CLR:
-        if (REG8(0x00115883UL) != 0x44) pattern_reset_current();
+        /* H'21D516 -- pattern_state_reset, not pattern_reset_current, whose
+         * V1 address is still open. */
+        if (REG8(0x00115883UL) != 0x44) pattern_state_reset();
         return;
 
     case KEY_ECO:

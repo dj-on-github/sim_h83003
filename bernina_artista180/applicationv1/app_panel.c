@@ -2340,22 +2340,18 @@ u8 stitch_length_screen(u8 fresh)
         REG16(0x0011AF3EUL) = (u16)at;
     }
 
-    if (touch_hit(0x0001, 0x0002, &value, &index) != 0x03) return 0x00;
+    /* ONE box: H'214ED4 asks touch_hit for H'01 to H'01. V2 has two, the
+     * second a cancel at H'1A that goes back without choosing, and both of
+     * its arms pop the screen stack. */
+    if (touch_hit(0x0001, 0x0001, &value, &index) != 0x03) return 0x00;
 
     message_show_held(index);
 
     if (value == 0x0019) {
-        screen_stack_pop();
         stitch_length_choose((u8)(REG8(0x0011AF3FUL) + 0x02));
         screen_from_slot(0x01);
         REG8(0x0011A662UL) = 0x01;
         return 0x01;
-    }
-
-    if (value == 0x001A) {
-        screen_stack_pop();
-        screen_from_slot(0x01);
-        REG8(0x0011A662UL) = 0x01;
     }
 
     return 0x00;
