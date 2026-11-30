@@ -2060,24 +2060,25 @@ void screen_body_0D(void)
         region_copy(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
                     REG16(0x0011A66EUL), REG16(0x0011A670UL),
                     REG16(0x0011A66CUL), LCD_SCRATCH, LCD_FRAME_A);
-        item_preview(REG16(0x00FFFEE0UL));
-
-        REG8(0x0011A661UL) = 0x00;
-        REG8(0x0011A662UL) = 0x01;
-    }
-
-    if (REG8(0x0011A662UL) != 0) {
+        /* H'21F00C to H'21F08A. The same shape as screen H'0C: no H'11A662
+         * arm, no item_preview, and the five calls V2 keeps behind that flag
+         * in this one. The boxes come from H'111C4A over H'01 to H'0A, not
+         * V2's H'115EEC over H'09 to H'0A, and the panel strip is drawn
+         * before the width strip here where H'0C draws them the other way
+         * round. */
         bar_width((u16)REG8(0x00FFFEE7UL), 0x01, LCD_FRAME_A, 0x03);
         bar_length((u16)REG8(0x00FFFEE4UL), 0x01, LCD_FRAME_A, 0x03);
-        hitbox_fill_from_list(0x0009, 0x000A, 0x0001, 0x00115EECUL);
-        width_strip_draw(0x01);
+        hitbox_fill_from_list(0x0001, 0x000A, 0x0001, 0x00111C4AUL);
         panel_strip_draw(0x0001, 0x0001, 0x01);
-        REG8(0x0011A662UL) = 0x00;
+        width_strip_draw(0x01);
+
+        REG8(0x0011A661UL) = 0x00;
     }
 
     bar_width((u16)REG8(0x00FFFEE7UL), 0x00, LCD_FRAME_A, 0x03);
     bar_length((u16)REG8(0x00FFFEE4UL), 0x00, LCD_FRAME_A, 0x03);
-    panel_strip_draw(0x0009, 0x000A, 0x00);
+    /* H'21F0DE. Boxes H'08 and H'09 in the tail, not V2's H'09 and H'0A. */
+    panel_strip_draw(0x0008, 0x0009, 0x00);
     width_strip_draw(0x00);
     picture_choice_screen();
 }
@@ -2134,7 +2135,11 @@ void screen_body_0E(void)
 
         hitbox_reset_all();
         lcd_buffer_fill(LCD_FRAME_B, 0x00);
-        image_load(REG32(TABLE_SLOT_6 + 0x04), LCD_SCRATCH);
+        /* H'21F184 is MOV.L @H'11A666, one indirection. The port had
+         * REG32(TABLE_SLOT_6 + 4), which is the longword four bytes past
+         * wherever the first longword points -- a second indirection and an
+         * offset, neither of which is there. */
+        image_load(REG32(0x0011A666UL), LCD_SCRATCH);
         region_copy(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
                     REG16(0x0011A66EUL), REG16(0x0011A670UL),
                     REG16(0x0011A66CUL), LCD_SCRATCH, LCD_FRAME_A);
@@ -2170,7 +2175,12 @@ void screen_body_0F(void)
 
         hitbox_reset_all();
         lcd_buffer_fill(LCD_FRAME_B, 0x00);
-        image_load(REG32(TABLE_SLOT_6 + 0x08), LCD_SCRATCH);
+        /* H'21F4E4 and the five like it are MOV.L @H'11A666, one
+         * indirection and no offset. The port had REG32(slot + n) on every
+         * one of the six -- the longword n bytes past wherever the first
+         * longword points -- which is V2's shape and drew whatever happened
+         * to be there. */
+        image_load(REG32(0x0011A666UL), LCD_SCRATCH);
         region_copy(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
                     REG16(0x0011A66EUL), REG16(0x0011A670UL),
                     REG16(0x0011A66CUL), LCD_SCRATCH, LCD_FRAME_A);
@@ -2200,7 +2210,7 @@ void screen_body_0F(void)
  * first has already put them in that state, but it is what the original
  * does.
  */
-static void pick_screen_lay_out(u32 block, u16 offset)
+static void pick_screen_lay_out(u32 block)
 {
     u32 src = block;
     u32 dst = 0x0011A666UL;
@@ -2214,7 +2224,7 @@ static void pick_screen_lay_out(u32 block, u16 offset)
 
     hitbox_reset_all();
     lcd_buffer_fill(LCD_FRAME_B, 0x00);
-    image_load(REG32(REG32(0x0011A666UL) + (u32)offset), LCD_SCRATCH);
+    image_load(REG32(0x0011A666UL), LCD_SCRATCH);
     region_copy(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
                 REG16(0x0011A66EUL), REG16(0x0011A670UL),
                 REG16(0x0011A66CUL), LCD_SCRATCH, LCD_FRAME_A);
@@ -2224,7 +2234,7 @@ static void pick_screen_lay_out(u32 block, u16 offset)
 void screen_body_39(void)
 {
     if (REG8(0x0011A661UL) != 0) {
-        pick_screen_lay_out(0x00111DA0UL, 0x0004);
+        pick_screen_lay_out(0x00111DA0UL);
         hitbox_set_state(0x0009, 0x000A, 0x02, 0);
         if (STITCH_SET == 0xAA) hitbox_set_state(0x0009, 0x000A, 0x02, 0);
         REG8(0x0011A661UL) = 0x00;
@@ -2237,7 +2247,7 @@ void screen_body_39(void)
 void screen_body_3B(void)
 {
     if (REG8(0x0011A661UL) != 0) {
-        pick_screen_lay_out(0x00111ECEUL, 0x0008);
+        pick_screen_lay_out(0x00111ECEUL);
         REG8(0x0011A661UL) = 0x00;
         (void)pick_screen_2(0x01);
     }
@@ -2248,7 +2258,7 @@ void screen_body_3B(void)
 void screen_body_3C(void)
 {
     if (REG8(0x0011A661UL) != 0) {
-        pick_screen_lay_out(0x00116342UL, 0x000C);
+        pick_screen_lay_out(0x00116342UL);
         REG8(0x0011A661UL) = 0x00;
         (void)pick_screen_3(0x01);
     }
@@ -2259,7 +2269,7 @@ void screen_body_3C(void)
 void screen_body_3D(void)
 {
     if (REG8(0x0011A661UL) != 0) {
-        pick_screen_lay_out(0x001163F4UL, 0x0010);
+        pick_screen_lay_out(0x001163F4UL);
         REG8(0x0011A661UL) = 0x00;
         (void)pick_screen_4(0x01);
     }
@@ -2453,7 +2463,7 @@ void screen_body_10(void)
         hitbox_reset_all();
         hitbox_set_state(0x0001, 0x000C, 0x00, 0);
         lcd_buffer_fill(LCD_FRAME_B, 0x00);
-        image_load(REG32(TABLE_SLOT_6 + 0x0C), LCD_SCRATCH);
+        image_load(REG32(0x0011A666UL), LCD_SCRATCH);
         region_copy(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
                     REG16(0x0011A66EUL), REG16(0x0011A670UL),
                     REG16(0x0011A66CUL), LCD_SCRATCH, LCD_FRAME_A);
@@ -2534,7 +2544,7 @@ void screen_body_29(void)
         }
 
         hitbox_reset_all();
-        image_load(REG32(REG32(0x0011A666UL) + 0x04), LCD_SCRATCH);
+        image_load(REG32(0x0011A666UL), LCD_SCRATCH);
         lcd_buffer_fill(LCD_FRAME_A, 0x00);
         lcd_buffer_fill(LCD_FRAME_B, 0x00);
         region_copy(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
@@ -3240,7 +3250,7 @@ void screen_body_27(void)
         }
 
         hitbox_reset_all();
-        image_load(REG32(REG32(0x0011A666UL) + 0x08), LCD_SCRATCH);
+        image_load(REG32(0x0011A666UL), LCD_SCRATCH);
         lcd_buffer_fill(LCD_FRAME_B, 0x00);
         region_copy(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
                     REG16(0x0011A66EUL), REG16(0x0011A670UL),
@@ -4901,7 +4911,7 @@ void screen_body_11(void)
 
         hitbox_reset_all();
         lcd_buffer_fill(LCD_FRAME_B, 0x00);
-        image_load(REG32(REG32(0x0011A666UL) + 0x10), LCD_SCRATCH);
+        image_load(REG32(0x0011A666UL), LCD_SCRATCH);
         region_copy(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
                     REG16(0x0011A66EUL), REG16(0x0011A670UL),
                     REG16(0x0011A66CUL), LCD_SCRATCH, LCD_FRAME_A);
