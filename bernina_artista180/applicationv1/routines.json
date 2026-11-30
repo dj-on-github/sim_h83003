@@ -63196,6 +63196,114 @@
    "fillBase": "f010"
   },
   {
+   "name": "panel_strip_box (the key H'4F)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "21003C",
+    "regs": {
+     "er6": "4F"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0000"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_panel_strip_box",
+    "regs": {
+     "er0": "4F",
+     "er1": "3",
+     "er2": "0"
+    }
+   },
+   "fillBase": "f010"
+  },
+  {
+   "name": "panel_strip_box (the key H'50)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "21003C",
+    "regs": {
+     "er6": "50"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0000"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_panel_strip_box",
+    "regs": {
+     "er0": "50",
+     "er1": "3",
+     "er2": "0"
+    }
+   },
+   "fillBase": "f010"
+  },
+  {
+   "name": "panel_strip_box (the key H'52)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "21003C",
+    "regs": {
+     "er6": "52"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0000"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_panel_strip_box",
+    "regs": {
+     "er0": "52",
+     "er1": "3",
+     "er2": "0"
+    }
+   },
+   "fillBase": "f010"
+  },
+  {
+   "name": "panel_strip_box (the key H'0B)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "21003C",
+    "regs": {
+     "er6": "0B"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0000"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_panel_strip_box",
+    "regs": {
+     "er0": "0B",
+     "er1": "3",
+     "er2": "0"
+    }
+   },
+   "fillBase": "f010"
+  },
+  {
    "name": "panel_strip_draw (fresh)",
    "boot": 1900000,
    "seed": {},
@@ -164256,6 +164364,128 @@
    "fillBase": "f019",
    "steps": 40000000,
    "uncapped": true
+  },
+  {
+   "name": "screen_action (screen 0A)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "1"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "1",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "0A"
+   }
+  },
+  {
+   "name": "screen_action (screen 33)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "1"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "1",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "33"
+   }
+  },
+  {
+   "name": "module_state_machine (the state 02)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "fill": {
+    "FFFEC6:1": "00",
+    "FFFEC0:1": "06",
+    "110C9B:1": "01",
+    "110C98:1": "02",
+    "110CB7:1": "00"
+   },
+   "exclude": [
+    "FFFF95:3",
+    "FFFFB4:1",
+    "11EF34:2"
+   ],
+   "original": {
+    "addr": "22BEC4"
+   },
+   "rebuilt": {
+    "symbol": "_module_state_machine"
+   },
+   "fillBase": "f019"
+  },
+  {
+   "name": "module_state_machine (the state 03)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "fill": {
+    "FFFEC6:1": "00",
+    "FFFEC0:1": "06",
+    "110C9B:1": "01",
+    "110C98:1": "03",
+    "110CB7:1": "00"
+   },
+   "exclude": [
+    "FFFF95:3",
+    "FFFFB4:1",
+    "11EF34:2"
+   ],
+   "original": {
+    "addr": "22BEC4"
+   },
+   "rebuilt": {
+    "symbol": "_module_state_machine"
+   },
+   "fillBase": "f019"
   },
   {
    "name": "module_hoop_fits (the offset pair at nought)",
