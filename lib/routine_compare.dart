@@ -183,9 +183,25 @@ class CaseInputs {
     // leave one case's held address answering for every case after it.
     cpu.externalInputs.removeWhere((e) => e.name.startsWith(_heldTag));
     held.forEach((address, value) {
+      final at = int.parse(address, radix: 16);
+      final name = '$_heldTag H\'${address.toUpperCase()}';
+      if (value is Map) {
+        // {"clear": "23"} holds only those BITS down and lets the rest of
+        // the byte through, which for a working flag is the honest form:
+        // H'110C8E's bits 01, 02 and 20 are the ones link_wait_idle tests
+        // and the ones the receive interrupt would clear, and its other six
+        // carry things the hold has no business discarding.
+        cpu.externalInputs.add(_MaskedInput(
+          name: name,
+          base: at,
+          cpu: cpu,
+          clear: hex(value['clear']),
+        ));
+        return;
+      }
       cpu.externalInputs.add(ExternalInputs(
-        name: '$_heldTag H\'${address.toUpperCase()}',
-        base: int.parse(address, radix: 16),
+        name: name,
+        base: at,
         size: 1,
       )..value = hex(value));
     });
@@ -195,6 +211,29 @@ class CaseInputs {
 
   static SciChannel _channel(H8Cpu cpu, String channel) =>
       int.parse(channel) == 0 ? cpu.sci0 : cpu.sci1;
+}
+
+/// An address whose reads answer what memory holds with some bits forced
+/// down. [ExternalInputs] answers a fixed byte, which for a flag the code
+/// writes and reads back throws away everything it was keeping there; this
+/// keeps the rest of the byte and clears only what the case asked for.
+class _MaskedInput extends ExternalInputs {
+  _MaskedInput({
+    required super.name,
+    required super.base,
+    required this.cpu,
+    required this.clear,
+  }) : super(size: 1);
+
+  final H8Cpu cpu;
+  final int clear;
+
+  // mem.peek is the raw byte, so there is no way back into readB from here.
+  @override
+  int? get value => cpu.mem.peek(base) & ~clear & 0xFF;
+
+  @override
+  set value(int? v) {}
 }
 
 /// A byte to place in memory before the call, on both sides.

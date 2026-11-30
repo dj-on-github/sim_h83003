@@ -1124,8 +1124,8 @@ sides diverge once both are spinning. The pair was checked both ways before
 it was added, because a regression test that would pass either way records
 nothing.
 
-Where held stops being honest: the four stitch-screen cases
------------------------------------------------------------
+The four stitch-screen cases, and the call the C was missing
+------------------------------------------------------------
 
 Twenty-two twins of never-returning cases pass. Four do not, and they are
 all module_sew_screen's stitch-screen arm:
@@ -1157,18 +1157,50 @@ reaches, whereas H'110C8E is written in 65 places and read in 142 -- a
 working flag byte whose own writes the hold throws away. Nought for a whole
 run is a state it cannot be in.
 
-So the four are not evidence of a difference in the C. They are the
-measured edge of what `held` can say: it is sound for a flag only an
-interrupt clears, and it stops being sound for a byte the code reads back.
-The entry state was checked and is not the cause -- `case_state_diff` over
-the whole of RAM shows the two sides level everywhere except 70 bytes of
-stack at H'11FF9C, below the frame, and `module_sew_screen` passes
-`touch_hit` nothing but constants and two locals it has already set to
-nought.
+That reasoning was wrong, and what proved it wrong was building the
+narrower hold rather than arguing about it. H'110C8E's own writes in the
+link code are `|= 0x01`, `|= 0x02` and `|= 0x20` -- PRECISELY the bits
+link_wait_idle tests -- so holding just those three down and letting the
+other five through discards nothing the hold had any business keeping.
+`held` grew that form:
 
-What would settle it is the receive interrupt actually firing, so H'11EEC0
-is cleared by the thing that clears it on the machine. That is a bigger
-change than this one and it is not made here.
+    "held": { "110C8E": { "clear": "23" } }
+
+The four cases disagreed on the same 4,858 bytes under it. So the hold was
+never the cause.
+
+What the cause is, found with `trace_case --depth 2 --all`: the original
+makes 21 calls and the rebuild 20, the sequences agree the whole way
+through, and the original's extra call is H'22815C. module_sew_screen's own
+comment had already named it --
+
+    H'227BC6 then calls H'22815C, which is not placed, so it is not written.
+
+-- and that sentence was stale. H'22815C IS placed: it is
+`embroidery_panel_save` in app_press.c, whose own comment names H'228118
+and H'22815C together, and it is one `region_copy(H'26, H'53, H'C1, H'EA,
+H'53, LCD_FRAME_A, H'0E8B00)` -- which matches V1's seventeen instructions
+at that address argument for argument, LCD_FRAME_A being the H'00040000 the
+disassembly pushes. The two facts were never joined up, so the arm left the
+call out.
+
+Adding `embroidery_panel_save();` after the `screen_switch` makes all four
+pass, both sides writing 4,875 bytes. That is a real functional difference
+in the C -- the only one this session found -- and the suite could not see
+it until `held` let a case reach that far. The comment above the arm is
+corrected too: it said V2 "puts the panel away; none of that is here", and
+V1 puts it away as well.
+
+The other three callers of H'22815C were checked and are fine:
+app_module.c:5859 and 5887 call embroidery_panel_save_b and 7772 calls
+embroidery_panel_save, the two names standing for the ROM's two
+byte-identical copies.
+
+The lesson to keep is about the shape of the mistake, not the routine. The
+hold was the new thing in the picture, so the hold got the blame, and the
+stale comment two lines above the missing call read as an explanation
+instead of as the clue it was. The narrower hold cost twenty minutes and
+settled it; the argument would not have.
 
 The service waits, and the one of them that has a second door
 -------------------------------------------------------------

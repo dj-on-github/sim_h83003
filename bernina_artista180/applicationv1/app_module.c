@@ -5193,15 +5193,23 @@ void module_sew_screen(void)
     case 0x0001:
         /* H'227B9A. The step comes FIRST, then H'110CA8, then the message,
          * then the switch -- V2 shows the message before the step. V2 also
-         * puts H'08 in H'110D23, asks module_fault_report about H'80 and
-         * H'82 and puts the panel away; none of that is here.
+         * puts H'08 in H'110D23 and asks module_fault_report about H'80 and
+         * H'82, neither of which is here.
          *
-         * H'227BC6 then calls H'22815C, which is not placed, so it is not
-         * written. */
+         * H'227BC6 then calls H'22815C, which IS placed: it is
+         * embroidery_panel_save, the same region_copy the comment above that
+         * routine names at H'228118 and H'22815C both. This arm said the
+         * address was unplaced and left the call out, and the four
+         * module_sew_screen stitch-screen cases disagreed on 4,858 bytes of
+         * frame buffer for it the moment a case could reach this far.
+         *
+         * So V1 does put the panel away here; it is only V2's H'110D23 and
+         * its module_fault_report questions that are missing. */
         if (module_sew_step() != 0) return;
         REG8(0x00110CA8UL) = 0x01;
         message_show_held(index);
         screen_switch(0x15, 0x01, 0x00);
+        embroidery_panel_save();
         return;
 
     case 0x0002:

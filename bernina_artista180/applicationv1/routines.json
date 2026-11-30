@@ -242308,6 +242308,119 @@
     "110D29": "FF"
    },
    "steps": 12000000
+  },
+  {
+   "name": "module_sew_screen (the stitch screen, something to report) [the link idle, only its tested bits held down]",
+   "boot": 1900000,
+   "steps": 12000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "110C8F:1": "41",
+    "0E501B:1": "01"
+   },
+   "original": {
+    "addr": "227AE0"
+   },
+   "rebuilt": {
+    "symbol": "_module_sew_screen"
+   },
+   "fillBase": "f262",
+   "held": {
+    "11EEC0": "00",
+    "11EED8": "00",
+    "110C8E": {
+     "clear": "23"
+    }
+   }
+  },
+  {
+   "name": "module_sew_screen (the stitch screen, a stop asked for) [the link idle, only its tested bits held down]",
+   "boot": 1900000,
+   "steps": 12000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "01"
+   },
+   "original": {
+    "addr": "227AE0"
+   },
+   "rebuilt": {
+    "symbol": "_module_sew_screen"
+   },
+   "fillBase": "f262",
+   "held": {
+    "11EEC0": "00",
+    "11EED8": "00",
+    "110C8E": {
+     "clear": "23"
+    }
+   }
+  },
+  {
+   "name": "module_sew_screen (the stitch screen, the sewing walk past its last step) [the link idle, only its tested bits held down]",
+   "boot": 1900000,
+   "steps": 12000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "01"
+   },
+   "original": {
+    "addr": "227AE0"
+   },
+   "rebuilt": {
+    "symbol": "_module_sew_screen"
+   },
+   "fillBase": "f262",
+   "held": {
+    "11EEC0": "00",
+    "11EED8": "00",
+    "110C8E": {
+     "clear": "23"
+    }
+   }
+  },
+  {
+   "name": "module_sew_screen (the stitch screen, the run walk past its last step) [the link idle, only its tested bits held down]",
+   "boot": 1900000,
+   "steps": 12000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "01"
+   },
+   "original": {
+    "addr": "227AE0"
+   },
+   "rebuilt": {
+    "symbol": "_module_sew_screen"
+   },
+   "fillBase": "f262",
+   "held": {
+    "11EEC0": "00",
+    "11EED8": "00",
+    "110C8E": {
+     "clear": "23"
+    }
+   }
   }
  ],
  "fills": {
