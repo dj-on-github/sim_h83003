@@ -579,7 +579,8 @@ void queue_save_ranges(void)
 {
     const u32 at = (u32)(long)(short)(u16)((u16)(REG16(0x001158CEUL) << 2));
 
-    REG8(0x001158DEUL) = 0x00;
+    /* H'222F22 is the first instruction after the pushes: V2's H'2295C0
+     * clears H'119E94 before it, and that store is not here. */
     FLASH_BUSY |= 0x20;
     rom_flash_write((const void *)0x0011B7B6UL, 0x00568000UL, 0x32D5);
 

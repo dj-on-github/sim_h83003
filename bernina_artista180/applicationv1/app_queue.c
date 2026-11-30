@@ -492,7 +492,8 @@ void stitch_variants_build(void)
 
     REG8(0x00119DB0UL) = REG8(0x00119DB1UL);
 
-    REG8(0x00115D87UL) = REG8(0x0E0012UL);
+    /* H'204384 stores the count and nothing else; V2's H'2063AE puts the
+     * block's byte H'12 into H'11A4B7 beside it. */
     REG8(0x00115D86UL) = REG8(0x0E0008UL);
     if (REG8(0x0E0008UL) > 0x30) REG8(0x00115D86UL) = 0x30;
 

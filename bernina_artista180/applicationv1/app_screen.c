@@ -840,19 +840,18 @@ void screen_switch(u8 screen, u8 slot, u8 remember)
 }
 
 /* H'212D6A. Puts a message up: goes to the message screen and points
- * H'111940 at the message's own record, which is what draws it. Held off
- * while a message is already up, while the splash is showing, or while a
- * screen change is still settling. */
+ * H'111940 at the message's own record, which is what draws it.
+ *
+ * TWENTY-EIGHT instructions, and one test. H'115892 of nought holds it off,
+ * and that is all: V2's H'216F94 asks three more bytes -- H'119E83,
+ * H'119E81 and H'11ADB6 -- and clears its own flag on the way through,
+ * which the port did too. */
 void message_show(u16 msg)
 {
     u32 table;
 
     if (REG8(0x00115892UL) == 0) return;
-    if (REG8(0x0011588DUL) != 0) return;
-    if (REG8(0x0011588BUL) != 0) return;
-    if (REG8(0x0011A661UL) != 0) return;
 
-    REG8(0x00115892UL) = 0;
     message_state_clear();
     screen_remember(0x04);
     screen_switch(0x3E, 0x04, 0x00);
