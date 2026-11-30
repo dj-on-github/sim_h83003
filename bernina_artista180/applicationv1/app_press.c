@@ -20,6 +20,17 @@ void module_screen_step(void);
 void module_fetch_step(u8 *step);
 void module_run_step(u8 *step);
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Nothing in the C calls it any more. Its five call sites were all in
+ * module_run_step, which is now written against H'231F46; what V1 asks
+ * where the port asked this is module_ready_gate (H'234634) in states H'0A
+ * and H'0D and module_running_gate (H'234452) in states H'02 and H'0E.
+ * There is no fifth site: the port's state H'0F has no V1 counterpart.
+ *
+ * The address, H'242D46, is V2's, and H'114D71 -- the byte it turns back on
+ * first -- is one V1's image never names.
+ */
 /* H'242D46. Whether the module is in a state that will take a message. The
  * two states that will are H'04 and H'06, and in H'04 bit 3 of H'FFFEC1
  * takes it away again. Refusals hand the link to an owner first. */

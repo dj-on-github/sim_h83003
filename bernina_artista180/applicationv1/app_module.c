@@ -3201,6 +3201,17 @@ void module_colours_show(void)
     module_progress_bar((u16)pct);
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Nothing in the C calls it any more. Its five call sites were all read
+ * against their V1 routines in this pass and none of them is there:
+ * module_panel_start's two (H'81 and H'84), the hoop screen's value H'65
+ * (H'82), and module_sizes_ready's three, which went with that routine.
+ * The address, H'2448F8, is V2's -- above the end of V1's code at
+ * H'23C940 -- so there is nothing to point it at either.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'2448F8. What to do about a fault, by the state in H'110CC2 and the code
  * handed over.
  *
