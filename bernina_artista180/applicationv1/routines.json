@@ -132416,6 +132416,894 @@
    "fillBase": "f355"
   },
   {
+   "name": "pedal_scan (under the first step, idle, state 00, flags 10)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "110D23:1": "00",
+    "FFFEC4:1": "10",
+    "1158F7:1": "10"
+   }
+  },
+  {
+   "name": "pedal_scan (under the first step, idle, state 00, flags 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "110D23:1": "00",
+    "FFFEC4:1": "00",
+    "1158F7:1": "10"
+   }
+  },
+  {
+   "name": "pedal_scan (under the first step, idle, state 01, flags 10)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "110D23:1": "01",
+    "FFFEC4:1": "10",
+    "1158F7:1": "10"
+   }
+  },
+  {
+   "name": "pedal_scan (under the first step, idle, state 01, flags 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "110D23:1": "01",
+    "FFFEC4:1": "00",
+    "1158F7:1": "10"
+   }
+  },
+  {
+   "name": "pedal_scan (under the first step, busy, state 00, flags 10)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "00",
+    "FFFEC4:1": "10",
+    "1158F7:1": "10"
+   }
+  },
+  {
+   "name": "pedal_scan (under the first step, busy, state 00, flags 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "00",
+    "FFFEC4:1": "00",
+    "1158F7:1": "10"
+   }
+  },
+  {
+   "name": "pedal_scan (under the first step, busy, state 01, flags 10)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "01",
+    "FFFEC4:1": "10",
+    "1158F7:1": "10"
+   }
+  },
+  {
+   "name": "pedal_scan (under the first step, busy, state 01, flags 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "01",
+    "FFFEC4:1": "00",
+    "1158F7:1": "10"
+   }
+  },
+  {
+   "name": "pedal_scan (the first step, idle, state 00, flags 10)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "110D23:1": "00",
+    "FFFEC4:1": "10",
+    "1158F7:1": "30"
+   }
+  },
+  {
+   "name": "pedal_scan (the first step, idle, state 00, flags 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "110D23:1": "00",
+    "FFFEC4:1": "00",
+    "1158F7:1": "30"
+   }
+  },
+  {
+   "name": "pedal_scan (the first step, idle, state 01, flags 10)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "110D23:1": "01",
+    "FFFEC4:1": "10",
+    "1158F7:1": "30"
+   }
+  },
+  {
+   "name": "pedal_scan (the first step, idle, state 01, flags 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "110D23:1": "01",
+    "FFFEC4:1": "00",
+    "1158F7:1": "30"
+   }
+  },
+  {
+   "name": "pedal_scan (the first step, busy, state 00, flags 10)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "00",
+    "FFFEC4:1": "10",
+    "1158F7:1": "30"
+   }
+  },
+  {
+   "name": "pedal_scan (the first step, busy, state 00, flags 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "00",
+    "FFFEC4:1": "00",
+    "1158F7:1": "30"
+   }
+  },
+  {
+   "name": "pedal_scan (the first step, busy, state 01, flags 10)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "01",
+    "FFFEC4:1": "10",
+    "1158F7:1": "30"
+   }
+  },
+  {
+   "name": "pedal_scan (the first step, busy, state 01, flags 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "01",
+    "FFFEC4:1": "00",
+    "1158F7:1": "30"
+   }
+  },
+  {
+   "name": "pedal_scan (the second step, idle, state 00, flags 10)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "110D23:1": "00",
+    "FFFEC4:1": "10",
+    "1158F7:1": "50"
+   }
+  },
+  {
+   "name": "pedal_scan (the second step, idle, state 00, flags 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "110D23:1": "00",
+    "FFFEC4:1": "00",
+    "1158F7:1": "50"
+   }
+  },
+  {
+   "name": "pedal_scan (the second step, idle, state 01, flags 10)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "110D23:1": "01",
+    "FFFEC4:1": "10",
+    "1158F7:1": "50"
+   }
+  },
+  {
+   "name": "pedal_scan (the second step, idle, state 01, flags 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "110D23:1": "01",
+    "FFFEC4:1": "00",
+    "1158F7:1": "50"
+   }
+  },
+  {
+   "name": "pedal_scan (the second step, busy, state 00, flags 10)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "00",
+    "FFFEC4:1": "10",
+    "1158F7:1": "50"
+   }
+  },
+  {
+   "name": "pedal_scan (the second step, busy, state 00, flags 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "00",
+    "FFFEC4:1": "00",
+    "1158F7:1": "50"
+   }
+  },
+  {
+   "name": "pedal_scan (the second step, busy, state 01, flags 10)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "01",
+    "FFFEC4:1": "10",
+    "1158F7:1": "50"
+   }
+  },
+  {
+   "name": "pedal_scan (the second step, busy, state 01, flags 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "01",
+    "FFFEC4:1": "00",
+    "1158F7:1": "50"
+   }
+  },
+  {
+   "name": "pedal_scan (the third step, idle, state 00, flags 10)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "110D23:1": "00",
+    "FFFEC4:1": "10",
+    "1158F7:1": "60"
+   }
+  },
+  {
+   "name": "pedal_scan (the third step, idle, state 00, flags 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "110D23:1": "00",
+    "FFFEC4:1": "00",
+    "1158F7:1": "60"
+   }
+  },
+  {
+   "name": "pedal_scan (the third step, idle, state 01, flags 10)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "110D23:1": "01",
+    "FFFEC4:1": "10",
+    "1158F7:1": "60"
+   }
+  },
+  {
+   "name": "pedal_scan (the third step, idle, state 01, flags 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "110D23:1": "01",
+    "FFFEC4:1": "00",
+    "1158F7:1": "60"
+   }
+  },
+  {
+   "name": "pedal_scan (the third step, busy, state 00, flags 10)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "00",
+    "FFFEC4:1": "10",
+    "1158F7:1": "60"
+   }
+  },
+  {
+   "name": "pedal_scan (the third step, busy, state 00, flags 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "00",
+    "FFFEC4:1": "00",
+    "1158F7:1": "60"
+   }
+  },
+  {
+   "name": "pedal_scan (the third step, busy, state 01, flags 10)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "01",
+    "FFFEC4:1": "10",
+    "1158F7:1": "60"
+   }
+  },
+  {
+   "name": "pedal_scan (the third step, busy, state 01, flags 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "01",
+    "FFFEC4:1": "00",
+    "1158F7:1": "60"
+   }
+  },
+  {
+   "name": "pedal_scan (the fourth step, idle, state 00, flags 10)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "110D23:1": "00",
+    "FFFEC4:1": "10",
+    "1158F7:1": "90"
+   }
+  },
+  {
+   "name": "pedal_scan (the fourth step, idle, state 00, flags 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "110D23:1": "00",
+    "FFFEC4:1": "00",
+    "1158F7:1": "90"
+   }
+  },
+  {
+   "name": "pedal_scan (the fourth step, idle, state 01, flags 10)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "110D23:1": "01",
+    "FFFEC4:1": "10",
+    "1158F7:1": "90"
+   }
+  },
+  {
+   "name": "pedal_scan (the fourth step, idle, state 01, flags 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "110D23:1": "01",
+    "FFFEC4:1": "00",
+    "1158F7:1": "90"
+   }
+  },
+  {
+   "name": "pedal_scan (the fourth step, busy, state 00, flags 10)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "00",
+    "FFFEC4:1": "10",
+    "1158F7:1": "90"
+   }
+  },
+  {
+   "name": "pedal_scan (the fourth step, busy, state 00, flags 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "00",
+    "FFFEC4:1": "00",
+    "1158F7:1": "90"
+   }
+  },
+  {
+   "name": "pedal_scan (the fourth step, busy, state 01, flags 10)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "01",
+    "FFFEC4:1": "10",
+    "1158F7:1": "90"
+   }
+  },
+  {
+   "name": "pedal_scan (the fourth step, busy, state 01, flags 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "01",
+    "FFFEC4:1": "00",
+    "1158F7:1": "90"
+   }
+  },
+  {
+   "name": "pedal_scan (the top step, idle, state 00, flags 10)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "110D23:1": "00",
+    "FFFEC4:1": "10",
+    "1158F7:1": "E0"
+   }
+  },
+  {
+   "name": "pedal_scan (the top step, idle, state 00, flags 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "110D23:1": "00",
+    "FFFEC4:1": "00",
+    "1158F7:1": "E0"
+   }
+  },
+  {
+   "name": "pedal_scan (the top step, idle, state 01, flags 10)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "110D23:1": "01",
+    "FFFEC4:1": "10",
+    "1158F7:1": "E0"
+   }
+  },
+  {
+   "name": "pedal_scan (the top step, idle, state 01, flags 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "23",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "110D23:1": "01",
+    "FFFEC4:1": "00",
+    "1158F7:1": "E0"
+   }
+  },
+  {
+   "name": "pedal_scan (the top step, busy, state 00, flags 10)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "00",
+    "FFFEC4:1": "10",
+    "1158F7:1": "E0"
+   }
+  },
+  {
+   "name": "pedal_scan (the top step, busy, state 00, flags 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "00",
+    "FFFEC4:1": "00",
+    "1158F7:1": "E0"
+   }
+  },
+  {
+   "name": "pedal_scan (the top step, busy, state 01, flags 10)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "01",
+    "FFFEC4:1": "10",
+    "1158F7:1": "E0"
+   }
+  },
+  {
+   "name": "pedal_scan (the top step, busy, state 01, flags 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "01",
+    "FFFEC4:1": "00",
+    "1158F7:1": "E0"
+   }
+  },
+  {
    "name": "pedal_hold_service (merged fill)",
    "boot": 1900000,
    "seed": {
