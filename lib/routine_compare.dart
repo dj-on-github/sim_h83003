@@ -185,6 +185,7 @@ class CaseInputs {
     held.forEach((address, value) {
       final at = int.parse(address, radix: 16);
       final name = '$_heldTag H\'${address.toUpperCase()}';
+      _refuseIfShadowed(cpu, at, address);
       if (value is List) {
         // A SEQUENCE, one entry per read, the last repeating for ever.
         // service_dispatch needs it and nothing else can give it: the
@@ -228,6 +229,40 @@ class CaseInputs {
   }
 
   static const _heldTag = 'held';
+
+  /// Throws if a peripheral model answers for [at], because `held` would
+  /// then do NOTHING and do it silently.
+  ///
+  /// readB asks the ITU, the DMAC, the A/D, the ports, the keypad and the
+  /// SCI channels BEFORE it looks at externalInputs, so a hold on one of
+  /// their registers never takes effect. H'FFFF71 is ITU1's status
+  /// register: a hold on it was written, run against all 43
+  /// embroidery_service cases, and reported as having "bought nothing" --
+  /// when in truth it had never been consulted. deadseed.dart does not
+  /// catch this either, because it asks whether a WRITE sticks and these
+  /// addresses take writes perfectly well.
+  ///
+  /// The probe is a temporary entry with a value the address cannot be
+  /// holding, read once and removed. One read of a peripheral register is
+  /// the same thing the routine under test is about to do anyway.
+  static void _refuseIfShadowed(H8Cpu cpu, int at, String address) {
+    const probe = 0x5A;
+    final mark = ExternalInputs(name: '\$_heldTag probe', base: at, size: 1)
+      ..value = probe;
+    cpu.externalInputs.add(mark);
+    final got = cpu.readB(at);
+    cpu.externalInputs.remove(mark);
+    if (got != probe) {
+      throw FormatException(
+          'held names H\'$address, which a peripheral model answers for '
+          '(a read returned H\'${got.toRadixString(16).toUpperCase()} '
+          'where the hold said H\'5A). readB asks the ITU, DMAC, A/D, '
+          'ports, keypad and SCI before externalInputs, so the hold would '
+          'be ignored without a word. Hold a plain memory address, or give '
+          'the peripheral model what it needs instead.');
+    }
+  }
+
 
   static SciChannel _channel(H8Cpu cpu, String channel) =>
       int.parse(channel) == 0 ? cpu.sci0 : cpu.sci1;
