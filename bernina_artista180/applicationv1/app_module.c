@@ -5424,6 +5424,13 @@ void module_colour_step_service(void)
  * twice, with H'81 and H'84, and wrote the slot's bytes H'03 and H'05 --
  * through the WRONG stride, H'0C where H'115A51 belongs to the H'12 byte
  * record. V1 goes straight from the H'110CCF/H'110CCD test to H'110CC5. */
+/* ADDRESS IS RIGHT. H'227640 is 288 bytes into module_panel_screen,
+ * H'227520, and is reached by the BRA at H'227630 rather than by a call --
+ * which is why tools/claimedaddr.py has it in the "unreached" class. That
+ * is what a shared tail looks like from a tool that only follows JSR, BSR
+ * and table entries: real code at a real address with nothing naming it.
+ * Verified against the listing instruction for instruction, from the
+ * H'110CDE read at H'227640 to the H'110CC9 store at H'227680. */
 static void module_panel_start(u16 index)
 {
         if (REG8(0x00110CDEUL) != 0) {
@@ -6056,7 +6063,11 @@ static void module_size_touched(void)
  * The addresses the comment carried, H'22C86C and H'22CBF6, are neither
  * arm: H'22C86C is a BNE inside a H'FFFEC0 wait loop and H'22CBF6 is a
  * BRA. tools/claimedaddr.py had them in its "unreached" class for that
- * reason, which is what sent me to the listing. */
+ * reason, which is what sent me to the listing.
+ *
+ * ADDRESS IS RIGHT now, and it is not an entry: the two bodies are 28
+ * bytes into the key arms H'22570E and H'2259BE, which the key table
+ * holds, so nothing calls H'22572A itself. */
 static void module_size_step(u8 up)
 {
     const u32 slot = module_slot16();
@@ -8677,6 +8688,13 @@ void module_load_sequence(void)
 
 /* H'228DCA, four times over: one of the link's state bytes as decimal,
  * centred in a cleared box at the right-hand edge. */
+/* ADDRESS IS RIGHT. H'228DCA is 232 bytes into the readout at H'228CE2 and
+ * the ROM inlines this body there four times over, so nothing calls the
+ * address and tools/claimedaddr.py reports it "unreached". The first copy
+ * reads H'110C8A at H'228DCA, goes through int_to_decimal at H'228DDA and
+ * str_append at H'228DF4, and ends in text_draw with the H'115180 font and
+ * mode H'02 pushed at H'228DFA..H'228E0C -- this routine, argument for
+ * argument. */
 static void module_readout_line(u8 value, u16 y0, u16 y1)
 {
     char text[8];
@@ -9659,6 +9677,17 @@ static void module_shadow_publish(void)
 
 /* H'22B950. The link started: the three timings put down, the shadows
  * cleared with H'CD in two of them, and the state moved to one. */
+/* ADDRESS IS RIGHT, and it is not an entry. V1 has one routine here --
+ * embroidery_service, H'22B8C0 to the RTS at H'22BEC2 -- and every static
+ * helper below is a block inside it, reached by a branch from the state
+ * dispatch. tools/claimedaddr.py reports all five "unreached" for that
+ * reason, and its own header says so; this is the per-routine half of the
+ * same statement, so the report reads without the header.
+ *
+ * This one is 144 bytes in and matches to the instruction: BSR H'232A6C at
+ * H'22B950, then H'1C, H'3C and H'96 into H'110CE4..H'110CE6, ten zero
+ * stores from H'FFFD3A, H'CD at H'FFFD44, two more zeros, H'CD at
+ * H'FFFD47, and H'01 into H'110CAC at H'22B9CA. */
 static void module_link_start(void)
 {
     sci0_module_init();
@@ -9686,6 +9715,10 @@ static void module_link_start(void)
 }
 
 /* H'22BD50. The hoop's fourteen corner words put back to nought. */
+/* ADDRESS IS RIGHT, and not an entry: 1168 bytes into embroidery_service.
+ * V1 spells the fourteen stores out one at a time, H'22BD52 to H'22BD9A,
+ * where the C writes the first four and loops the other ten; the addresses
+ * are the same fourteen either way. */
 static void module_corners_clear(void)
 {
     u32 a;
@@ -9701,6 +9734,12 @@ static void module_corners_clear(void)
 
 /* H'22BE98. The three things every pass ends with, whatever state it was
  * in -- except the three states that return before reaching them. */
+/* ADDRESS IS RIGHT, and not an entry: 1496 bytes into embroidery_service,
+ * and the three paths that skip it -- H'22B946, H'22B9FA and H'22BA1C --
+ * branch past it to the pop at H'22BEBE. The three calls are the BTST on
+ * H'FFFF71 and JSR H'22B584 at H'22BE98, JSR H'23C972 with CMP.W #H'0001
+ * at H'22BEA2, and the BTST #4 of H'110C8E with JSR H'234FA2 at
+ * H'22BEB0. */
 static void module_service_tail(void)
 {
     /* H'22BE9E is JSR H'22B584, the tear-down, not H'22B574's
@@ -9741,6 +9780,10 @@ static void module_service_tail(void)
 
 /* H'22BA82. The fourteen request bytes state 4 asks about in turn, and
  * whatever each one wants done. */
+/* ADDRESS IS RIGHT, and not an entry: 450 bytes into embroidery_service.
+ * The state-4 test above it, CMP.B #H'0D with BCS at H'22BA7A, is what
+ * selects it, and anything else branches straight to the tail at
+ * H'22BE98. The first of the fourteen is the H'110C93 read at H'22BA82. */
 static void module_requests_service(void)
 {
     if (REG8(0x00110C93UL) != 0 && link_idle3() != 0) {
@@ -9838,7 +9881,15 @@ static void module_requests_service(void)
     }
 }
 
-/* H'22BDAA. State H'FF: the link told to stop, then let go of. */
+/* H'22BDB0. State H'FF: the link told to stop, then let go of.
+ *
+ * ADDRESS IS RIGHT, and not an entry: 1264 bytes into embroidery_service.
+ * The address this carried, H'22BDAA, is the CMP.B #H'FF that SELECTS the
+ * state, not the body -- six bytes early, the way a case address six bytes
+ * into module_sizes_screen once was. The body starts at H'22BDB0 with
+ * H'110CB5 copied to H'FFFD42; nothing here has a case, so nothing was
+ * mis-entered by it, but the two sister arms above name their bodies and
+ * this one should too. */
 static void module_shutdown_service(void)
 {
     REG8(0xFFFD42UL) = REG8(0x00110CB5UL);

@@ -23,9 +23,19 @@
 // the question is which of the C's routines are unverified.
 //
 //   dart run tool/coverage.dart <spec.json> [--steps N] [--every N]
-//        [--out FILE] [--partial FILE] [--map NAME[,NAME...]]
+//        [--rebuilt IMAGE] [--out FILE] [--partial FILE]
+//        [--map NAME[,NAME...]]
 //
-// --every N runs one case in N, for a quick read. --steps caps each case.
+// --rebuilt overrides the image the spec names. Without it a run reads
+// /tmp/appv1_merged.bin, which tools/check.sh rewrites, so a long coverage
+// run could be measuring a build several edits old -- silently, because
+// app.sym is loaded from the tree and would be current.
+//
+// --every N runs one case in N, for a quick read. --steps is the CAP, not
+// the limit: a case's own "steps" is honoured under it and "uncapped": true
+// is exempt from it, the same three rules compare_routines applies. Before
+// that, --partial's figures moved with the flag -- see the note at the
+// stepping loop.
 // --out writes the never-entered list to a file as well as summarising.
 //
 // --partial writes the OTHER half of the question, which is the one that
@@ -146,6 +156,12 @@ void main(List<String> argv) {
     exit(2);
   }
   var steps = 4000000, every = 1;
+  // The spec names /tmp/appv1_merged.bin, which tools/check.sh rewrites on
+  // every run, so a coverage run that took the image from the spec could be
+  // reading a build several edits old while app.sym beside it was current.
+  // --rebuilt is the same flag compare_routines takes, and for the same
+  // reason: give a parallel run its own image.
+  String? rebuilt;
   String? out;
   String? partial;
   final map = <String>[];
@@ -162,6 +178,8 @@ void main(List<String> argv) {
         partial = argv[++i];
       case '--map':
         map.addAll(argv[++i].split(',').map((n) => n.trim()));
+      case '--rebuilt':
+        rebuilt = argv[++i];
       default:
         rest.add(argv[i]);
     }
@@ -169,7 +187,8 @@ void main(List<String> argv) {
   final spec =
       json.decode(File(rest[0]).readAsStringSync()) as Map<String, dynamic>;
   final symbols = loadSymbols(spec['symbols'] as String);
-  final image = File(spec['rebuiltImage'] as String).readAsBytesSync();
+  final image =
+      File(rebuilt ?? spec['rebuiltImage'] as String).readAsBytesSync();
   final fills = spec['fills'] as Map<String, dynamic>? ?? const {};
   final cases = (spec['cases'] as List).cast<Map<String, dynamic>>();
 
@@ -240,8 +259,22 @@ void main(List<String> argv) {
     cpu.er[7] = sp0;
     cpu.pc = side.address;
 
+    // The case's own limit, not a flat one. --steps used to be applied to
+    // every case alike, and the figures --partial prints came out of
+    // whatever it was set to: a run with --steps 10000000 put
+    // hoop_nudge_screen at 186 of 210 bytes and module_switches_ask at 88
+    // of 94, and nothing was wrong with either -- the cases that cover
+    // those arms carry "steps": 400000000 and "uncapped": true, and the
+    // flat cap stopped them in the middle of a module-link delay. A
+    // coverage figure that moves with a command-line flag and says nothing
+    // about it is worse than none, so the rule here is now the one
+    // compare_routines uses: the case's "steps" if it has one, --steps as
+    // the cap, and "uncapped": true exempt from the cap.
+    var limit = (c['steps'] as int?) ?? 8000000;
+    if (limit > steps && c['uncapped'] != true) limit = steps;
+
     var n = 0;
-    while (cpu.pc != sentinel && n < steps) {
+    while (cpu.pc != sentinel && n < limit) {
       final pc = cpu.pc;
       if (pc >= codeFrom && pc < codeTo) {
         // Mark the whole instruction, not just its first byte. Marking the

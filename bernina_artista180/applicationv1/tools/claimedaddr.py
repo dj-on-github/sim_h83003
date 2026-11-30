@@ -24,11 +24,20 @@ it is not work.
     unreached  real-looking code, but nothing in V1 calls it and no jump
                table holds it, so it is probably the middle of a routine --
                OR a static helper V1 writes out inline at each call site,
-               which is most of what is left in this class here:
-               category_wanted, list_base, panel_bit, module_service_tail,
-               selection_group_start, selection_take_position and
-               bus_byte_10 are all of that kind, and so are the five
-               module_* routines under embroidery_service
+               or an arm reached by a branch from a dispatch. Both of those
+               look identical to a tool that follows only JSR, BSR and
+               table entries, so this class is the one that needs reading
+               rather than believing.
+
+               Naming the kinds up here was a mistake: the list said the
+               five module_* routines under embroidery_service were of that
+               kind and that was its own answer, so nobody read the
+               listings -- and module_size_step, in the same class and not
+               on the list, turned out to have TWO wrong addresses and a
+               missing module_hoop_fits with them. Each routine now carries
+               its own ADDRESS IS RIGHT note with the enclosing V1 entry
+               and the byte offset into it, so the report reads without
+               this header and a new entry is visibly new.
     notcode    outside H'200000..H'23C980 and not V2 code either -- nearly
                always a RAM or flash address the comment names first, so
                not a claim about where the routine is
