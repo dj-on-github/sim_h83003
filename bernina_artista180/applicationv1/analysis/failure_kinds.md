@@ -782,7 +782,54 @@ key has to be one the base does NOT have, so that it lands at the END:
 
 A width the base never uses is enough, and the case is self-explaining.
 
-### The eight that are still out of reach
+### All of them, in the end: the descriptor block's fourth longword
+
+Every lay-out begins by copying FOUR longwords from a fixed address into
+H'11A666, and the fourth of them lands on H'11A672 -- the hitbox table
+pointer. The bases zero the source block, so the pointer went to address
+NOUGHT; every box then read its geometry out of the vector table, and
+hitbox_rect_inset turned a box of (0,0,0,0) into
+
+    draw_rect(0 + 2, 0 + 2, 0 - 2, 0 - 2, LCD_FRAME_A, colour, 1)
+
+which is draw_rect(2, 2, H'FFFE, H'FFFE) with the fill flag up: sixty-five
+thousand rows of sixteen thousand bytes. Both images do it, so the case
+fails as "neither returned" and says nothing about either.
+
+The recipe, and it is now applied to every "just arrived" case in the file:
+
+  * the pointer at the SOURCE: four `:01` keys at src + H'0C putting
+    H'000E2000 there;
+  * a count and a small valid geometry for every box of that table --
+    (0, 0, 8, 8) is enough, and NOT (0,0,0,0), which is the degenerate
+    box the inset underflows on;
+  * the box lists emptied, so nothing is drawn through a bitmap pointer
+    nobody set up.
+
+Sixty-six cases went from failing to passing, and sixty-four of the
+sixty-five screen bodies now run every byte they have from their own
+cases. The three that remain failing are screen_body_2B's, which are the
+tree's one real disagreement and nothing to do with this.
+
+### What the unlock then found
+
+Two real differences, both in code no case had ever reached:
+
+  * H'21E4D4 pushes H'0027 as the last box of the run that draws the queue
+    panel's two boxed icons. The port had H'28, so the rebuild wrote a
+    third box's list pointer and state.
+  * the "queue is full" message. V2 puts it up here, testing H'119E9A
+    after zeroing H'11ADB7 -- two different bytes -- and the port
+    translated both to H'11A662, which made the test ask about the byte
+    the line above had just cleared. V1 has no such block at all.
+
+The second is the useful shape to remember: a mistranslation that makes a
+block UNREACHABLE hides itself twice over, once from the comparison and
+once from the coverage figure, because an arm no case enters cannot
+disagree and an arm that cannot be entered reads the same as one that
+merely has not been.
+
+### An older note, kept: the first two attempts
 
 The same three keys on the other eight move the sink rather than removing
 it. screen_body_30's goes from

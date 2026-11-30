@@ -3637,12 +3637,13 @@ void screen_body_30(void)
         }
         REG8(0x0011A662UL) = 0x00;
 
-        /* Still inside the lay-out: the "queue is full" message, which
-         * H'210F24 raises and only this screen puts up. */
-        if (REG8(0x00115883UL) == 0x44 && REG8(0x0011A662UL) != 0) {
-            message_show(0x0015);
-            REG8(0x0011A662UL) = 0x00;
-        }
+        /* DELETED: the "queue is full" message. V2 puts it up here, testing
+         * H'119E9A after zeroing H'11ADB7 -- two different bytes -- and the
+         * port translated both to H'11A662, which made the test ask about
+         * the byte the line above had just cleared and so could never fire.
+         * V1 has no such block at all: H'21E61E zeroes H'11A662 and falls
+         * straight through to the two bars at H'21E624, and nothing between
+         * H'21E54A and H'21E624 calls message_show. */
     }
 
     bar_width((u16)REG8(0x00FFFEE7UL), 0x00, LCD_FRAME_A, 0x03);
