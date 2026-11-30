@@ -92,14 +92,31 @@ helper happens to call the same routine for its own reasons -- it
 under-reports, which for a worklist is the right way to be wrong, and the
 module_sew_screen check below still passes with it on.
 
-Where it stands as written: 9 of the 677 routines with a usable claim
-report something, 57 further calls are set aside as shared epilogues, and
-of the ones read so far -- redraw_after_edit and
+Where it stands now: ONE of the 677 routines with a usable claim reports
+anything, 56 further calls are set aside as shared epilogues, and that one
+is false. The ones read along the way were redraw_after_edit and
 isr_itu4_a_body, both false and both of which taught the tool something
 (the block comment above, and that an interrupt body ends in RTE rather
-than RTS), plus module_sew_screen's real one and foot_test_step's, which
-is untriaged. The other 53 are the next job and it is not done here. That is the next job and it is not done
-here. What HAS been established is that the tool works -- remove
+than RTS), and module_sew_screen's, which was real: an
+embroidery_panel_save() the C had left out.
+
+The one that is left:
+
+    hoop_move_screen, H'227FF8, calls the eight named hoop handlers at
+    H'2367C6 to H'2369A0 and the C body calls hoop_nudge() with the same
+    direction code and offsets instead.
+
+It is false, and the LINKER says so rather than a reading. app_panel.c has
+the family twice -- hoop_nudge beside hoop_move_screen, and
+module_hoop_nudge with the eight named wrappers -- and both come out at
+H'22873C in app.sym: identical-code folding collapsed them, so they are one
+body and not two. V1's JSR to module_hoop_up and the C's
+hoop_nudge(0x01, 0, -1) reach the same instructions with the same
+arguments. Two representations of one routine is a factoring the port made
+and not a difference, and there is nothing in the tree that could tell them
+apart.
+
+What HAS been established is that the tool works -- remove
 embroidery_panel_save() from module_sew_screen's H'01 arm and it prints
 
     H'227BC6 calls H'22815C = embroidery_panel_save -- not in the C body

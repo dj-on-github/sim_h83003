@@ -571,6 +571,12 @@ void hoop_offsets_draw(void)
  * too -- "There is no limit test". Three places describe these eight
  * routines in this tree and this was the one that disagreed with the code.
  *
+ * The two copies are ONE body. hoop_nudge here and module_hoop_nudge below
+ * both come out at H'22873C in app.sym: identical-code folding collapsed
+ * them, so the difference tools/missedcall.py reports on hoop_move_screen
+ * -- V1 JSRs the eight named handlers, the C calls this instead -- cannot
+ * be observed. Same instructions, same arguments, one address.
+ *
  * The direction codes run clockwise from north: 1 N, 2 NE, 3 E, 4 SE, 5 S,
  * 6 SW, 7 W, 8 NW. North is H'100C6B going down, so the second offset counts
  * away from the operator.

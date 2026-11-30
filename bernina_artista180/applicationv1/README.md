@@ -248,14 +248,47 @@ to be only short of steps.
 
     tools/armgaps.py module_state_machine     the runs of bytes inside one
                                               routine that no case executes
-    dart run tool/coverage.dart <spec> --partial FILE   every routine, ranked
-    dart run tool/coverage.dart <spec> --map NAME,NAME  the same, by routine
+    dart run tool/coverage.dart <spec> --rebuilt IMG --partial FILE
+                                              every routine, ranked
+    dart run tool/coverage.dart <spec> --rebuilt IMG --map NAME,NAME
+                                              the same, by routine
 
 This is the half of the question "which cases fail" leaves out, and it is
 where most of this session's corrections came from: an arm no case enters
 is exactly where V2's logic survives, because nothing ever disagrees with
 it. Read `tools/armgaps.py`'s header before trusting a gap -- three of the
 ways it misleads are written down there.
+
+Pass `--rebuilt`. Without it coverage reads the `/tmp/appv1_merged.bin` the
+spec names, which `tools/check.sh` rewrites, while `app.sym` beside it is
+current -- a stale image measured against fresh symbols, and nothing says
+so. And `--steps` is the CAP, not the limit: it follows the three rules
+`compare_routines` uses, so a case's own `"steps"` is honoured under it and
+`"uncapped": true` is exempt. It used to be applied flat, which made the
+`--partial` figures move with the flag: at `--steps 10000000` the same tree
+read hoop_nudge_screen at 186 of 210 bytes and module_switches_ask at 88 of
+94, and nothing was wrong with either -- their cases carry
+`"steps": 400000000` and the flat cap stopped them inside a module-link
+delay.
+
+### Checking the claims the comments make
+
+    python3 tools/claimedaddr.py        is the address V1 code at all
+    python3 tools/v2addr.py             is it the address applicationv2
+                                        claims, so never translated
+    python3 tools/notplaced.py          does one comment write off an
+                                        address another claims
+    python3 tools/reach.py              is a routine the comments call
+                                        UNREACHABLE reachable after all
+    python3 tools/unentered.py FILE     does every never-entered routine
+                                        say why
+
+All five report nothing outstanding, which is the point: each was written
+after a claim made in prose turned out to be stale, and between them they
+mean a wrong address has to survive five mechanical checks rather than one
+reading. `reach.py` is the newest -- it builds the call graph out of the
+sources and walks it from the firmware's real entries, so "UNREACHABLE in
+this build" is checked rather than believed.
 
 ### Finding differences without running anything
 
