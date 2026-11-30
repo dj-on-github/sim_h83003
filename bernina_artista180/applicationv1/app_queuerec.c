@@ -103,24 +103,34 @@ void queue_put_byte2(u16 rec, u8 v) { REG8(QREC(rec) + 2) = v; }  /* H'22299C */
 void queue_put_byte3(u16 rec, u8 v) { REG8(QREC(rec) + 3) = v; }  /* H'2229BC */
 void queue_put_byte5(u16 rec, u8 v) { REG8(QREC(rec) + 5) = v; }  /* H'222A24 */
 void queue_put_byte6(u16 rec, u8 v) { REG8(QREC(rec) + 6) = v; }  /* H'222A44 */
-u8 queue_get_byte5(u16 rec) { return REG8(QREC(rec) + 5); }      /* H'229010 */
-u8 queue_get_byte6(u16 rec) { return REG8(QREC(rec) + 6); }      /* H'22904C */
+/* NOT PLACED, both of them. H'229010 and H'22904C are V2's addresses,
+ * carried into this file by the port and never translated: in V1 both land
+ * in the middle of the serial transmit handler -- H'229010 is AND.B #H'C0
+ * followed by a BSR to link_send_stop -- and a case entering either does
+ * not return. The SETTERS two lines up were translated and have cases;
+ * where V1 keeps the readers, if it keeps them at all, is open. */
+u8 queue_get_byte5(u16 rec) { return REG8(QREC(rec) + 5); }
+u8 queue_get_byte6(u16 rec) { return REG8(QREC(rec) + 6); }
 void queue_put_byte10(u16 rec, u8 v) { REG8(QREC(rec) + 10) = v; } /* H'222B40 */
 
 /* The readers that pair with the writers above. Each one is the same shape:
  * the record's own byte, masked down to the field, and handed back with the
  * field still in place rather than shifted down to zero -- except H'222B40,
  * which is the one field wide enough to need shifting. */
-/* H'228EC8 */ u8 queue_get_bit6(u16 rec)  { return (u8)(REG8(QREC(rec) + 1) & 0x40); }
+/* NOT PLACED: H'228EC8 is V2's, and in V1 it is a text_draw call inside
+ * the transmit handler. */
+u8 queue_get_bit6(u16 rec)  { return (u8)(REG8(QREC(rec) + 1) & 0x40); }
 /* NOT PLACED. H'22299C is a SETTER -- it writes the byte at H'11B7B8 of the
  * record from a stack argument -- and so is the H'222A24 queue_get_low6
  * carried; both are members of a run of thirteen one-byte setters at
  * H'22299C, H'2229BC, ... two apart in the record. The three cases each had
  * were running those and reading back H'FF. V1's getters are elsewhere. */
 u8 queue_get_bit7(u16 rec)  { return (u8)(REG8(QREC(rec) + 1) & 0x80); }
-/* H'229214 */ u8 queue_get_top3(u16 rec)  { return (u8)(REG8(QREC(rec) + 4) & 0x80); }
-/* H'2290AE */ u8 queue_get_low2(u16 rec)  { return (u8)(REG8(QREC(rec) + 7) & 0x03); }
-/* H'229114 */ u8 queue_get_bit3(u16 rec)  { return (u8)(REG8(QREC(rec) + 7) & 0x08); }
+/* NOT PLACED, all three: H'229214, H'2290AE and H'229114 are V2's, and in
+ * V1 every one of them is inside the transmit handler. */
+u8 queue_get_top3(u16 rec)  { return (u8)(REG8(QREC(rec) + 4) & 0x80); }
+u8 queue_get_low2(u16 rec)  { return (u8)(REG8(QREC(rec) + 7) & 0x03); }
+u8 queue_get_bit3(u16 rec)  { return (u8)(REG8(QREC(rec) + 7) & 0x08); }
 /* NOT PLACED -- H'222B40 is queue_put_byte10, and V1 has no read-only
  * high-nibble getter: every read of H'11B7BD in the image is part of a
  * read-modify-write. The three cases that named it are dropped. */
