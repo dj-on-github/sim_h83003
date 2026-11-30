@@ -1281,7 +1281,16 @@ void panel_field_update(u16 which, u8 fresh)
  * index to key H'47, which asks whether the box is greyed before it does
  * anything.
  */
-/* H'211212. The panel's twenty switch keys, read or stepped.
+/* H'211202, and this block heads the panel-switch family rather than the
+ * routine right below it: what it describes is panel_switch, further down,
+ * which is what the forty cases naming H'211202 enter. panel_bit and
+ * panel_nibble sit in between because the C factored them out; V1 has
+ * neither.
+ *
+ * H'211202 is the prologue -- six pushes -- and H'211212 is where the
+ * arguments are read, which is the address this block used to carry.
+ *
+ * The panel's twenty switch keys, read or stepped.
  *
  * V1 takes three arguments where V2 takes four: both read the box at
  * @(H'0014,ER7) and the step flag at @(H'0017,ER7), and V2 reads a fourth,
@@ -1299,13 +1308,17 @@ void panel_field_update(u16 which, u8 fresh)
  * H'47, H'49 became H'4D, H'50, H'52. H'7B is in both lists and means
  * different things. analysis/panel_switch.md has the tables.
  */
-/* H'211202. ADDRESS IS RIGHT now; the comment carried H'211212, which is
- * sixteen bytes in -- the first instruction AFTER the six pushes, reading
- * `mask' off the frame at @(H'0014,ER7). The entry is the prologue, and a
- * case naming an address past it pops too much and reads as "the original
- * did not return", which is what tools/entrycheck.py exists to catch. This
- * one is static and has no case, so nothing was mis-entered -- but the
- * address was wrong all the same. */
+/* NO V1 ADDRESS. A helper the C made because twelve of panel_switch's arms
+ * want the same four instructions; V1 writes each arm out inline behind the
+ * jump table at H'211250. The block above is panel_switch's, not this
+ * routine's, and reading it as this routine's is how H'211212 came to be
+ * claimed here at all -- the group-heading trap tools/missedcall.py's
+ * header describes.
+ *
+ * It follows that tools/constaudit.py's report on this routine is false in
+ * both directions: it compares V1's dispatcher at H'211202 against these
+ * four instructions, so V1's H'28 -- the H'14 table entries at H'211240,
+ * counted in bytes -- reads as missing. */
 static u16 panel_bit(u32 port, u8 mask, u8 step)
 {
     if (step != 0) {
@@ -1977,7 +1990,11 @@ void panel_strip_choose(void)
  * box value is the panel key -- so the same word is both the box's value
  * here and a key over there.
  */
-/* The store to H'FFFEFA is V1's, written out once per arm rather than
+/* NO V1 ADDRESS: a helper the C made for six arms V1 writes out inline, so
+ * the addresses below are citations of those arms and not a claim about
+ * where this routine is.
+ *
+ * The store to H'FFFEFA is V1's, written out once per arm rather than
  * factored: H'215018 masks with H'F8 and stores with no OR at all, which is
  * the code-nought arm, H'2150A2 masks and ORs H'01, and so on through the
  * six. tools/storeaudit.py reports this as a store the C makes and V1 does

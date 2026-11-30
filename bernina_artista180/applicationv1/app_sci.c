@@ -413,6 +413,11 @@ static void tx_msg_09(void)
 
 /* Message 11. Four bytes from H'115C6A.
  *
+ * NO V1 ADDRESS of its own: this is one arm of the transmit interrupt's
+ * message table, which V1 writes out inline, so the addresses below are
+ * citations of those instructions rather than a claim about where a routine
+ * starts.
+ *
  * H'115C69 below is a base MINUS ONE and neither build ever reads it: V1
  * writes the four cases out one at a time -- H'2291F0 reads H'115C6A for
  * i == 1, H'229208 reads H'115C6B for i == 2, and so on to H'115C6D -- and

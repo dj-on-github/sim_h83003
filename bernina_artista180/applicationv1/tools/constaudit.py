@@ -56,6 +56,53 @@ WHAT IT CANNOT SEE, and all of these show up as a false report:
   * the SAME number used for two different things, which hides a swap:
     V1's H'7D-then-H'96 pair would have read as clean if the port had
     written H'7D in both places instead of H'96.
+
+WHERE IT STANDS: sixteen reports, every one read and every one false. They
+are listed here because the point of a static audit is that today's list
+can be compared with the last one, and a list nobody has been through is
+not a list:
+
+    H'12 x7   pattern_attr_bit3, module_name_digits, module_stop_send,
+              module_sew_sequence, module_cursor_blink,
+              module_fetch_sequence -- the H'12 slot stride, built by hand
+              and folded by the compiler, which is the fifth bullet above.
+    H'40      sci0_module_init. BCLR #6,@H'FFFFB4:8, and the C writes it as
+              inline asm with a bare 6 -- a bit number, the second bullet,
+              and the asm form hides it twice over.
+    H'C8      module_wait_reset. The test is module_wait_pass's, at
+              app_modmath.c:1534, and V1 has the two in one routine.
+    H'AA      goto_number_screen. The comment there already says it: the
+              test on H'57FF80 chooses between two arms that are the same
+              instructions, which the compiler duplicated, so the C has
+              neither the test nor its constant.
+    H'22      embroidery_service. The second half of module_link_quiet's
+              six-part gate -- AND.B #H'22 at H'22BB4E and H'22BDF4 --
+              which V1 inlines and the C calls.
+    (H'28)    panel_bit was the seventeenth and no longer reports, because
+              its claim was never its own: the block heading the
+              panel-switch family belongs to panel_switch, so V1's
+              dispatcher at H'211202 was being compared against four
+              instructions, and H'28 is that dispatcher's H'14 table
+              entries at H'211240 counted in bytes. The routine carries NO
+              V1 ADDRESS now -- V1 writes each key arm out inline -- and
+              the comparison has nothing to compare.
+    H'10 H'20 module_state_readout. V1 tests the bits of H'110C8A one at a
+              time with BTST and the C folds the lot into one mask,
+              H'FEFF -- bits 4 and 5 are the two reported.
+    H'23 H'BB module_strip_scroll, the base-and-span case the bullets above
+              use as their example.
+    H'10 H'B4 sew_params_scale_for_mode, and its comment says it: five
+              instructions whose three ways out all land on the same one.
+    H'20 H'80 sew_row, and H'10/H'20/H'80 for stitch_stop_ask -- the
+              split-helper case. V1's H'201384 is the whole of
+              sew_param_a_default_restore, which the C has as three
+              functions.
+    H'10 H'A9 H'AA   foot_ramp_one, the argument case, named in the bullets
+              above.
+
+One more was there until the CLIT regex was fixed:
+stitch_variants_build's H'14, which the C had as 0x14UL -- see the note on
+the regex.
 """
 import collections
 import os
@@ -90,13 +137,20 @@ def v1_consts(entry, limit=4000):
 # Up to four hex digits, because the C writes H'12 as 0x0012 wherever it
 # is a stride or a screen number -- with two digits only, every routine
 # that walks a table read as missing its stride.
-CLIT = re.compile(r'0[xX]([0-9A-Fa-f]{1,4})\b|(?<![\w.])(\d{1,5})(?![\w.])')
+#
+# The [UuLl]* is not decoration. "\b" after the digits does not match before
+# the U of 0x14UL, because U is a word character, so every constant written
+# with a suffix was invisible on the C side -- and this tree writes offsets
+# that way whenever they are added to an address. stitch_variants_build's
+# H'14 was reported as missing while the C had 0x14UL in it twice.
+CLIT = re.compile(r'0[xX]([0-9A-Fa-f]{1,4})[UuLl]*\b'
+                  r'|(?<![\w.])(\d{1,5})[UuLl]*(?![\w.])')
 
 # A macro is a constant too: HITBOX_STRIDE is H'12 and ITEM_STRIDE H'18,
 # and without these every routine that walks a table reads as missing its
 # stride.
 MACDEF = re.compile(r'^#define\s+(\w+)\s+(?:\(\s*)?'
-                    r'(0[xX][0-9A-Fa-f]{1,4}|\d{1,5})\b')
+                    r'(0[xX][0-9A-Fa-f]{1,4}|\d{1,5})[UuLl]*\b')
 MACVAL = {}
 # Function-like macros too, by their text: PAT_B(off) carries the H'12
 # stride and PAT_A the H'0C one, and without them every routine that reads
