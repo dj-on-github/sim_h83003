@@ -3248,7 +3248,6 @@
    "name": "sew_limit_6BB (clamped low)",
    "boot": 1900000,
    "fill": {
-    "57FF8F:1": "20",
     "FFFEEC:1": "00"
    },
    "seed": {
@@ -3269,7 +3268,6 @@
    "name": "sew_limit_6BB (clamped high)",
    "boot": 1900000,
    "fill": {
-    "57FF8F:1": "10",
     "FFFEEC:1": "60"
    },
    "seed": {
@@ -93484,8 +93482,7 @@
     "FFFEDA:1": "60",
     "0E214D:1": "7A",
     "0E21A7:1": "04",
-    "115883:1": "02",
-    "57EFC5:1": "18"
+    "115883:1": "02"
    },
    "original": {
     "addr": "21AA82",
@@ -196460,6 +196457,437 @@
    "fillBase": "f049",
    "fill": {
     "57B0F3:1": "01"
+   }
+  },
+  {
+   "name": "trim_screen (a release, box one lit)",
+   "boot": 1900000,
+   "fillBase": "f242",
+   "fill": {
+    "FFFEDF:1": "50",
+    "0E2022:1": "01",
+    "0E2034:1": "00"
+   },
+   "original": {
+    "addr": "21D042",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_trim_screen",
+    "result": "r0l"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "trim_screen (a release, box two lit)",
+   "boot": 1900000,
+   "fillBase": "f242",
+   "fill": {
+    "FFFEDF:1": "50",
+    "0E2022:1": "00",
+    "0E2034:1": "01"
+   },
+   "original": {
+    "addr": "21D042",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_trim_screen",
+    "result": "r0l"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "trim_screen (a release, both lit)",
+   "boot": 1900000,
+   "fillBase": "f242",
+   "fill": {
+    "FFFEDF:1": "50",
+    "0E2022:1": "01",
+    "0E2034:1": "01"
+   },
+   "original": {
+    "addr": "21D042",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_trim_screen",
+    "result": "r0l"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "needle_pos_screen (leaving for 7C)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2171D0",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_needle_pos_screen",
+    "result": "r0l"
+   },
+   "fillBase": "f149",
+   "fill": {
+    "11A6C7:1": "7C"
+   }
+  },
+  {
+   "name": "max_speed_screen (the reset)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "1C",
+    "FFFEDA:1": "30",
+    "0E201B:1": "03"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "218214",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_max_speed_screen",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f125"
+  },
+  {
+   "name": "max_speed_screen (the accept)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "1C",
+    "FFFEDA:1": "30",
+    "0E201B:1": "19"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "218214",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_max_speed_screen",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f125"
+  },
+  {
+   "name": "analog_scan (the latch set, the ports clear)",
+   "boot": 1900000,
+   "original": {
+    "addr": "207592"
+   },
+   "rebuilt": {
+    "symbol": "_analog_scan"
+   },
+   "analog": {
+    "0": "11",
+    "1": "22",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "fillBase": "f447",
+   "fill": {
+    "080000:1": "FF",
+    "FFFFD6:1": "00",
+    "FFFFCF:1": "00"
+   }
+  },
+  {
+   "name": "analog_scan (the latch clear, the ports set)",
+   "boot": 1900000,
+   "original": {
+    "addr": "207592"
+   },
+   "rebuilt": {
+    "symbol": "_analog_scan"
+   },
+   "analog": {
+    "0": "11",
+    "1": "22",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "fillBase": "f447",
+   "fill": {
+    "080000:1": "00",
+    "FFFFD6:1": "FF",
+    "FFFFCF:1": "FF"
+   }
+  },
+  {
+   "name": "analog_scan (everything clear)",
+   "boot": 1900000,
+   "original": {
+    "addr": "207592"
+   },
+   "rebuilt": {
+    "symbol": "_analog_scan"
+   },
+   "analog": {
+    "0": "11",
+    "1": "22",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "fillBase": "f447",
+   "fill": {
+    "080000:1": "00",
+    "FFFFD6:1": "00",
+    "FFFFCF:1": "00"
+   }
+  },
+  {
+   "name": "analog_scan (everything set)",
+   "boot": 1900000,
+   "original": {
+    "addr": "207592"
+   },
+   "rebuilt": {
+    "symbol": "_analog_scan"
+   },
+   "analog": {
+    "0": "11",
+    "1": "22",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "fillBase": "f447",
+   "fill": {
+    "080000:1": "FF",
+    "FFFFD6:1": "FF",
+    "FFFFCF:1": "FF"
+   }
+  },
+  {
+   "name": "sensor_a_service (the state one, the count up)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206A4E"
+   },
+   "rebuilt": {
+    "symbol": "_sensor_a_service"
+   },
+   "analog": {
+    "0": "11",
+    "1": "22",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "fillBase": "f627",
+   "fill": {
+    "FFFEC0:1": "01",
+    "FFFEC1:1": "00",
+    "110D23:1": "00",
+    "119DC8:1": "05",
+    "119DC9:1": "00"
+   }
+  },
+  {
+   "name": "sensor_a_service (the state one, the count at nought)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206A4E"
+   },
+   "rebuilt": {
+    "symbol": "_sensor_a_service"
+   },
+   "analog": {
+    "0": "11",
+    "1": "22",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "fillBase": "f627",
+   "fill": {
+    "FFFEC0:1": "01",
+    "FFFEC1:1": "00",
+    "110D23:1": "00",
+    "119DC8:1": "00",
+    "119DC9:1": "00"
+   }
+  },
+  {
+   "name": "sensor_a_service (the state one, the run of eight out)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206A4E"
+   },
+   "rebuilt": {
+    "symbol": "_sensor_a_service"
+   },
+   "analog": {
+    "0": "11",
+    "1": "22",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "fillBase": "f627",
+   "fill": {
+    "FFFEC0:1": "01",
+    "FFFEC1:1": "00",
+    "110D23:1": "00",
+    "119DC8:1": "00",
+    "119DC9:1": "07",
+    "57B0FC:1": "01"
+   }
+  },
+  {
+   "name": "sensor_a_service (the state one, already seen)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206A4E"
+   },
+   "rebuilt": {
+    "symbol": "_sensor_a_service"
+   },
+   "analog": {
+    "0": "11",
+    "1": "22",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "fillBase": "f627",
+   "fill": {
+    "FFFEC0:1": "01",
+    "FFFEC1:1": "00",
+    "110D23:1": "08"
+   }
+  },
+  {
+   "name": "sensor_a_service (the machine flag up)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206A4E"
+   },
+   "rebuilt": {
+    "symbol": "_sensor_a_service"
+   },
+   "analog": {
+    "0": "11",
+    "1": "22",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "fillBase": "f627",
+   "fill": {
+    "FFFEC0:1": "01",
+    "FFFEC1:1": "20",
+    "110D23:1": "00"
+   }
+  },
+  {
+   "name": "analog_scan (the pedal pin set)",
+   "boot": 1900000,
+   "original": {
+    "addr": "207592"
+   },
+   "rebuilt": {
+    "symbol": "_analog_scan"
+   },
+   "analog": {
+    "0": "11",
+    "1": "22",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "fillBase": "f447",
+   "fill": {
+    "080000:1": "00",
+    "FFFFD6:1": "00",
+    "FFFFCF:1": "00",
+    "FFFFC7:1": "FF"
+   }
+  },
+  {
+   "name": "analog_scan (the pedal pin clear)",
+   "boot": 1900000,
+   "original": {
+    "addr": "207592"
+   },
+   "rebuilt": {
+    "symbol": "_analog_scan"
+   },
+   "analog": {
+    "0": "11",
+    "1": "22",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "fillBase": "f447",
+   "fill": {
+    "080000:1": "00",
+    "FFFFD6:1": "00",
+    "FFFFCF:1": "00",
+    "FFFFC7:1": "00"
    }
   }
  ],
