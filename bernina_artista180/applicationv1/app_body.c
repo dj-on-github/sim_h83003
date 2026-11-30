@@ -3559,8 +3559,12 @@ void queue_edit_press(void)
     message_show_held(hit[1]);
 
     if (hit[0] == 0x0019) {
-        /* H'21D61C: the H'802 bytes of the list read back from H'57A800. */
-        mem_copy((u8 *)0x0011A6D2UL, (const u8 *)0x0057A800UL, 0x0802);
+        /* H'21D61C, which V1 CALLS from here rather than doing inline.
+         * The one mem_copy was written out by hand with the address in a
+         * comment over it, and display_init_223010 is exactly that one
+         * mem_copy, so calling it changes nothing and matches what the
+         * original does. */
+        display_init_223010();
         screen_switch(0x27, 0x01, 0x00);
         REG8(0x00115891UL) = 0x00;
     } else if (hit[0] == 0x0010) {

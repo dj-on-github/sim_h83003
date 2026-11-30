@@ -562,10 +562,14 @@ void hoop_offsets_draw(void)
  *
  * All eight are the same routine with two constants changed -- the direction
  * code the module is sent in H'115C49, and which of the two offsets moves --
- * and all eight refuse in the same three ways: the link never went quiet, or
- * either offset is already further than H'64 from home. The limit is tested
- * against the offset *before* the step, so a nudge that would take it past
- * H'64 is allowed and the next one is not.
+ * and all eight refuse the same one way: the link never went quiet.
+ *
+ * This said they also refuse when either offset is already further than
+ * H'64 from home, with a note on which side of the step the limit is
+ * tested. That is V2's, as the comment inside the body says in as many
+ * words and as the second copy of this family at H'2367C6 further down says
+ * too -- "There is no limit test". Three places describe these eight
+ * routines in this tree and this was the one that disagreed with the code.
  *
  * The direction codes run clockwise from north: 1 N, 2 NE, 3 E, 4 SE, 5 S,
  * 6 SW, 7 W, 8 NW. North is H'100C6B going down, so the second offset counts
