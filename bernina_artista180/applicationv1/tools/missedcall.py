@@ -218,16 +218,33 @@ def bodies():
                     # that one comment.
                     opening = head[:cut]
                     lead = re.match(
-                        r"\s*H'(2[0-9A-F]{5})"
-                        r"(?:\s*,\s*H'2[0-9A-F]{5})*"
-                        r"(?:\s+and\s+H'(2[0-9A-F]{5}))?",
+                        r"\s*H'2[0-9A-F]{5}"
+                        r"(?:\s*(?:,|and)\s*H'2[0-9A-F]{5})*",
                         opening)
                     if not lead:
                         blocks = []
                         continue
-                    hits = [lead.group(1)]
-                    if lead.group(2):
-                        hits.append(lead.group(2))
+                    listed = ADDR.findall(lead.group(0))
+                    # The FIRST, and the last only when the opening names
+                    # exactly two -- the "H'228118 and H'22815C"
+                    # ROM-duplicate form, where the second is the one
+                    # module_sew_screen calls.
+                    #
+                    # A longer list is a FALSE-REPORT SOURCE and is left
+                    # that way on purpose. "H'236FA0, H'236FEC, H'237038 and
+                    # H'237084. The four arrows ..." names four addresses
+                    # for the four routines under it in order, so
+                    # module_page_arrow_back takes H'236FA0 and the other
+                    # three addresses have no owner -- calls to them are
+                    # simply not reported, which costs recall and not
+                    # precision. Handing them out in order was tried and
+                    # withdrawn: it dropped the count from 14 reports to 4
+                    # and lost the module_sew_screen find with them, by
+                    # giving H'22815C to embroidery_panel_save_b, whose name
+                    # no caller uses.
+                    hits = [listed[0]]
+                    if len(listed) == 2:
+                        hits.append(listed[1])
                     # a comment saying what the address is NOT does not claim it
                     # A comment that disowns its address does not claim
                     # it. module_reply_buffer opens with H'236A78 and says
@@ -328,6 +345,23 @@ def main():
 
     body = bodies()
     every = all_bodies()
+    # Routines with the SAME body are the same routine under two names, and
+    # a call to either satisfies both. The ROM holds some routines twice and
+    # the tree writes them twice to match -- embroidery_panel_save and
+    # embroidery_panel_save_b are one region_copy each, byte for byte -- and
+    # the port has its own twins too, hoop_nudge against module_hoop_nudge.
+    # Without this, giving the second address to the second copy makes every
+    # call to it read as missing.
+    twins = {}
+    for n, t in every.items():
+        key = re.sub(r'\s+', '', re.sub(r'/\*.*?\*/', '', t, flags=re.S))
+        key = re.sub(r'^[^{]*', '', key)
+        if len(key) > 4:
+            twins.setdefault(key, []).append(n)
+    same = {}
+    for group in twins.values():
+        for n in group:
+            same[n] = group
     owner = {}
     for sym, (ats, _) in body.items():
         for at in ats:
@@ -386,8 +420,9 @@ def main():
                 if tgt == end:
                     tails.append((pc, tgt, who))
                     continue
-                (kept if who in named
-                 else missed).append((pc, tgt, who))
+                ok = who in named or any(a in named
+                                         for a in same.get(who, ()))
+                (kept if ok else missed).append((pc, tgt, who))
         _tails += len(tails)
         if missed:
             reports += 1

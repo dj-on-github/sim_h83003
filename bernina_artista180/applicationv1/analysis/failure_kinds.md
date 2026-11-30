@@ -1365,12 +1365,28 @@ The 14 that are left, and how far each got:
                             routine at H'234634 is a different one and that
                             span is not this routine's. Whether the C has
                             the heavier twin at all is the open question.
-    the other twelve        NOT READ: redraw_partial, config_to_eeprom,
-                            panel_strips_add_4e, screen_touch,
-                            queue_edit_press, queue_strip_forward,
-                            module_size_show, module_load_sequence,
-                            module_pattern_add, module_list_back,
-                            module_list_delete, module_sew_sequence.
+    module_size_show        FALSE, and its own comment says so: it is
+                            credited with H'22829C as well, and H'22829C is
+                            module_area_show -- "this routine with a
+                            region_copy in front of it" -- which the C has,
+                            with the copy, under its own address H'2281A2.
+    module_pattern_add,     FALSE, all three, and one cause. The comment
+    module_list_back,       "H'236FA0, H'236FEC, H'237038 and H'237084. The
+    module_list_delete      four arrows ..." names four addresses for the
+                            four routines under it IN ORDER, so H'237084 is
+                            module_list_arrow_back's and not
+                            module_page_arrow_back's. All three callers call
+                            module_list_arrow_back, correctly.
+    the rest                NOT READ: stop_step_a, redraw_full,
+                            config_to_eeprom, panel_strips_add_4e,
+                            screen_touch, queue_edit_press, picker_forward,
+                            picker_back, queue_strip_forward,
+                            module_sew_sequence.
 
-Two of the first four read turned out real, so the remaining twelve are
-worth the reading.
+Two of the first four read turned out real, so the rest are worth the
+reading. Handing the N-address list out in order was tried, to kill the
+four-arrows class properly: it took the count from 14 to 4 and lost the
+module_sew_screen find with them, because H'22815C then belonged to
+embroidery_panel_save_b and no caller uses that name. It was withdrawn.
+Unowned addresses cost recall, not precision, and the check that the tool
+still finds the one difference it is known to find outranks a lower count.
