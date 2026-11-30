@@ -2066,6 +2066,17 @@ u8 needle_choice_screen(void)
     return 0x00;
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Two arguments, and they are independent. Nothing in the C calls it: the
+ * screen dispatcher routes to no such handler and no table holds its
+ * address. And V1 has no routine it could be: every one of the
+ * fifty-five routines in V1's image that calls touch_hit (H'20DD0C) is now
+ * claimed by a routine of this port's that has cases, so there is no V1
+ * screen left for this one to be.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'21C7BA. Screen H'4D's press: two boxes, both of which pop the screen
  * stack, and then the screen H'11AE28 names.
  *

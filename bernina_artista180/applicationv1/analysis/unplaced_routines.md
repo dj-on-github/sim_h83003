@@ -128,3 +128,36 @@ Run `python3 tools/claimedaddr.py --all` for every routine, including the
 716 whose address does look like code and the 56 whose comment names a RAM
 or flash address before any code address. Run
 `python3 tools/placecall.py --all` for the call-graph evidence on each.
+
+## Every V1 screen handler is accounted for
+
+A routine that calls touch_hit (H'20DD0C) is a screen's press handler and
+nothing else. V1's image has exactly fifty-five of them, and as of this pass
+every one is claimed by a routine of this port's that has cases of its own.
+The tool is six lines:
+
+    for each instruction in V1's code:
+        if it calls H'20DD0C:
+            walk back to the preceding RTS -- that is the routine's entry
+            report the entry, and whether any .c file names that address
+
+The two it reported unclaimed are now placed:
+
+    H'227520   module_panel_screen   six boxes, an if-chain, no box seven
+    H'21D042   trim_screen           three boxes, values H'53, H'54, H'19
+
+That closes the set, and it settles seven of the port's screen handlers the
+other way. These have no V1 address and nothing in the C calls them --
+the dispatcher routes to no such handler and no table holds the address:
+
+    choice_screen_17A        choice_screen_1E3
+    menu_embroidery          menu_four_ways
+    module_menu_screen       module_version_screen
+    screen_slot_two_screen
+
+Each now carries the UNREACHABLE note, with both halves of the argument in
+it. They are V2's screens, carried over by the port and reachable in
+neither build.
+
+stroke_pick_screen is not one of them: it is the shared body of
+stroke_pick_screen_a and stroke_pick_screen_b, which both have cases.

@@ -5090,7 +5090,7 @@ void module_panel_screen(void)
 {
     u16 value = 0, index = 0;
 
-    /* H'22753A. SIX boxes, not seven, and no range test at all: V1
+    /* H'227520, H'22753A. SIX boxes, not seven, and no range test at all: V1
      * dispatches with an if-chain and an unknown value falls out of the
      * bottom of it. */
     if (touch_hit(0x0001, 0x0006, &value, &index) != 0x03) return;

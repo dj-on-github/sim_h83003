@@ -145189,6 +145189,192 @@
     "result": "r0l"
    },
    "fillBase": "f063"
+  },
+  {
+   "name": "trim_screen (no press)",
+   "boot": 1900000,
+   "fillBase": "f242",
+   "fill": {
+    "FFFEDF:1": "50"
+   },
+   "original": {
+    "addr": "21D042",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_trim_screen",
+    "result": "r0l"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "trim_screen (down from the middle)",
+   "boot": 1900000,
+   "fillBase": "f242",
+   "fill": {
+    "FFFED9:1": "1C",
+    "FFFEDA:1": "30",
+    "0E201B:1": "53",
+    "FFFEDF:1": "50"
+   },
+   "original": {
+    "addr": "21D042",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_trim_screen",
+    "result": "r0l"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "trim_screen (down from nought)",
+   "boot": 1900000,
+   "fillBase": "f242",
+   "fill": {
+    "FFFED9:1": "1C",
+    "FFFEDA:1": "30",
+    "0E201B:1": "53",
+    "FFFEDF:1": "00"
+   },
+   "original": {
+    "addr": "21D042",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_trim_screen",
+    "result": "r0l"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "trim_screen (down from one)",
+   "boot": 1900000,
+   "fillBase": "f242",
+   "fill": {
+    "FFFED9:1": "1C",
+    "FFFEDA:1": "30",
+    "0E201B:1": "53",
+    "FFFEDF:1": "01"
+   },
+   "original": {
+    "addr": "21D042",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_trim_screen",
+    "result": "r0l"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "trim_screen (up from the middle)",
+   "boot": 1900000,
+   "fillBase": "f242",
+   "fill": {
+    "FFFED9:1": "1C",
+    "FFFEDA:1": "30",
+    "0E201B:1": "54",
+    "FFFEDF:1": "50"
+   },
+   "original": {
+    "addr": "21D042",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_trim_screen",
+    "result": "r0l"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "trim_screen (up from H'FF)",
+   "boot": 1900000,
+   "fillBase": "f242",
+   "fill": {
+    "FFFED9:1": "1C",
+    "FFFEDA:1": "30",
+    "0E201B:1": "54",
+    "FFFEDF:1": "FF"
+   },
+   "original": {
+    "addr": "21D042",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_trim_screen",
+    "result": "r0l"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "trim_screen (up from H'FE)",
+   "boot": 1900000,
+   "fillBase": "f242",
+   "fill": {
+    "FFFED9:1": "1C",
+    "FFFEDA:1": "30",
+    "0E201B:1": "54",
+    "FFFEDF:1": "FE"
+   },
+   "original": {
+    "addr": "21D042",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_trim_screen",
+    "result": "r0l"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "trim_screen (a value it does not know)",
+   "boot": 1900000,
+   "fillBase": "f242",
+   "fill": {
+    "FFFED9:1": "1C",
+    "FFFEDA:1": "30",
+    "0E201B:1": "20",
+    "FFFEDF:1": "50"
+   },
+   "original": {
+    "addr": "21D042",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_trim_screen",
+    "result": "r0l"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "trim_screen (the old cancel box)",
+   "boot": 1900000,
+   "fillBase": "f242",
+   "fill": {
+    "FFFED9:1": "1C",
+    "FFFEDA:1": "30",
+    "0E201B:1": "1A",
+    "FFFEDF:1": "50"
+   },
+   "original": {
+    "addr": "21D042",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_trim_screen",
+    "result": "r0l"
+   },
+   "steps": 40000000,
+   "uncapped": true
   }
  ],
  "fills": {

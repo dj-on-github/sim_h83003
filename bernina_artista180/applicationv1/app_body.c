@@ -353,6 +353,17 @@ void needle_number_draw(void)
               (const u8 *)0x00114E04UL);
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Two arguments, and they are independent. Nothing in the C calls it: the
+ * screen dispatcher routes to no such handler and no table holds its
+ * address. And V1 has no routine it could be: every one of the
+ * fifty-five routines in V1's image that calls touch_hit (H'20DD0C) is now
+ * claimed by a routine of this port's that has cases, so there is no V1
+ * screen left for this one to be.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'21C68E and H'22A0D0. Two more of the yes-and-no screens, but these do
  * not save anything: box one and box two set a RAM byte and go straight back
  * to the slot-four screen. The second sets H'11A662 as well, and sets it on
@@ -384,6 +395,17 @@ void choice_screen_17A(void)
     }
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Two arguments, and they are independent. Nothing in the C calls it: the
+ * screen dispatcher routes to no such handler and no table holds its
+ * address. And V1 has no routine it could be: every one of the
+ * fifty-five routines in V1's image that calls touch_hit (H'20DD0C) is now
+ * claimed by a routine of this port's that has cases, so there is no V1
+ * screen left for this one to be.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 void choice_screen_1E3(void)
 {
     u16 value = 0, index = 0;
@@ -412,6 +434,17 @@ void choice_screen_1E3(void)
  * says where to go. None of them does anything else.
  */
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Two arguments, and they are independent. Nothing in the C calls it: the
+ * screen dispatcher routes to no such handler and no table holds its
+ * address. And V1 has no routine it could be: every one of the
+ * fifty-five routines in V1's image that calls touch_hit (H'20DD0C) is now
+ * claimed by a routine of this port's that has cases, so there is no V1
+ * screen left for this one to be.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'22F30A. The two ways into the embroidery panel, one with the module's
  * own set-up run and one without. */
 void menu_embroidery(void)
@@ -459,6 +492,17 @@ void menu_category(void)
         REG16(0x0011A6C0UL) = first_item_of_category(0x14, REG32(0x0011A650UL));
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Two arguments, and they are independent. Nothing in the C calls it: the
+ * screen dispatcher routes to no such handler and no table holds its
+ * address. And V1 has no routine it could be: every one of the
+ * fifty-five routines in V1's image that calls touch_hit (H'20DD0C) is now
+ * claimed by a routine of this port's that has cases, so there is no V1
+ * screen left for this one to be.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* UNREACHABLE in this build, and kept only as transcription.
  *
  * Four ways out: three screens by number and H'1A to come back off the
@@ -656,21 +700,27 @@ u8 display_test(void)
     return 0x00;
 }
 
-/* H'2229E2. The input trim, adjusted a step at a time.
+/* H'21D042. The trim screen: two arrows that walk the byte at H'FFFEDF and
+ * a box that writes it back to the settings block in flash with the
+ * flash-busy bit up around it, then leaves for screen H'27.
  *
- * Boxes 1 and 2 are down and up; each lights itself if it is not lit
- * already, moves the trim one step within H'00..H'FF and holds the screen
- * for H'32 ticks, so that leaning on the box repeats. Box 3 accepts, which
- * means one byte written back to the settings block in flash with the
- * flash-busy bit up around it; box 4 cancels by reading the byte back out
- * of flash. Both leave for screen H'27.
+ * THREE boxes, not four, and its values are H'53, H'54 and H'19 -- the port
+ * had H'4E, H'4F, H'19 and H'1A, so the two arrows were five too low and
+ * the fourth box does not exist: V1 has no cancel. Its address was
+ * H'2229E2, which is a routine that writes H'11B7BA and takes an argument.
+ *
+ * The two arrows ALWAYS write the byte: the step is taken and then clamped,
+ * at nought going down and at H'FF going up, where the port tested the byte
+ * first and wrote nothing at the end of the range. And the flash box does
+ * not pop the screen stack.
  *
  * The H'02 return from the hit test -- a release -- is what puts the two
  * arrow boxes back to normal, and it is the only thing that does. */
 u8 trim_screen(void)
 {
     u16 value = 0, index = 0;
-    const u8 hit = touch_hit(0x0001, 0x0004, &value, &index);
+    const u8 hit = touch_hit(0x0001, 0x0003, &value, &index);
+    short trim;
 
     if (hit != 0x03) {
         if (hit == 0x02) {
@@ -684,30 +734,29 @@ u8 trim_screen(void)
         return 0x00;
     }
 
-    if (value == 0x004E) {
-        const u8 trim = INPUT_TRIM;
+    trim = (short)(u16)INPUT_TRIM;
 
+    if (value == 0x0053) {
         if (hitbox_kind(0x0001) != 0x01) {
             hitbox_set_state(0x0001, 0x0001, 0x01, 0);
         }
-        if (trim != 0x00) INPUT_TRIM = (u8)(trim - 1);
+        trim--;
+        INPUT_TRIM = (u8)(trim >= 0 ? (u8)trim : 0x00);
         hold_start(0x0032);
         return 0x00;
     }
 
-    if (value == 0x004F) {
-        const u8 trim = INPUT_TRIM;
-
+    if (value == 0x0054) {
         if (hitbox_kind(0x0002) != 0x01) {
             hitbox_set_state(0x0002, 0x0002, 0x01, 0);
         }
-        if (trim < 0xFF) INPUT_TRIM = (u8)(trim + 1);
+        trim++;
+        INPUT_TRIM = (u8)(trim < 0x00FF ? (u8)trim : 0xFF);
         hold_start(0x0032);
         return 0x00;
     }
 
     if (value == 0x0019) {
-        screen_stack_pop();
         message_show_held(index);
         FLASH_BUSY |= 0x20;
         rom_flash_write((const void *)0xFFFEDFUL, 0x57FF92UL, 1);
@@ -716,12 +765,6 @@ u8 trim_screen(void)
         return 0x00;
     }
 
-    if (value == 0x001A) {
-        screen_stack_pop();
-        message_show_held(index);
-        INPUT_TRIM = SETTING_TRIM;
-        screen_switch(0x27, 0x01, 0x00);
-    }
     return 0x00;
 }
 
@@ -984,6 +1027,17 @@ u8 max_speed_screen(u8 first_pass)
     return 0x00;
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Two arguments, and they are independent. Nothing in the C calls it: the
+ * screen dispatcher routes to no such handler and no table holds its
+ * address. And V1 has no routine it could be: every one of the
+ * fifty-five routines in V1's image that calls touch_hit (H'20DD0C) is now
+ * claimed by a routine of this port's that has cases, so there is no V1
+ * screen left for this one to be.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'22F3BE. The two boxes on the module's own menu.
  *
  * Box one always goes the same way: the machine is put in state H'07, H'3E
@@ -1267,6 +1321,17 @@ u8 menu_four_screens(void)
 
 u32 module_reply_buffer(void);
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Two arguments, and they are independent. Nothing in the C calls it: the
+ * screen dispatcher routes to no such handler and no table holds its
+ * address. And V1 has no routine it could be: every one of the
+ * fifty-five routines in V1's image that calls touch_hit (H'20DD0C) is now
+ * claimed by a routine of this port's that has cases, so there is no V1
+ * screen left for this one to be.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'222B88. The version again, this time with the module's.
  *
  * The application's own comes from the identity block as in H'2177A8; the
