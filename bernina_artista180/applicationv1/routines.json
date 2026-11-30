@@ -234590,6 +234590,37 @@
    },
    "steps": 200000000,
    "uncapped": true
+  },
+  {
+   "name": "adc_start_channel (a channel past the eight, mode 21)",
+   "original": {
+    "addr": "200880",
+    "result": "r6l",
+    "regs": {
+     "er6": "9"
+    },
+    "stack": {
+     "4": "2:21"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_adc_start_channel",
+    "result": "r0l",
+    "regs": {
+     "er0": "9",
+     "er1": "21"
+    }
+   },
+   "analog": {
+    "0": "5A",
+    "1": "3C",
+    "2": "7E",
+    "3": "11",
+    "4": "C4",
+    "5": "90",
+    "6": "22",
+    "7": "6D"
+   }
   }
  ],
  "fills": {

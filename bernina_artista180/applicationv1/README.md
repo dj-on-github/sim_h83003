@@ -24,12 +24,12 @@ The figures that say how far that has got:
 
 | | |
 | --- | --- |
-| comparison cases | 7,756 |
-| of those, passing | see `tools/check.sh`; the last full run was 7,692 of 7,756 |
+| comparison cases | 7,911 |
+| of those, passing | see `tools/check.sh`; the last full run was 7,829 of 7,876 |
 | cases that disagree | 3, all of them screen_body_2B, and explained below |
-| cases whose ORIGINAL never returns | 61, in loops that want a touch or a link reply the harness does not supply |
+| cases whose ORIGINAL never returns | 44, in loops that want a touch or a link reply the harness does not supply |
 | routines a case enters | 931 of the 1,140 in the symbol file |
-| of those, covered to the byte | over 800 |
+| of those, covered to the byte | over 900, including 64 of the 65 screen bodies |
 
 The three disagreements are one routine and one cause.
 `sew_settings_screen` reaches `message_show_held` with an UNINITIALISED
@@ -58,6 +58,15 @@ one found the hard way:
   * the step cap, which makes an unfinished case look like an untested arm
   * a wait for a module that is not on the other end of the link
   * a countdown only the millisecond handler moves
+  * a fill the bus throws away: 111 cases named H'FFFFB5 to say which byte
+    had arrived, and that register is read-only to the CPU, so between
+    them they tested one value instead of twelve
+  * a key the base already has, which `composeFill` keeps in the BASE's
+    place -- so a case repeating a blanket zero lands in front of the
+    per-byte set-up that follows it and changes nothing
+  * a degenerate hitbox: a box of (0,0,0,0) makes hitbox_rect_inset ask
+    for draw_rect(2, 2, H'FFFE, H'FFFE), which is what sixty-six screen
+    body cases were spending their whole budget on
 
 ## How far V1 is from V2
 
