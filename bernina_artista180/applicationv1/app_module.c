@@ -1838,14 +1838,21 @@ void module_switches_stop(void)
     link_send_start();
 }
 
-/* H'236486 and H'236588. The module's switch settings fetched and shown
- * twice over: the four lamps drawn from what H'110C8F holds now, then the
- * module asked to report -- message H'12 for the first, H'13 for the
- * second -- the link waited out, and the four lamps drawn again from the
+/* H'236486 and H'236588 are module_switches_ask below, not this: the two
+ * are the same routine with one number changed, both written out in full in
+ * the ROM, and both reproduced. The module's switch settings fetched and
+ * shown twice over -- the four lamps drawn from what H'110C8F holds now,
+ * then the module asked to report (message H'12 for the first, H'13 for the
+ * second), the link waited out, and the four lamps drawn again from the
  * answer.
  *
- * The two are the same routine with one number changed. Both are written
- * out in full in the ROM and both are reproduced.
+ * NO V1 ADDRESS for the four lamps on their own: inlined. The ROM writes
+ * them out at H'2364A0 and again at H'23652C inside the first of the two,
+ * and twice more inside the second. Neither place is a call target.
+ *
+ * Neither of the two can be run to the end in the harness: the wait after
+ * link_send_start is `while the link is busy, rom_host_service', and the
+ * boot ROM's host service never comes back with nothing on the other end.
  */
 static void module_lamps_from_byte(void)
 {

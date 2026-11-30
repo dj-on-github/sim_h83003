@@ -1238,53 +1238,59 @@ static void rx_blk_sub3(void)
 /* Sub-code 4. Nine named bytes, then a payload addressed as a longword out
  * of H'11EEE8 -- and one that runs past H'10000 from there is clamped to the
  * last byte rather than being allowed to write outside the buffer. */
+/* NO V1 ADDRESS: inlined, and two of its three lines are V2's. V1 writes
+ * H'11EED8 and H'110C8E out at H'22AED6, in the one place that wants them,
+ * and does not touch H'11F0CA at all -- that word is V2's RAM, named
+ * nowhere in V1's image. Kept as a helper of the port's, with the H'11F0CA
+ * line gone. */
 static void rx_blk_sub4_arrived(void)
 {
     REG8(0x0011EED8UL) = 0x04;
     REG8(0x00110C8EUL) = REG8(0x000FFFFEUL);
-    REG16(0x0011F0CAUL) = (u16)(REG16(0x0011F0CAUL) + REG16(0x0011EEE2UL));
 }
 
 static void rx_blk_sub4(void)
 {
     const u16 i = REG16(0x0011EEE0UL);
-    u32 off, at, end;
+    u32 base, off, at, end;
     int n;
 
+    /* H'22AD82 is a table of SEVEN longwords -- indices nought to six -- and
+     * H'22AD68's bound is H'06. V2's is nine entries: it has a second
+     * length pair at its 4 and 5, and its index 3 writes H'11F0C9 and
+     * H'11F0CA, which are V2's RAM. V1's index 3 writes H'11EEED, and its
+     * index 2 is rx_length_low -- the OR with the zero test -- where V2's
+     * is the OR alone.
+     *
+     * The address the byte goes to is worked out differently as well.
+     * H'22AE1E multiplies H'0FFFFC by H'0FFFFD, sign-extends that to a
+     * longword and multiplies it by H'11EEED; V2 adds the word at H'11F0CA
+     * instead. And H'22AEC2 compares the index less SIX with the length,
+     * where V2 uses eight. */
     switch (i) {
     case 0x0000: return;
     case 0x0001: rx_length_high(); return;
-    case 0x0002:
-        REG16(0x0011EEE2UL) =
-            (u16)(REG16(0x0011EEE2UL) | (u16)REG8(0x0011EEDDUL));
-        return;
-    case 0x0003:
-        REG8(0x0011F0C9UL) = REG8(0x0011EEDDUL);
-        if (REG8(0x0011EEDDUL) == 0) REG16(0x0011F0CAUL) = 0x0000;
-        return;
-    case 0x0004: REG16(0x0011EEE2UL) = (u16)((u16)REG8(0x0011EEDDUL) << 8); return;
-    case 0x0005:
-        REG16(0x0011EEE2UL) =
-            (u16)(REG16(0x0011EEE2UL) | (u16)REG8(0x0011EEDDUL));
-        return;
-    case 0x0006: REG8(0x000FFFFCUL) = REG8(0x0011EEDDUL); return;
-    case 0x0007: REG8(0x000FFFFDUL) = REG8(0x0011EEDDUL); return;
-    case 0x0008: REG8(0x000FFFFEUL) = REG8(0x0011EEDDUL); return;
+    case 0x0002: rx_length_low();  return;
+    case 0x0003: REG8(0x0011EEEDUL) = REG8(0x0011EEDDUL); return;
+    case 0x0004: REG8(0x000FFFFCUL) = REG8(0x0011EEDDUL); return;
+    case 0x0005: REG8(0x000FFFFDUL) = REG8(0x0011EEDDUL); return;
+    case 0x0006: REG8(0x000FFFFEUL) = REG8(0x0011EEDDUL); return;
     default: break;
     }
 
-    if (REG16(0x0011EEE2UL) == 0) rx_blk_sub4_arrived();
+    base = (u32)(long)(short)(u16)((u16)((u16)REG8(0x000FFFFCUL) *
+                                         (u16)REG8(0x000FFFFDUL)));
+    base = (u32)(base * (u32)REG8(0x0011EEEDUL));
 
     off = (u32)REG8(0x0011EED9UL);
     for (n = 0; n < 9; n++) off <<= 1;
     off += (u32)(u16)i;
     off -= 9;
+    base += off;
 
-    at  = (u32)REG16(0x0011F0CAUL) + off;
-    REG32(0x0011EEEEUL) = off;
-    end = REG32(0x0011EEE8UL);
-    at += end;
-    end += 0x00010000UL;
+    at  = REG32(0x0011EEE8UL) + base;
+    REG32(0x0011EEEEUL) = base;
+    end = REG32(0x0011EEE8UL) + 0x00010000UL;
     REG32(0x0011EEE4UL) = at;
     if (end < at) {
         REG16(0x00110C8AUL) = (u16)(REG16(0x00110C8AUL) | 0x0020);
@@ -1293,9 +1299,9 @@ static void rx_blk_sub4(void)
 
     REG8(REG32(0x0011EEE4UL)) = REG8(0x0011EEDDUL);
 
-    if ((u16)(i - 8) == REG16(0x0011EEE2UL)) {
+    if ((u16)(i - 6) == REG16(0x0011EEE2UL)) {
         if (REG16(0x0011EEE2UL) < 0x0200) rx_blk_sub4_arrived();
-        else                            REG8(0x0011EED8UL) = 0x02;
+        else                              REG8(0x0011EED8UL) = 0x02;
     }
 }
 
@@ -1417,7 +1423,8 @@ static void rx_msg_05(void)
         break;
     case 0x0B: rx_blk_sub11(); break;
     case 0x0C:
-        if (REG16(0x0011EEE0UL) == 0x0000) REG16(0x0011EEE2UL) = 0x0004;
+        /* H'22B2EC. The length is three, not V2's four. */
+        if (REG16(0x0011EEE0UL) == 0x0000) REG16(0x0011EEE2UL) = 0x0003;
         else rx_store(0x000FFFF3UL + REG16(0x0011EEE0UL));
         break;
     case 0x0D:
