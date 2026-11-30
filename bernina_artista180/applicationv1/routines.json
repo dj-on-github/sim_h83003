@@ -243919,6 +243919,46 @@
     "11EED8": "00",
     "110C8E": "00"
    }
+  },
+  {
+   "name": "module_hoop_screen (value 61, the second already at the ceiling)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "61",
+    "115916:1": "32",
+    "115917:1": "32",
+    "115916:01": "32",
+    "115917:01": "64"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_hoop_screen (value 61, the first already at the ceiling)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "61",
+    "115916:1": "32",
+    "115917:1": "32",
+    "115916:01": "64",
+    "115917:01": "32"
+   },
+   "original": {
+    "addr": "225394"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
   }
  ],
  "fills": {
