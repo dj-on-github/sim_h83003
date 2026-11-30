@@ -356,3 +356,29 @@ constants against the values its cases produce; look for cases whose value
 is V2's by the +5/+9 test; and read the step counts a passing run prints --
 coverage.dart --partial puts the same question as "how much of this routine
 has never run".
+
+## Each side writing its own frame, six bytes apart
+
+RoutineComparer already leaves out the H'2000 below the stack pointer, and
+says why: the two sides push different things in different orders. Two
+routines wrote ABOVE it instead -- panel_strips_drop_4e at H'FFF66E and
+H'FFF672 against the rebuild's H'FFF674 and H'FFF678, four zeros either way,
+and panel_marks_screen's "accepted, H'45 dropped" the same six bytes apart
+at H'FFF65A. Both run rom_flash_write, which is the ROM's own routine and
+uses the space above the caller's frame; the C's frame sits six bytes higher
+than V1's, so each side zeroes its own copy of the same buffer.
+
+They carry a per-case "exclude" for the range now. That is the harness
+saying what it already says about the frame below: a difference in where a
+routine's own locals live is not a difference in what it does. The exclude
+is written narrow -- H'30 bytes, or H'80 for the one that lands in the
+machine's own stack at H'11FF80 -- so a write anywhere else in that region
+would still be caught.
+
+screen_body_2B is not of this kind and keeps no exclude: sew_settings_screen
+reaches message_show_held with an uninitialised [index], which is what the
+original does, and the value that index happens to hold goes into H'115896
+and picks the box hitbox_set_state paints. V1's frame holds H'403C there and
+gcc's holds H'5888, so the two write different latches and paint different
+boxes. There is nothing to exclude, because the addresses the garbage picks
+out are real ones.

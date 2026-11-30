@@ -116641,7 +116641,10 @@
    "rebuilt": {
     "symbol": "_panel_strips_drop_4e"
    },
-   "fillBase": "f187"
+   "fillBase": "f187",
+   "exclude": [
+    "FFF660:30"
+   ]
   },
   {
    "name": "panel_strips_drop_4e (one strip without it)",
@@ -116663,7 +116666,10 @@
    "rebuilt": {
     "symbol": "_panel_strips_drop_4e"
    },
-   "fillBase": "f187"
+   "fillBase": "f187",
+   "exclude": [
+    "FFF660:30"
+   ]
   },
   {
    "name": "panel_marks_screen (the first pass, strip 0)",
@@ -117899,7 +117905,10 @@
     },
     "result": "r0l"
    },
-   "fillBase": "f028"
+   "fillBase": "f028",
+   "exclude": [
+    "11FF80:80"
+   ]
   },
   {
    "name": "panel_marks_screen (accepted)",
@@ -117994,7 +118003,10 @@
     },
     "result": "r0l"
    },
-   "fillBase": "f028"
+   "fillBase": "f028",
+   "exclude": [
+    "FFF650:30"
+   ]
   },
   {
    "name": "panel_marks_screen (accepted, H'45 both ways)",
