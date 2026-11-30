@@ -291,3 +291,26 @@ This is not the overrun class above: there both builds overrun by the same
 amount and the exclude would have hidden live stack. Here the original
 writes somewhere the C cannot be made to write, because where it writes is
 not a function of anything the C has.
+
+## A fill of "ADDR:2" repeats one BYTE -- it does not write a word
+
+composeFill turns `"ADDR:LEN": "VAL"` into LEN byte writes of hex(VAL), so
+`"11EE8E:2": "0005"` puts H'05 in both bytes and the word reads H'0505, not
+H'0005. A case written that way does not set up what its name says.
+
+It showed up on queue_settings_track, whose twelve "something moved" arms
+compare a live byte against a saved word at H'11EE8E..H'11EEA4. Eight cases
+all ran in thirty-eight steps and the four new per-field ones did too: with
+the saved words holding H'0505 and H'0000, the first comparison always
+differed and the first arm always fired, so eleven of the twelve arms had
+never run. Writing the two bytes separately -- `"11EE8E:1": "00"` and
+`"11EE8F:1": "05"` -- gave each arm its own step count and left "nothing
+moved at all" writing nothing, which is what it should do.
+
+The same slip was in bar_needle's five mark cases (H'119E1A onwards); fixed
+the same way, and "bar_needle 20->20" now writes nothing.
+
+One is left on purpose: `"11A6C0:2": "1234"` in eighty-seven of the fill
+bases, which 2078 cases use. The byte there is a marker a routine is not
+supposed to overwrite, and H'3434 serves that as well as H'1234 would, so
+it is not worth re-running 2078 cases to change it.
