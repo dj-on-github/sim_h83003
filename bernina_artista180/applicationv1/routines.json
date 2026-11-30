@@ -102329,6 +102329,91 @@
    "fillBase": "f072"
   },
   {
+   "name": "screen_request (79 from 02, the flag 11588E set)",
+   "boot": 1900000,
+   "fill": {
+    "115883:1": "02",
+    "11588E:1": "01"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (79 from 30, the flag 11588E set)",
+   "boot": 1900000,
+   "fill": {
+    "115883:1": "30",
+    "11588E:1": "01"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (79 from 02, 11588E holds a screen number)",
+   "boot": 1900000,
+   "fill": {
+    "115883:1": "02",
+    "11588E:1": "12"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (77 from 44, the flag 11588E set)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "77",
+    "115883:1": "44",
+    "11588E:1": "01"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
    "name": "screen_request (79 from 45)",
    "boot": 1900000,
    "fill": {
@@ -182340,6 +182425,100 @@
     "FFFEC1:1": "02"
    },
    "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_colour_back (the state H'04)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "110C8F:1": "01",
+    "0FFFF8:1": "08",
+    "FFFF8:1": "04"
+   },
+   "original": {
+    "addr": "231A0A"
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_back"
+   },
+   "fillBase": "f029",
+   "uncapped": true
+  },
+  {
+   "name": "module_colour_back (the state H'05)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "110C8F:1": "01",
+    "0FFFF8:1": "08",
+    "FFFF8:1": "05"
+   },
+   "original": {
+    "addr": "231A0A"
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_back"
+   },
+   "fillBase": "f029",
+   "uncapped": true
+  },
+  {
+   "name": "module_colour_run (the state H'02)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "231786"
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_run"
+   },
+   "fillBase": "f041",
+   "fill": {
+    "FFFF8:1": "02",
+    "110C8F:1": "01"
+   },
+   "uncapped": true
+  },
+  {
+   "name": "module_colour_run (the state H'03)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "231786"
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_run"
+   },
+   "fillBase": "f041",
+   "fill": {
+    "FFFF8:1": "03",
+    "110C8F:1": "01"
+   },
    "uncapped": true
   }
  ],

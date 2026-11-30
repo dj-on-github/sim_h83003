@@ -508,7 +508,9 @@ void pattern_flags_clear_all(void)
     REG8(0x00115DACUL) = 0x00;
 }
 
-/* NOT PLACED. A screen handed over, with three ways of getting there.
+/* NOT PLACED, AND NOW WITH NO CALLER AT ALL.
+ *
+ * A screen handed over.
  *
  * While H'1158DE is up the change is only asked for -- dialog 3 puts the
  * question -- and the only preparation done is for screen H'41. Otherwise
@@ -525,7 +527,13 @@ void pattern_flags_clear_all(void)
  * there, which is the first thing this routine does. The eleven readers
  * treat it as a flag too.
  *
- * Its three call sites are left as they are rather than guessed at. */
+ * All three of the call sites the port had are gone, each one checked
+ * against V1's image and found to be V2's: screen_touch's message H'0F
+ * (H'21AE56 remembers the screen and switches to H'41), its message H'72
+ * (H'21B2F2 backs out), and screen_request's H'79 (H'21D366 switches to
+ * H'12 with nothing looked at first). The routine and dialog_show below
+ * it are kept because the code is at H'21C9xx in the image, but nothing
+ * in the build reaches them. */
 void screen_hand_over(u8 screen)
 {
     REG8(0x0011588EUL) = screen;

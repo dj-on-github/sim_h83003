@@ -1493,13 +1493,14 @@ void screen_request(void)
         }
         /* falls through -- a machine that is neither gets H'74's body */
 
+    /* H'21D366. Eleven instructions: the module screen, with nothing
+     * looked at first. V2 reads H'11588E here and, when it is set, backs
+     * out of the screen it is on and hands H'12 over instead; V1 has no
+     * such test. V1 writes H'11588E in two places only, H'21C9D8 and
+     * H'21C9F6, and both write a flag rather than a screen number, so
+     * there is nothing here for screen_back_out to have been given. */
     case KEY_MODULE:
-        if (REG8(0x0011588EUL) != 0) {
-            screen_back_out(REG8(0x00115883UL));
-            screen_hand_over(0x12);
-        } else {
-            screen_switch(0x12, 0x01, 0x00);
-        }
+        screen_switch(0x12, 0x01, 0x00);
         return;
 
     case KEY_HELP:
