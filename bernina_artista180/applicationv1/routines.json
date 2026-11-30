@@ -43627,12 +43627,23 @@
     "symbol": "_module_hoop_fits",
     "result": "r0l"
    },
-   "fillBase": "f121"
+   "fillBase": "f121",
+   "fill": {
+    "115907:1": "00",
+    "115908:1": "00",
+    "11590F:1": "00",
+    "115910:1": "00"
+   }
   },
   {
    "name": "module_hoop_fits (centred, flipped)",
    "boot": 1900000,
-   "fill": {},
+   "fill": {
+    "115907:1": "00",
+    "115908:1": "00",
+    "11590F:1": "01",
+    "115910:1": "00"
+   },
    "original": {
     "addr": "232E20",
     "result": "r6l"
@@ -43646,7 +43657,12 @@
   {
    "name": "module_hoop_fits (turned, fits)",
    "boot": 1900000,
-   "fill": {},
+   "fill": {
+    "115907:1": "00",
+    "115908:1": "00",
+    "11590F:1": "00",
+    "115910:1": "0F"
+   },
    "original": {
     "addr": "232E20",
     "result": "r6l"
@@ -43763,7 +43779,10 @@
   {
    "name": "module_hoop_fits (pushed right)",
    "boot": 1900000,
-   "fill": {},
+   "fill": {
+    "115907:1": "20",
+    "115908:1": "00"
+   },
    "original": {
     "addr": "232E20",
     "result": "r6l"
@@ -43777,7 +43796,10 @@
   {
    "name": "module_hoop_fits (pushed left)",
    "boot": 1900000,
-   "fill": {},
+   "fill": {
+    "115907:1": "E0",
+    "115908:1": "00"
+   },
    "original": {
     "addr": "232E20",
     "result": "r6l"
@@ -43791,7 +43813,10 @@
   {
    "name": "module_hoop_fits (pushed down)",
    "boot": 1900000,
-   "fill": {},
+   "fill": {
+    "115907:1": "00",
+    "115908:1": "20"
+   },
    "original": {
     "addr": "232E20",
     "result": "r6l"
@@ -47321,7 +47346,10 @@
   {
    "name": "module_hoop_fits (pushed just inside)",
    "boot": 1900000,
-   "fill": {},
+   "fill": {
+    "115907:1": "01",
+    "115908:1": "01"
+   },
    "original": {
     "addr": "232E20",
     "result": "r6l"
@@ -47335,7 +47363,10 @@
   {
    "name": "module_hoop_fits (pushed nearer the edge)",
    "boot": 1900000,
-   "fill": {},
+   "fill": {
+    "115907:1": "40",
+    "115908:1": "40"
+   },
    "original": {
     "addr": "232E20",
     "result": "r6l"

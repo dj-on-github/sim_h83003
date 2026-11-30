@@ -853,3 +853,42 @@ Until then these eight are a known population and their lay-out arms are
 unverified. Do NOT raise their budgets: four hundred million steps on both
 sides is twenty minutes of a full run for one case, and it does not
 finish.
+
+## Eight hundred cases that are the same run under another name
+
+tools/dupcase.py groups the cases by everything that decides what actually
+happens -- the composed fill, the seed, the arguments, the boot, the
+excludes -- and prints the groups with more than one member. On this tree:
+
+    7,949 cases, 806 of them in 256 groups that are the same run
+
+550 of those are redundant: 294 in screen_touch, 41 in screen_action, 18 in
+module_busy, 11 in module_sizes_screen, and a long tail of twos and threes
+across 92 routines. Every one of them has a name that claims a distinction
+the fill does not make.
+
+The clearest were module_hoop_fits's eight. "centred, fits", "centred,
+flipped", "turned, fits", "pushed right", "pushed left", "pushed down",
+"pushed just inside" and "pushed nearer the edge" all had an empty fill, so
+all eight were the same geometry -- and the three later cases in the same
+family DO set H'115907 and H'115908 for the offsets and H'11590F and
+H'115910 for the flip and the turn, which is what the eight were named
+for. They set them now.
+
+The rest are harder and are left standing for the moment, with the count
+written down so nobody mistakes the case total for the number of distinct
+runs. The two shapes they come in:
+
+  * a name claiming an index nothing sets. screen_touch's seventeen
+    "(44, msg 17, pair 01)" to "pair 10" differ in name only; what a pair
+    would be is the value word of the box the touch lands on, which means
+    working out which box that is from the base's coordinates first.
+  * a name carrying a V2 ADDRESS. module_busy's cases are named for
+    H'114D50, H'114D51, H'114DB9, H'114D87, H'114D7E, H'114D72 and
+    H'114D4F -- every one of them V2's RAM -- while their fill bases set
+    the translated bytes. Two bases that translate to the same thing then
+    give two cases with one run and two names.
+
+Neither costs coverage: screen_touch, screen_action and module_busy all run
+every byte they have. What it costs is the meaning of the figures, which is
+why the tool exists.
