@@ -1601,6 +1601,15 @@ cases, and they are the rows where a wrong constant does the most damage:
 a wrong shift destination moves a run of boxes to the wrong place. Before
 this, nothing in the suite would have noticed either of them.
 
+The other two of V1's fourteen sites, H'21596C and H'215A04 with
+(1, H'0C, 3), are pattern_list_screen's, and the C writes them out
+separately rather than through strip_page -- value H'17 calls
+hitbox_list_scroll_back and H'18 calls hitbox_list_scroll_on, each behind
+its own guard byte. Swapping the two calls fails three cases: "scroll
+back", "scroll on" and "scroll back, paired screen". So that pair is pinned
+as well, and all fourteen of V1's scroll sites are now accounted for -- the
+twelve through the five-row switch and these two directly.
+
 The "list NN" family on screen H'02 is worth a note of its own: seven list
 values times two directions, all fourteen byte for byte identical at
 168,866 steps and 37 bytes. They vary box one's slot value, which the
