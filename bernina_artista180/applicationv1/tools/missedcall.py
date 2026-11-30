@@ -140,7 +140,23 @@ def bodies():
             if name is None:
                 if not in_block and s.startswith('/*'):
                     blocks.append([s])
-                    in_block = not s.endswith('*/')
+                    # '*/' ANYWHERE closes it, not only at the end of the
+                    # line. app_panel.c writes seven routines as
+                    # "/* H'236812 */ void module_hoop_up(void) { ... }",
+                    # and testing endswith('*/') left the comment open, so
+                    # all seven lines were swallowed into one block and the
+                    # next real routine inherited H'236812 as its claim.
+                    in_block = '*/' not in s
+                    if not in_block:
+                        # and the routine on that same line is a routine.
+                        tail = s[s.index('*/') + 2:].strip()
+                        m2 = FUNC.match(tail)
+                        if m2 and not tail.startswith('static'):
+                            hit = ADDR.findall(s[:s.index('*/')])
+                            if hit:
+                                out[m2.group(1)] = [
+                                    [int(hit[0], 16)], tail]
+                            blocks = []
                     continue
                 if in_block:
                     blocks[-1].append(s)
@@ -148,6 +164,17 @@ def bodies():
                         in_block = False
                     continue
                 m = FUNC.match(line)
+                # A `static` routine is one the PORT invented -- V1's own
+                # routines all have addresses, and the port's helpers do
+                # not. So when a comment heads a block, the address belongs
+                # to the first NON-static routine under it, not to the
+                # static helpers that come first. That is what
+                # stitch_stop_ask and foot_ramp_one were taking from
+                # stitch_next_or_variant and foot_ramp.
+                if m and line.lstrip().startswith('static') \
+                        and line.rstrip().endswith(('{', ')')) \
+                        and not line.rstrip().endswith(';'):
+                    continue
                 if m and line.rstrip().endswith(('{', ')')) \
                         and not line.rstrip().endswith(';'):
                     text = ' '.join(' '.join(b) for b in blocks)
