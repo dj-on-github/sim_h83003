@@ -17749,7 +17749,14 @@
    "name": "service_pass (pedal down)",
    "boot": 1900000,
    "fill": {
-    "FFFEC3:1": "01"
+    "1158F5:08": "00",
+    "1158F7:1": "80",
+    "FFFEC4:1": "00",
+    "110D04:1": "00",
+    "110D23:1": "00",
+    "110D06:1": "00",
+    "FFFEC3:1": "01",
+    "FFFEC8:1": "55"
    },
    "seed": {
     "110D1E": "00",
@@ -199737,6 +199744,294 @@
     "symbol": "_module_list_back"
    },
    "fillBase": "f005"
+  },
+  {
+   "name": "foot_ramp (both still ramping)",
+   "boot": 1900000,
+   "seed": {
+    "110D0C": "00",
+    "FFFEF3": "20",
+    "FFFEF4": "30",
+    "FFFEEA": "03",
+    "119DE3": "00",
+    "119DE4": "00"
+   },
+   "original": {
+    "addr": "208DF2"
+   },
+   "rebuilt": {
+    "symbol": "_foot_ramp"
+   },
+   "fillBase": "f227",
+   "fill": {
+    "FFFEF3:1": "00",
+    "FFFEF4:1": "00",
+    "110D0C:1": "00"
+   }
+  },
+  {
+   "name": "foot_ramp (the first ramping, the second not)",
+   "boot": 1900000,
+   "seed": {
+    "110D0C": "00",
+    "FFFEF3": "20",
+    "FFFEF4": "30",
+    "FFFEEA": "03",
+    "119DE3": "00",
+    "119DE4": "00"
+   },
+   "original": {
+    "addr": "208DF2"
+   },
+   "rebuilt": {
+    "symbol": "_foot_ramp"
+   },
+   "fillBase": "f227",
+   "fill": {
+    "FFFEF3:1": "00",
+    "FFFEF4:1": "09",
+    "110D0C:1": "00"
+   }
+  },
+  {
+   "name": "foot_test_step (the foot not asked for)",
+   "boot": 1900000,
+   "seed": {
+    "110D0C": "00",
+    "FFFED4": "01",
+    "FFFEF3": "20",
+    "FFFEF4": "30",
+    "119DE3": "00",
+    "119DE4": "00",
+    "FFFEEA": "00",
+    "FFFEC1": "50"
+   },
+   "original": {
+    "addr": "208FAA"
+   },
+   "rebuilt": {
+    "symbol": "_foot_test_step"
+   },
+   "fillBase": "f227",
+   "fill": {
+    "110D0C:1": "00",
+    "FFFED4:1": "00"
+   }
+  },
+  {
+   "name": "foot_test_step (both stops done and backed off)",
+   "boot": 1900000,
+   "seed": {
+    "110D0C": "18",
+    "FFFED4": "01",
+    "FFFEF3": "20",
+    "FFFEF4": "30",
+    "119DE3": "00",
+    "119DE4": "00",
+    "FFFEEA": "00",
+    "FFFEC1": "50"
+   },
+   "original": {
+    "addr": "208FAA"
+   },
+   "rebuilt": {
+    "symbol": "_foot_test_step"
+   },
+   "fillBase": "f227",
+   "fill": {
+    "110D0C:1": "38",
+    "FFFED4:1": "01"
+   }
+  },
+  {
+   "name": "service_pass (pedal down, the flag already up)",
+   "boot": 1900000,
+   "fill": {
+    "1158F5:08": "00",
+    "1158F7:1": "80",
+    "FFFEC4:1": "00",
+    "110D04:1": "00",
+    "110D23:1": "00",
+    "110D06:1": "80",
+    "FFFEC3:1": "01",
+    "FFFEC8:1": "55"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "2085D0"
+   },
+   "rebuilt": {
+    "symbol": "_service_pass"
+   },
+   "fillBase": "f499"
+  },
+  {
+   "name": "knob_a_track was=05 (a state of neither)",
+   "boot": 1900000,
+   "fill": {
+    "119DDC:1": "05",
+    "FFFFD7:1": "00"
+   },
+   "original": {
+    "addr": "20782E",
+    "regs": {
+     "er6": "20"
+    },
+    "stack": {
+     "4": "2:C8"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_knob_a_track",
+    "regs": {
+     "er0": "20",
+     "er1": "C8"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f066"
+  },
+  {
+   "name": "knob_b_track was=05 (a state of neither)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2078BC",
+    "regs": {
+     "er6": "20"
+    },
+    "stack": {
+     "4": "2:C8"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_knob_b_track",
+    "regs": {
+     "er0": "20",
+     "er1": "C8"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f082",
+   "fill": {
+    "119DDD:1": "05",
+    "FFFFD7:1": "00"
+   }
+  },
+  {
+   "name": "service_analog_show (one pass, the panel already away)",
+   "boot": 1900000,
+   "fill": {
+    "1158F5:08": "00",
+    "1158F9:1": "80",
+    "1158FB:1": "40",
+    "FFFEC5:1": "00",
+    "FFFEF0:2": "00",
+    "FFFEE4:1": "00",
+    "FFFEE7:1": "00"
+   },
+   "original": {
+    "addr": "208548"
+   },
+   "rebuilt": {
+    "symbol": "_service_analog_show"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "service_analog_show (one pass, both channels full)",
+   "boot": 1900000,
+   "fill": {
+    "1158F5:08": "00",
+    "1158F9:1": "FF",
+    "1158FB:1": "FF",
+    "FFFEC5:1": "00",
+    "FFFEF0:2": "00",
+    "FFFEE4:1": "00",
+    "FFFEE7:1": "00"
+   },
+   "original": {
+    "addr": "208548"
+   },
+   "rebuilt": {
+    "symbol": "_service_analog_show"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "foot_offset_apply (the first stop never ended)",
+   "boot": 1900000,
+   "seed": {
+    "FFFEF3": "20",
+    "FFFEF4": "04",
+    "110D0C": "00",
+    "FFFEC1": "50"
+   },
+   "original": {
+    "addr": "208D7A"
+   },
+   "rebuilt": {
+    "symbol": "_foot_offset_apply"
+   },
+   "fillBase": "f227",
+   "fill": {
+    "FFFEF3:1": "FF",
+    "FFFEF4:1": "40",
+    "110D0C:1": "00"
+   }
+  },
+  {
+   "name": "foot_offset_apply (the second stop never ended)",
+   "boot": 1900000,
+   "seed": {
+    "FFFEF3": "20",
+    "FFFEF4": "04",
+    "110D0C": "00",
+    "FFFEC1": "50"
+   },
+   "original": {
+    "addr": "208D7A"
+   },
+   "rebuilt": {
+    "symbol": "_foot_offset_apply"
+   },
+   "fillBase": "f227",
+   "fill": {
+    "FFFEF3:1": "40",
+    "FFFEF4:1": "FF",
+    "110D0C:1": "00"
+   }
+  },
+  {
+   "name": "foot_offset_apply (both stops good)",
+   "boot": 1900000,
+   "seed": {
+    "FFFEF3": "20",
+    "FFFEF4": "04",
+    "110D0C": "00",
+    "FFFEC1": "50"
+   },
+   "original": {
+    "addr": "208D7A"
+   },
+   "rebuilt": {
+    "symbol": "_foot_offset_apply"
+   },
+   "fillBase": "f227",
+   "fill": {
+    "FFFEF3:1": "40",
+    "FFFEF4:1": "50",
+    "110D0C:1": "00"
+   }
   }
  ],
  "fills": {
