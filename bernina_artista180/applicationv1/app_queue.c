@@ -93,13 +93,28 @@ void queue_group_start(void)
     }
 }
 
-/* H'203580. Once every H'65 passes, walks the rest of the queue: if any
- * pattern in it is a group, the count at H'FFFEEB goes up from 1 to H'28,
- * and a run head of H'15 raises bit 7 of H'110D0C. */
+/* H'201994. Once every H'65 passes, walks the queue from the start of the
+ * current group and decides bit 7 of H'110D0C.
+ *
+ * Each entry's pattern number is its first word masked with H'03FF plus its
+ * byte H'0A, and what is asked of it depends on bytes H'08 and H'09: when
+ * both are nought, the catalogue's byte H'17 for that pattern deciding
+ * (H'14 raises the bit), and otherwise the number itself, H'0226..H'0248
+ * raising it. Either way the bit going up ends the walk and the bit coming
+ * down carries on to the next entry.
+ *
+ * V2's H'203580 starts at the entry AFTER the group start, clears the bit
+ * and sets H'FFFEEB to H'01 before the walk, asks pattern_is_group and
+ * stitch_run_head rather than reading the bytes, and writes H'28 into
+ * H'FFFEEB for a group. V1 writes H'FFFEEB nowhere and has no pre-clear.
+ *
+ * The test that ends the walk is the CURRENT position's entry, not the one
+ * being looked at: H'2019D6 reads H'FFFEFE inside the loop. So the walk
+ * either runs to H'1158D2 or does not start.
+ */
 void queue_scan_service(void)
 {
     u16 i;
-    u16 n;
 
     if (REG8(0x00119DB5UL) < 0x64) {
         REG8(0x00119DB5UL)++;
@@ -107,14 +122,27 @@ void queue_scan_service(void)
     }
 
     REG8(0x00119DB5UL) = 0;
-    REG8(0x00110D0CUL) &= (u8)~0x80;
-    REG8(0xFFFEEBUL) = 0x01;
 
-    for (i = (u16)(QUEUE_GROUP + 1); i <= QUEUE_LAST; i++) {
-        if ((queue_entry_ref(i) & 0x03FF) == QUEUE_END) break;
-        n = queue_pattern(i);
-        if (pattern_is_group(n) != 0) REG8(0xFFFEEBUL) = 0x28;
-        if (stitch_run_head(n) == 0x0015) REG8(0x00110D0CUL) |= 0x80;
+    for (i = QUEUE_GROUP; i <= QUEUE_LAST; i++) {
+        const u32 e = queue_entry(i);
+        u16 n;
+
+        if ((queue_entry_ref(QUEUE_POS) & 0x03FF) == QUEUE_END) return;
+
+        n = (u16)((u16)(queue_entry_ref(i) & 0x03FF) + (u16)REG8(e + 0x0A));
+
+        if ((u16)((u16)REG8(e + 0x08) + (u16)REG8(e + 0x09)) != 0) {
+            if (n >= 0x0226 && n <= 0x0248) {
+                REG8(0x00110D0CUL) |= 0x80;
+                return;
+            }
+        } else {
+            if (REG8(stitch_record(n) + 0x17) == 0x14) {
+                REG8(0x00110D0CUL) |= 0x80;
+                return;
+            }
+        }
+        REG8(0x00110D0CUL) &= (u8)~0x80;
     }
 }
 
@@ -235,14 +263,17 @@ void sew_speed_limit_scale(void)
     REG8(0xFFFECBUL) = v;
 }
 
-/* H'2061D6. Everything that has to be looked at once a pass. */
+/* H'2041C0. Everything that has to be looked at once a pass.
+ *
+ * NINE calls. V2's H'2061D6 makes ten: it has both of the H'FFFEF9 latch
+ * routines, H'20189E and H'201864, and V1 has only the one slot, which
+ * holds the single routine sew_latch_7D4_7 below. */
 void sew_service(void)
 {
     u8 v;
 
     sew_repeat_service();
     queue_advance();
-    sew_latch_7DF();
     sew_latch_7D4_7();
     sew_needle_stop_pin();
     sew_set_67D_5();
@@ -250,6 +281,12 @@ void sew_service(void)
     sew_watch_7E1();
     sew_speed_limit_scale();
     sew_watch_7DE();
+
+    /* H'2041E8. Not in V2, which goes straight from the ten calls to the
+     * H'115D95 block below. */
+    if ((REG8(0x00110D09UL) & 0x04) && !(REG8(0x00110D04UL) & 0x80)) {
+        REG8(0x00110D09UL) &= (u8)~0x04;
+    }
 
     v = REG8(0x00115D95UL);
     if (!(v & 0x08)) {
@@ -269,9 +306,10 @@ void sew_service(void)
         REG8(0x00110D0BUL) &= (u8)~0x04;
     }
 
-    if ((REG8(0x00110D08UL) & 0x02) && !(REG8(0x00110D04UL) & 0x80)) {
-        queue_scan_service();
-    }
+    /* H'204258 asks H'110D04 alone. V2's H'206266 asks H'114D82 bit 1
+     * first -- H'110D08 here -- and the port kept it, which stopped the
+     * queue walk from ever running. */
+    if (!(REG8(0x00110D04UL) & 0x80)) queue_scan_service();
 }
 
 /* H'203280 and the two handlers its table selects between, H'2033DC and
@@ -481,61 +519,26 @@ void stitch_variants_build(void)
     }
 }
 
-/* H'204FBE, H'20820C. Two three-step state machines that wait for a stepper
- * to report itself idle -- H'FFFED4 and H'FFFED6 are the step states the
- * timer handlers keep -- and record a limit once it has. Until then, and
- * after the third step, the limits read H'FF, which means "no limit yet". */
-void home_state_b(void)
-{
-    u8 st = REG8(0x0011A384UL);
+/* V2's home_state_b (H'208198) and home_state_c (H'20820C) are not in this
+ * build. V1's sew_mechanism_service and sew_params_writeback both call
+ * H'204FBE in home_state_b's slot, and H'204FBE is display_refresh_tick --
+ * the body there counts H'110D28 and sets bit 7 on three panel numbers, not
+ * a stepper state machine. home_state_c has no slot at all. So the two
+ * three-step waits on H'FFFED4/H'FFFED6, the limits at H'115CA1 and
+ * H'115CA2/H'115CA3, and the state bytes H'11A384/H'11A385 that went with
+ * them are all V2's; their four cases named H'204FBE and were running the
+ * refresh tick.
+ */
 
-    if (st == 0x00) {
-        if (REG8(0x00110D04UL) & 0x02) REG8(0x0011A384UL) = 0x01;
-    } else if (st == 0x01) {
-        if (REG8(0xFFFED4UL) == 0x01) {
-            REG8(0x00115CA1UL) = (u8)(REG8(0xFFFED8UL) + 0x66);
-            REG8(0x0011A384UL) = 0x02;
-        }
-    } else if (st == 0x02) {
-        if (REG8(0xFFFED4UL) == 0x01) {
-            REG8(0xFFFED5UL) = 0xFF;
-            REG8(0x0011A384UL) = 0x03;
-        }
-    } else {
-        REG8(0xFFFED5UL) = 0xFF;
-    }
-}
-
-void home_state_c(void)
-{
-    u8 st = REG8(0x0011A385UL);
-
-    if (st == 0x00) {
-        if (REG8(0x00110D04UL) & 0x20) REG8(0x0011A385UL) = 0x01;
-    } else if (st == 0x01) {
-        if (REG8(0xFFFED6UL) == 0x01) {
-            REG8(0x00115CA2UL) = 0x19;
-            REG8(0x00115CA3UL) = 0x19;
-            REG8(0x0011A385UL) = 0x02;
-        }
-    } else if (st == 0x02) {
-        if (REG8(0xFFFED6UL) == 0x01) {
-            REG8(0x00115CA2UL) = 0xFF;
-            REG8(0x00115CA3UL) = 0xFF;
-            REG8(0x0011A385UL) = 0x03;
-        }
-    } else {
-        REG8(0x00115CA2UL) = 0xFF;
-        REG8(0x00115CA3UL) = 0xFF;
-    }
-}
-
-/* H'205DD4. */
+/* H'205DD4. Two calls and a bit.
+ *
+ * V2's H'20828C calls home_state_b and home_state_c and writes H'1B into
+ * H'115CA0 between them and sew_limit_6BB. V1 calls display_refresh_tick
+ * and sew_limit_6BB and writes H'115CA0 nowhere -- that store was reaching
+ * every service tick through stitch_state_init. */
 void sew_mechanism_service(void)
 {
-    home_state_b();
-    home_state_c();
-    REG8(0x00115CA0UL) = 0x1B;
+    display_refresh_tick();
     sew_limit_6BB();
     if (!(REG8(0x00110D04UL) & 0x80)) REG8(0xFFFEC7UL) &= (u8)~0x40;
 }
@@ -1347,6 +1350,80 @@ void sew_params_from_working(u16 n)
         REG8(0x00115D88UL) = REG8(w + 11);
         REG16(0x00110D00UL) = REG16(w + 12);
         REG16(0x00110D02UL) = REG16(w + 14);
+    }
+}
+
+/* H'204860. The six parameters the operator is working with written back
+ * into one pattern's sixteen-byte copy -- the exact inverse of
+ * sew_params_from_working above, field for field.
+ *
+ * Byte 0 of the copy is the kind. What goes back into it is the kind that
+ * was already there, with bit 7 kept and nothing else, unless the low six
+ * bits read as nought -- then H'01 -- or bit 6 of H'115D95 is up, which
+ * makes it H'02 and sends H'115C86 to byte 3 instead of byte 2.
+ *
+ * Not reached from V2's build at all: V2's stitch_state_init does this work
+ * inline through H'203632.
+ */
+void sew_params_to_working(u16 n)
+{
+    const u32 w = stitch_work(n);
+    u8 kind = (u8)(REG8(w) & 0x3F);
+
+    if (kind == 0) kind = 0x01;
+
+    REG8(w + 1) = REG8(0x00115C84UL);
+
+    if (STITCH_ALT_MODE) {
+        REG8(w + 3) = REG8(0x00115C86UL);
+        kind = 0x02;
+    } else {
+        REG8(w + 2) = REG8(0x00115C86UL);
+    }
+
+    REG8(w + 4) = REG8(0x00FFFEEAUL);
+    REG8(w + 5) = REG8(0x00FFFEECUL);
+    REG8(w + 9) = REG8(0x00FFFEFBUL);
+    REG8(w + 10) = REG8(0x00FFFEFCUL);
+    REG8(w + 11) = REG8(0x00115D88UL);
+    REG16(w + 12) = REG16(0x00110D00UL);
+    REG16(w + 14) = REG16(0x00110D02UL);
+
+    REG8(w) = (u8)(REG8(w) & 0x80);
+    REG8(w) = (u8)(REG8(w) | kind);
+}
+
+/* H'205DFA. The working copies brought up to date, called from
+ * stitch_state_init whenever H'115CB2 is not nought.
+ *
+ * It walks back from H'115CB2 through the catalogue while byte H'17 -- the
+ * category -- reads H'01, which is how an unlisted run is followed to the
+ * entry that owns it. Then that entry's category decides the shape: H'0F
+ * means a run of sixteen, and the copies from there forward are all
+ * written; anything else means the one entry at H'115CB2 and no more.
+ *
+ * V1-only, like sew_params_to_working: V2 reaches neither.
+ */
+void stitch_working_refresh(void)
+{
+    u16 at = REG16(0x00115CB2UL);
+    u8 cat;
+
+    for (;;) {
+        cat = REG8(stitch_record(at) + 0x17);
+        if (cat != 0x01) break;
+        at = (u16)(at - 1);
+    }
+
+    if (cat == 0x0F) {
+        u8 n;
+
+        for (n = 0; n <= 0x0F; n++) {
+            sew_params_to_working(at);
+            at = (u16)(at + 1);
+        }
+    } else {
+        sew_params_to_working(REG16(0x00115CB2UL));
     }
 }
 

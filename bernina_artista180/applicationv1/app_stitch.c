@@ -278,13 +278,13 @@ void sew_clear_busy_4(void)
     REG8(0x00115C93UL) = 0;
 }
 
-/* H'200D0A. */
+/* H'200D0A. Bit 6 of H'110D04 down, and nothing else: the exact opposite of
+ * sew_edge_off_b, and five instructions like it. V2's H'201834 is eleven --
+ * bit 7 of H'110D05 and bit 5 of H'FFFEF8 down and H'115DAC cleared on top
+ * -- and the port carried all three. */
 void sew_stop_flags_clear(void)
 {
     REG8(0x00110D04UL) &= (u8)~0x40;
-    REG8(0x00110D05UL) &= (u8)~0x80;
-    REG8(0xFFFEF8UL) &= (u8)~0x20;
-    REG8(0x00115DACUL) = 0;
 }
 
 /* H'201BB0. */
@@ -479,27 +479,90 @@ void sew_variant_load(void)
     sew_params_publish();
 }
 
-/* H'205B34. Which of the two data sets is in use decides whether the
- * alternate-mode bit is allowed to be on at all. */
+/* H'205B30. The widths capped for the mode the machine is in.
+ *
+ * The entry is H'205B30, two pushes before the H'205B34 the cases named --
+ * calling there left two words on the stack and the original never
+ * returned, which is why all three cases read as unrunnable.
+ *
+ * Three things happen in order. The low nibble of H'FFFEF6 is the mode; a
+ * mode of its own raises bit 0 of H'110D0D -- "take the width from the
+ * pattern" -- and pins H'FFFEEA at H'05. Then bit 4 of H'FFFEF8, the
+ * alternate-mode bit, is arbitrated: the H'AA data set never has it, and
+ * otherwise it follows H'FFFEF8 bits 2 and 3 or, failing those, bit 6 of
+ * H'110D0C. Last, one of three eight-entry tables gives the cap on the
+ * first width -- alternate mode, else the H'AA set, else the H'B4 set --
+ * and anything outside mode 1..8 takes the cap from H'FFFEE6 instead and
+ * republishes the pattern's own width while clearing the bit that asked.
+ * Both widths are then held down to their caps.
+ *
+ * The port had the arbitration and nothing else: not the mode nibble, not
+ * the three tables, and not the two clamps. That is the whole of the rest
+ * of this routine, and it runs from every service tick.
+ */
+static u8 mode_cap_default(void)
+{
+    const u8 cap = REG8(0xFFFEE6UL);
+
+    if (REG8(0x00110D0DUL) & 0x01) {
+        const u8 w = REG8(0x00115D97UL);
+
+        REG8(0x00115C84UL) = w;
+        REG8(0x00119DB3UL) = (u8)(w << 1);
+        REG8(0x00110D0DUL) &= (u8)~0x01;
+    }
+    return cap;
+}
+
 void sew_mode_arbitrate(void)
 {
+    static const u8 cap_alt[8] = { 0x4D, 0x4B, 0x3F, 0x33, 0x26, 0x1A, 0x0E, 0x00 };
+    static const u8 cap_aa[8]  = { 0x3A, 0x3C, 0x28, 0x14, 0x00, 0x00, 0x00, 0x00 };
+    static const u8 cap_b4[8]  = { 0x23, 0x24, 0x18, 0x0C, 0x00, 0x00, 0x00, 0x00 };
+
+    const u8 mode = (u8)(REG8(0xFFFEF6UL) & 0x0F);
+    const u8 idx = (u8)(mode - 1);
+    u8 cap;
     u8 v;
+
+    if (mode != 0) {
+        REG8(0x00110D0DUL) |= 0x01;
+        REG8(0xFFFEEAUL) = 0x05;
+    }
 
     if (STITCH_SET == 0xAA) {
         REG8(0xFFFEF8UL) &= (u8)~0x10;
-        return;
+    } else {
+        v = REG8(0xFFFEF8UL);
+        if ((v & 0x04) || (v & 0x08)) {
+            REG8(0xFFFEF8UL) = (u8)(v | 0x10);
+            if (REG8(0x00115D95UL) & 0x02) REG8(0x00110D0CUL) |= 0x40;
+            else                         REG8(0x00110D0CUL) &= (u8)~0x40;
+        } else if (REG8(0x00110D0CUL) & 0x40) {
+            REG8(0xFFFEF8UL) |=        0x10;
+        } else {
+            REG8(0xFFFEF8UL) &= (u8)~0x10;
+        }
     }
 
-    v = REG8(0xFFFEF8UL);
-    if ((v & 0x04) || (v & 0x08)) {
-        REG8(0xFFFEF8UL) = (u8)(v | 0x10);
-        if (REG8(0x00115D95UL) & 0x02) REG8(0x00110D0CUL) |= 0x40;
-        else                         REG8(0x00110D0CUL) &= (u8)~0x40;
-        return;                 /* and not on into the test below */
+    if (REG8(0xFFFEF8UL) & 0x10) {
+        cap = (idx <= 0x07) ? cap_alt[idx] : mode_cap_default();
+    } else if (STITCH_SET == 0xAA) {
+        cap = (idx <= 0x07) ? cap_aa[idx] : mode_cap_default();
+    } else {
+        cap = (idx <= 0x07) ? cap_b4[idx] : mode_cap_default();
     }
 
-    if (REG8(0x00110D0CUL) & 0x40) REG8(0xFFFEF8UL) |=        0x10;
-    else                         REG8(0xFFFEF8UL) &= (u8)~0x10;
+    if (REG8(0x00115C84UL) > cap) {
+        REG8(0x00115C84UL) = cap;
+        REG8(0x00119DB3UL) = (u8)(cap << 1);
+    }
+
+    v = REG8(0xFFFEE9UL);
+    if (REG8(0x00115C86UL) > v) {
+        REG8(0x00115C86UL) = v;
+        REG8(0x00119DB4UL) = (u8)(v << 1);
+    }
 }
 
 /* H'203E34, H'203E6C, H'203EC2, H'203FF8. Four small watchers: each notices
@@ -550,20 +613,17 @@ void sew_watch_67D(void)
     else    REG8(0x00115C82UL) &= (u8)~0x20;
 }
 
-/* H'203C38. A limit derived from a setting in flash and the pattern's own
- * byte, clamped into H'00..H'28 and then subtracted from H'29. */
+/* H'203C38. H'29 less the pattern's own byte.
+ *
+ * NINE instructions. V2's H'205A76 is twenty-one: it reads the setting at
+ * H'57FF8F, forces it to H'08 when it is over H'10, adds it to the byte
+ * along with H'F8, and clamps the sum into H'00..H'28 before the subtract.
+ * V1 has none of that -- no flash read, no offset, no clamp -- and the port
+ * carried all of it, which left H'115CA4 one out at every service tick and
+ * was the last difference in service_tick and stitch_state_init. */
 void sew_limit_6BB(void)
 {
-    u8 setting = REG8(0x0057B0F3UL);
-    short t;
-
-    if (setting > 0x10) setting = 0x08;
-
-    t = (short)(signed char)(u8)(REG8(0x00FFFEECUL) + setting + 0xF8);
-    if (t < 0) t = 0;
-    if (t > 0x28) t = 0x28;
-
-    REG8(0x00115CA4UL) = (u8)(0x29 - t);
+    REG8(0x00115CA4UL) = (u8)(0x29 - REG8(0x00FFFEECUL));
 }
 
 /* H'203438. Interpolates between two ends by a percentage, and offsets the
@@ -829,59 +889,42 @@ void sew_params_clamp(u8 max_a, u8 max_b)
     }
 }
 
-/* H'2017BA, H'2017BC, H'200CF6, H'200D1E, H'20189E. Two latched changes:
- * each notices its flag has flipped, remembers that it has, and does the
- * one-off work. H'2017BA is empty in the original and left empty here. */
-void sew_edge_on_a(void) { }
-
-void sew_edge_off_a(void)
-{
-    REG8(0x00110D05UL) &= (u8)~0x80;
-    REG8(0xFFFEF8UL) &= (u8)~0x20;
-    REG8(0x00115DACUL) = 0;
-}
-
+/* H'200CF6. Bit 6 of H'110D04 up, and nothing else.
+ *
+ * FIVE instructions. V2's H'2017E2 is twenty-four: after the bit it asks
+ * H'110D08 bits 1 and 3, or H'110D07 bit 5, and writes H'00 or H'01 into
+ * H'110CF8 by one of four paths. V1 writes H'110CF8 nowhere, and nothing in
+ * V1 reads it either -- it was V2's own latch byte.
+ *
+ * V2's sew_edge_on_a (H'2017BA, empty) and sew_edge_off_a (H'2017BC) went
+ * with it: both were reached only from V2's sew_latch_7D4_7, which V1 has
+ * not got, so neither is in this build. sew_edge_off_a's three stores are
+ * what sew_stop_flags_clear does in V2 and does not do here. */
 void sew_edge_off_b(void)
 {
     REG8(0x00110D04UL) |= 0x40;
-
-    if (REG8(0x00110D08UL) & 0x02) {
-        if (REG8(0x00110D08UL) & 0x08) REG8(0x00110CF8UL) = 0x01;
-        else                         REG8(0x00110CF8UL) = 0x00;
-    } else {
-        if (REG8(0x00110D07UL) & 0x20) REG8(0x00110CF8UL) = 0x00;
-        else                         REG8(0x00110CF8UL) = 0x01;
-    }
 }
 
+/* H'200D1E. The low nibble of H'FFFEF9 kept at H'110CFB, and the one of
+ * sew_stop_flags_clear / sew_edge_off_b that goes with it run every time.
+ *
+ * ELEVEN instructions, where V2 has two routines of seventeen and sixteen.
+ * V2's pair latch on H'FFFEF5 bit 7 and on H'110CF8, remember the last
+ * state in H'114D88 and H'114D89, and call only on a change -- one pair
+ * going to sew_edge_on_a/sew_edge_off_a and the other to
+ * sew_stop_flags_clear/sew_edge_off_b. V1 keeps neither latch byte: it
+ * stores the nibble and calls unconditionally, and H'2041CC is its only
+ * caller, so V2's H'20189E has no slot here at all. H'114D88 and H'114D89
+ * are the two addresses analysis/unplaced_ram.md held back as colliding on
+ * H'110CFB; they collided because V1 has one byte where V2 has two. */
 void sew_latch_7D4_7(void)
 {
-    if (REG8(0x00FFFEF5UL) & 0x80) {
-        if (REG8(0x00114D88UL) == 0) {
-            REG8(0x00114D88UL) = 0x01;
-            sew_edge_on_a();
-        }
-    } else {
-        if (REG8(0x00114D88UL) != 0) {
-            REG8(0x00114D88UL) = 0x00;
-            sew_edge_off_a();
-        }
-    }
-}
+    const u8 v = (u8)(REG8(0x00FFFEF9UL) & 0x0F);
 
-void sew_latch_7DF(void)
-{
-    if (REG8(0x00110CF8UL) == 0) {
-        if (REG8(0x00114D89UL) == 0) {
-            REG8(0x00114D89UL) = 0x01;
-            sew_stop_flags_clear();
-        }
-    } else {
-        if (REG8(0x00114D89UL) != 0) {
-            REG8(0x00114D89UL) = 0x00;
-            sew_edge_off_b();
-        }
-    }
+    REG8(0x00110CFBUL) = v;
+
+    if (v == 0) sew_stop_flags_clear();
+    else        sew_edge_off_b();
 }
 
 /* H'200D92, H'203EF4. */

@@ -604,14 +604,20 @@ void sew_params_writeback(u16 n)
     }
 }
 
-/* H'204FC0. Once a second -- H'110D28 counts milliseconds -- three of the
- * numbers the panel shows get bit 7 set. That bit is what tells the display
- * the value has been refreshed rather than left over. */
+/* H'204FBE. Once H'110D28 has counted past the word at H'110CFC, three of
+ * the numbers the panel shows get bit 7 set. That bit is what tells the
+ * display the value has been refreshed rather than left over.
+ *
+ * V2's H'206ECC compares against the literal H'03E8; V1 reads the interval
+ * out of H'110CFC. The entry is H'204FBE, two bytes before the PUSH.W R6
+ * the cases named, and the two bytes are a PUSH.W R5 -- so every case was
+ * entering past half the prologue. That address was also home_state_b's,
+ * which is how the two came to collide; see app_queue.c. */
 void display_refresh_tick(void)
 {
     u8 v;
 
-    if (REG16(0x00110D28UL) < 0x03E8) return;
+    if (REG16(0x00110D28UL) < REG16(0x00110CFCUL)) return;
 
     REG16(0x00110D28UL) = 0;
     REG8(0xFFFEE5UL) = (u8)(REG8(0xFFFEE5UL) + 0x80);
@@ -1116,15 +1122,13 @@ void main_motor_service(void)
  * instructions of V2's version and scattered RAM before putting a pixel
  * down. See analysis/service_tick_chain.md.
  *
- * Two things V1 does that are not written yet, both marked below:
- *
  *   H'205AD6  a routine at H'201ED2 in sew_pass's second slot -- V1 hoists
  *             sew_service out of sew_pass into here and puts that there
  *             instead.
- *   H'205ED6  a routine at H'205DFA, called only when H'115CB2 is non-zero:
- *             it walks back through the pattern records while byte H'17 is
- *             H'01, then loads either sixteen records or the one at
- *             H'115CB2 through H'204860. Neither is placed.
+ * H'205ED6's routine at H'205DFA is now stitch_working_refresh, and the
+ * H'204860 it calls is sew_params_to_working; both are in app_queue.c beside
+ * sew_params_from_working, whose inverse the second one is. One thing V1
+ * does that is still not written:
  *
  * V1 asks the two H'FFFEF7 bits together and clears both in one arm; V2 and
  * the C ask them separately and show H'09 for one and H'1C for the other.
@@ -1150,7 +1154,7 @@ void stitch_state_init(void)
         sew_service();
     }
 
-    /* H'205ED6. if (REG16(H'115CB2) != 0) <H'205DFA>(); -- not written. */
+    if (REG16(0x00115CB2UL) != 0) stitch_working_refresh();
 
     sew_mode_arbitrate();
     sew_counters_service();

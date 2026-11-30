@@ -2126,7 +2126,7 @@
     "110D21": "00"
    },
    "original": {
-    "addr": "205B34"
+    "addr": "205B30"
    },
    "rebuilt": {
     "symbol": "_sew_mode_arbitrate"
@@ -2143,7 +2143,7 @@
     "110D21": "00"
    },
    "original": {
-    "addr": "205B34"
+    "addr": "205B30"
    },
    "rebuilt": {
     "symbol": "_sew_mode_arbitrate"
@@ -2160,7 +2160,7 @@
     "110D21": "00"
    },
    "original": {
-    "addr": "205B34"
+    "addr": "205B30"
    },
    "rebuilt": {
     "symbol": "_sew_mode_arbitrate"
@@ -3854,74 +3854,6 @@
    "fillBase": "f467"
   },
   {
-   "name": "home_state_b (arm)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "original": {
-    "addr": "204FBE"
-   },
-   "rebuilt": {
-    "symbol": "_home_state_b"
-   },
-   "fillBase": "f697"
-  },
-  {
-   "name": "home_state_b (record)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "original": {
-    "addr": "204FBE"
-   },
-   "rebuilt": {
-    "symbol": "_home_state_b"
-   },
-   "fillBase": "f698"
-  },
-  {
-   "name": "home_state_b (done)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "original": {
-    "addr": "204FBE"
-   },
-   "rebuilt": {
-    "symbol": "_home_state_b"
-   },
-   "fillBase": "f699"
-  },
-  {
-   "name": "home_state_b (idle)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "original": {
-    "addr": "204FBE"
-   },
-   "rebuilt": {
-    "symbol": "_home_state_b"
-   },
-   "fillBase": "f700"
-  },
-  {
    "name": "sew_mechanism_service",
    "boot": 1900000,
    "seed": {
@@ -5499,7 +5431,7 @@
     "110D21": "00"
    },
    "original": {
-    "addr": "204FC0"
+    "addr": "204FBE"
    },
    "rebuilt": {
     "symbol": "_display_refresh_tick"
@@ -5516,7 +5448,7 @@
     "110D21": "00"
    },
    "original": {
-    "addr": "204FC0"
+    "addr": "204FBE"
    },
    "rebuilt": {
     "symbol": "_display_refresh_tick"

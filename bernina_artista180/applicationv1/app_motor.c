@@ -815,39 +815,49 @@ void presser_switch_read(void)
     else                       SPEED_FLAGS &= (u8)~0x01;
 }
 
-/* H'2072C2. The two trim bytes kept in the settings store, offset by H'28
- * unless bit 1 of H'FFFEE3 says otherwise, and saturating rather than
- * wrapping. Written only when they have moved, because each write is a
- * bit-banged I2C exchange and the EEPROM only takes so many. */
+/* H'2072C2. The two trim bytes written out when they have moved.
+ *
+ * Each one goes to the EEPROM over the bit-banged bus AND into the settings
+ * block in flash, with bit 5 of H'110D05 up across the flash write; the
+ * copy at H'119DC6/H'119DC7 is what says whether it has moved. Nothing is
+ * written when both still agree, because the EEPROM only takes so many.
+ *
+ * V2's H'209FFA offsets both bytes by H'28 -- nought when bit 1 of H'FFFEE3
+ * is up -- saturates them at H'FF, writes only the EEPROM, and leaves flash
+ * alone. V1 has no offset, no saturation, no H'FFFEE3 read, and the two
+ * flash writes. That offset was reaching every reading of the handwheel
+ * through H'119DC5. */
 void trim_to_eeprom(void)
 {
-    u8 step = 0x28;
-    u8 a = REG8(0xFFFEF3UL);
-    u8 b = REG8(0xFFFEF4UL);
+    const u8 a = REG8(0xFFFEF3UL);
+    const u8 b = REG8(0xFFFEF4UL);
 
-    if (REG8(0xFFFEE3UL) & 0x02) step = 0;
-
-    a = ((u16)a + step > 0x00FF) ? 0xFF : (u8)(a + step);
-    b = ((u16)b + step > 0x00FF) ? 0xFF : (u8)(b + step);
-
-    if (REG8(0x00119DC6UL) != a) {
+    if (a != REG8(0x00119DC6UL)) {
         eeprom_write_verify(0xA9, a);
-        REG8(0x00119DC6UL) = a;
+        REG8(0x00119DC6UL) = REG8(0xFFFEF3UL);
+        FLASH_BUSY |= 0x20;
+        rom_flash_write((const void *)0x00FFFEF3UL, 0x0057FF90UL, 1);
+        FLASH_BUSY &= (u8)~0x20;
     }
-    if (REG8(0x00119DC7UL) != b) {
+    if (b != REG8(0x00119DC7UL)) {
         eeprom_write_verify(0xAA, b);
-        REG8(0x00119DC7UL) = b;
+        REG8(0x00119DC7UL) = REG8(0xFFFEF4UL);
+        FLASH_BUSY |= 0x20;
+        rom_flash_write((const void *)0x00FFFEF4UL, 0x0057FF91UL, 1);
+        FLASH_BUSY &= (u8)~0x20;
     }
 }
 
 /* H'207592. One pass over everything analog.
  *
  * The handwheel on channel 7 comes first, and the number it turns into --
- * H'E1 minus the reading, scaled by H'A0/H'FF, offset by the trim and
+ * H'E1 minus the reading, scaled by H'AA/H'FF, offset by the trim and
  * scaled again by H'32/H'FF -- is the position the rest of the machine
- * works from. The original does that in 16-bit arithmetic and the middle
- * product overflows: H'E1 * H'A0 is 36000, which the sign extension before
- * the divide then reads as negative. It is written the same way here.
+ * works from. H'2075B6 holds H'AA where V2's H'20A310 holds H'A0, which is
+ * two counts out of the position at every reading. The original does that in
+ * 16-bit arithmetic and the middle product overflows: H'E1 * H'AA is 37730,
+ * which the sign extension before the divide then reads as negative. It is
+ * written the same way here.
  *
  * Then the round robin, the sensors, and finally the switch latch on the
  * bus and four port pins copied bit for bit into the flag bytes.
@@ -861,7 +871,7 @@ void analog_scan(void)
 
     REG8(0xFFFEDEUL) = reading;
 
-    p = (u16)((u16)(0x00E1 - reading) * (u16)0x00A0);
+    p = (u16)((u16)(0x00E1 - reading) * (u16)0x00AA);
     a = (u8)((short)p / (short)0x00FF);
     sum = (u8)(INPUT_TRIM + a);
     p = (u16)((u16)0x32 * sum);
@@ -895,7 +905,9 @@ void analog_scan(void)
     if (P4DR & 0x20)        PEDAL_FLAGS |=        0x10;
     else                    PEDAL_FLAGS &= (u8)~0x10;
 
-    if (REG8(0xFFFEC5UL) != 0x0F) trim_to_eeprom();
+    /* H'2076B4 is a plain BSR. V2 asks H'FFFEC5 for H'0F first and skips
+     * the call when it reads it; V1 has no test and no read. */
+    trim_to_eeprom();
 
     v = MACHINE_FLAGS;
     if (v & 0x10) P4DR &= (u8)~0x08; else P4DR |=        0x08;

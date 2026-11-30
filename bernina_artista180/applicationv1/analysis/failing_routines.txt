@@ -2,7 +2,6 @@ analog_scan
 bar_width 60->40
 demo_screen_step
 feed_demand_apply
-feed_position_set
 foot_demand_restore
 foot_offset_apply
 foot_pressure_screen
@@ -27,7 +26,6 @@ menu_twelve_choice
 message_show
 module_box4_press
 module_busy
-module_colour_check
 module_home_request asked, at five, latch set
 module_hoop_home
 module_hoop_leave
@@ -109,7 +107,6 @@ stitch_begin
 stitch_length_screen
 stitch_state_init
 stitch_variants_build
-stop_countdown_set
 thread_demand_apply
 tick_all
 touch_allowed run=80 pend=00 code=0083
