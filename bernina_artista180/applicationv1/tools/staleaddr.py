@@ -54,8 +54,31 @@ ROOT = 'bernina_artista180'
 V1_IMAGE = f'{ROOT}/artista180_v1_flat.bin'
 V2_IMAGE = f'{ROOT}/MemoryDump-SewingMachine-NMMV02.08-2026-08-26_20-18-31.bin'
 V1_END, V2_END = 0x23C97C, 0x24E6AF
-CACHE = ('/private/tmp/claude-501/-Users-dj-src-sim-h83003/'
-         '0e173d8a-2071-4e4b-b0a4-836ec01bbc06/scratchpad')
+
+def _cache_dir():
+    """Where the cached disassemblies live.
+
+    The path below was one session's scratchpad, written in by hand, and it
+    will not exist in the next one -- the directory carries a session id.
+    APPV1_CACHE or the first scratchpad that is actually there wins, and
+    failing both it falls back to the system temp directory. Nothing here is
+    precious: every file in it is regenerated from the images on demand.
+    """
+    import glob as _glob
+    import tempfile as _tempfile
+    named = os.environ.get('APPV1_CACHE')
+    if named:
+        return named
+    for cand in sorted(_glob.glob(
+            '/private/tmp/claude-*/-Users-*-sim-h83003/*/scratchpad'),
+            reverse=True):
+        if os.path.isdir(cand):
+            return cand
+    out = os.path.join(_tempfile.gettempdir(), 'appv1-asm-cache')
+    os.makedirs(out, exist_ok=True)
+    return out
+
+CACHE = _cache_dir()
 SRC = f'{ROOT}/applicationv1'
 
 

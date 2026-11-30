@@ -53,8 +53,31 @@ import re
 import sys
 
 SRC = os.path.join(os.path.dirname(__file__), '..')
-CACHE = ('/private/tmp/claude-501/-Users-dj-src-sim-h83003/'
-         '0e173d8a-2071-4e4b-b0a4-836ec01bbc06/scratchpad')
+
+def _cache_dir():
+    """Where the cached disassemblies live.
+
+    The path below was one session's scratchpad, written in by hand, and it
+    will not exist in the next one -- the directory carries a session id.
+    APPV1_CACHE or the first scratchpad that is actually there wins, and
+    failing both it falls back to the system temp directory. Nothing here is
+    precious: every file in it is regenerated from the images on demand.
+    """
+    import glob as _glob
+    import tempfile as _tempfile
+    named = os.environ.get('APPV1_CACHE')
+    if named:
+        return named
+    for cand in sorted(_glob.glob(
+            '/private/tmp/claude-*/-Users-*-sim-h83003/*/scratchpad'),
+            reverse=True):
+        if os.path.isdir(cand):
+            return cand
+    out = os.path.join(_tempfile.gettempdir(), 'appv1-asm-cache')
+    os.makedirs(out, exist_ok=True)
+    return out
+
+CACHE = _cache_dir()
 
 SELF = re.compile(r'REG(8|16|32)\((0x[0-9A-Fa-f]+UL)\)\s*=\s*'
                   r'REG\1\((0x[0-9A-Fa-f]+UL)\)\s*;')

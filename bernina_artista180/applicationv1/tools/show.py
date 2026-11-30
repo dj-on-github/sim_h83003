@@ -14,6 +14,7 @@ Usage:  python3 show.py <name> [--v3-only] [--v2-only] [--width N]
 # (reference) side is the V2 build and the "V2" (target) side is V1.
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -23,8 +24,31 @@ ROOT = 'bernina_artista180'
 V3_IMAGE = f'{ROOT}/MemoryDump-SewingMachine-NMMV02.08-2026-08-26_20-18-31.bin'
 V2_IMAGE = f'{ROOT}/artista180_v1_flat.bin'
 ANALYSIS = f'{ROOT}/applicationv1/analysis'
-SCRATCH = ('/private/tmp/claude-501/-Users-dj-src-sim-h83003/'
-           '0e173d8a-2071-4e4b-b0a4-836ec01bbc06/scratchpad')
+
+def _cache_dir():
+    """Where the cached disassemblies live.
+
+    The path below was one session's scratchpad, written in by hand, and it
+    will not exist in the next one -- the directory carries a session id.
+    APPV1_CACHE or the first scratchpad that is actually there wins, and
+    failing both it falls back to the system temp directory. Nothing here is
+    precious: every file in it is regenerated from the images on demand.
+    """
+    import glob as _glob
+    import tempfile as _tempfile
+    named = os.environ.get('APPV1_CACHE')
+    if named:
+        return named
+    for cand in sorted(_glob.glob(
+            '/private/tmp/claude-*/-Users-*-sim-h83003/*/scratchpad'),
+            reverse=True):
+        if os.path.isdir(cand):
+            return cand
+    out = os.path.join(_tempfile.gettempdir(), 'appv1-asm-cache')
+    os.makedirs(out, exist_ok=True)
+    return out
+
+SCRATCH = _cache_dir()
 CASES = f'{ROOT}/applicationv2/routines.json'
 
 # Where each build's code stops being code.
