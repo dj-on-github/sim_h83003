@@ -185540,6 +185540,678 @@
    "uncapped": true
   },
   {
+   "name": "feed_position_set (the default arm, the clamp taken)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203882"
+   },
+   "rebuilt": {
+    "symbol": "_feed_position_set"
+   },
+   "fillBase": "f272",
+   "fill": {
+    "110D04:1": "00",
+    "115C9C:1": "20",
+    "115C82:1": "00",
+    "110D0B:1": "01",
+    "115C86:1": "64",
+    "FFFEFC:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "feed_position_set (the default arm, the clamp not needed)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203882"
+   },
+   "rebuilt": {
+    "symbol": "_feed_position_set"
+   },
+   "fillBase": "f272",
+   "fill": {
+    "110D04:1": "00",
+    "115C9C:1": "20",
+    "115C82:1": "00",
+    "110D0B:1": "00",
+    "115C86:1": "64",
+    "FFFEFC:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "feed_position_set (the default arm, added to the ceiling)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203882"
+   },
+   "rebuilt": {
+    "symbol": "_feed_position_set"
+   },
+   "fillBase": "f272",
+   "fill": {
+    "110D04:1": "00",
+    "115C9C:1": "A0",
+    "115C82:1": "00",
+    "110D0B:1": "00",
+    "115C86:1": "64",
+    "FFFEFC:1": "50",
+    "115D94:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "feed_position_set (the default arm, added under the ceiling)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203882"
+   },
+   "rebuilt": {
+    "symbol": "_feed_position_set"
+   },
+   "fillBase": "f272",
+   "fill": {
+    "110D04:1": "00",
+    "115C9C:1": "A0",
+    "115C82:1": "00",
+    "110D0B:1": "00",
+    "115C86:1": "10",
+    "FFFEFC:1": "00",
+    "115D94:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "feed_position_set (index two, the overshoot past sixteen)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203882"
+   },
+   "rebuilt": {
+    "symbol": "_feed_position_set"
+   },
+   "fillBase": "f272",
+   "fill": {
+    "110D04:1": "08",
+    "115C9C:1": "35",
+    "FFFEF8:1": "00",
+    "115C86:1": "40",
+    "115D89:1": "00",
+    "115D8A:1": "10",
+    "FFFEF2:1": "40"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "feed_position_set (index two, the overshoot under sixteen)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203882"
+   },
+   "rebuilt": {
+    "symbol": "_feed_position_set"
+   },
+   "fillBase": "f272",
+   "fill": {
+    "110D04:1": "08",
+    "115C9C:1": "35",
+    "FFFEF8:1": "00",
+    "115C86:1": "40",
+    "115D89:1": "00",
+    "115D8A:1": "3E",
+    "FFFEF2:1": "40"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "feed_position_set (index three, the overshoot under the third)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203882"
+   },
+   "rebuilt": {
+    "symbol": "_feed_position_set"
+   },
+   "fillBase": "f272",
+   "fill": {
+    "110D04:1": "08",
+    "115C9C:1": "36",
+    "FFFEF8:1": "00",
+    "115C86:1": "40",
+    "115D89:1": "00",
+    "115D8A:1": "3E",
+    "FFFEF2:1": "40"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "feed_position_set (the clamp taken on a big amount)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203882"
+   },
+   "rebuilt": {
+    "symbol": "_feed_position_set"
+   },
+   "fillBase": "f272",
+   "fill": {
+    "110D04:1": "00",
+    "115C9C:1": "3F",
+    "115C82:1": "00",
+    "110D0B:1": "01",
+    "115C86:1": "64",
+    "FFFEFC:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "feed_position_set (the ceiling reached)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203882"
+   },
+   "rebuilt": {
+    "symbol": "_feed_position_set"
+   },
+   "fillBase": "f272",
+   "fill": {
+    "110D04:1": "00",
+    "115C9C:1": "3F",
+    "115C82:1": "40",
+    "110D0B:1": "00",
+    "115C86:1": "64",
+    "FFFEFC:1": "60"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "feed_position_set (index two, the overshoot arm, a long overshoot)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203882"
+   },
+   "rebuilt": {
+    "symbol": "_feed_position_set"
+   },
+   "fillBase": "f272",
+   "fill": {
+    "110D04:1": "08",
+    "115C9C:1": "35",
+    "FFFEF8:1": "00",
+    "115C86:1": "40",
+    "115DA2:1": "20"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "feed_position_set (index two, the overshoot arm, a short overshoot)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203882"
+   },
+   "rebuilt": {
+    "symbol": "_feed_position_set"
+   },
+   "fillBase": "f272",
+   "fill": {
+    "110D04:1": "08",
+    "115C9C:1": "35",
+    "FFFEF8:1": "00",
+    "115C86:1": "40",
+    "115DA2:1": "01"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "feed_position_set (index two, the proportional arm)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203882"
+   },
+   "rebuilt": {
+    "symbol": "_feed_position_set"
+   },
+   "fillBase": "f272",
+   "fill": {
+    "110D04:1": "00",
+    "115C9C:1": "35",
+    "FFFEF8:1": "00",
+    "115C86:1": "40"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "feed_position_set (index two, the alternate bit set)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203882"
+   },
+   "rebuilt": {
+    "symbol": "_feed_position_set"
+   },
+   "fillBase": "f272",
+   "fill": {
+    "110D04:1": "08",
+    "115C9C:1": "35",
+    "FFFEF8:1": "01",
+    "115C86:1": "40"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "feed_position_set (index three, the overshoot arm)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203882"
+   },
+   "rebuilt": {
+    "symbol": "_feed_position_set"
+   },
+   "fillBase": "f272",
+   "fill": {
+    "110D04:1": "08",
+    "115C9C:1": "36",
+    "FFFEF8:1": "00",
+    "115C86:1": "40",
+    "115DA2:1": "01"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "feed_position_set (index three, the overshoot too big)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203882"
+   },
+   "rebuilt": {
+    "symbol": "_feed_position_set"
+   },
+   "fillBase": "f272",
+   "fill": {
+    "110D04:1": "08",
+    "115C9C:1": "36",
+    "FFFEF8:1": "00",
+    "115C86:1": "06",
+    "115DA2:1": "20"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "feed_position_set (index three, the proportional arm)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203882"
+   },
+   "rebuilt": {
+    "symbol": "_feed_position_set"
+   },
+   "fillBase": "f272",
+   "fill": {
+    "110D04:1": "00",
+    "115C9C:1": "36",
+    "FFFEF8:1": "00",
+    "115C86:1": "40"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "feed_position_set (index three, the alternate bit set)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203882"
+   },
+   "rebuilt": {
+    "symbol": "_feed_position_set"
+   },
+   "fillBase": "f272",
+   "fill": {
+    "110D04:1": "08",
+    "115C9C:1": "36",
+    "FFFEF8:1": "01",
+    "115C86:1": "40"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "feed_position_set (the trim negative)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203882"
+   },
+   "rebuilt": {
+    "symbol": "_feed_position_set"
+   },
+   "fillBase": "f272",
+   "fill": {
+    "110D04:1": "00",
+    "115C9C:1": "33",
+    "FFFEFC:1": "F0"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "feed_position_set (the trim positive)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203882"
+   },
+   "rebuilt": {
+    "symbol": "_feed_position_set"
+   },
+   "fillBase": "f272",
+   "fill": {
+    "110D04:1": "00",
+    "115C9C:1": "33",
+    "FFFEFC:1": "10"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "feed_position_set (the width from the pattern, the code bit 6 down)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203882"
+   },
+   "rebuilt": {
+    "symbol": "_feed_position_set"
+   },
+   "fillBase": "f272",
+   "fill": {
+    "110D04:1": "00",
+    "115C9C:1": "33",
+    "115D94:1": "02"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "feed_position_set (the width from the pattern, the code bit 6 up)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203882"
+   },
+   "rebuilt": {
+    "symbol": "_feed_position_set"
+   },
+   "fillBase": "f272",
+   "fill": {
+    "110D04:1": "00",
+    "115C9C:1": "73",
+    "115D94:1": "02"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "feed_position_set (the trim held off)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203882"
+   },
+   "rebuilt": {
+    "symbol": "_feed_position_set"
+   },
+   "fillBase": "f272",
+   "fill": {
+    "110D04:1": "00",
+    "115C9C:1": "33",
+    "110D08:1": "10",
+    "FFFEFC:1": "10"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "feed_position_set (the amount thrown away)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203882"
+   },
+   "rebuilt": {
+    "symbol": "_feed_position_set"
+   },
+   "fillBase": "f272",
+   "fill": {
+    "110D04:1": "00",
+    "115C9C:1": "33",
+    "110D09:1": "20"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "feed_position_set (the clamp skipped by bit 5)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203882"
+   },
+   "rebuilt": {
+    "symbol": "_feed_position_set"
+   },
+   "fillBase": "f272",
+   "fill": {
+    "110D04:1": "00",
+    "115C9C:1": "3F",
+    "115C82:1": "20",
+    "110D0B:1": "01"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "feed_position_set (the clamp taken)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203882"
+   },
+   "rebuilt": {
+    "symbol": "_feed_position_set"
+   },
+   "fillBase": "f272",
+   "fill": {
+    "110D04:1": "00",
+    "115C9C:1": "3F",
+    "115C82:1": "00",
+    "110D0B:1": "01"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "feed_position_set (the clamp with the flag down)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203882"
+   },
+   "rebuilt": {
+    "symbol": "_feed_position_set"
+   },
+   "fillBase": "f272",
+   "fill": {
+    "110D04:1": "00",
+    "115C9C:1": "3F",
+    "115C82:1": "00",
+    "110D0B:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
    "name": "module_bridge_sequence (step nought, the link busy)",
    "boot": 1900000,
    "fill": {

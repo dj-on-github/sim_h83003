@@ -100,8 +100,13 @@ void feed_position_set(void)
 
     if (!((REG8(0x00115D94UL) & 0x02) && !(code & 0x40))) {
         /* The original writes the same addition in both halves of a test on
-         * the sign of the trim, so the sign makes no difference here. */
-        if (!(REG8(0x00110D08UL) & 0x10)) full = (u8)(full + trim);
+         * the sign of the trim, so the sign makes no difference here --
+         * H'203A42 to H'203A4C, ADD.B R2H,R4H either way.
+         *
+         * And there is nothing else in the way: the port had an H'110D08
+         * bit 4 gate around the addition, which is V2's. V1 goes from the
+         * H'115D94 and code tests straight to the add. */
+        full = (u8)(full + trim);
     }
 
     if (REG8(0x00110D09UL) & 0x20) amount = 0;
