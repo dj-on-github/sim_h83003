@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+"""Which byte constants a routine uses, V1's code against the C's text.
+
+The two differences this session found by reading one arm at a time are
+both of this shape: speed_scale capping at H'96 where V1 caps at H'7D, and
+sensor_a_alarm passing nought to message_beep where V1 passes four. Neither
+shows up in the store audit -- the address is right and only the number is
+wrong -- and neither shows up in a run until a case reaches that one arm
+with the right state.
+
+So: collect the immediate byte constants V1's routine uses, collect the
+numeric literals the C's body uses, and report the ones V1 has that the C
+has not. That is the direction that matters; the C having extra constants
+is usually a loop bound or a shift the compiler spelled out.
+
+  python3 tools/constaudit.py [--max N] [--walk N] [--name NAME]
+
+  --max N     report routines with at most N missing constants (default 3)
+  --walk N    skip routines whose flow walk is over N instructions
+  --name NAME just this routine, with both sets printed in full
+
+WHAT IT CANNOT SEE, and all of these show up as a false report:
+
+  * a constant the C writes in another base -- 10, 0x0A and '\\n' are the
+    same number, and the C's decimal loop bounds are V1's hex ones.
+    Numbers under H'10 are therefore left out of the comparison entirely.
+  * a bit number. BSET #3 is H'08 in the C and 3 in V1's operand; the bit
+    instructions are read as the mask they set, which is right for the C
+    and wrong for anything that works on the operand itself.
+  * a constant the C reaches through a macro or a table -- KEY_CLR is
+    H'7C, cap_alt[] is eight numbers -- which the scan does find in the
+    text, so a routine whose constants are all in tables reads as clean
+    whether it is or not.
+  * a constant that is part of an address. Both sides are filtered to
+    bytes, so H'115C84 does not contribute H'84, but a V1 ADD.W #H'FF8B
+    does contribute H'8B.
+  * the SAME number used for two different things, which hides a swap:
+    V1's H'7D-then-H'96 pair would have read as clean if the port had
+    written H'7D in both places instead of H'96.
+"""
+import collections
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import storeaudit as SA              # noqa: E402  (the listing and the walk)
+
+IMM = re.compile(r"#H'([0-9A-F]{2})(?:,|$)")
+BIT = re.compile(r"^(BSET|BCLR|BTST|BLD|BST|BNOT)\s+#(\d)")
+
+
+def v1_consts(entry, limit=4000):
+    out = collections.Counter()
+    for a in SA.walk(entry, limit):
+        mn, op = SA.INSNS.get(a, ('', ''))
+        m = BIT.match(mn + ' ' + op)
+        if m:
+            # The bit number alone; the caller treats 1<<n and 1<<(n+8) as
+            # the same report, because a BSET on the HIGH half of a word
+            # register is the C's 1<<(n+8) -- H'22E88A's BSET #5,R6H is
+            # REG16(...) |= 0x2000.
+            out[1 << int(m.group(2))] += 1
+            continue
+        for v in IMM.findall(op):
+            out[int(v, 16)] += 1
+    return out
+
+
+# Up to four hex digits, because the C writes H'12 as 0x0012 wherever it
+# is a stride or a screen number -- with two digits only, every routine
+# that walks a table read as missing its stride.
+CLIT = re.compile(r'0[xX]([0-9A-Fa-f]{1,4})\b|(?<![\w.])(\d{1,5})(?![\w.])')
+
+# A macro is a constant too: HITBOX_STRIDE is H'12 and ITEM_STRIDE H'18,
+# and without these every routine that walks a table reads as missing its
+# stride.
+MACDEF = re.compile(r'^#define\s+(\w+)\s+(?:\(\s*)?'
+                    r'(0[xX][0-9A-Fa-f]{1,4}|\d{1,5})\b')
+MACVAL = {}
+for _h in ('app.h', 'app_keys.h'):
+    try:
+        for _l in open(os.path.join(HERE, '..', _h)):
+            _m = MACDEF.match(_l)
+            if _m:
+                _v = _m.group(2)
+                MACVAL[_m.group(1)] = int(_v, 16) if _v.lower().startswith('0x') \
+                    else int(_v)
+    except OSError:
+        pass
+
+
+def c_consts(body):
+    out = collections.Counter()
+    # the comment blocks inside a body would otherwise contribute every
+    # address and figure anyone wrote down
+    body = re.sub(r'/\*.*?\*/', '', body, flags=re.S)
+    body = re.sub(r'//[^\n]*', '', body)
+    for m in CLIT.finditer(body):
+        v = int(m.group(1), 16) if m.group(1) else int(m.group(2))
+        if 0 <= v <= 0xFFFF:
+            out[v & 0xFF] += 1
+            out[v] += 1
+    # a complement is the same constant: ~0x20 is how the C spells BCLR #5
+    for m in re.finditer(r'~\s*0[xX]([0-9A-Fa-f]{1,2})\b', body):
+        out[int(m.group(1), 16)] += 1
+    for m in re.finditer(r'\b([A-Z][A-Z0-9_]{2,})\b', body):
+        v = MACVAL.get(m.group(1))
+        if v is not None and 0 <= v <= 0xFFFF:
+            out[v & 0xFF] += 1
+            out[v] += 1
+    return out
+
+
+def with_callees(f, bodies):
+    """The routine's own literals plus those of the C functions it calls.
+
+    V1's walk follows BSR and JSR, so a constant inside a callee counts as
+    the caller's -- module_link_quiet's H'21 and H'22 masks turned up in
+    every one of the twenty-odd routines that call it, and the H'12 stride
+    in every one that walks the slot table. One level is enough to clear
+    both."""
+    out = c_consts(f['body'])
+    for name in set(re.findall(r'\b(\w+)\s*\(', f['body'])):
+        b = bodies.get(name)
+        if b is not None and name != f['name']:
+            out.update(c_consts(b))
+    return out
+
+
+def main(argv):
+    most, walk_limit, only = 3, 400, None
+    for i, a in enumerate(argv):
+        if a == '--max':
+            most = int(argv[i + 1])
+        elif a == '--walk':
+            walk_limit = int(argv[i + 1])
+        elif a == '--name':
+            only = argv[i + 1]
+
+    calls = set()
+    for a, (mn, op) in SA.INSNS.items():
+        if mn in ('JSR', 'BSR'):
+            m = SA.TGT.search(op)
+            if m:
+                calls.add(int(m.group(1), 16))
+
+    rows = []
+    funcs = SA.functions()
+    bodies = {g['name']: g['body'] for g in funcs}
+    for f in funcs:
+        if not f['addr']:
+            continue
+        if only and f['name'] != only:
+            continue
+        a = int(f['addr'], 16)
+        if not (SA.CODE_FROM <= a < SA.CODE_TO):
+            continue
+        if not only and a not in calls:
+            continue
+        if not only and len(SA.walk(a)) > walk_limit:
+            continue
+        v1, c = v1_consts(a), with_callees(f, bodies)
+        # Below H'10 everything collides with a loop bound or a bit number,
+        # and H'FF is every mask's complement.
+        def seen(k):
+            if c[k]:
+                return True
+            # 1<<(n+8): the same bit on the high half of a word
+            # the two's complement: V1's ADD.B #H'FC is the C's "- 4",
+            # and its #H'E7 is "+ -25"
+            if c[(0x100 - k) & 0xFF]:
+                return True
+            if k and (k & (k - 1)) == 0:
+                for m in re.finditer(r'0[xX]([0-9A-Fa-f]{1,4})\b', f['body']):
+                    if int(m.group(1), 16) == k << 8:
+                        return True
+            return False
+
+        missing = sorted(k for k in v1
+                         if 0x10 <= k < 0xFF and not seen(k))
+        if only:
+            print(f"{f['name']}  H'{f['addr']}  {f['file']}:{f['line']}")
+            print('  V1:', ' '.join("H'%02X" % k for k in sorted(v1)))
+            print('  C :', ' '.join("H'%02X" % k for k in sorted(c)))
+            print('  V1 has, the C has not:',
+                  ' '.join("H'%02X" % k for k in missing) or '(none)')
+            return 0
+        if missing and len(missing) <= most:
+            rows.append((f, missing))
+
+    print('%d routines use a byte constant V1 has and the C has not' % len(rows))
+    print('(read every one: the header lists the five kinds of false report)\n')
+    for f, missing in sorted(rows, key=lambda r: len(r[1])):
+        print("  %-30s %s:%-5d  %s"
+              % (f['name'], f['file'], f['line'],
+                 ' '.join("H'%02X" % k for k in missing)))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

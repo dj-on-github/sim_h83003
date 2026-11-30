@@ -5241,7 +5241,9 @@ void module_colours_dither(void)
 void module_colour_step_service(void)
 {
     if (REG8(0x00110C8DUL) & 0x01) {
-        if (REG8(0x00110CBDUL) < 0x3C) {
+        /* H'22E21C is CMP.B #H'1A: the ceiling on the colour counter is
+         * H'1A, not V2's H'3C. */
+        if (REG8(0x00110CBDUL) < 0x1A) {
             const short have = (short)(u16)((u16)REG8(0x00110CC1UL) - 1);
             const short at   = (short)(u16)REG8(0x00110CBDUL);
 

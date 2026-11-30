@@ -484,12 +484,21 @@ void menu_category(void)
     message_show_held(index);
     screen_switch(0x03, 0x01, 0x00);
 
+    /* H'213FEE, H'214012 and H'214036 push H'11, H'12 and H'13: the three
+     * categories are one lower than V2's, the same shift screen_request's
+     * two menu keys carry. The port had H'12, H'13 and H'14.
+     *
+     * NO CASE PINS THIS, and one cannot: the screen_switch above rebuilds
+     * H'11A650 for the screen it goes to, so a case cannot choose the list
+     * the search runs over, and for the list the screen really has all
+     * three numbers give the same answer. The evidence is the three
+     * instructions. */
     if (value == 0x0001)
-        REG16(0x0011A6C0UL) = first_item_of_category(0x12, REG32(0x0011A650UL));
+        REG16(0x0011A6C0UL) = first_item_of_category(0x11, REG32(0x0011A650UL));
     else if (value == 0x0002)
-        REG16(0x0011A6C0UL) = first_item_of_category(0x13, REG32(0x0011A650UL));
+        REG16(0x0011A6C0UL) = first_item_of_category(0x12, REG32(0x0011A650UL));
     else if (value == 0x0003)
-        REG16(0x0011A6C0UL) = first_item_of_category(0x14, REG32(0x0011A650UL));
+        REG16(0x0011A6C0UL) = first_item_of_category(0x13, REG32(0x0011A650UL));
 }
 
 /* UNREACHABLE in this build, and kept only as transcription.
