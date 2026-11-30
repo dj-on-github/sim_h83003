@@ -2185,7 +2185,10 @@ void screen_body_0F(void)
                     REG16(0x0011A66EUL), REG16(0x0011A670UL),
                     REG16(0x0011A66CUL), LCD_SCRATCH, LCD_FRAME_A);
 
-        hitbox_fill_from_list(0x0001, 0x000C, 0x0001, TABLE_SLOT_8);
+        /* H'21F29E. The list is the constant H'110D30. The port had
+         * TABLE_SLOT_8, which is REG32(H'11B0BC) -- V2's RAM, and not a
+         * word V1 names anywhere. */
+        hitbox_fill_from_list(0x0001, 0x000C, 0x0001, 0x00110D30UL);
         list_arrows(0x0001, 0x0003, 0x000D, 0x000F, 0x01);
 
         REG8(0x0011A661UL) = 0x00;
@@ -2200,6 +2203,9 @@ void screen_body_0F(void)
  * H'21F700 and H'21F7AE. The H'225562 and H'225616 named here were V2's.
  * The routine below is NO V1 ADDRESS: inlined -- V1 writes the shape out
  * four times, once in each body.
+ *
+ * The four blocks are H'111DA0, H'111ECE, H'111FB6 and H'112068; the port
+ * had V2's H'116342 and H'1163F4 on the last two.
  *
  * One shape between them: the block, the picture taken from the table
  * at H'11A666 at an offset of its own, and a press handler of its own that
@@ -2258,7 +2264,7 @@ void screen_body_3B(void)
 void screen_body_3C(void)
 {
     if (REG8(0x0011A661UL) != 0) {
-        pick_screen_lay_out(0x00116342UL);
+        pick_screen_lay_out(0x00111FB6UL);
         REG8(0x0011A661UL) = 0x00;
         (void)pick_screen_3(0x01);
     }
@@ -2269,7 +2275,7 @@ void screen_body_3C(void)
 void screen_body_3D(void)
 {
     if (REG8(0x0011A661UL) != 0) {
-        pick_screen_lay_out(0x001163F4UL);
+        pick_screen_lay_out(0x00112068UL);
         REG8(0x0011A661UL) = 0x00;
         (void)pick_screen_4(0x01);
     }
@@ -2468,18 +2474,9 @@ void screen_body_10(void)
                     REG16(0x0011A66EUL), REG16(0x0011A670UL),
                     REG16(0x0011A66CUL), LCD_SCRATCH, LCD_FRAME_A);
 
-        if (REG32(TABLE_SLOT_10 +
-                  (u32)(long)(short)(u16)((u16)((u16)REG8(0x0011A6B6UL) << 2)))
-            != 0) {
-            const u32 picture = REG32(TABLE_SLOT_10 +
-                (u32)(long)(short)(u16)((u16)((u16)REG8(0x0011A6B6UL) << 2)));
-
-            bitmap_draw(0x0061, 0x00BE,
-                        (u16)(header_word_0((const u8 *)picture) + 0x0061),
-                        (u16)(header_word_1((const u8 *)picture) + 0x00BE),
-                        (const u8 *)picture, LCD_FRAME_A);
-        }
-
+        /* H'21F3BE goes straight to the H'AA test. V2 draws a picture here
+         * out of REG32(H'11B0C4 + (H'11A6B6 << 2)) first -- both of those
+         * are V2's RAM, and the port had the whole block. */
         if (STITCH_SET == 0xAA) hitbox_set_state(0x000B, 0x000B, 0x02, 0);
 
         REG8(0x0011A661UL) = 0x00;
@@ -2501,7 +2498,7 @@ void screen_body_10(void)
 void screen_body_28(void)
 {
     if (REG8(0x0011A661UL) != 0) {
-        u32 src = 0x001182B0UL;
+        u32 src = 0x00113E70UL;
         u32 dst = 0x0011A666UL;
         u8 n;
 
@@ -2598,7 +2595,7 @@ static void setting_screen_lay_out(u32 block)
 void screen_body_2A(void)
 {
     if (REG8(0x0011A661UL) != 0) {
-        setting_screen_lay_out(0x00118438UL);
+        setting_screen_lay_out(0x00113FC2UL);
         REG8(0x0011A661UL) = 0x00;
         (void)max_speed_screen(0x01);
     }
@@ -3737,7 +3734,7 @@ void screen_body_1F(void)
 void screen_body_2B(void)
 {
     if (REG8(0x0011A661UL) != 0) {
-        setting_screen_lay_out(0x00118490UL);
+        setting_screen_lay_out(0x0011402CUL);
         bar_width((u16)REG8(0x00FFFEE7UL), 0x01, LCD_FRAME_A, 0x03);
         bar_length((u16)REG8(0x00FFFEE4UL), 0x01, LCD_FRAME_A, 0x03);
         width_strip_draw(0x01);
@@ -4598,7 +4595,7 @@ void service_marks_draw(u8 fresh)
 void screen_body_38(void)
 {
     if (REG8(0x0011A661UL) != 0) {
-        u32 src = 0x00117D00UL;
+        u32 src = 0x0011393CUL;
         u32 dst = 0x0011A666UL;
         u8 n;
 
@@ -4622,13 +4619,13 @@ void screen_body_38(void)
 
 /* H'21FDE4, screen H'37: the module sewing screen.
  *
- * The same plain lay-out as H'1F and H'38, with the block at H'117B64, and
+ * The same plain lay-out as H'1F and H'38, with the block at H'1137A0, and
  * then the whole of the screen is H'227AE0.
  */
 void screen_body_37(void)
 {
     if (REG8(0x0011A661UL) != 0) {
-        u32 src = 0x00117B64UL;
+        u32 src = 0x001137A0UL;
         u32 dst = 0x0011A666UL;
         u8 n;
 
@@ -4654,12 +4651,12 @@ void screen_body_37(void)
 /* H'21FD3E, screen H'24: the design turned and mirrored.
  *
  * The same plain lay-out as H'1F, H'37 and H'38, with the block at
- * H'1179C8, and then the whole of the screen is H'2278FE.
+ * H'113604, and then the whole of the screen is H'2278FE.
  */
 void screen_body_24(void)
 {
     if (REG8(0x0011A661UL) != 0) {
-        u32 src = 0x001179C8UL;
+        u32 src = 0x00113604UL;
         u32 dst = 0x0011A666UL;
         u8 n;
 
@@ -4684,12 +4681,12 @@ void screen_body_24(void)
 /* H'21FC98, screen H'23: the module's sewing panel.
  *
  * The same plain lay-out as H'1F, H'24, H'37 and H'38, with the block at
- * H'117970, and then the whole of the screen is H'22EBCC.
+ * H'1135AC, and then the whole of the screen is H'22EBCC.
  */
 void screen_body_23(void)
 {
     if (REG8(0x0011A661UL) != 0) {
-        u32 src = 0x00117970UL;
+        u32 src = 0x001135ACUL;
         u32 dst = 0x0011A666UL;
         u8 n;
 
@@ -4712,7 +4709,7 @@ void screen_body_23(void)
 }
 
 /* V3 has a screen H'4E as well, behind box ten of the sewing panel: the
- * same plain lay-out with the block at H'1178D0 and H'227DA8 after it. This
+ * same plain lay-out with the block at H'11351E and H'227DA8 after it. This
  * build's dispatch table stops at H'4D and has no such arm, so neither the
  * screen nor module_extra_screen is here.
  */
@@ -4721,12 +4718,12 @@ void screen_body_23(void)
 /* H'21FBF2, screen H'16: the module's size and speed settings.
  *
  * The same plain lay-out as the rest of the cluster, with the block at
- * H'1178D0, and then the whole of the screen is H'226562.
+ * H'11351E, and then the whole of the screen is H'226562.
  */
 void screen_body_16(void)
 {
     if (REG8(0x0011A661UL) != 0) {
-        u32 src = 0x001178D0UL;
+        u32 src = 0x0011351EUL;
         u32 dst = 0x0011A666UL;
         u8 n;
 
@@ -4849,7 +4846,7 @@ void screen_body_13(void)
 
 /* H'21F85C, screen H'12: which kind of pattern to pick.
  *
- * The plain lay-out with the block at H'11749E, and then two things the rest
+ * The plain lay-out with the block at H'1130FE, and then two things the rest
  * of the cluster does not do: box three is put into state H'02 as the screen
  * is laid out, and H'11A662 is raised so that the *next* pass through --
  * this one included -- draws the preview of whatever item H'FFFEE0 holds.
@@ -4858,7 +4855,7 @@ void screen_body_13(void)
 void screen_body_12(void)
 {
     if (REG8(0x0011A661UL) != 0) {
-        u32 src = 0x0011749EUL;
+        u32 src = 0x001130FEUL;
         u32 dst = 0x0011A666UL;
         u8 n;
 
