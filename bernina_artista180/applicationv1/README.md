@@ -29,7 +29,27 @@ The figures that say how far that has got:
 | cases that disagree | 3, all of them screen_body_2B, and explained below |
 | cases whose ORIGINAL never returns | 44, in loops that want a touch or a link reply the harness does not supply |
 | routines a case enters | 931 of the 1,140 in the symbol file |
-| of those, covered to the byte | over 900, including 64 of the 65 screen bodies |
+| of those, covered to the byte | 894 of the 931 |
+| bytes no case runs, in the 37 that are short | 624, of which 464 are the module link routines below |
+
+Of the 209 routines no case enters at all, 165 say in their own comment why
+-- UNREACHABLE, NOT AN ENTRY, NOT PLACED -- and twenty-nine of those were
+found by `tools/claimedaddr.py` only after its comment scanner was fixed to
+read the block above the routine rather than the section header above that.
+Their doc comments were naming a V2 address: H'242C44 for module_is_idle,
+H'242CD8 for stop_key_down, and twenty-seven more, all of them past
+H'23C940 where V1's code ends.
+
+The 464 bytes are nine routines in the module link family --
+module_hoop_reset, module_hoop_home, module_hoop_leave,
+module_switches_ask, module_switches_toggle, module_sew_step,
+module_settings_screen, module_present_edge and module_send_0B. Everything
+past the first `link_send_start` in any of them is out of reach: that
+routine puts H'01 in H'11EEC0 and only the receive interrupt puts it back,
+so the `link_wait_idle` after it spends its hundred passes and answers
+nought whatever else is true. They are verified by reading the original
+instruction by instruction instead, which is how module_hoop_home's one
+real difference was found.
 
 The three disagreements are one routine and one cause.
 `sew_settings_screen` reaches `message_show_held` with an UNINITIALISED
