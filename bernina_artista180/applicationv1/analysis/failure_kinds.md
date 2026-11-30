@@ -1809,6 +1809,32 @@ for them or does not.
                           rather than a state a working one reaches, and
                           that is a different kind of gap from the rest.
 
-Four checked, four sound. The point of writing this down is that the two
-that were WRONG looked exactly as convincing as these four, and the only
-thing that told them apart was `--map` and a disassembly.
+    isr_motors_12_body     2 bytes, and the claim holds: gcc's signed
+                          divide adds one before the shift when the
+                          numerator is negative, and both arms subtract
+                          the smaller from the larger, so the INC cannot
+                          fire. Only the ADDRESS was wrong -- the comment
+                          said H'20BA22 and --map puts the run at
+                          H'20BA1E, the build having moved many times
+                          since. Named by instruction now.
+
+    build_item_list        2 bytes, and the claim holds: gcc asks the two
+                          questions separately, so the dead path is the one
+                          where the category and the previous category are
+                          BOTH H'01 -- which the `category == previous'
+                          test above has already taken.
+
+    alphabet_pair_b        2 bytes, and the claim holds: it is only asked
+                          after alphabet_pair_a has answered no, and the
+                          four screens reaching screen_body_33 are H'33 to
+                          H'36, so the byte is H'33 or H'34 by then and the
+                          "no" path cannot run.
+
+Seven checked, seven sound -- and with module_service_tail's four closed by
+the ITU input, every one of the remaining 46 bytes is now either libgcc's
+own code or an arm with a verified argument for why nothing can reach it.
+Nothing is left to chase in the port's own code.
+
+The point of writing this down is that the two claims that were WRONG
+looked exactly as convincing as these seven, and the only thing that told
+them apart was `--map` and a disassembly.
