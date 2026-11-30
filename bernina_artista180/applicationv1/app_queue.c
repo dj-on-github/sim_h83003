@@ -64,12 +64,17 @@ u8 pattern_is_group(u16 n)
     return (u8)(pattern_byte(n, 0x0006) & 0x04);
 }
 
-/* H'2018CC. */
+/* H'2018CC. Four bits, and the third of them is bit 5 of H'FFFEC4.
+ *
+ * V2's three routines here -- H'20348C, H'20345A and H'203502 -- all touch
+ * bit 1 of H'114D81 in that slot, and the port read that as H'110D07 bit 1
+ * because that is where H'114D81 lands everywhere else. H'2018EA, H'2018B8
+ * and H'201980 are all BCLR/BSET #5 on H'FFFEC4. */
 void queue_flags_reset(void)
 {
     REG8(0x00110D08UL) &= (u8)~0x08;
     REG8(0x00110D0AUL) &= (u8)~0x10;
-    REG8(0x00110D07UL) &= (u8)~0x02;
+    REG8(0xFFFEC4UL) &= (u8)~0x20;
     REG8(0x00110D0AUL) |=        0x20;
 }
 
@@ -182,10 +187,13 @@ void sew_lamp_service(void)
 
     /* Two ways to be held on, and they share their tail: the current stitch
      * asking for it, or the pattern asking for it while nothing else has a
-     * claim. Everything below is the blinking. */
-    if (((REG8(0x00115DA0UL) & 0x40) && !(REG8(0x00110D08UL) & 0x10)) ||
+     * claim. Everything below is the blinking.
+     *
+     * V2 asks bit 4 of H'114D82 on both ways in -- H'206286 and H'2062AE --
+     * and V1 asks it on neither: H'204278 is a BNE straight to the tail. */
+    if ((REG8(0x00115DA0UL) & 0x40) ||
         ((REG8(0x00115D96UL) & 0x80) && (REG8(0x00FFFEF5UL) & 0x10) &&
-         !(REG8(0x00110D07UL) & 0x20) && !(REG8(0x00110D08UL) & 0x10))) {
+         !(REG8(0x00110D07UL) & 0x20))) {
         REG8(0xFFFEC1UL) |= 0x20;
         REG8(0x00115CC1UL) = 0;
         return;
@@ -232,11 +240,13 @@ void queue_advance(void)
         return;
     }
 
-    QUEUE_POS = (u16)(QUEUE_GROUP + 1);
+    /* H'203DC4 is MOV.W, not MOV.W/INC.W: V1 goes back to the group start
+     * itself, where V2 goes to the position after it. And there is one
+     * store of the pattern number, not two -- V2's second is H'11A37A. */
+    QUEUE_POS = QUEUE_GROUP;
     queue_flags_reset();
 
     REG16(0x00115CB2UL) = queue_pattern(QUEUE_POS);
-    REG16(0x00115CB2UL) = REG16(0x00115CB2UL);
 
     REG8(0x00115C82UL) |= 0x01;
     REG8(0x00110D0BUL) &= (u8)~0x08;
@@ -551,11 +561,12 @@ void redraw_partial(void)
     REG8(0x00115C82UL) &= (u8)~0x08;
 }
 
+/* H'2057E4. Two bits, and six instructions. V2's H'207718 adds bit 7 of
+ * H'114D82 when bit 1 of it is up; V1 does not read that byte at all. */
 void redraw_pattern(void)
 {
     REG8(0x00115C82UL) |=        0x01;
     REG8(0x00115C82UL) &= (u8)~0x04;
-    if (REG8(0x00110D08UL) & 0x02) REG8(0x00110D08UL) |= 0x80;
 }
 
 /* H'204618. Where in the pattern's stitch list the next stitch is, given a
@@ -887,32 +898,35 @@ void queue_step_flags_last(void)
 }
 
 /* H'201962. */
+/* H'201962. Four bits, like the two above.
+ *
+ * ELEVEN instructions. V2's H'203502 is twenty-five: it asks whether the
+ * next position is the group marker or the last, and raises bit 3 of
+ * H'114D82 rather than clearing it when it is. V1 clears it either way and
+ * asks nothing, and its third bit is H'FFFEC4 bit 5 going UP -- where the
+ * other two put it down -- not H'110D07 bit 2. */
 void queue_step_flags_first(void)
 {
-    u16 next = (u16)(QUEUE_POS + 1);
-
-    if ((queue_entry_ref(next) & 0x03FF) == QUEUE_END ||
-        QUEUE_POS == QUEUE_LAST) {
-        REG8(0x00110D08UL) |= 0x08;
-    } else {
-        REG8(0x00110D08UL) &= (u8)~0x08;
-    }
+    REG8(0x00110D08UL) &= (u8)~0x08;
     REG8(0x00110D0AUL) |=        0x10;
+    REG8(0xFFFEC4UL) |=          0x20;
     REG8(0x00110D0AUL) &= (u8)~0x20;
-    REG8(0x00110D07UL) |=        0x04;
 }
 
-/* H'20187C, H'20189A. */
+/* H'20187C. Bit 5 of H'FFFEC4 and bit 4 of H'110D0A, both down. The C had
+ * only the second of the two. */
 void queue_flag_clear_cc4(void)
 {
+    REG8(0xFFFEC4UL) &= (u8)~0x20;
     REG8(0x00110D0AUL) &= (u8)~0x10;
 }
 
+/* H'20189A. */
 void queue_flags_group_end(void)
 {
     REG8(0x00110D08UL) |=        0x08;
     REG8(0x00110D0AUL) &= (u8)~0x10;
-    REG8(0x00110D07UL) &= (u8)~0x02;
+    REG8(0xFFFEC4UL) &= (u8)~0x20;
     REG8(0x00110D0AUL) |=        0x20;
 }
 
@@ -940,7 +954,8 @@ void queue_step_next(void)
 
     if ((queue_entry_ref(QUEUE_POS) & 0x03FF) == QUEUE_END ||
         (u16)(QUEUE_POS - 1) == QUEUE_LAST) {
-        QUEUE_POS = (u16)(QUEUE_GROUP + 1);
+        /* H'201B6E: no INC.W, the same as queue_advance above. */
+        QUEUE_POS = QUEUE_GROUP;
         queue_step_flags_first();
     } else if ((queue_entry_ref((u16)(QUEUE_POS + 1)) & 0x03FF) == QUEUE_END ||
                QUEUE_POS == QUEUE_LAST) {
@@ -950,7 +965,6 @@ void queue_step_next(void)
     }
 
     REG16(0x00115CB2UL) = queue_pattern(QUEUE_POS);
-    REG16(0x00115CB2UL) = REG16(0x00115CB2UL);
     REG8(0x00115C82UL) |= 0x01;
     REG8(0x00110D0BUL) &= (u8)~0x08;
     REG8(0x00110D08UL) |= 0x80;
@@ -1047,13 +1061,29 @@ u8 pattern_variant_flag_b(u16 n)
     return out;
 }
 
-/* H'20508C. The next thing to sew: the next variant, the next position, or
- * the same stitch again. H'FFFEC7 bit 6 is the needle-stop request, raised
- * whenever a boundary is crossed that the operator asked to be stopped at. */
-static void needle_stop_request(void)
+/* H'20508C. The end of a stitch when the pattern has finished: either the
+ * queue moves on, the pattern's variants step, or the same pattern starts
+ * again -- and in every case the needle may be asked to stop first.
+ *
+ * The three stop blocks are the same five or seven stores each: H'FFFEC7
+ * bit 6 up, H'110D09 bit 6 down and H'110CF8 cleared, with two of the three
+ * also clearing H'FFFEF6 bit 5 and raising H'110D0D bit 2 when the pattern
+ * is one the operator asked to be stopped at.
+ *
+ * H'20509E raises bit 0 of H'110D05 before any of it, which V2 has not got;
+ * that was the last difference in stitch_advance.
+ */
+static void stitch_stop_ask(void)
 {
     REG8(0xFFFEC7UL) |= 0x40;
-    REG8(0x00110CF8UL) = 0;
+    REG8(0x00110D09UL) &= (u8)~0x40;
+    REG8(0x00110CF8UL) = 0x00;
+}
+
+static void stitch_stop_ask_full(void)
+{
+    stitch_stop_ask();
+
     if ((REG8(0x00115D95UL) & 0x20) && (REG8(0xFFFEC7UL) & 0x02)) {
         REG8(0xFFFEF6UL) &= (u8)~0x20;
         REG8(0x00110D0DUL) |= 0x04;
@@ -1062,43 +1092,52 @@ static void needle_stop_request(void)
 
 void stitch_next_or_variant(void)
 {
+    u8 f;
+
     if (!(REG8(0x00110D07UL) & 0x80)) {
         stitch_fetch_next();
         return;
     }
 
-    if (REG8(0x00115D86UL) > 0x01) {
-        int stop = 1;
+    REG8(0x00110D05UL) |= 0x01;
 
-        if (!(REG8(0x00115D94UL) & 0x10) && !(REG8(0x00115D95UL) & 0x20)) {
-            if (!(REG8(0xFFFEF8UL) & 0x20))     stop = 0;
-            else if (REG8(0x00110D04UL) & 0x08)   stop = 0;
+    /* H'2050A8. A live queue with more than one position in it steps on. */
+    if ((REG8(0x00110D08UL) & 0x02) && QUEUE_POS != 0 &&
+        QUEUE_FIRST != QUEUE_LAST) {
+        if ((REG8(0xFFFEF8UL) & 0x20) ||
+            ((REG8(0x00110D08UL) & 0x08) && (REG8(0x00110D04UL) & 0x40) &&
+             REG8(0x00110CF8UL) >= REG8(0x00110CFBUL))) {
+            stitch_stop_ask();
         }
-        if (stop) needle_stop_request();
-
-        if (REG8(0x00115D94UL) & 0x01) variant_step();
-        else                         stitch_restart();
+        queue_step_next();
         return;
     }
 
-    if (REG8(0x00110D08UL) & 0x02) {
-        queue_step_or_stop();
+    /* H'20511C. More than one variant: step it, or start the pattern over. */
+    f = REG8(0x00115D94UL);
+    if (REG8(0x00115D86UL) > 0x01) {
+        if (!(f & 0x01)) {
+            stitch_restart();
+            return;
+        }
+        if ((f & 0x10) || (REG8(0x00115D95UL) & 0x20) ||
+            ((REG8(0x00115D95UL) & 0x08) && REG8(0xFFFEFDUL) == 0x02)) {
+            stitch_stop_ask_full();
+        }
+        variant_step();
         return;
     }
 
+    /* H'20519E. One variant: the same stitch again. */
     needle_position_set(0);
     stitch_fetch_next();
 
-    if ((REG8(0x00110D04UL) & 0x40) &&
-        REG8(0x00110CF8UL) >= REG8(0x00110CF8UL)) {
-        needle_stop_request();
-        return;
+    if (((REG8(0x00110D04UL) & 0x40) &&
+         REG8(0x00110CF8UL) >= REG8(0x00110CFBUL)) ||
+        (REG8(0x00115D94UL) & 0x10) || (REG8(0x00115D95UL) & 0x20) ||
+        (REG8(0xFFFEF8UL) & 0x20)) {
+        stitch_stop_ask_full();
     }
-    if (!(REG8(0x00115D94UL) & 0x10) && !(REG8(0x00115D95UL) & 0x20) &&
-        !(REG8(0xFFFEF8UL) & 0x20)) {
-        return;
-    }
-    needle_stop_request();
 }
 
 /* H'205232. One stitch done. Counts the position on, notices the end of the
@@ -1111,9 +1150,12 @@ void stitch_advance(void)
 
     REG16(0x00110CECUL) = pos;
 
+    /* H'20525C shifts the total and compares it with the position as it now
+     * stands. V2's H'207092 takes one off the position and compares that
+     * with the shifted total, which is the half-way point one stitch early. */
     if (REG8(0x00FFFEF5UL) & 0x80) {
         if (REG16(0x00110CEAUL) >= 0x0002) {
-            if ((u16)(pos - 1) == (u16)(REG16(0x00110CEAUL) >> 1)) {
+            if ((u16)(REG16(0x00110CEAUL) >> 1) == pos) {
                 REG8(0xFFFEC7UL) |= 0x40;
             }
         }
@@ -1122,7 +1164,11 @@ void stitch_advance(void)
     v = REG8(0x00110D07UL);
     if (v & 0x20) {
         REG8(0x00110D07UL) = (u8)(v & ~0x20);
-        if (REG8(0x00115D84UL) == 0 && (REG8(0x00110D04UL) & 0x40)) {
+        /* H'20528A. Not in V2. */
+        REG8(0x00110D05UL) &= (u8)~0x01;
+        /* H'205296 reads H'110D08 straight off; V2's H'2070C4 asks bit 6 of
+         * H'114D7E first. */
+        if (REG8(0x00115D84UL) == 0) {
             f = REG8(0x00110D08UL);
             if (f & 0x02) {
                 if (f & 0x08) REG8(0x00110CF8UL) = (u8)(REG8(0x00110CF8UL) + 1);
@@ -1167,10 +1213,10 @@ void stitch_advance(void)
         REG8(0x00110D07UL) &= (u8)~0x80;
     }
 
+    /* H'2053B8 has no H'FFFEC1 store after the fetch; V2's H'207206 has. */
     if ((REG8(0x00110D08UL) & 0x10) || (REG8(0x00110D07UL) & 0x10)) {
         REG8(0x00110D05UL) |= 0x08;
         stitch_fetch_next();
-        REG8(0xFFFEC1UL) &= (u8)~0x20;
     } else {
         stitch_next_or_variant();
         sew_lamp_service();

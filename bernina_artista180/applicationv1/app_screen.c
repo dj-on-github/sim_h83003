@@ -1380,23 +1380,19 @@ void message_beep(u16 msg)
     if (REG8(e) != 0) beep(0x001E, 0x0064, REG8(e + 1));
 }
 
-/* H'201B00. A running queue sent back to the start of its group. */
+/* H'201B00. A running queue sent back to the start of its group.
+ *
+ * FIFTEEN instructions. V2's H'20369A is thirty: it gives up on H'119E85,
+ * and bit 1 of H'114D81 both bypasses the two position tests and, when it
+ * is up, is cleared with bit 5 of H'FFFEC4 raised and H'114D96 zeroed. V1
+ * has none of that, and goes back to the group start itself rather than the
+ * position after it. */
 void queue_group_restart(void)
 {
-    if (REG8(0x00FFFEE2UL) != 0) return;
+    if (QUEUE_POS != QUEUE_FIRST) return;
+    if (QUEUE_FIRST == QUEUE_LAST) return;
 
-    if (!(REG8(0x00110D07UL) & 0x02)) {
-        if (QUEUE_POS != QUEUE_FIRST) return;
-        if (QUEUE_FIRST == QUEUE_LAST) return;
-    }
-
-    if (REG8(0x00110D07UL) & 0x02) {
-        REG8(0x00110D07UL) &= (u8)~0x02;
-        REG8(0xFFFEC4UL) |= 0x20;
-        REG16(0x00110D28UL) = 0;
-    }
-
-    QUEUE_POS = (u16)(QUEUE_GROUP + 1);
+    QUEUE_POS = QUEUE_GROUP;
     queue_step_flags_first();
 }
 
