@@ -1221,3 +1221,45 @@ instead:
     writes 36 bytes where the held version writes 17, and neither enters
     the four-byte loop_tick. The case was added, measured against the one
     already there, and dropped again.
+
+module_park, and the seed a block fill eats
+-------------------------------------------
+
+module_park carried this note, and the note was right about the symptom
+and wrong about the remedy:
+
+    The twenty-four bytes below are out of reach, and a case cannot have
+    it both ways: the spin waits on H'110D28, which only the millisecond
+    handler moves, so a case that leaves H'FFFED3 away from H'1B never
+    returns and one that sets it to H'1B never enters.
+
+Both halves give way to `held`. H'110D28 held at H'FFFF is past the
+H'0032 the spin waits for, so the loop runs its test once and leaves; and
+H'FFFED3 held at nought takes the branch that reaches the spin at all.
+With both, module_park is FULLY COVERED -- the twenty-four bytes are gone
+and the two sides agree on 443 bytes.
+
+The part worth keeping is why a seed on H'FFFED3 does not work, because
+the first guess was wrong twice over. It is not that writes to H'FFFED3 do
+not stick: `deadseed.dart` writes H'00 and H'FF through the bus and both
+read back, so the address takes a write perfectly well. And it is not that
+a peripheral answers for it. `whowrote` gives the answer in one line --
+H'FFFED3 is written three times during the routine, all three from
+H'20D988, which is `mem_fill`. `pattern_make_current` fills a range that
+runs over it, and the fill happens AFTER the seed and BEFORE the test.
+
+So this is the same shape as `link_send_start` and a different mechanism
+for it: not a flag an interrupt owns, but a byte a block fill walks over.
+The rule that covers both is the one in CaseInputs' comment -- a seed is no
+good for an address the routine sets itself after the seed -- and the thing
+to reach for when a seed mysteriously does not take is `whowrote` on that
+address, not `deadseed`, which answers a different question.
+
+Eight other cases were written at the same time, for the arms still dead in
+module_switches_toggle, module_sew_step and module_present_edge. All eight
+pass and all eight were dropped: coverage measured over just those nine
+cases puts module_present_edge at 40 dead bytes of 50 where the suite
+already has it at 28, and leaves the other two exactly where they were. A
+case that passes and covers nothing the suite does not already cover is
+redundancy with a new name on it. The step counts had looked encouraging
+and said nothing; the coverage run is what settled it.
