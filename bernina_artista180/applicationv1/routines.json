@@ -234045,6 +234045,190 @@
     "FFFEE1:01": "00",
     "11B417:01": "07"
    }
+  },
+  {
+   "name": "display_params_publish (a width past the cap)",
+   "boot": 1900000,
+   "original": {
+    "addr": "202EEA"
+   },
+   "rebuilt": {
+    "symbol": "_display_params_publish"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "115C86:1": "80"
+   }
+  },
+  {
+   "name": "display_params_publish (a width at the cap)",
+   "boot": 1900000,
+   "original": {
+    "addr": "202EEA"
+   },
+   "rebuilt": {
+    "symbol": "_display_params_publish"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "115C86:1": "64"
+   }
+  },
+  {
+   "name": "motor_2_step (on, the phase wrapping to nought)",
+   "boot": 1900000,
+   "fill": {
+    "119DE7:1": "08",
+    "119DF0:1": "00"
+   },
+   "original": {
+    "addr": "20999C"
+   },
+   "rebuilt": {
+    "symbol": "_motor_2_step"
+   },
+   "fillBase": "f134"
+  },
+  {
+   "name": "motor_2_step (back, the phase wrapping to seven)",
+   "boot": 1900000,
+   "original": {
+    "addr": "20999C"
+   },
+   "rebuilt": {
+    "symbol": "_motor_2_step"
+   },
+   "fillBase": "f134",
+   "fill": {
+    "119DE7:1": "00",
+    "119DF0:1": "07"
+   }
+  },
+  {
+   "name": "motor_2_step_home (the phase wrapping)",
+   "boot": 1900000,
+   "original": {
+    "addr": "209BC6"
+   },
+   "rebuilt": {
+    "symbol": "_motor_2_step_home"
+   },
+   "fillBase": "f134",
+   "fill": {
+    "119DF0:1": "07"
+   }
+  },
+  {
+   "name": "motor_2_step_home (the phase stepping)",
+   "boot": 1900000,
+   "original": {
+    "addr": "209BC6"
+   },
+   "rebuilt": {
+    "symbol": "_motor_2_step_home"
+   },
+   "fillBase": "f134",
+   "fill": {
+    "119DF0:1": "03"
+   }
+  },
+  {
+   "name": "motor_3_step_home (the phase wrapping)",
+   "boot": 1900000,
+   "original": {
+    "addr": "209C0C"
+   },
+   "rebuilt": {
+    "symbol": "_motor_3_step_home"
+   },
+   "fillBase": "f134",
+   "fill": {
+    "119DF6:1": "07"
+   }
+  },
+  {
+   "name": "motor_3_step_home (the phase stepping)",
+   "boot": 1900000,
+   "original": {
+    "addr": "209C0C"
+   },
+   "rebuilt": {
+    "symbol": "_motor_3_step_home"
+   },
+   "fillBase": "f134",
+   "fill": {
+    "119DF6:1": "03"
+   }
+  },
+  {
+   "name": "screen_from_slot 06",
+   "boot": 1900000,
+   "original": {
+    "addr": "21A15E",
+    "regs": {
+     "er6": "06"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_from_slot",
+    "regs": {
+     "er0": "06"
+    }
+   },
+   "fillBase": "f276"
+  },
+  {
+   "name": "display_params_publish (a B4 machine, the bit down)",
+   "boot": 1900000,
+   "original": {
+    "addr": "202EEA"
+   },
+   "rebuilt": {
+    "symbol": "_display_params_publish"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "115C86:1": "40",
+    "FFFEF8:1": "00",
+    "57FF80:1": "B4"
+   }
+  },
+  {
+   "name": "display_params_publish (a B4 machine, the bit up)",
+   "boot": 1900000,
+   "original": {
+    "addr": "202EEA"
+   },
+   "rebuilt": {
+    "symbol": "_display_params_publish"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "115C86:1": "40",
+    "FFFEF8:1": "10",
+    "57FF80:1": "B4"
+   }
+  },
+  {
+   "name": "screen_from_slot 00",
+   "boot": 1900000,
+   "original": {
+    "addr": "21A15E",
+    "regs": {
+     "er6": "00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_from_slot",
+    "regs": {
+     "er0": "00"
+    }
+   },
+   "fillBase": "f276"
   }
  ],
  "fills": {
