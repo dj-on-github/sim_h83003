@@ -1363,6 +1363,7 @@ void module_area_show(u16 across, u16 down);
 void module_sew_sequence(void);
 void module_sew_run(void);
 void module_screen_service(void);
+void module_grid_service(void);
 void module_design_draw(void);
 void module_state_readout(void);
 u8 module_running_gate(void);

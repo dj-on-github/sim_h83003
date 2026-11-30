@@ -66,7 +66,6 @@ early returns.
 
     H'22B584    106 bytes
     H'22D478     80 bytes
-    H'22E8FE   1318 bytes
     H'2316A8    222 bytes
     H'2342DE    228 bytes
     H'234BC2    312 bytes
@@ -98,7 +97,14 @@ Fifteen are left: H'228CE2, H'22CFA6, H'22D642, H'22D70C, H'22D9A8,
 H'22DF78, H'22E37C, H'22E8FE, H'22F1EA, H'22F892, H'232328, H'234634,
 Seventeen, counting the two arms separately.
 
-## The order to take them in
+## All of them are written
+
+Nothing in embroidery_service is a stub any more, and nothing in the whole
+of applicationv1 is: `grep -n "^STUB(" app_*.c` finds nothing. The
+twenty-three this note started with, and the twenty or so they pulled in
+behind them, are all placed.
+
+## The order they were taken in
 
 Smallest first, because each one can have a case of its own the moment it is
 placed, and a routine with a case is a routine that stays right:
@@ -145,6 +151,24 @@ when H'110CD1 is the second kind of slot and the module has not answered.
 
 H'22D9A8 is `module_fetch_sequence` and H'22CFA6 is `module_cursor_blink`
 -- see the commits; failure_kinds.md has H'22CFA6's uninitialised ER2.
+
+H'22E8FE is `module_grid_service`: the picking grid filled in, nine steps
+of H'110CB2 off a jump table at H'22E928, with step H'03 short-circuiting
+the whole thing when H'110CDF asks for a redraw. It brought four more:
+
+    H'22F408  module_grid_redraw   the grid redrawn after a colour
+                                   boundary moved, and the only caller that
+                                   asks module_pick_row for a row out of
+                                   the RAM copy at H'0E0100
+    H'23275E  module_pattern_clear H'AA bytes at H'100BB8 and H'400 at
+                                   H'0FBDF0 wiped
+    H'22D598  module_speed_step    two steps of H'110CB9 that step the
+                                   caller's own counter when they are done
+    H'236D5C  module_name_digits   four bytes of the module's name made
+                                   into digits in a local buffer that
+                                   nothing reads
+
+Thirty-two cases.
 
 H'235D66 is `module_screen_service`: the screen the module is about to
 need, laid out one pass at a time off H'110CA8, with H'11EF20 as the H'46
