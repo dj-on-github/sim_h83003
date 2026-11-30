@@ -649,7 +649,11 @@ void sensor_a_alarm(void)
 {
     if (REG8(0x0057B0FCUL) != 0) {
         REG8(0xFFFEF7UL) |= 0x02;
-        message_beep(0);
+        /* H'206A1C pushes FOUR, not nought: message_beep indexes the
+         * settings pair at H'57B0F4 by the message, so a message of nought
+         * reads a different pair and the port's call made no noise at all
+         * where V1's makes one. H'206A40 is the other one, with five. */
+        message_beep(0x0004);
     }
 }
 
@@ -657,7 +661,7 @@ void sensor_b_alarm(void)
 {
     if (REG8(0x0057B0FEUL) != 0) {
         REG8(0xFFFEF7UL) |= 0x04;
-        message_beep(0);
+        message_beep(0x0005);
     }
 }
 
