@@ -165663,6 +165663,147 @@
    "uncapped": true
   },
   {
+   "name": "module_panel_screen (box 02, the module gone)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "02",
+    "110CDE:1": "01"
+   },
+   "original": {
+    "addr": "227520"
+   },
+   "rebuilt": {
+    "symbol": "_module_panel_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_panel_screen (box 02, a reset pending on H110CCF)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "02",
+    "110CDE:1": "00",
+    "110CCF:1": "01",
+    "110CCD:1": "00"
+   },
+   "original": {
+    "addr": "227520"
+   },
+   "rebuilt": {
+    "symbol": "_module_panel_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_panel_screen (box 02, a reset pending on H110CCD)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "02",
+    "110CDE:1": "00",
+    "110CCF:1": "00",
+    "110CCD:1": "01"
+   },
+   "original": {
+    "addr": "227520"
+   },
+   "rebuilt": {
+    "symbol": "_module_panel_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_panel_screen (box 02, the module in a state)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "02",
+    "110CDE:1": "00",
+    "110CCF:1": "00",
+    "110CCD:1": "00",
+    "FFFEC6:1": "03"
+   },
+   "original": {
+    "addr": "227520"
+   },
+   "rebuilt": {
+    "symbol": "_module_panel_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_panel_screen (box 02, to screen 14)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "02",
+    "110CDE:1": "00",
+    "110CCF:1": "00",
+    "110CCD:1": "00",
+    "FFFEC6:1": "00",
+    "110CD1:1": "01",
+    "110CCC:1": "00"
+   },
+   "original": {
+    "addr": "227520"
+   },
+   "rebuilt": {
+    "symbol": "_module_panel_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_panel_screen (box 02, to screen 13)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "02",
+    "110CDE:1": "00",
+    "110CCF:1": "00",
+    "110CCD:1": "00",
+    "FFFEC6:1": "00",
+    "110CD1:1": "00",
+    "110CCC:1": "00"
+   },
+   "original": {
+    "addr": "227520"
+   },
+   "rebuilt": {
+    "symbol": "_module_panel_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_panel_screen (box 02, to screen 13, the colour run on)",
+   "boot": 1900000,
+   "fillBase": "f017",
+   "fill": {
+    "0E501B:1": "02",
+    "110CDE:1": "00",
+    "110CCF:1": "00",
+    "110CCD:1": "00",
+    "FFFEC6:1": "00",
+    "110CD1:1": "00",
+    "110CCC:1": "01"
+   },
+   "original": {
+    "addr": "227520"
+   },
+   "rebuilt": {
+    "symbol": "_module_panel_screen"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
    "name": "module_panel_screen (box 03)",
    "boot": 1900000,
    "fillBase": "f017",
@@ -171349,6 +171490,1998 @@
    "fillBase": "f001",
    "fill": {
     "115883:1": "33"
+   }
+  },
+  {
+   "name": "screen_action (the help of screen 25, value 1)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "1"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "1",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "25"
+   }
+  },
+  {
+   "name": "screen_action (the help of screen 25, value 4)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "4"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "4",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "25"
+   }
+  },
+  {
+   "name": "screen_action (the help of screen 25, value 5)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "5"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "5",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "25"
+   }
+  },
+  {
+   "name": "screen_action (the help of screen 25, value 6)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "6"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "6",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "25"
+   }
+  },
+  {
+   "name": "screen_action (the help of screen 13, value 17)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "17"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "17",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "13"
+   }
+  },
+  {
+   "name": "screen_action (the help of screen 13, value 18)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "18"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "18",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "13"
+   }
+  },
+  {
+   "name": "screen_action (the help of screen 13, value 1A)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "1A"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "1A",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "13"
+   }
+  },
+  {
+   "name": "screen_action (the help of screen 13, value 20)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "20"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "20",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "13"
+   }
+  },
+  {
+   "name": "screen_action (the help of screen 38, value 10)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "10"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "10",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "38"
+   }
+  },
+  {
+   "name": "screen_action (the help of screen 38, value 11)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "11"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "11",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "38"
+   }
+  },
+  {
+   "name": "screen_action (the help of screen 38, value 12)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "12"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "12",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "38"
+   }
+  },
+  {
+   "name": "screen_action (the help of screen 38, value 13)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "13"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "13",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "38"
+   }
+  },
+  {
+   "name": "screen_action (the help of screen 38, value 14)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "14"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "14",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "38"
+   }
+  },
+  {
+   "name": "screen_action (the help of screen 38, value 15)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "15"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "15",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "38"
+   }
+  },
+  {
+   "name": "screen_action (the help of screen 38, value 20)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "20"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "20",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "38"
+   }
+  },
+  {
+   "name": "screen_action (the help of screen 24, value 1)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "1"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "1",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "24"
+   }
+  },
+  {
+   "name": "screen_action (the help of screen 24, value 2)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "2"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "2",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "24"
+   }
+  },
+  {
+   "name": "screen_action (the help of screen 24, value 19)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "19"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "19",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "24"
+   }
+  },
+  {
+   "name": "screen_action (the help of screen 24, value 20)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "20"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "20",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "24"
+   }
+  },
+  {
+   "name": "screen_action (the help of screen 37, value 1)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "1"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "1",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "37"
+   }
+  },
+  {
+   "name": "screen_action (the help of screen 37, value 2)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "2"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "2",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "37"
+   }
+  },
+  {
+   "name": "screen_action (the help of screen 37, value 14)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "14"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "14",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "37"
+   }
+  },
+  {
+   "name": "screen_action (the help of screen 37, value 15)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "15"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "15",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "37"
+   }
+  },
+  {
+   "name": "screen_action (the help of screen 37, value 20)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "20"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "20",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "37"
+   }
+  },
+  {
+   "name": "screen_action (the help menu of screen 23, value 1)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "1"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "1",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "23"
+   }
+  },
+  {
+   "name": "screen_action (the help menu of screen 23, value 6)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "6"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "6",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "23"
+   }
+  },
+  {
+   "name": "screen_action (the help menu of screen 23, value 7)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "7"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "7",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "23"
+   }
+  },
+  {
+   "name": "screen_action (the help menu of screen 15, value 1)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "1"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "1",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "15"
+   }
+  },
+  {
+   "name": "screen_action (the help menu of screen 15, value 6F)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "6F"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "6F",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "15"
+   }
+  },
+  {
+   "name": "screen_action (the help menu of screen 15, value 70)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "70"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "70",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "15"
+   }
+  },
+  {
+   "name": "screen_action (the help menu of screen 16, value 1)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "1"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "1",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "16"
+   }
+  },
+  {
+   "name": "screen_action (the help menu of screen 16, value 19)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "19"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "19",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "16"
+   }
+  },
+  {
+   "name": "screen_action (the help menu of screen 16, value 1A)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "1A"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "1A",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "16"
+   }
+  },
+  {
+   "name": "screen_action (the big help table from screen 02, value 1)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "1"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "1",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "02"
+   }
+  },
+  {
+   "name": "screen_action (the big help table from screen 02, value 16)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "16"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "16",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "02"
+   }
+  },
+  {
+   "name": "screen_action (the big help table from screen 02, value 36)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "36"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "36",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "02"
+   }
+  },
+  {
+   "name": "screen_action (the big help table from screen 02, value 71)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "71"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "71",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "02"
+   }
+  },
+  {
+   "name": "screen_action (the big help table from screen 02, value 72)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "72"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "72",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "02"
+   }
+  },
+  {
+   "name": "screen_action (the big help table from screen 02, value 87)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "87"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "87",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "02"
+   }
+  },
+  {
+   "name": "screen_action (the big help table from screen 02, value 88)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "88"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "88",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "02"
+   }
+  },
+  {
+   "name": "screen_action (the big help table from screen 35, value 71)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "71"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "71",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "35"
+   }
+  },
+  {
+   "name": "screen_action (the big help table from screen 35, value 72)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "72"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "72",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "35"
+   }
+  },
+  {
+   "name": "screen_action (the big help table, value 47 from screen 35)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "47"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "47",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "35"
+   }
+  },
+  {
+   "name": "screen_action (the big help table, value 48 from screen 35)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "48"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "48",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "35"
+   }
+  },
+  {
+   "name": "screen_action (the big help table, value 47 from screen 02)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "47"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "47",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "02"
+   }
+  },
+  {
+   "name": "screen_action (the big help table, value 48 from screen 02)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "48"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "48",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "02"
+   }
+  },
+  {
+   "name": "screen_action (the big help table from screen 42)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "1"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "1",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "42"
+   }
+  },
+  {
+   "name": "screen_action (the screen-35 record, from screen 35)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "70"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "70",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "35"
+   }
+  },
+  {
+   "name": "screen_action (the screen-35 record, the other value, from screen 35)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "71"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "71",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "35"
+   }
+  },
+  {
+   "name": "screen_action (the screen-35 record, from screen 02)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "70"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "70",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "02"
+   }
+  },
+  {
+   "name": "screen_action (the H4D record on an AA)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "4D"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "4D",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "02",
+    "57FF80:1": "AA"
+   }
+  },
+  {
+   "name": "screen_action (the H4D record on a B4)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "4D"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "4D",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "02",
+    "57FF80:1": "B4"
+   }
+  },
+  {
+   "name": "screen_action (the kind of pattern one, on a B4)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "1"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "1",
+     "er1": "01",
+     "er2": "00"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "02",
+    "57FF80:1": "B4"
+   }
+  },
+  {
+   "name": "screen_action (the kind of pattern one, on an AA)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "1"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "1",
+     "er1": "01",
+     "er2": "00"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "02",
+    "57FF80:1": "AA"
+   }
+  },
+  {
+   "name": "screen_action (the kind of pattern two, on a B4)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "2"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "2",
+     "er1": "01",
+     "er2": "00"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "02",
+    "57FF80:1": "B4"
+   }
+  },
+  {
+   "name": "screen_action (the kind of pattern two, on an AA)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "2"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "2",
+     "er1": "01",
+     "er2": "00"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "02",
+    "57FF80:1": "AA"
+   }
+  },
+  {
+   "name": "screen_action (a kind the table has not got, with a category)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "3A"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "3A",
+     "er1": "01",
+     "er2": "00"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "02"
+   }
+  },
+  {
+   "name": "screen_action (the second half from screen 13)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "1"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "1",
+     "er1": "01",
+     "er2": "00"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "13"
+   }
+  },
+  {
+   "name": "screen_action (the second half from screen 14)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "1"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "1",
+     "er1": "01",
+     "er2": "00"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "14"
+   }
+  },
+  {
+   "name": "screen_action (the second half from screen 38)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "1"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "1",
+     "er1": "01",
+     "er2": "00"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "38"
+   }
+  },
+  {
+   "name": "screen_action (value 36 on an AA, the module record)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "36"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "36",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "02",
+    "57FF80:1": "AA"
+   }
+  },
+  {
+   "name": "screen_action (value 36 on a B4, the module record)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "211722",
+    "regs": {
+     "er6": "36"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_action",
+    "regs": {
+     "er0": "36",
+     "er1": "01",
+     "er2": "01"
+    }
+   },
+   "fillBase": "f001",
+   "fill": {
+    "115883:1": "02",
+    "57FF80:1": "B4"
    }
   },
   {

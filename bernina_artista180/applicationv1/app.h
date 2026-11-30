@@ -644,10 +644,7 @@ typedef union { float f; u32 u; } f32bits;
  */
 #define HELP_NONE       0xFFFF    /* no record: the screen is left as it is */
 #define HELP_SCREEN35   0xFFF1    /* H'94 on screen H'35, H'98 otherwise */
-#define HELP_MODULE_1E0 0xFFF2    /* H'1E0 with the module, H'C8 without */
 #define HELP_MODULE_0D4 0xFFF3    /* H'D4 with the module, H'D0 without */
-#define HELP_MODULE_1CC 0xFFF4    /* H'1CC with the module, H'1C8 without */
-#define HELP_MODULE_1D4 0xFFF5    /* H'1D4 without one, H'7C with */
 #define HELP_KIND_01    0xFFF6    /* H'04 without one, H'184 with  */
 #define HELP_KIND_02    0xFFF7    /* H'08 without one, H'188 with  */
 

@@ -875,17 +875,16 @@ static void help_pick(u16 code)
     case HELP_SCREEN35:
         offset = (u16)((REG8(0x00115887UL) == 0x35) ? 0x0094 : 0x0098);
         break;
-    case HELP_MODULE_1E0:
-        offset = (u16)((REG8(0x57FF80UL) == 0xAA) ? 0x01E0 : 0x00C8);
-        break;
+    /* ONE of V2's four module tests survives. No table in this build
+     * names HELP_MODULE_1E0, HELP_MODULE_1CC or HELP_MODULE_1D4: the three
+     * values V2 tests the configuration for are plain records here --
+     * H'C8 at value 8, H'1C8's place taken by the H'D4/H'D0 test below,
+     * and H'7C at kind H'0148 -- which is what the two notes above the
+     * tables say. The three arms could not run and are gone. V1's picker
+     * has exactly two configuration tests besides this one, at H'21284C
+     * and H'212888, and they are the two HELP_KIND arms. */
     case HELP_MODULE_0D4:
         offset = (u16)((REG8(0x57FF80UL) == 0xAA) ? 0x00D4 : 0x00D0);
-        break;
-    case HELP_MODULE_1CC:
-        offset = (u16)((REG8(0x57FF80UL) == 0xAA) ? 0x01CC : 0x01C8);
-        break;
-    case HELP_MODULE_1D4:
-        offset = (u16)((REG8(0x57FF80UL) == 0xB4) ? 0x01D4 : 0x007C);
         break;
     case HELP_KIND_01:
         offset = (u16)((REG8(0x57FF80UL) == 0xB4) ? 0x0004 : 0x0184);
