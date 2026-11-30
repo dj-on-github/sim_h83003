@@ -71,7 +71,6 @@ early returns.
     H'2342DE    228 bytes
     H'234BC2    312 bytes
     H'234E36    320 bytes
-    H'235D66    690 bytes
     H'236018    756 bytes
     H'236C82    218 bytes
     H'2370D0    182 bytes
@@ -146,6 +145,29 @@ when H'110CD1 is the second kind of slot and the module has not answered.
 
 H'22D9A8 is `module_fetch_sequence` and H'22CFA6 is `module_cursor_blink`
 -- see the commits; failure_kinds.md has H'22CFA6's uninitialised ER2.
+
+H'235D66 is `module_screen_service`: the screen the module is about to
+need, laid out one pass at a time off H'110CA8, with H'11EF20 as the H'46
+pass gap every arm leaves behind it and H'11A661 giving a pass away. Six
+states and a seventh at H'2D. State H'03 is the odd one: while H'110C9F is
+up the gap is set to ONE pass, not H'46, so it comes straight back.
+
+It brought two blocking routines. H'23131C is `module_sew_run`: six states
+of H'0FFFF8 run round and round in the one call until the counter reaches
+five, with the progress bar on a H'1770 pass cycle and the percentage
+stepped once for every time bit 5 of H'110C8D comes back up -- and if the
+percentage is already past H'32 when the link goes quiet it is run up to
+H'64 first, a label and a bar for every step. H'231280 is
+`module_stop_send`: message H'03 with H'115C4F H'0A between two waits that
+turn the boot ROM's host service over rather than returning. Neither can
+have cases, for the same reason module_bridge_sequence's step one cannot.
+
+Reading state H'04 turned up a real fault in the port: the C's
+module_size_show ended with module_area_save, which is V2's. H'228478 ends
+at the labels. The call wrote the whole H'4B00 panel store on every pass,
+which is what made the case fail -- 4,846 addresses the original never
+touched -- and it is gone. H'2281A2 (module_area_show) is the one that
+touches the store, and only at its head.
 
 H'232328 is `module_sew_sequence`: two state machines sharing the counter at
 H'110CB8, picked apart by H'110CC2. H'07 gives three steps that flash the

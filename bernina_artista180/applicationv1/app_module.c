@@ -3543,7 +3543,9 @@ void module_size_show(u16 across, u16 down)
     module_label_right_foot((const char *)0x0011EEF4UL);
 
     module_size_labels((short)across, (short)down);
-    module_area_save();
+    /* H'22853E. V2 ends with module_area_save; V1's routine ends at the
+     * labels, and H'2281A2 -- module_area_show, which is this routine with
+     * a region_copy in front of it -- is the one that touches the store. */
 }
 
 /* H'2281A2. The same two numbers again, with two differences: the panel is
@@ -6646,9 +6648,261 @@ void module_number_centred(short n, u16 x0, u16 y0, u16 x1, u16 y1)
  * The names are the addresses, because what they do is not known yet.
  */
 STUB(module_sub_22E8FE, 22E8FE)   /* 1318 bytes */
-STUB(module_sub_235D66, 235D66)   /*  690 bytes */
 
 static u8 module_slot_byte5(void);
+
+/* H'235D66. The screen the module is about to need, laid out one pass at a
+ * time: H'110CA8 says which, and H'11EF20 is the H'46 pass gap that every
+ * arm leaves behind it. H'11A661 up -- a screen still to lay out -- reloads
+ * the gap and gives this pass away.
+ *
+ * Six states and a seventh at H'2D, and the two words H'11EF30 and H'11EF32
+ * are the size every one of them hands on:
+ *
+ *   H'01  the design screen: module_area_show, box four, the hoops
+ *   H'02  the scale screen: module_scale_show and the hoops
+ *   H'03  back to the sewing screen, but only once H'110C9F is down --
+ *         while it is up the gap is set to ONE pass, not H'46, so it comes
+ *         straight back
+ *   H'04  module_size_show and the hoops, with bit 4 of H'110C8E up
+ *   H'05  the colour screen: the labels, label_colours_picture, the minutes
+ *         when H'11EF34 has any, box six and the two arrows in boxes three
+ *         and four
+ *   H'06  the sew: the panel put back and module_sew_run, which does not
+ *         come back until the sew is over, then H'0FFFF7 from H'110CD1
+ *   H'2D  the colour list: the labels, the minutes, bit 5 of H'FFFEC4, the
+ *         two arrows in boxes one and two, and the colour's own bitmap
+ */
+void module_screen_service(void)
+{
+    const u8 st = REG8(0x00110CA8UL);
+
+    if (st == 0x00) return;
+
+    if (REG16(0x0011EF20UL) != 0) {
+        REG16(0x0011EF20UL) = (u16)(REG16(0x0011EF20UL) - 1);
+        return;
+    }
+    if (REG8(0x0011A661UL) != 0) {
+        REG16(0x0011EF20UL) = 0x0046;
+        return;
+    }
+
+    if (st == 0x01) {
+        REG8(0x00110CC5UL) = 0x00;
+        REG8(0x00110CC2UL) = 0x08;
+        module_area_show(REG16(0x0011EF30UL), REG16(0x0011EF32UL));
+        module_box4_press(module_slot_byte5());
+        module_hoop_pictures();
+        REG8(0x00110CA8UL) = 0x00;
+        REG16(0x0011EF20UL) = 0x0046;
+        return;
+    }
+
+    if (st == 0x02) {
+        REG8(0x00110CC5UL) = 0x00;
+        REG8(0x00110CC2UL) = 0x09;
+        module_scale_show(REG16(0x0011EF30UL), REG16(0x0011EF32UL));
+        module_hoop_pictures();
+        REG8(0x00110CA8UL) = 0x00;
+        REG16(0x0011EF20UL) = 0x0046;
+        return;
+    }
+
+    if (st == 0x03) {
+        if (REG8(0x00110C9FUL) != 0) {
+            REG16(0x0011EF20UL) = 0x0001;
+            return;
+        }
+        REG8(0x00110CC5UL) = 0x01;
+        REG8(0x00110CC2UL) = 0x04;
+        REG8(0x00110C9CUL) = 0x01;
+        REG8(0x00110C98UL) = 0x00;
+        REG8(0x00110C9BUL) = 0x00;
+        REG8(0x00110CA8UL) = 0x00;
+        REG16(0x0011EF20UL) = 0x0046;
+        return;
+    }
+
+    if (st == 0x04) {
+        module_size_show(REG16(0x0011EF30UL), REG16(0x0011EF32UL));
+        REG8(0x00110CC5UL) = 0x00;
+        REG8(0x00110CC2UL) = 0x08;
+        module_hoop_pictures();
+        REG8(0x00110C8EUL) |= 0x10;
+        REG8(0x00110CA8UL) = 0x00;
+        REG16(0x0011EF20UL) = 0x0046;
+        return;
+    }
+
+    if (st == 0x05) {
+        module_size_labels((short)REG16(0x0011EF30UL),
+                           (short)REG16(0x0011EF32UL));
+        REG8(0x00110CC3UL) = 0x01;
+        REG8(0x00110CC5UL) = 0x01;
+        label_colours_picture();
+        if (REG16(0x0011EF34UL) != 0) {
+            label_minutes((short)REG16(0x0011EF34UL));
+        }
+        REG8(0x00110CA8UL) = 0x00;
+        REG16(0x0011EF20UL) = 0x0046;
+        REG8(0x00110CC9UL) = 0x01;
+        REG8(0x00110CC2UL) = 0x04;
+        module_box6_press(REG8(0x00110CC7UL));
+        module_arrow_back_2(0x01);
+        module_arrow_fwd_3(0x01);
+        return;
+    }
+
+    if (st == 0x06) {
+        REG8(0x00110CC5UL) = 0x00;
+        module_area_restore();
+        module_sew_run();
+        REG8(0x000FFFF7UL) = (u8)(REG8(0x00110CD1UL) == 0x01 ? 0x01 : 0x00);
+        REG8(0x00110CC2UL) = 0x07;
+        REG8(0x00110CA8UL) = 0x00;
+        REG16(0x0011EF20UL) = 0x0046;
+        return;
+    }
+
+    if (st != 0x2D) return;
+
+    REG8(0x00110CC5UL) = 0x01;
+    REG8(0x00110CC2UL) = 0x05;
+    module_size_labels((short)REG16(0x0011EF30UL),
+                       (short)REG16(0x0011EF32UL));
+    if (REG16(0x0011EF34UL) != 0) {
+        label_minutes((short)REG16(0x0011EF34UL));
+    }
+    REG8(0x00110CC3UL) = 0x00;
+    REG8(0x00110CA8UL) = 0x00;
+    REG16(0x0011EF20UL) = 0x0046;
+    REG8(0xFFFEC4UL) |= 0x20;
+    module_arrow_fwd_2(0x01);
+    module_arrow_back_1(0x01);
+    module_colour_bitmap(REG8(0x00110CBDUL));
+}
+
+/* H'231280. The module told to stop, with a wait on either side.
+ *
+ * Both waits turn the boot ROM's host service over rather than returning,
+ * so neither has a timeout: the first wants the whole of module_link_quiet,
+ * the second only the H'21 half and the two receive bytes. Between them,
+ * message H'03 with H'115C4F H'0A goes out, and byte H'03 of the H'12 byte
+ * record raises H'110CCC when it is H'01. */
+static void module_stop_send(void)
+{
+    while (module_link_quiet() == 0) rom_host_service();
+
+    REG8(0x0011EEC3UL) = 0x03;
+    REG8(0x00115C4FUL) = 0x0A;
+    link_send_start();
+
+    if (REG8(PAT_B(0x03)) == 0x01) REG8(0x00110CCCUL) = 0x01;
+
+    for (;;) {
+        if ((REG8(0x00110C8EUL) & 0x21) == 0 &&
+            REG8(0x0011EEC0UL) == 0 && REG8(0x0011EED8UL) == 0) {
+            break;
+        }
+        rom_host_service();
+    }
+}
+
+/* H'23131C. The sew itself: six states of H'0FFFF8, run round and round in
+ * the one call until the counter reaches five, and then put down.
+ *
+ * Nothing about it returns to the caller in the middle, so there is no
+ * state to carry: the two counters are locals -- E4, which counts passes up
+ * to H'1770 and drives the progress bar, and R4L, which is the percentage.
+ *
+ *   H'00  the screen set to H'07 and module_hoop_check turned over on
+ *         H'0FFFF8 itself, so the check's own four steps share the counter
+ *   H'01  the link waited out, message H'03 with H'115C4B H'01 sent, bit 5
+ *         of H'110C8D up and bit 6 of H'110C8B down
+ *   H'02  the long one: the bar redrawn at H'0BB8 and blanked at H'1770,
+ *         the percentage stepped once for every time bit 5 of H'110C8D
+ *         comes back up, and the state left only once the link is quiet --
+ *         and if the percentage is already past H'32 it is run up to H'64
+ *         first, a label and a bar for every step
+ *   H'03  module_stop_send, then module_measure_first
+ *   H'04  the percentage worked out from H'0FFFF4 -- a hundred times it
+ *         over five, or H'64 flat when it is over five -- and drawn
+ *   H'05  one turn of the host service, and the loop ends
+ */
+void module_sew_run(void)
+{
+    u16 passes = 0;
+    u8 pct = 0;
+
+    do {
+        const u8 st = REG8(0x000FFFF8UL);
+
+        if (st == 0x00) {
+            REG8(0x00110CC2UL) = 0x07;
+            module_hoop_check((u8 *)0x000FFFF8UL);
+            rom_host_service();
+
+        } else if (st == 0x01) {
+            passes = 0;
+            while (module_link_quiet() == 0) rom_host_service();
+
+            REG8(0x0011EEC3UL) = 0x03;
+            REG8(0x00115C4BUL) = 0x01;
+            link_send_start();
+            pct = 0;
+            REG8(0x00110C8DUL) |= 0x20;
+            REG16(0x00110C8AUL) = (u16)(REG16(0x00110C8AUL) & ~0x4000);
+            REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
+
+        } else if (st == 0x02) {
+            passes++;
+            if (passes == 0x1770) module_progress_bar(0x0000);
+            if (passes == 0x0BB8) module_progress_bar((u16)pct);
+            if (passes == 0x1770) passes = 0;
+
+            if (REG8(0x00110C8DUL) & 0x20) {
+                REG8(0x00110C8DUL) &= (u8)~0x20;
+                if (pct < 0x64) pct = (u8)(pct + 1);
+                label_percent_left(pct);
+            }
+
+            if ((REG8(0x00110C8EUL) & 0x21) == 0 &&
+                REG8(0x0011EEC0UL) == 0 && REG8(0x0011EED8UL) == 0) {
+                if (pct > 0x32) {
+                    while (pct <= 0x64) {
+                        label_percent_left(pct);
+                        module_progress_bar((u16)pct);
+                        pct = (u8)(pct + 1);
+                    }
+                }
+                REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
+            }
+            rom_host_service();
+
+        } else if (st == 0x03) {
+            module_stop_send();
+            module_measure_first();
+            REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
+
+        } else if (st == 0x04) {
+            if (REG8(0x000FFFF4UL) > 0x05) {
+                pct = 0x64;
+            } else {
+                pct = (u8)((u16)((u16)(0x0064 * (u16)REG8(0x000FFFF4UL))
+                                 / 5u));
+            }
+            label_percent_left(pct);
+            module_progress_bar((u16)pct);
+            REG8(0x000FFFF8UL) = (u8)(REG8(0x000FFFF8UL) + 1);
+
+        } else if (st == 0x05) {
+            rom_host_service();
+        }
+    } while (REG8(0x000FFFF8UL) < 0x05);
+
+    REG8(0x000FFFF8UL) = 0x00;
+}
 
 /* H'232328. What happens before a pattern is sewn, and it is two state
  * machines sharing one counter at H'110CB8, picked apart by H'110CC2.
@@ -8836,7 +9090,7 @@ void embroidery_service(void)
     }
 
     if (state == 0x04) {
-        module_sub_235D66();
+        module_screen_service();
 
         if (REG8(0x00110C9CUL) != 0) {
             module_state_machine();
