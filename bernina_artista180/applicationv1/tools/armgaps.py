@@ -65,8 +65,15 @@ def main(argv):
     spec = json.load(open(os.path.join(root, 'routines.json')))
     symbols = {'_' + n if not n.startswith('_') else n for n in names}
     if not want_all:
+        # Two ways a case belongs to a routine: it calls it by symbol, or it
+        # is NAMED after it and enters through something else. Every screen
+        # body is in the second group -- gcc inlines the body into
+        # screen_dispatch, so the case calls the dispatcher and the body has
+        # no case of its own by symbol at all.
+        bare = tuple(n.lstrip('_') for n in names)
         spec['cases'] = [c for c in spec['cases']
-                         if c['rebuilt'].get('symbol') in symbols]
+                         if c['rebuilt'].get('symbol') in symbols
+                         or c['name'].startswith(bare)]
         if not spec['cases']:
             sys.exit('no case names %s; try --all' % ', '.join(sorted(symbols)))
 

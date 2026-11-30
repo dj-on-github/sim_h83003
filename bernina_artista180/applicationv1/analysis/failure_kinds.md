@@ -402,3 +402,85 @@ the C factored into a helper or V1 wrote out inline, a macro defined as a
 bare address rather than as a REG8 of one, or a walk that ran into a jump
 table. The tool's header lists all four. It is worth re-running after any
 change that moves a store, and worth reading line by line when it is.
+
+## The arm no case runs, and the figure that hid it
+
+A case that passes says the C agrees with V1 on the path that case took. It
+says nothing at all about an arm no case enters, and an arm no case enters
+is exactly where a V2 leftover lives on: nothing executes it, so nothing
+ever disagrees with it. The whole of this tree's work list has been "which
+cases fail"; the other half of the question is "which code has never run",
+and until now the tool that answered it was lying.
+
+`tool/coverage.dart` marked the byte the program counter sat on and nothing
+else. An H8 instruction is two to ten bytes, so a routine whose every arm
+ran still read as a fifth covered, and `--partial`'s ratios ranked the tree
+by average instruction length rather than by anything to do with coverage.
+module_state_machine's "309 of 1728 bytes" was 309 instructions in a
+1728-byte span. It now marks the whole extent of each instruction, taken
+from the disassembler, and the same routine reads 1054 of 1728 -- which is
+a figure you can act on.
+
+`--map NAME` then lists the runs of addresses inside one routine that no
+case executed, longest first, and `tools/armgaps.py` wraps it so that only
+that routine's own cases run: seconds rather than the hour a whole-spec
+coverage run costs. Two things to know about reading its output:
+
+  * A run's address is the first byte no case reached, which is an
+    instruction boundary only when the run starts where a branch landed.
+    Disassemble it before believing you know which arm it is.
+  * A case belongs to a routine in two ways: it calls it by symbol, or it
+    is NAMED after it and enters through something else. Every screen body
+    is in the second group -- gcc inlines the body into screen_dispatch --
+    so armgaps matches on both.
+
+Four routines taken through it so far, and what each gap turned out to be:
+
+      module_state_machine   1054 -> 1268 of 1728.  Three arms: state H'09's
+                             four H'110CB0 sub-steps and the eight ways out
+                             of its second half, state H'0A itself, and
+                             state H'07's minutes label.  The seven cases
+                             called "state A" left H'110C98 at nought and
+                             had been running state 0 all along.
+      status_bar_refresh      914 -> 982 of 982.  The "nothing has changed"
+                             chain: every case differed at the first of the
+                             four cached values, so the other three had
+                             never been compared.
+      stitch_fetch_next      1274 -> 1354 of 1354.  Five of the eight limit
+                             marks H'38..H'3F, the two-in-the-run tail, and
+                             four of the twelve window wraps -- a wrap only
+                             fires for one window length, so each needed its
+                             own H'110CF4.
+      main_motor_service      792 of 792 already.  Nothing to do.
+
+Every one of the thirty-two cases added for those gaps passed first time,
+which is the expected result and not a reason to skip the exercise: the
+thirty-two arms were unverified before and are verified now. What the
+exercise cannot reach is an arm behind a wait for the module -- state H'0B's
+tail past the H'115C70 sentinel is 458 bytes that no case can enter, because
+only the SCI reply handler writes that word and a case runs with interrupts
+masked. Those are read against the original instead, and the C says so at
+the line where the cases stop.
+
+## "The original did not return" is sometimes just the budget
+
+Of the 84 cases whose original did not come back in the last full run, 16
+were not loops at all. `link_wait_idle` gives up after H'64 passes of
+link_delay(H'32), which is 8.8 million steps on the original and 11.0
+million on the rebuild; the default limit is 8 million and `--cap-steps`
+only lowers it. So every case that waits the link out was being counted as
+"measuring nothing" when it measures fine.
+
+`tool/hang_profile.dart --side original --steps 60000000` answers it one
+case at a time: either a step count or "still running". Sixteen cases
+returned -- the five link_wait_idle ones, the eight pad directions,
+hoop_move_screen's three and the four module_switches_* -- and now carry
+`"steps": 20000000` with `"uncapped": true`, which is the mechanism that
+was already there for six cases of the same kind. The rest are real: nine
+screen bodies, module_sew_step, module_colour_run, module_colour_back,
+module_measure_first and module_sew_screen are still running at sixty
+million, and those are the loops that need a touch or a link reply the
+harness does not supply.
+
+Worth doing again after any change to a delay: "did not return" and "will
+never return" look identical in the tally and want opposite work.

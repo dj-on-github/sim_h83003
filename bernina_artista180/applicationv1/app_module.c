@@ -4726,6 +4726,13 @@ u8 module_sew_step(void)
  * take the larger of the answer and H'114D14. Neither step calls
  * module_panel_blink, and the walk's exit puts H'01 in H'110CCC instead of
  * V2's H'0FFFF7 work.
+ *
+ * Steps H'02 and H'03 cannot be entered by a case: both end in a walk that
+ * polls the SCI for the module's answer, and with no module on the other
+ * end neither side ever comes back. Cases that named them failed as "the
+ * original did not return" on BOTH sides and were dropped; module_colour_back's
+ * H'04 and H'05 do return and are kept. Those two steps are verified by
+ * reading H'231786 onwards and by nothing else.
  */
 void module_colour_run(void)
 {
