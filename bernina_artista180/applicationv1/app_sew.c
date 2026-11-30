@@ -25,14 +25,15 @@
  */
 void feed_position_set(void)
 {
-    u8  len   = REG8(0x00115DA1UL);
+    /* H'203890. The length is H'115C86 as it stands: V2 takes H'115DA1 and
+     * clamps it to H'115C86, and V1 never reads H'115DA1 for it. The
+     * overshoot is a byte here, not a word. */
+    const u8 len  = REG8(0x00115C86UL);
     u8  full  = 0x64;
     u8  trim  = REG8(0x00FFFEFCUL);
-    u16 over  = sew_limit_overshoot();
+    u8  over  = (u8)sew_limit_overshoot();
     u8  code, amount, result;
     u8  idx;
-
-    if (len > REG8(0x00115C86UL)) len = REG8(0x00115C86UL);
 
     if (REG8(0x00110D04UL) & 0x80) code = REG8(0x00115DA1UL);
     else                         code = REG8(0x00115C9CUL);
@@ -42,39 +43,48 @@ void feed_position_set(void)
 
     idx = (u8)((u8)(code & 0x3F) + 0xCD);
 
+    /* H'2038F0. EVERY one of the flat arms raises bit 6 of H'115C82, not
+     * just the six that answer nought; V2 raises it on those six alone.
+     * And V1 has no arm for index 4 -- H'2038F0 + 16 points at the default
+     * -- where V2 answers H'1E. */
     switch (idx) {
-    case 0x00: amount = 0x00; break;
-    case 0x01: amount = 0x02; break;
-    case 0x07: amount = 0x14; break;
-    case 0x04: amount = 0x1E; break;
-    case 0x08: amount = 0x28; break;
+    case 0x00: amount = 0x00; REG8(0x00115C82UL) |= 0x40; break;
+    case 0x01: amount = 0x02; REG8(0x00115C82UL) |= 0x40; break;
+    case 0x07: amount = 0x14; REG8(0x00115C82UL) |= 0x40; break;
+    case 0x08: amount = 0x28; REG8(0x00115C82UL) |= 0x40; break;
     case 0x05: case 0x06: case 0x09:
     case 0x0A: case 0x0B: case 0x0C:
         amount = 0x00;
         REG8(0x00115C82UL) |= 0x40;
         break;
 
+    /* H'203974 and H'2039BE. The overshoot arms answer three times the
+     * overshoot, with the overshoot held up to three first; V2 answers
+     * three times it plus four, held up to H'0C. The thresholds are V1's
+     * too: H'10 on the overshoot itself in the first, and H'115C86 over
+     * three against it in the second, where V2 compares three times the
+     * overshoot against H'32 and against the length. Neither else-arm
+     * holds the answer up to H'0C. */
     case 0x02:
         if ((REG8(0x00110D04UL) & 0x08) && !(REG8(0x00FFFEF8UL) & 0x01)) {
-            if ((u16)((u16)0x0003 * over) >= 0x0032) {
+            if (over >= 0x10) {
                 amount = 0x32;
             } else {
-                amount = (u8)((u8)((u16)(u8)over * (u16)3) + 4);
-                if (amount < 0x0C) amount = 0x0C;
+                if (over <= 0x02) over = 0x03;
+                amount = (u8)((u8)(over - 1) * 3);
             }
         } else {
             amount = (u8)((short)((short)(u16)((u16)((u16)full * (u16)len)
                                               + 0x0032) / (short)0x0064));
-            if (amount <= 0x0C) amount = 0x0C;
         }
         break;
 
     case 0x03:
         if ((REG8(0x00110D04UL) & 0x08) &&
-            (u16)((u16)0x0003 * over) <= (u16)len &&
+            (u8)(REG8(0x00115C86UL) / 3) > over &&
             !(REG8(0x00FFFEF8UL) & 0x01)) {
-            amount = (u8)((u8)((u16)(u8)over * (u16)3) + 4);
-            if (amount < 0x0C) amount = 0x0C;
+            if (over <= 0x02) over = 0x03;
+            amount = (u8)(3 * over);
         } else {
             amount = (u8)((short)((short)(u16)((u16)((u16)full * (u16)len)
                                               + 0x0032) / (short)0x0064));
@@ -96,23 +106,18 @@ void feed_position_set(void)
 
     if (REG8(0x00110D09UL) & 0x20) amount = 0;
 
-    if (stitch_run_head(REG16(0x00115CB2UL)) == 0x0011) {
-        if (REG8(0x00115D94UL) & 0x04) {
-            u8 k = REG8(0x00119DB2UL);
-            if (k == 0x01 || k == 0x02) {
-                u8 f = REG8(0x00115C82UL);
-                if (f & 0x40) REG8(0x00115C82UL) = (u8)(f & ~0x40);
-                else          REG8(0x00115C82UL) = (u8)(f |  0x40);
-            }
-        }
-    }
-
-    if (amount >= 0x3C && (REG8(0x00110D0BUL) & 0x01)) amount = 0x3C;
-    if (REG8(0x00115C82UL) != 0) amount = 0;
-
+    /* H'203A5A. The flags are read once, and bit 5 decides whether the
+     * H'3C clamp is applied at all: with it up the routine goes straight to
+     * the addition. V2 asks stitch_run_head first and flips bit 6 on the
+     * answer, clamps either way, and then throws the amount away whenever
+     * any flag at all is set; none of that is here. */
     {
-        u8 bits = REG8(0x00115C82UL);
-        int subtract = ((bits & 0x20) != 0) == ((bits & 0x40) != 0);
+        const u8 bits = REG8(0x00115C82UL);
+        const int subtract = ((bits & 0x20) != 0) == ((bits & 0x40) != 0);
+
+        if (!(bits & 0x20)) {
+            if (amount >= 0x3C && (REG8(0x00110D0BUL) & 0x01)) amount = 0x3C;
+        }
 
         if (subtract) {
             result = (full >= amount) ? (u8)(full - amount) : 0;

@@ -503,17 +503,17 @@ u8 menu_three_lists(void)
 
     if (value == 0x0001) {
         screen_switch(0x02, 0x01, 0x00);
-        REG16(0x0011A6C0UL) = first_item_of_category(0x0F, 0x00119E48UL);
+        REG16(0x0011A6C0UL) = first_item_of_category(0x0E, 0x00119E48UL);
         return 0x00;
     }
+    /* H'2141CE. Neither box asks whether the machine is sewing; V2 shows
+     * message H'0A and refuses when H'115891 is up. */
     if (value == 0x0002) {
-        if (REG8(0x00115891UL) != 0) { message_show(0x000A); return 0x00; }
         screen_switch(0x33, 0x01, 0x00);
         REG16(0x0011A6C0UL) = 0x0001;
         return 0x00;
     }
     if (value == 0x0003) {
-        if (REG8(0x00115891UL) != 0) { message_show(0x000A); return 0x00; }
         screen_switch(0x35, 0x01, 0x00);
         REG16(0x0011A6C0UL) = 0x0001;
     }
@@ -530,11 +530,12 @@ u8 menu_five_categories(void)
     message_show_held(index);
     screen_switch(0x03, 0x01, 0x00);
 
-    if      (value == 0x0001) wanted = 0x12;
-    else if (value == 0x0002) wanted = 0x13;
-    else if (value == 0x0003) wanted = 0x14;
-    else if (value == 0x0004) wanted = 0x15;
-    else if (value == 0x0005) wanted = 0x16;
+    /* H'214078. One lower than V2's, as everywhere else. */
+    if      (value == 0x0001) wanted = 0x11;
+    else if (value == 0x0002) wanted = 0x12;
+    else if (value == 0x0003) wanted = 0x13;
+    else if (value == 0x0004) wanted = 0x14;
+    else if (value == 0x0005) wanted = 0x15;
     else                      return 0x00;
 
     REG16(0x0011A6C0UL) = first_item_of_category(wanted, REG32(0x0011A650UL));
@@ -551,12 +552,14 @@ u8 menu_six_categories(void)
     message_show_held(index);
     screen_switch(0x02, 0x01, 0x00);
 
-    if      (value == 0x0001) wanted = 0x05;
-    else if (value == 0x0002) wanted = 0x07;
-    else if (value == 0x0003) wanted = 0x08;
-    else if (value == 0x0004) wanted = 0x0A;
-    else if (value == 0x0005) wanted = 0x0B;
-    else if (value == 0x0006) wanted = 0x0D;
+    /* H'213D04. The six categories are one lower than V2's, as everywhere
+     * else the two builds number them. */
+    if      (value == 0x0001) wanted = 0x04;
+    else if (value == 0x0002) wanted = 0x06;
+    else if (value == 0x0003) wanted = 0x07;
+    else if (value == 0x0004) wanted = 0x09;
+    else if (value == 0x0005) wanted = 0x0A;
+    else if (value == 0x0006) wanted = 0x0C;
     else                      return 0x00;
 
     REG16(0x0011A6C0UL) = first_item_of_category(wanted, 0x00119E48UL);

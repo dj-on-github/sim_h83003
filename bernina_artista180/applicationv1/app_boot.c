@@ -697,7 +697,12 @@ u16 first_item_of_category(u8 wanted, u32 list)
     const u16 count = REG16(list);
     u16 n;
 
-    for (n = 1; n <= count; n++) {
+    /* H'20F178 is CMP.W / BGT -- a SIGNED comparison. The count is a word
+     * in RAM, so a list that has not been built yet reads as H'FFFF, and
+     * signed that is -1 and the loop does not run at all. Unsigned it is
+     * 65535, and n wraps back to nought at the end and goes round for
+     * ever, which is what the three cases were hanging on. */
+    for (n = 1; (short)n <= (short)count; n++) {
         const u32 entry =
             table + (u32)ITEM_STRIDE * (u32)REG16(list + 2 * n);
 

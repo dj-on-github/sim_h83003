@@ -1549,99 +1549,32 @@ void pattern_make_current(void)
  */
 void panel_selection_check(void)
 {
-    u16 t;
-    u8  v;
-
+    /* H'205556. With no queue showing the whole of it is six stores: the
+     * two bits of H'110D08 come down, and then either the variant has moved
+     * -- H'115D84 against H'115D85 -- and the panel is told, or the pattern
+     * has, and H'115CB6 and H'115CB2 take the new number. The routine
+     * returns there; V2 falls through to the queue test below, and its arm
+     * has an H'110D08 bit-1 branch, H'11A3D2, H'110D07, H'114D7A and a
+     * second store to H'115CB2 that this build has not got. */
     if (QUEUE_POS == 0xFFFF) {
-        v = REG8(0x00110D08UL);
-        if (v & 0x02) {
-            v = (u8)(v & ~0x02);
-            REG8(0x00110D07UL) &= (u8)~0x04;
-            REG8(0x00110D07UL) &= (u8)~0x01;
-            REG8(0x00110D07UL) &= (u8)~0x02;
-            v = (u8)(v & ~0x80);
-            REG8(0x00110D08UL) = v;
-            REG16(0x0011A3D2UL) = 0;
-            t = (u16)(REG16(0xFFFEE0UL) + (u16)REG8(0xFFFEFDUL));
-            REG16(0x00115CB2UL) = t;
-            REG16(0x00115CB2UL) = t;
-            REG8(0x00115C82UL) |= 0x01;
-            REG8(0x00110D0BUL) &= (u8)~0x08;
-            return;
-        }
+        const u16 t = (u16)(REG16(0xFFFEE0UL) + (u16)REG8(0xFFFEFDUL));
 
-        t = (u16)(REG16(0xFFFEE0UL) + (u16)REG8(0xFFFEFDUL));
-        if (t == REG16(0x00115CB2UL) &&
-            REG8(0x00115D84UL) == REG8(0x00115D85UL)) return;
+        REG8(0x00110D08UL) &= (u8)~0x02;
+        REG8(0x00110D08UL) &= (u8)~0x80;
 
-        t = (u16)(REG16(0xFFFEE0UL) + (u16)REG8(0xFFFEFDUL));
-        REG16(0x00115CB2UL) = t;
-        REG16(0x00115CB2UL) = t;
         if (REG8(0x00115D84UL) != REG8(0x00115D85UL)) {
             REG8(0x00110D0BUL) |= 0x08;
             REG8(0x00115C82UL) |= 0x01;
-        } else {
-            REG8(0x00115C82UL) |= 0x01;
-            REG8(0x00110D0BUL) &= (u8)~0x08;
-        }
-        return;
-    }
-
-    if (REG16(0x00114D7CUL) != QUEUE_POS) {
-        if (REG16(0x00114D7CUL) == QUEUE_GROUP &&
-            (u16)(QUEUE_GROUP + 1) == QUEUE_POS) {
-            REG8(0x00114D7AUL) = 0x01;
-        }
-        REG16(0x00114D7CUL) = QUEUE_POS;
-    }
-
-    if (!(REG8(0x00110D08UL) & 0x02)) {
-        REG8(0x00110D08UL) |= 0x02;
-        REG8(0x00110D07UL) |= 0x04;
-        REG16(0x0011A378UL) = queue_entry_ref(0);
-        REG16(0x00115CB6UL) = QUEUE_LAST;
-
-        if (QUEUE_POS == QUEUE_FIRST) {
-            QUEUE_POS = (u16)(QUEUE_FIRST + 1);
-            QUEUE_GROUP = QUEUE_FIRST;
-        } else {
-            queue_group_start();
+            return;
         }
 
-        if ((queue_entry_ref(QUEUE_POS) & 0x03FF) == QUEUE_END) return;
-        if (QUEUE_FIRST == QUEUE_LAST) return;
+        if (t == REG16(0x00115CB6UL)) return;
 
-        REG16(0x00115CB2UL) = queue_pattern(QUEUE_POS);
-        REG16(0x00115CB2UL) = REG16(0x00115CB2UL);
+        REG16(0x00115CB6UL) = t;
+        REG16(0x00115CB2UL) = t;
         REG8(0x00115C82UL) |= 0x01;
         REG8(0x00110D0BUL) &= (u8)~0x08;
-        REG8(0x00110D08UL) |= 0x80;
         return;
-    }
-
-    if (REG8(0x00115D84UL) != REG8(0x00115D85UL)) {
-        REG8(0x00110D0BUL) |= 0x08;
-        REG8(0x00115C82UL) |= 0x01;
-        REG8(0x00110D08UL) &= (u8)~0x80;
-        return;
-    }
-
-    if (!(QUEUE_POS == REG16(0x0011A3D2UL) &&
-          queue_pattern(QUEUE_POS) == REG16(0x00115CB2UL) &&
-          REG8(0x00114D7AUL) != 0x01)) {
-        if ((queue_entry_ref(QUEUE_POS) & 0x03FF) != QUEUE_END &&
-            QUEUE_FIRST != QUEUE_LAST &&
-            QUEUE_POS != QUEUE_GROUP) {
-            t = queue_pattern(QUEUE_POS);
-            REG16(0x00115CB2UL) = t;
-            REG16(0x00115CB2UL) = t;
-            REG16(0x00115CB2UL) = t;
-            REG8(0x00115C82UL) |= 0x01;
-            REG8(0x00110D0BUL) &= (u8)~0x08;
-            REG8(0x00110D08UL) |= 0x80;
-            REG8(0x00110D07UL) |= 0x04;
-            REG8(0x00114D7AUL) = 0x00;
-        }
     }
 
     if (QUEUE_LAST != REG16(0x00115CB6UL) ||
@@ -1803,17 +1736,40 @@ void panel_service(void)
  *
  * The two comparisons the original makes after that have empty bodies and
  * are left out. */
+/* H'201E26. The countdown set from the number of repeats, then held down
+ * to what is left of the pattern -- half of it when bit 7 of H'FFFEF5 says
+ * the half-way point counts -- and four added when H'110D04 bit 4 is up.
+ * A countdown of three or less with three or less left raises bit 7 of
+ * H'110D05.
+ *
+ * The argument is not read: H'201E4C asks H'FFFEF5 itself, and V2's whole
+ * body is the first two lines plus the four, conditional on the argument.
+ */
 void stop_countdown_set(u8 at_half)
 {
-    u8 v = REG8(0x00110CFAUL);
+    const u8 v = REG8(0x00110CFAUL);
+
+    (void)at_half;
 
     if (v == 0) REG8(0x00115DACUL) = 0x04;
     else        REG8(0x00115DACUL) = (u8)((u8)((u16)v * (u16)3) + 1);
 
-    if (REG8(0x00110D04UL) & 0x10) {
-        if (at_half == 0) {
-            REG8(0x00115DACUL) = (u8)(REG8(0x00115DACUL) + 4);
+    if (REG8(0x00FFFEF5UL) & 0x80) {
+        if ((u16)(REG16(0x00110CEAUL) >> 1) < (u16)REG8(0x00115DACUL)) {
+            REG8(0x00115DACUL) = (u8)(REG16(0x00110CEAUL) >> 1);
         }
+    } else {
+        if ((u16)REG8(0x00115DACUL) > REG16(0x00110CEAUL)) {
+            REG8(0x00115DACUL) = (u8)REG16(0x00110CEAUL);
+        }
+    }
+
+    if (REG8(0x00110D04UL) & 0x10) {
+        REG8(0x00115DACUL) = (u8)(REG8(0x00115DACUL) + 4);
+    }
+
+    if (REG8(0x00115DACUL) <= 0x03 && REG16(0x00110CEAUL) <= 0x0003) {
+        REG8(0x00110D05UL) |= 0x80;
     }
 }
 

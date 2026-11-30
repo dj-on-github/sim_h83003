@@ -548,3 +548,23 @@ Two C functions, one V1 routine: both are `H'FFFEC0 is H'04 or H'06`, and
 V1 has it once, at H'23443C. module_running's seven cases named H'234452,
 which is the instruction after that routine's RTS and the start of a
 H'110CBA state machine that has no name yet. Repointed.
+
+## 8. H'114D71, and the link owner that is not there
+
+link_claim takes an owner, refuses when H'114D71 already holds a different
+one, and leaves the refused owner in H'110CBA. H'114D71 does not occur once
+in V1's image. Nor does the mechanism: H'234E36, the address its three
+cases name, is a sequence driver like module_lid_sequence -- gated on
+H'110CCF, stepping H'110CBA, setting H'110CD9 and a H'46 countdown at
+H'11EF6C -- and it takes no argument at all.
+
+So V1 has no link owner. What it has is H'110CBA as a step counter and
+H'110CCF as the gate, which is what module_reset_walk and
+module_lid_sequence already work on, and H'234E36 is a third of the same
+shape.
+
+The C calls link_claim from twenty places and reads H'114D71 from nine
+more. None of that can be right, and none of it can be fixed one site at
+a time: the shape of V1's stopping sequence has to be read first, out of
+H'234CFA, H'234E36 and H'2289BE together. Left as it stands, with this
+note, rather than guessed at.

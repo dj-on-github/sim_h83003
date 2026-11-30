@@ -142,11 +142,8 @@ u8 module_send_0B(void)
         rom_host_service();
     }
 
-    if (REG8(0x00110CC0UL) != 0) {
-        REG8(0x00110CC0UL) = 0x00;
-        REG8(0x00110CBFUL) = 0x00;
-    }
-
+    /* H'231ED4. V2 puts H'110CC0 and H'110CBF down here first; this build
+     * goes straight to the send. */
     REG8(0x0011EEC3UL) = 0x03;
     REG8(0x00115C4FUL) = 0x0B;
     link_send_start();

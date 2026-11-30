@@ -398,18 +398,23 @@ void module_state_clear(void)
 
 /* H'2327BA. The whole slate: the slot picked up, three buffers zeroed, and
  * the module's state cleared behind them. */
+/* H'2327BA. Four blocks cleared, the module's state with them.
+ *
+ * The lengths are H'33 and H'AA, not V2's H'37 and H'AC, and there is a
+ * third block of H'12 bytes at H'115A4E between them that V2 has not got.
+ * V2 also opens with pattern_slot_begin and ends by putting H'104075 down;
+ * H'2327C4 goes straight to the first loop, and H'104075 is an address V1
+ * never names. */
 void module_buffers_clear(void)
 {
     short i;
 
-    pattern_slot_begin();
-    /* H'24256A.  V3 clears H'3D bytes here; this build H'37. */
-    for (i = 0; i < 0x0037; i++) REG8(0x00110CAEUL + (u16)i) = 0x00;
-    for (i = 0; i < 0x00AC; i++) REG8(0x00100BB8UL + (u16)i) = 0x00;
+    for (i = 0; i < 0x0033; i++) REG8(0x00110CAEUL + (u16)i) = 0x00;
+    for (i = 0; i < 0x00AA; i++) REG8(0x00100BB8UL + (u16)i) = 0x00;
+    for (i = 0; i < 0x0012; i++) REG8(0x00115A4EUL + (u16)i) = 0x00;
     for (i = 0; i < 0x0400; i++) REG8(0x000FBDF0UL + (u16)i) = 0x00;
     module_state_clear();
     REG8(0x000FFFC0UL) = 0x00;
-    REG8(0x00104075UL) = 0x00;
 }
 
 void link_send_start(void);
@@ -2920,16 +2925,17 @@ u8 module_slot_is_plain(void)
  * the count, and thirteen instructions here do that. This build has no such
  * byte -- it is one of the three the shift model could not place, for the
  * good reason that it does not exist -- and no code for it. */
+/* H'231560. The count is H'0FFFF4, always: V2 asks H'104071 first and
+ * takes H'0FFFF5 instead when it is not one, and H'104071 is an address V1
+ * never names. The first bound is 5, not H'0F. */
 u8 module_colour_check(u8 asked)
 {
-    const u8 count = (REG8(0x00104071UL) == 0x01) ? REG8(0x000FFFF4UL)
-                                                  : REG8(0x000FFFF5UL);
-    const u16 n = (u16)((u16)asked - 4);
+    const short n = (short)(u16)((u16)asked - 4);
 
     REG8(0x000FFFF6UL) = (u8)(asked - 4);
 
-    if ((short)n > 0x000F) return 0x01;
-    if ((short)n > (short)((u16)count + 1)) return 0x01;
+    if (n > 0x0005) return 0x01;
+    if (n > (short)(u16)((u16)REG8(0x000FFFF4UL) + 1)) return 0x01;
     return 0x00;
 }
 

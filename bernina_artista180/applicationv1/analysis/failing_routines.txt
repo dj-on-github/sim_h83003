@@ -3,8 +3,6 @@ bar_width 60->40
 demo_screen_step
 feed_demand_apply
 feed_position_set
-first_item_of_category
-foot_demand_hold
 foot_demand_restore
 foot_offset_apply
 foot_pressure_screen
@@ -20,27 +18,16 @@ isr_motors_12 feed state=08 target=20
 isr_motors_12 feed state=09 target=20
 isr_motors_12 needle state=05 target=20
 key_and_diag
-label_colours_picture
 label_minutes 0000
 link_claim owner=07 held=00
 link_claim owner=07 held=03
 link_claim owner=07 held=07
 main_menu_screen
-menu_six_categories
-menu_three_lists
 menu_twelve_choice
 message_show
 module_box4_press
-module_buffers_clear want=00 slot=03
-module_buffers_clear want=04 slot=00
-module_buffers_clear want=11 slot=07
 module_busy
 module_colour_check
-module_edge_service H'FFFEF7=02
-module_edge_service H'FFFEF7=04
-module_edge_service H'FFFEF7=06
-module_edge_service H'FFFEF7=07
-module_edge_service H'FFFEF7=FF
 module_home_request asked, at five, latch set
 module_hoop_home
 module_hoop_leave
@@ -60,13 +47,10 @@ motor_d_init
 motor_preset step=7
 needle_demand_apply
 needle_position_apply
-needle_stop_service
 number_keypad_screen
 panel_field_update
 panel_marks_screen
 panel_selection_check
-panel_service
-panel_service_idle
 panel_strips_drop_4e
 pattern_defaults_load
 pattern_list_screen
@@ -92,11 +76,9 @@ queue_get_bit7
 queue_get_low6
 queue_group_restart
 queue_group_start
-queue_row_back
 queue_save_ranges
 queue_step_flags_first
 queue_step_next
-queue_strip_back
 queue_strip_screen
 redraw_pattern
 scan_items
@@ -135,4 +117,3 @@ touch_allowed run=80 pend=00 code=008E
 touch_hit on screen 30
 touch_hit on screen 44
 trim_to_eeprom
-variant_advance
