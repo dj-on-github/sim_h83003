@@ -28,9 +28,9 @@ The figures that say how far that has got:
 | of those, passing | see `tools/check.sh`; the last full run was 7,934 of 7,973 |
 | cases that disagree | 3, all of them screen_body_2B, and explained below |
 | cases whose ORIGINAL never returns | 36. Twenty-six of them now have a twin that uses `held` to satisfy the wait and passes; the originals are kept because what they record is true -- the machine really does sit there until an interrupt it is not getting |
-| routines a case enters | 934 of the 1,139 in the symbol file |
-| of those, covered to the byte | 913 of the 934 |
-| bytes no case runs, in the 21 that are short | 250, of which 126 are the module link routines below |
+| routines a case enters | 933 of the 1,138 in the symbol file |
+| of those, covered to the byte | 916 of the 933 |
+| bytes no case runs, in the 17 that are short | 68, and no routine has more than ten |
 
 No case enters 205 of the symbols at all. Thirty-six of those are not
 routines -- switch tables, constant pools, gcc clones, libgcc -- and all
@@ -44,18 +44,26 @@ the section header above that. Their doc comments were naming a V2
 address: H'242C44 for module_is_idle, H'242CD8 for stop_key_down, and
 twenty-seven more, all of them past H'23C940 where V1's code ends.
 
-The 126 bytes are five routines in the module link family --
-module_switches_toggle 52, module_settings_screen 30, module_present_edge
-28, module_sew_step 12 and module_switches_ask 4. It was 464 over nine, and
-what shrank it is the `held` input: `link_send_start` puts H'01 in H'11EEC0
+The 68 bytes are spread over seventeen routines and no routine has more
+than ten: menu_repick 10 and module_thumb_page_on 8 are arms already
+annotated as dead by arithmetic, 18 are inside libgcc's own helpers, and
+the rest are fours and twos each with a note of its own --
+service_motor_home's loop_tick, module_service_tail's timer arm,
+module_switches_ask, module_switches_toggle, module_present_edge.
+
+It was 464 bytes over nine routines in the module link family when this
+section was written, then 250 over twenty-one. What shrank it is the `held`
+input: `link_send_start` puts H'01 in H'11EEC0
 and only the receive interrupt puts it back, so the `link_wait_idle` after
 it spends its hundred passes and answers nought whatever else is true, and
 everything past it was out of reach of any case. An address whose READS
 answer a fixed byte for the whole run reaches it where a seed cannot,
-because the routine sets the byte itself after the seed. Thirty-three cases
-now enter these routines with the wait already satisfied, and
-module_hoop_reset, module_hoop_home and module_hoop_leave are off the list
-altogether. `analysis/failure_kinds.md` has the mechanism, what it cost and
+because the routine sets the byte itself after the seed. Cases now enter
+these routines with the wait already satisfied, and module_hoop_reset,
+module_hoop_home, module_hoop_leave, module_settings_screen,
+module_sew_step, module_park and service_foot_calibrate are all off the
+list altogether -- module_settings_screen's own comment had said NO CASE
+REACHES THE THREE ARMS BELOW, and all four of them are reached now. `analysis/failure_kinds.md` has the mechanism, what it cost and
 the four cases that mark where it stops being honest.
 
 The rest is still read instruction by instruction in the original instead,
