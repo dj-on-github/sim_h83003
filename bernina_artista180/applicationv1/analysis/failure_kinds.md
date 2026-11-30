@@ -216,31 +216,31 @@ putting it on a case is the same rule check.sh's own header gives: measure
 with CAP=0 first. A case that fails uncapped is a bug, and the flag would
 hide it behind a long run rather than a short one.
 
-### A case whose own fill makes the original run away -- dropped, not kept
+### A case whose own fill makes the original run away -- WRONG, and fixed
 
-`module_pick_sequence`'s steps H'04 and H'06 had cases through the whole
-arm, and both failed with neither side returning. They are not a bug in
-the C and they are not the cap either.
+This section used to say that `module_pick_sequence`'s steps H'04 and H'06
+could not have whole-arm cases: both failed with neither side returning, the
+original burning 21 million steps inside bitmap_draw and then 376 million in
+the boot ROM, and the diagnosis was that the transmit interrupt interleaved
+with the drawing and the two ISRs walked over what bitmap_draw was reading.
+The two cases were dropped.
 
-Profiled, the original spends 21 million steps inside bitmap_draw -- four
-arrow blits that should cost a few tens of thousands between them -- and
-then spends the next 376 million in the boot ROM at H'000000, which is
-where a corrupted return address lands. The rebuild returns in 25,577.
-What the two arms have in common is that they draw AFTER link_send_start,
-so the transmit interrupt interleaves with the drawing, and the case's fill
-leaves the link's own state as the boot left it rather than as a real
-transmit would. The two ISRs then behave differently and the original's
-walks over what bitmap_draw is reading.
+The diagnosis was wrong and the cases are back. What was missing was a
+`fillBase`. A case with no fillBase starts from the booted state, where the
+hitbox table pointer at H'11A672 holds whatever the boot left -- so the four
+arrow blits read their rectangles out of whatever is at that address, and
+the original's bitmap_draw runs away on the RLE stream it finds. Giving the
+two cases `"fillBase": "f154"`, which is the base `module_colours_show`'s
+own cases use and which sets the table up, makes both pass: 12,918 steps and
+51,223.
 
-Step H'05 also draws after link_send_start and passes, because its drawing
-is plot_pixel work rather than an RLE stream.
+The same thing had `module_sew_sequence`'s three colour-strip arms hanging on
+both sides, and the same one-line fix settled all three.
 
-The two cases were dropped rather than left failing. The state machine's own
-arms are covered by the "still sending" and "the H'22 half up" cases either
-side of them, and the drawing they do -- the four arrows and the region copy
--- has cases of its own at module_list_arrow_back, module_page_arrow_on and
-region_copy. Keeping them would have added two permanent failures that say
-nothing about the port.
+The lesson, and it cost a wrong entry in this file: a case that reaches
+hitbox_blit, hitbox_fill or hitbox_paint needs a fillBase that sets up
+H'11A672. "Neither side returns" in a drawing routine is a reason to look at
+the case's own setup before it is a reason to look at the port.
 
 ### An uninitialised register in the original -- excluded, and measured
 

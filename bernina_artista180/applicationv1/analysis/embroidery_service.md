@@ -65,12 +65,9 @@ first RTS, so it is a floor rather than a measure -- several of them have
 early returns.
 
     H'22B584    106 bytes
-    H'22CFA6   1148 bytes
     H'22D478     80 bytes
-    H'22D9A8    988 bytes
     H'22E8FE   1318 bytes
     H'2316A8    222 bytes
-    H'232328   1078 bytes
     H'2342DE    228 bytes
     H'234BC2    312 bytes
     H'234E36    320 bytes
@@ -147,14 +144,26 @@ puts the latch down and does nothing; H'110CB2 up holds everything.  The
 last step puts the latch and H'11EF37 down together and arms H'110CDE
 when H'110CD1 is the second kind of slot and the module has not answered.
 
+H'22D9A8 is `module_fetch_sequence` and H'22CFA6 is `module_cursor_blink`
+-- see the commits; failure_kinds.md has H'22CFA6's uninitialised ER2.
+
+H'232328 is `module_sew_sequence`: two state machines sharing the counter at
+H'110CB8, picked apart by H'110CC2. H'07 gives three steps that flash the
+colour strip; H'08 and H'09 give eight off a jump table at H'23248A indexed
+by H'110CB8 minus one, and a counter of nought or one past eight touches
+nothing. It brought H'2281A2, `module_area_show`: module_size_show's third
+sibling, with the panel fetched back out of H'0E8B00 first and no
+module_area_save at the end. Thirty-four cases between them.
+
 H'22F892 is `module_pick_sequence`: the picking screen brought up in six
 steps of H'110CB3, five messages going out in turn with the drawing hung
 off the last two. Two helpers came with it -- H'22FAB0
 (`module_pick_arrows`) and H'22FC38 (`module_thumbs_draw`, three rows of
 five thumbnails from H'110CE2). Reading it also settled two addresses the
 C had the wrong way round: H'237038 is module_list_arrow_on, box H'13, and
-H'237084 is module_list_arrow_back, box H'12. Fourteen cases; steps H'04
-and H'06 have no whole-arm case, for the reason failure_kinds.md gives.
+H'237084 is module_list_arrow_back, box H'12. Sixteen cases, steps H'04 and H'06 included -- they
+needed a fillBase that sets the hitbox table up, which is what
+failure_kinds.md's corrected entry is about.
 
 H'22DF78 is `module_colours_sequence`: the colour preview built up in five
 steps of H'110CAF -- H'01 to H'04, and H'14 as a way in of its own that

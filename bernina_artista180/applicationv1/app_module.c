@@ -3546,6 +3546,33 @@ void module_size_show(u16 across, u16 down)
     module_area_save();
 }
 
+/* H'2281A2. The same two numbers again, with two differences: the panel is
+ * fetched back out of the second store before they are drawn, and nothing
+ * is put away afterwards -- module_size_show ends with module_area_save and
+ * this one does not. The H'B0 that nothing appends is here too. */
+void module_area_show(u16 across, u16 down)
+{
+    const u32 e = (u32)(long)(short)(u16)(0x000C * (u16)REG8(0x00115C6EUL));
+
+    region_copy(0x0026, 0x0053, 0x00C1, 0x00EA, 0x0053,
+                0x000E8B00UL, LCD_FRAME_A);
+
+    int_to_decimal((short)(u16)((u16)REG8(0x001158FFUL + e) +
+                               (u16)REG8(0x001158FEUL + e)),
+                   (char *)0x0011EEF4UL);
+    REG8(0x0011EEB2UL) = 0x25;
+    REG8(0x0011EEB3UL) = 0x00;
+    str_append((char *)0x0011EEF4UL, (const char *)0x0011EEB2UL);
+    module_label_right_top((const char *)0x0011EEF4UL);
+
+    int_to_decimal((short)REG16(0x0011EEB0UL), (char *)0x0011EEF4UL);
+    REG8(0x0011EEB2UL) = 0xB0;
+    REG8(0x0011EEB3UL) = 0x00;
+    module_label_right_foot((const char *)0x0011EEF4UL);
+
+    module_size_labels((short)across, (short)down);
+}
+
 void module_scale_show(u16 across, u16 down)
 {
     const u32 e = (u32)(long)(short)(u16)(0x000C * (u16)REG8(0x00115C6EUL));
@@ -6619,8 +6646,173 @@ void module_number_centred(short n, u16 x0, u16 y0, u16 x1, u16 y1)
  * The names are the addresses, because what they do is not known yet.
  */
 STUB(module_sub_22E8FE, 22E8FE)   /* 1318 bytes */
-STUB(module_sub_232328, 232328)   /* 1078 bytes */
 STUB(module_sub_235D66, 235D66)   /*  690 bytes */
+
+static u8 module_slot_byte5(void);
+
+/* H'232328. What happens before a pattern is sewn, and it is two state
+ * machines sharing one counter at H'110CB8, picked apart by H'110CC2.
+ *
+ * With H'110CC2 H'07 there are three steps: step one wants bits 6 and 4 of
+ * H'110C91 both up and gives the whole thing up if they are not, step two
+ * flashes the colour strip -- every box painted at count nought, every box
+ * emptied at count H'64, round again at H'C8 -- until the second counter
+ * H'11EF58 is past five, and step three draws the strip properly and stops.
+ *
+ * With H'110CC2 H'08 or H'09 there are eight, off a jump table at H'23248A
+ * indexed by H'110CB8 minus one: the slot reset and message H'02, the hoop
+ * check, message H'04 twice over, the two sizes worked out and the panel
+ * put away and drawn, the H'03 that asks for the colours, the centring
+ * message behind module_running_gate, and then nought. A counter of nought,
+ * or one past eight, falls through and touches nothing.
+ *
+ * Anything else in H'110CC2 puts both H'110CB8 and H'110CDD down. */
+void module_sew_sequence(void)
+{
+    u8 st;
+    u16 i;
+
+    if (REG8(0x00110CC2UL) == 0x07) {
+        st = REG8(0x00110CB8UL);
+
+        if (st == 0x01) {
+            if (!(REG8(0x00110C91UL) & 0x40) ||
+                !(REG8(0x00110C91UL) & 0x10)) {
+                REG8(0x00110CB8UL) = 0x00;
+                REG8(0x00110CDDUL) = 0x00;
+                return;
+            }
+            REG8(0x00110CDDUL) = 0x01;
+            REG16(0x0011EF56UL) = 0x0000;
+            REG16(0x0011EF58UL) = 0x0000;
+            REG8(0x00110CB8UL) = (u8)(REG8(0x00110CB8UL) + 1);
+            return;
+        }
+
+        if (st == 0x02) {
+            const u16 n = REG16(0x0011EF56UL);
+
+            if (n == 0x0000) {
+                for (i = 0x0005; i <= 0x0013; i++) hitbox_paint(i, 0x01);
+                REG16(0x0011EF56UL) = (u16)(REG16(0x0011EF56UL) + 1);
+                REG16(0x0011EF58UL) = (u16)(REG16(0x0011EF58UL) + 1);
+            } else if (n == 0x0064) {
+                for (i = 0x0005; i <= 0x0013; i++) hitbox_paint(i, 0x00);
+                REG16(0x0011EF56UL) = (u16)(REG16(0x0011EF56UL) + 1);
+            } else if (n == 0x00C8) {
+                REG16(0x0011EF56UL) = 0x0000;
+            } else {
+                REG16(0x0011EF56UL) = (u16)(n + 1);
+            }
+
+            if (REG16(0x0011EF58UL) > 0x0005) {
+                REG8(0x00110CB8UL) = (u8)(REG8(0x00110CB8UL) + 1);
+            }
+            return;
+        }
+
+        if (st == 0x03) {
+            module_colours_show();
+            REG8(0x00110CB8UL) = 0x00;
+            REG8(0x00110CDDUL) = 0x00;
+        }
+        return;
+    }
+
+    if (REG8(0x00110CC2UL) < 0x08 || REG8(0x00110CC2UL) > 0x09) {
+        REG8(0x00110CB8UL) = 0x00;
+        REG8(0x00110CDDUL) = 0x00;
+        return;
+    }
+
+    st = (u8)(REG8(0x00110CB8UL) - 1);
+    if (st > 0x07) return;
+
+    switch (st) {
+    case 0x00:
+        if (REG8(0x0011EEC0UL) != 0) return;
+        if (REG8(0x0011EED8UL) != 0) return;
+        stitch_reset_current();
+        REG16(0x0011EEB0UL) = 0x0000;
+        REG8(0x0011EEC3UL) = 0x02;
+        link_send_start();
+        REG8(0x000FFFE1UL) = 0x00;
+        REG8(0x00110CB8UL) = (u8)(REG8(0x00110CB8UL) + 1);
+        return;
+
+    case 0x01:
+        module_hoop_check((u8 *)0x00110CB8UL);
+        return;
+
+    case 0x02:
+        if (module_link_quiet() == 0) return;
+        REG8(0x0011EEC3UL) = 0x04;
+        REG8(0x0011EEC4UL) = 0x02;
+        link_send_start();
+        REG8(0x00110CB8UL) = (u8)(REG8(0x00110CB8UL) + 1);
+        return;
+
+    case 0x03:
+        if (module_link_quiet() == 0) return;
+        REG8(0x00110CB8UL) = (u8)(REG8(0x00110CB8UL) + 1);
+        return;
+
+    case 0x04: {
+        const u32 pat = (u32)(long)(short)(u16)
+            ((u16)REG8(PAT_B(0x00)) << 1);
+
+        /* H'2325C4, H'2325D6. Both divides are unsigned. */
+        REG16(0x0011EF56UL) =
+            (u16)((u32)REG16(0x00100BEEUL + pat) / 10u);
+        REG16(0x0011EF58UL) =
+            (u16)((u32)REG16(0x00100C26UL + pat) / 10u);
+
+        if (REG8(0x00110CC2UL) == 0x08) {
+            embroidery_panel_save();
+            link_delay(0x0064);
+            module_area_show(REG16(0x0011EF56UL), REG16(0x0011EF58UL));
+            module_box4_press(module_slot_byte5());
+        } else if (REG8(0x00110CC2UL) == 0x09) {
+            embroidery_panel_save_b();
+            link_delay(0x0064);
+            module_scale_show(REG16(0x0011EF56UL), REG16(0x0011EF58UL));
+        }
+        REG8(0x00110CB8UL) = (u8)(REG8(0x00110CB8UL) + 1);
+        return;
+    }
+
+    case 0x05:
+        if (pattern_attr_bit3() != 0) {
+            REG8(0x00110CB8UL) = (u8)(REG8(0x00110CB8UL) + 1);
+            REG8(0x00110CA9UL) = 0x01;
+            return;
+        }
+        if ((REG8(0x00110C8EUL) & 0x22) != 0) return;
+        if (REG8(0x0011EEC0UL) != 0) return;
+        if (REG8(0x0011EED8UL) != 0) return;
+        REG8(0x00110CB8UL) = (u8)(REG8(0x00110CB8UL) + 1);
+        REG8(0x0011EEC3UL) = 0x03;
+        REG8(0x00115C4FUL) = 0x04;
+        link_send_start();
+        return;
+
+    case 0x06:
+        if (module_running_gate() == 0) return;
+        if (module_link_quiet() == 0) return;
+        REG8(0x0011EEC3UL) = 0x03;
+        REG8(0x00115C49UL) = 0x09;
+        REG8(0x0011EEC4UL) = 0x00;
+        link_send_start();
+        REG8(0x00110C8EUL) |= 0x10;
+        REG8(0x00110CB8UL) = (u8)(REG8(0x00110CB8UL) + 1);
+        return;
+
+    default:
+        REG8(0x00110CB8UL) = 0x00;
+        REG8(0x00110CDDUL) = 0x00;
+        return;
+    }
+}
 
 /* H'22CFA6. The cursor over the design, blinked off the counter at
  * H'11EF3A: colour nought on pass H'64 and colour H'03 on pass H'C8, the
@@ -8487,7 +8679,7 @@ static void module_requests_service(void)
     if (REG8(0x00110CAFUL) != 0) module_colours_sequence();
     if (REG8(0x00110CC9UL) != 0) module_cursor_blink();
     if (REG8(0x00110CB2UL) != 0) module_sub_22E8FE();
-    if (REG8(0x00110CB8UL) != 0) module_sub_232328();
+    if (REG8(0x00110CB8UL) != 0) module_sew_sequence();
     if (REG8(0x00110CBBUL) != 0) module_colour_sequence();
     if (REG8(0x00110CBEUL) > 0x05) module_screen_step();
     if (REG8(0x00110CD5UL) != 0) (void)module_running_gate();
