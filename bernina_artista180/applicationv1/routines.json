@@ -29339,7 +29339,7 @@
    "fillBase": "f001"
   },
   {
-   "name": "screen_action value=8 cfg=AA",
+   "name": "screen_action value=8 cfg=B4",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -29365,10 +29365,13 @@
      "er2": "01"
     }
    },
-   "fillBase": "f001"
+   "fillBase": "f001",
+   "fill": {
+    "57FF80:01": "B4"
+   }
   },
   {
-   "name": "screen_action value=68 cfg=AA",
+   "name": "screen_action value=68 cfg=B4",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -29394,10 +29397,13 @@
      "er2": "01"
     }
    },
-   "fillBase": "f001"
+   "fillBase": "f001",
+   "fill": {
+    "57FF80:01": "B4"
+   }
   },
   {
-   "name": "screen_action value=77 cfg=AA",
+   "name": "screen_action value=77 cfg=B4",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -29423,7 +29429,10 @@
      "er2": "01"
     }
    },
-   "fillBase": "f001"
+   "fillBase": "f001",
+   "fill": {
+    "57FF80:01": "B4"
+   }
   },
   {
    "name": "screen_action value=8 cfg=B4",
@@ -115178,28 +115187,6 @@
    "fillBase": "f544"
   },
   {
-   "name": "module_busy (state 02, 114DB9 = 01)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "exclude": [
-    "FFFF95:3"
-   ],
-   "original": {
-    "addr": "23406A",
-    "result": "r6l"
-   },
-   "rebuilt": {
-    "symbol": "_module_busy",
-    "result": "r0l"
-   },
-   "fillBase": "f216"
-  },
-  {
    "name": "module_busy (state 02, 114D87 = 01)",
    "boot": 1900000,
    "seed": {
@@ -115242,31 +115229,6 @@
     "result": "r0l"
    },
    "fillBase": "f545"
-  },
-  {
-   "name": "module_busy (state 03, 114DB9 = 01)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "exclude": [
-    "FFFF95:3"
-   ],
-   "fill": {
-    "110CC2:1": "03"
-   },
-   "original": {
-    "addr": "23406A",
-    "result": "r6l"
-   },
-   "rebuilt": {
-    "symbol": "_module_busy",
-    "result": "r0l"
-   },
-   "fillBase": "f216"
   },
   {
    "name": "module_busy (state 03, 114D7E = 01)",
@@ -115363,28 +115325,6 @@
    "fillBase": "f546"
   },
   {
-   "name": "module_busy (state 04, 114DB9 = 01)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "exclude": [
-    "FFFF95:3"
-   ],
-   "original": {
-    "addr": "23406A",
-    "result": "r6l"
-   },
-   "rebuilt": {
-    "symbol": "_module_busy",
-    "result": "r0l"
-   },
-   "fillBase": "f949"
-  },
-  {
    "name": "module_busy (state 04, FFFEC6 = 01)",
    "boot": 1900000,
    "seed": {
@@ -115405,53 +115345,6 @@
     "result": "r0l"
    },
    "fillBase": "f950"
-  },
-  {
-   "name": "module_busy (state 04, 114D62 = 0A)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "exclude": [
-    "FFFF95:3"
-   ],
-   "original": {
-    "addr": "23406A",
-    "result": "r6l"
-   },
-   "rebuilt": {
-    "symbol": "_module_busy",
-    "result": "r0l"
-   },
-   "fillBase": "f292"
-  },
-  {
-   "name": "module_busy (state 04, 114D62 = 09)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "exclude": [
-    "FFFF95:3"
-   ],
-   "fill": {
-    "110C98:1": "09"
-   },
-   "original": {
-    "addr": "23406A",
-    "result": "r6l"
-   },
-   "rebuilt": {
-    "symbol": "_module_busy",
-    "result": "r0l"
-   },
-   "fillBase": "f292"
   },
   {
    "name": "module_busy (state 04, 114D50 = 21)",
@@ -115520,56 +115413,6 @@
    "fillBase": "f953"
   },
   {
-   "name": "module_busy (state 05, 114DB9 = 01)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "exclude": [
-    "FFFF95:3"
-   ],
-   "fill": {
-    "110CC2:1": "05"
-   },
-   "original": {
-    "addr": "23406A",
-    "result": "r6l"
-   },
-   "rebuilt": {
-    "symbol": "_module_busy",
-    "result": "r0l"
-   },
-   "fillBase": "f216"
-  },
-  {
-   "name": "module_busy (state 06, 114DB9 = 01)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "exclude": [
-    "FFFF95:3"
-   ],
-   "fill": {
-    "110CC2:1": "06"
-   },
-   "original": {
-    "addr": "23406A",
-    "result": "r6l"
-   },
-   "rebuilt": {
-    "symbol": "_module_busy",
-    "result": "r0l"
-   },
-   "fillBase": "f216"
-  },
-  {
    "name": "module_busy (state 06, 114D7F = 01)",
    "boot": 1900000,
    "seed": {
@@ -115636,31 +115479,6 @@
    "fillBase": "f955"
   },
   {
-   "name": "module_busy (state 07, 114DB9 = 01)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "exclude": [
-    "FFFF95:3"
-   ],
-   "fill": {
-    "110CC2:1": "07"
-   },
-   "original": {
-    "addr": "23406A",
-    "result": "r6l"
-   },
-   "rebuilt": {
-    "symbol": "_module_busy",
-    "result": "r0l"
-   },
-   "fillBase": "f216"
-  },
-  {
    "name": "module_busy (state 07, 114D50 = 22)",
    "boot": 1900000,
    "seed": {
@@ -115709,75 +115527,6 @@
    "fillBase": "f956"
   },
   {
-   "name": "module_busy (state 08, 114DB9 = 01)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "exclude": [
-    "FFFF95:3"
-   ],
-   "fill": {
-    "110CC2:1": "08"
-   },
-   "original": {
-    "addr": "23406A",
-    "result": "r6l"
-   },
-   "rebuilt": {
-    "symbol": "_module_busy",
-    "result": "r0l"
-   },
-   "fillBase": "f216"
-  },
-  {
-   "name": "module_busy (state 08, 1040B8 = 01)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "exclude": [
-    "FFFF95:3"
-   ],
-   "original": {
-    "addr": "23406A",
-    "result": "r6l"
-   },
-   "rebuilt": {
-    "symbol": "_module_busy",
-    "result": "r0l"
-   },
-   "fillBase": "f547"
-  },
-  {
-   "name": "module_busy (state 08, 11A63D = 01)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "exclude": [
-    "FFFF95:3"
-   ],
-   "original": {
-    "addr": "23406A",
-    "result": "r6l"
-   },
-   "rebuilt": {
-    "symbol": "_module_busy",
-    "result": "r0l"
-   },
-   "fillBase": "f548"
-  },
-  {
    "name": "module_busy (state 08, 114D72 = 01)",
    "boot": 1900000,
    "seed": {
@@ -115803,31 +115552,6 @@
    "fillBase": "f414"
   },
   {
-   "name": "module_busy (state 09, 1040B8 = 01)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "exclude": [
-    "FFFF95:3"
-   ],
-   "fill": {
-    "110CC2:1": "09"
-   },
-   "original": {
-    "addr": "23406A",
-    "result": "r6l"
-   },
-   "rebuilt": {
-    "symbol": "_module_busy",
-    "result": "r0l"
-   },
-   "fillBase": "f547"
-  },
-  {
    "name": "module_busy (state 09, 114D72 = 01)",
    "boot": 1900000,
    "seed": {
@@ -115851,56 +115575,6 @@
     "result": "r0l"
    },
    "fillBase": "f414"
-  },
-  {
-   "name": "module_busy (state 09, 11A63D = 01)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "exclude": [
-    "FFFF95:3"
-   ],
-   "fill": {
-    "110CC2:1": "09"
-   },
-   "original": {
-    "addr": "23406A",
-    "result": "r6l"
-   },
-   "rebuilt": {
-    "symbol": "_module_busy",
-    "result": "r0l"
-   },
-   "fillBase": "f548"
-  },
-  {
-   "name": "module_busy (state 09, 114DB9 = 01)",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "50",
-    "110D20": "00",
-    "110D21": "00"
-   },
-   "exclude": [
-    "FFFF95:3"
-   ],
-   "fill": {
-    "110CC2:1": "09"
-   },
-   "original": {
-    "addr": "23406A",
-    "result": "r6l"
-   },
-   "rebuilt": {
-    "symbol": "_module_busy",
-    "result": "r0l"
-   },
-   "fillBase": "f216"
   },
   {
    "name": "module_busy (state 0B, 114D50 = 20)",
