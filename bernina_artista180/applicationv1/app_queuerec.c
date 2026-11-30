@@ -49,11 +49,12 @@ void list_insert(u16 *list, u16 at, u16 value)
     REG16(base) = (u16)(REG16(base) + 1);
 }
 
-/* H'222B40. One byte into the H'0D-byte record at H'11B7C0. */
-void beep_record_byte(u16 n, u8 v)
-{
-    REG8(0x0011B7C0UL + (u32)(long)(short)(u16)(13 * n)) = v;
-}
+/* DELETED: beep_record_byte.
+ *
+ * It was queue_put_byte10 a second time: the same body, the same address
+ * H'222B40, and no caller at all. queue_put_byte10 keeps the address, with
+ * twelve cases on it. The four this one carried are dropped with it.
+ */
 
 /* H'22281C. A word split into the two bytes at H'11B7B6, low half first.
  *

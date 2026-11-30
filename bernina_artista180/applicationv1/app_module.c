@@ -478,19 +478,15 @@ void module_fixed_box(u8 mode)
         draw_rect(0x00F1, 0x002C, 0x0113, 0x004E, LCD_FRAME_A, 0x02, 0x01);
 }
 
-/* H'213896. The same shape as H'248186, one box lit or not.  V3 uses box
- * five here; this build's module panel carries an extra box on that row, so
- * every index along it is one higher and this one works box six.  The name
- * is kept to match the V3 source. */
-void box5_draw(u8 lit)
-{
-    if (lit != 0) {
-        if (hitbox_kind(0x0006) == 0x01) hitbox_set_state(0x0006, 0x0006, 0x00, 0);
-        hitbox_set_state(0x0006, 0x0006, 0x01, 0);
-        return;
-    }
-    hitbox_set_state(0x0006, 0x0006, 0x00, 0);
-}
+/* DELETED: box5_draw.
+ *
+ * It was module_box6_press under a second name: the same body, the same
+ * address H'213896, and the ROM has one routine there. The four call sites
+ * it had now call module_box6_press, which is what the box number in it
+ * says it is -- H'2138A0 and the two blits after it all carry H'06. V2's
+ * own copy is H'248186. The five cases it carried are renamed onto
+ * module_box6_press, which brings that address to seven.
+ */
 
 /* H'228BD2. A number with "min" after it, in the third left-hand label. The
  * string is built in the RAM buffer at H'11EEF4 and the word itself is
@@ -762,7 +758,7 @@ u8 module_lid_sequence(void)
         REG8(0x00110CD7UL) = 0x00;
 
         if (REG8(0x00110CC2UL) == 0x04) {
-            box5_draw(REG8(0x00110CC7UL));
+            module_box6_press(REG8(0x00110CC7UL));
         } else if (REG8(0x00110CC2UL) == 0x08) {
             module_box4_press(
                 REG8(0x00115903UL + (u32)(long)(short)(u16)
@@ -3219,16 +3215,16 @@ void link_line_release(void)
     REG8(0xFFFD1CUL) = (u8)(REG8(0xFFFD1CUL) & (u8)~0x04);
 }
 
-/* H'228118. The module's rectangle put away into the buffer it is kept in --
- * the mirror of H'228540, and it does nothing until that has been asked for
- * once. */
-void module_area_save(void)
-{
-    /* H'228118. V3 does nothing unless H'11F4E6 is up; this build always
-     * copies. */
-    region_copy(0x0026, 0x0053, 0x00C1, 0x00EA, 0x0053,
-                LCD_FRAME_A, 0x000E8B00UL);
-}
+/* DELETED: module_area_save.
+ *
+ * It was embroidery_panel_save a third time -- the same region_copy, the
+ * same address H'228118 -- and the ROM has the body twice, not three
+ * times: H'228118 and H'22815C, which embroidery_panel_save and
+ * embroidery_panel_save_b already stand for. Its two callers were
+ * module_scale_show, whose V1 routine ends at the labels, and
+ * module_screen_tick, which is unreachable. The two cases it carried are
+ * dropped; embroidery_panel_save keeps five on the address.
+ */
 
 /* H'22867A. The way out to the settings menu. The module is told the screen
  * is going -- message H'07 -- but only while the link is quiet and only when
@@ -3758,10 +3754,11 @@ void module_scale_show(u16 across, u16 down)
     module_label_right_mid((const char *)0x0011EEF4UL);
 
     module_size_labels((short)across, (short)down);
-    /* H'230108. V3 calls its two label routines here -- H'22A206, which
-     * writes the speed, and H'22A204, which is one RTS -- and this build
-     * calls neither. */
-    module_area_save();
+    /* H'228466 is the last call and H'228476 the RTS. V3 calls its two
+     * label routines here -- H'22A206, which writes the speed, and
+     * H'22A204, which is one RTS -- and this build calls neither; the port
+     * also had a module_area_save, and V1 has none, the same way
+     * module_size_show had one. */
 }
 
 /* H'22FD32. The whole picking grid laid out: three rows of five, the four
@@ -4449,7 +4446,7 @@ void module_screen_tick(void)
         /* H'23611E. V2 draws the percentage and the pause button here;
          * this build draws neither, and the call after box five is
          * module_busy with its answer thrown away, not module_link_wake. */
-        box5_draw(REG8(0x00110CC7UL));
+        module_box6_press(REG8(0x00110CC7UL));
         (void)module_busy();
         REG8(0x00110C98UL) = 0x09;
         REG8(0x00110C9CUL) = 0x01;
@@ -4500,7 +4497,9 @@ void module_screen_tick(void)
         } else {
             module_hoop_outline();
         }
-        module_area_save();
+        /* module_area_save was a third copy of embroidery_panel_save;
+         * this arm is unreachable anyway. */
+        embroidery_panel_save();
         /* H'236250 is module_colours_show, box one picked, box nought
          * picked, and then bit 4 of H'110C8E when H'110CBC is up -- four
          * things. Everything else here is V2's, H'104071 included, and
@@ -5351,7 +5350,7 @@ void module_panel_screen(void)
 
         if (REG8(0x00110CC7UL) == 0x01) REG8(0x00110CC7UL) = 0x00;
         else                            REG8(0x00110CC7UL) = 0x01;
-        box5_draw(REG8(0x00110CC7UL));
+        module_box6_press(REG8(0x00110CC7UL));
         return;
     }
 

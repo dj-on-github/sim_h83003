@@ -839,7 +839,6 @@ void module_ask_time(u8 *step);
 void module_buffers_clear(void);
 void module_cursor_erase(void);
 void module_fixed_box(u8 mode);
-void box5_draw(u8 lit);
 void label_colours(void);
 void label_colours_picture(void);
 void label_minutes(short value);
@@ -1163,7 +1162,7 @@ void module_state_machine(void)
         module_fixed_box(0x01);
         REG8(0x00110CC3UL) = 0x01;
         label_colours();
-        box5_draw(REG8(0x00110CC7UL));
+        module_box6_press(REG8(0x00110CC7UL));
         /* V3 draws the percentage here as well; this build does not. */
         module_arrow_back_2(0x00);
         module_arrow_fwd_3(0x01);

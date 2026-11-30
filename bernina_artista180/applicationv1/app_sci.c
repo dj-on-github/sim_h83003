@@ -85,6 +85,14 @@ void link_clear_11A612(void)
     for (i = 0; i < 0x0C; i++) REG8(0x00115C46UL + i) = 0x00;
 }
 
+/* DELETED: link_gap_100b.
+ *
+ * V1 has exactly three gap routines -- H'22B642 at H'64, H'22B654 at H'0A
+ * and H'22B666 at H'15E -- and the port had a second copy of the H'64 one
+ * with three call sites of its own. Those three now call link_gap_100,
+ * which is H'22B642, and the one case the duplicate carried is dropped.
+ */
+
 /* H'22B61E. A wait of [units], each about H'1A9 turns of an empty loop, with
  * the host link serviced between them so a download is not starved. */
 void link_delay(u16 units)
@@ -111,7 +119,6 @@ static void link_gap(u16 turns)
 }
 
 void link_gap_100(void)  { link_gap(0x0064); }
-void link_gap_100b(void) { link_gap(0x0064); }
 void link_gap_10(void)   { link_gap(0x000A); }
 void link_gap_350(void)  { link_gap(0x015E); }
 
@@ -680,7 +687,7 @@ static void tx_blk_sub3(void)
         link_gap_100();
     } else {
         tx_block_byte(0x000FC1F0UL, 3);
-        link_gap_100b();
+        link_gap_100();
     }
 }
 
@@ -782,7 +789,7 @@ static void tx_blk_sub5(void)
         link_gap_100();
     } else {
         tx_block_byte(0x000FFFFAUL, 4);
-        link_gap_100b();
+        link_gap_100();
     }
 }
 
@@ -976,7 +983,7 @@ static void tx_blk_sub11(void)
     } else {
         /* H'229F1A. The block is read from H'44E00, not V3's H'4D2D0. */
         tx_block_byte(0x00044E00UL, 3);
-        link_gap_100b();
+        link_gap_100();
     }
 }
 
