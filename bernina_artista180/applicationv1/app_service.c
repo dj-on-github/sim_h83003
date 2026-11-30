@@ -440,8 +440,12 @@ void module_link_once(void)
     itu1_return();
 }
 
-/* H'20725C. The same, but as a test that runs until the panel leaves code
- * H'0D. */
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * The address was H'20725C, which is pedal_service. Its one caller is
+ * service_module_test, which code H'0D never reaches. V1's own "one pass
+ * while a test runs" is service_pass at H'2085D0, and it is a different
+ * routine entirely: the selection, the pedal and the main motor. */
 void service_module_pass(void)
 {
     sci0_module_init();
@@ -1098,9 +1102,14 @@ void service_analog_show(void)
     service_exit();
 }
 
-/* H'20B436. Code 0A: run and watch the hall reading, holding it inside the
+/* H'20860C. Code 0A: run and watch the hall reading, holding it inside the
  * window. H'110D2E counting past H'1D4C without the reading arriving is
- * what raises bit 7 of H'110D06. */
+ * what raises bit 7 of H'110D06.
+ *
+ * The address was H'20B436, which is unreached. H'20860C's thirteen
+ * instructions are this routine's, loop condition included -- H'FFFEC5
+ * still H'0A OR bit 7 of H'110D04 -- and service_module_test was claiming
+ * it. */
 void service_hall_watch(void)
 {
     do {
@@ -1120,7 +1129,14 @@ void service_hall_watch(void)
     service_exit();
 }
 
-/* H'20860C. Code 0D: the module link, over and over. */
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * The address was H'20860C, which is service_hall_watch above -- the body
+ * there is that routine's, not this one's. And code H'0D is `break` in
+ * V1's own service dispatcher at H'20A17E: the panel code this test would
+ * run on does nothing in this build.
+ *
+ * service_module_pass, which only this calls, goes with it. */
 void service_module_test(void)
 {
     do {

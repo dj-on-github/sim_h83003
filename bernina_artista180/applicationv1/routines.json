@@ -145375,6 +145375,673 @@
    },
    "steps": 40000000,
    "uncapped": true
+  },
+  {
+   "name": "eeprom_read_current (as the boot leaves it)",
+   "boot": 1900000,
+   "original": {
+    "addr": "200B4A",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_eeprom_read_current",
+    "result": "r0l"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "item_list_reset (as the boot leaves it)",
+   "boot": 1900000,
+   "original": {
+    "addr": "218F9A"
+   },
+   "rebuilt": {
+    "symbol": "_item_list_reset"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "sew_mirror_set (as the boot leaves it)",
+   "boot": 1900000,
+   "original": {
+    "addr": "205A7E"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mirror_set"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "display_params_publish (as the boot leaves it)",
+   "boot": 1900000,
+   "original": {
+    "addr": "202EEA"
+   },
+   "rebuilt": {
+    "symbol": "_display_params_publish"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "stitch_working_refresh (as the boot leaves it)",
+   "boot": 1900000,
+   "original": {
+    "addr": "205DFA"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_working_refresh"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "pattern_settings_store (as the boot leaves it)",
+   "boot": 1900000,
+   "original": {
+    "addr": "20127C"
+   },
+   "rebuilt": {
+    "symbol": "_pattern_settings_store"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "stitch_chunk_load (as the boot leaves it)",
+   "boot": 1900000,
+   "original": {
+    "addr": "20453C"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_chunk_load"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "queue_scan_service (as the boot leaves it)",
+   "boot": 1900000,
+   "original": {
+    "addr": "201994"
+   },
+   "rebuilt": {
+    "symbol": "_queue_scan_service"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "sew_service (as the boot leaves it)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2041C0"
+   },
+   "rebuilt": {
+    "symbol": "_sew_service"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_send_0B (as the boot leaves it)",
+   "boot": 1900000,
+   "original": {
+    "addr": "231E98",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_send_0B",
+    "result": "r0l"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_lid_sequence (as the boot leaves it)",
+   "boot": 1900000,
+   "original": {
+    "addr": "234CFA",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_lid_sequence",
+    "result": "r0l"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "display_init_223010 (as the boot leaves it)",
+   "boot": 1900000,
+   "original": {
+    "addr": "21D61C"
+   },
+   "rebuilt": {
+    "symbol": "_display_init_223010"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_go_stitch (as the boot leaves it)",
+   "boot": 1900000,
+   "original": {
+    "addr": "228698"
+   },
+   "rebuilt": {
+    "symbol": "_module_go_stitch"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_panel_blink (arg 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "22D422",
+    "regs": {
+     "er6": "00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_panel_blink",
+    "regs": {
+     "er0": "00"
+    }
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_panel_blink (arg 01)",
+   "boot": 1900000,
+   "original": {
+    "addr": "22D422",
+    "regs": {
+     "er6": "01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_panel_blink",
+    "regs": {
+     "er0": "01"
+    }
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_turn_fits (arg 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2336E8",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_turn_fits",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_turn_fits (arg 01)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2336E8",
+    "regs": {
+     "er6": "01"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_turn_fits",
+    "regs": {
+     "er0": "01"
+    },
+    "result": "r0l"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_turn_fits (arg 02)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2336E8",
+    "regs": {
+     "er6": "02"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_turn_fits",
+    "regs": {
+     "er0": "02"
+    },
+    "result": "r0l"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_arrow_blink (arg 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "22D4C8",
+    "regs": {
+     "er6": "00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_arrow_blink",
+    "regs": {
+     "er0": "00"
+    }
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_arrow_blink (arg 01)",
+   "boot": 1900000,
+   "original": {
+    "addr": "22D4C8",
+    "regs": {
+     "er6": "01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_arrow_blink",
+    "regs": {
+     "er0": "01"
+    }
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_arrow_blink (arg 03)",
+   "boot": 1900000,
+   "original": {
+    "addr": "22D4C8",
+    "regs": {
+     "er6": "03"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_arrow_blink",
+    "regs": {
+     "er0": "03"
+    }
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_arrow_blink (arg 04)",
+   "boot": 1900000,
+   "original": {
+    "addr": "22D4C8",
+    "regs": {
+     "er6": "04"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_arrow_blink",
+    "regs": {
+     "er0": "04"
+    }
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_arrow_blink (arg 06)",
+   "boot": 1900000,
+   "original": {
+    "addr": "22D4C8",
+    "regs": {
+     "er6": "06"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_arrow_blink",
+    "regs": {
+     "er0": "06"
+    }
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_arrow_blink (arg 07)",
+   "boot": 1900000,
+   "original": {
+    "addr": "22D4C8",
+    "regs": {
+     "er6": "07"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_arrow_blink",
+    "regs": {
+     "er0": "07"
+    }
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "sew_params_to_working (arg 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "204860",
+    "regs": {
+     "er6": "00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_sew_params_to_working",
+    "regs": {
+     "er0": "00"
+    }
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "sew_params_to_working (arg 01)",
+   "boot": 1900000,
+   "original": {
+    "addr": "204860",
+    "regs": {
+     "er6": "01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_sew_params_to_working",
+    "regs": {
+     "er0": "01"
+    }
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "pattern_settings_write (arg 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "201094",
+    "regs": {
+     "er6": "00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_pattern_settings_write",
+    "regs": {
+     "er0": "00"
+    }
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "pattern_settings_write (arg 02)",
+   "boot": 1900000,
+   "original": {
+    "addr": "201094",
+    "regs": {
+     "er6": "02"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_pattern_settings_write",
+    "regs": {
+     "er0": "02"
+    }
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "queue_make_room (arg 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "21D646",
+    "regs": {
+     "er6": "00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_queue_make_room",
+    "regs": {
+     "er0": "00"
+    }
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "queue_make_room (arg 02)",
+   "boot": 1900000,
+   "original": {
+    "addr": "21D646",
+    "regs": {
+     "er6": "02"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_queue_make_room",
+    "regs": {
+     "er0": "02"
+    }
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "edit_panel_track (arg 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2108DA",
+    "regs": {
+     "er6": "00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_edit_panel_track",
+    "regs": {
+     "er0": "00"
+    }
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "edit_panel_track (arg 01)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2108DA",
+    "regs": {
+     "er6": "01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_edit_panel_track",
+    "regs": {
+     "er0": "01"
+    }
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "stitch_stroke_toggle (00, 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "214624",
+    "regs": {
+     "er6": "00"
+    },
+    "stack": {
+     "4": "2:00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_stitch_stroke_toggle",
+    "regs": {
+     "er0": "00",
+     "er1": "00"
+    }
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "stitch_stroke_toggle (00, 01)",
+   "boot": 1900000,
+   "original": {
+    "addr": "214624",
+    "regs": {
+     "er6": "00"
+    },
+    "stack": {
+     "4": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_stitch_stroke_toggle",
+    "regs": {
+     "er0": "00",
+     "er1": "01"
+    }
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "stitch_stroke_toggle (01, 00)",
+   "boot": 1900000,
+   "original": {
+    "addr": "214624",
+    "regs": {
+     "er6": "01"
+    },
+    "stack": {
+     "4": "2:00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_stitch_stroke_toggle",
+    "regs": {
+     "er0": "01",
+     "er1": "00"
+    }
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "stitch_stroke_toggle (01, 01)",
+   "boot": 1900000,
+   "original": {
+    "addr": "214624",
+    "regs": {
+     "er6": "01"
+    },
+    "stack": {
+     "4": "2:01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_stitch_stroke_toggle",
+    "regs": {
+     "er0": "01",
+     "er1": "01"
+    }
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "service_hall_watch (as the boot leaves it)",
+   "boot": 1900000,
+   "original": {
+    "addr": "20860C"
+   },
+   "rebuilt": {
+    "symbol": "_service_hall_watch"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "service_hall_watch (the counter at H'0000)",
+   "boot": 1900000,
+   "fill": {
+    "110D2E:1": "00",
+    "110D2F:1": "00",
+    "110D06:1": "00",
+    "FFFEC5:1": "00",
+    "110D04:1": "00"
+   },
+   "original": {
+    "addr": "20860C"
+   },
+   "rebuilt": {
+    "symbol": "_service_hall_watch"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "service_hall_watch (the counter at H'1000)",
+   "boot": 1900000,
+   "fill": {
+    "110D2E:1": "10",
+    "110D2F:1": "00",
+    "110D06:1": "00",
+    "FFFEC5:1": "00",
+    "110D04:1": "00"
+   },
+   "original": {
+    "addr": "20860C"
+   },
+   "rebuilt": {
+    "symbol": "_service_hall_watch"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "service_hall_watch (the counter at H'2000)",
+   "boot": 1900000,
+   "fill": {
+    "110D2E:1": "20",
+    "110D2F:1": "00",
+    "110D06:1": "00",
+    "FFFEC5:1": "00",
+    "110D04:1": "00"
+   },
+   "original": {
+    "addr": "20860C"
+   },
+   "rebuilt": {
+    "symbol": "_service_hall_watch"
+   },
+   "steps": 40000000,
+   "uncapped": true
   }
  ],
  "fills": {

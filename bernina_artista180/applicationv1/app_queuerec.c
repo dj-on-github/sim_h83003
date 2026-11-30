@@ -1873,8 +1873,16 @@ void queue_edit_screen(u8 fresh)
     }
 }
 
-/* H'222A24. The low six bits of a record's fifth byte -- the reader that
- * pairs with H'2229DC. */
+/* NO V1 ADDRESS. The low six bits of a record's byte nought -- the reader
+ * that pairs with the writer at H'2229DC.
+ *
+ * The comment used to claim H'222A24, and cases there failed: H'222A24 is
+ * another WRITER, the one that puts a byte into the record's byte one, and
+ * H'222A44 and H'222A64 are the two after it. V1 has no reader routine for
+ * byte nought at all -- H'203CE2, inside queue_entry_unpack, is the only
+ * place in the image that reads it, and it reads it inline. So this is a
+ * helper of the port's with nothing to point at, and it keeps no address
+ * rather than keeping a wrong one. */
 u8 queue_get_low6(u16 rec)
 {
     return (u8)(REG8(QREC(rec) + 4) & 0x3F);
