@@ -4487,7 +4487,22 @@ u8 sew_settings_screen(u8 fresh)
     /* [index] is deliberately left as it comes: touch_hit writes it only on
      * a hit, and the screen_leave_check path below reaches
      * message_show_held with whatever the frame held -- which is what
-     * H'115896 ends up with, and what the original does. */
+     * H'115896 ends up with, and what the original does. H'21849C loads
+     * [ER7+2], the slot touch_hit was given for its out_index, and nothing
+     * on this path has written it.
+     *
+     * It is worth being plain about what that costs on the machine, because
+     * it is a fault in the ROM and not only an awkwardness for the
+     * comparison. message_show_held hands the value to
+     * hitbox_set_state(msg, msg, 1, 0), which indexes the box table by it
+     * and stores a state byte at H'12 * msg past the table -- so an
+     * uninitialised word becomes a WILD WRITE, far outside any box. With
+     * the screen's own table pointer at H'113FD2, V1's H'403C lands on
+     * H'10C41A and the rebuild's H'5888 on H'117972; the stride is taken
+     * modulo H'10000 and sign-extended, so the first of those is thirty-one
+     * thousand bytes BELOW the table. Both builds do it, to different
+     * addresses, which is why those two bytes are among the four the three
+     * screen_body_2B cases pin. */
     r = touch_hit(0x0001, 0x0002, &value, &index);
     if (r == 0x02) r = screen_leave_check(&value, 0x00);
     if (r != 0x03) return 0x00;
