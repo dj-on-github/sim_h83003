@@ -15,21 +15,49 @@ the three images. `../application` rebuilds **V3.01** from
 a memory dump: 0x8000 of boot ROM, then 3 MiB of flash at `H'200000`, then a
 trailer. Read flat, nothing is where the code says it is.
 
-## Status — this is groundwork, not a reconstruction
+## Status
 
-The mechanical port is done. The hand part has not started. Every routine in
-this tree still carries V2's logic; what has been done is move it onto V1's
-addresses and work out how far that gets.
+The mechanical port is done and the hand pass is well advanced. What the
+port left behind was V2's logic on V1's addresses; what is here now is
+routine after routine read against V1's own disassembly and corrected.
+The figures that say how far that has got:
 
 | | |
 | --- | --- |
-| instructions the two builds share, modulo addresses | 59,688 of 100,029 — **59.7%** |
-| V1 instructions in all | 77,701 (V2 has 100,029: V1 is 22% smaller) |
-| unaligned stretches | 3,253 |
-| RAM addresses placed | 730 of 1,007 seen, in 105 blocks of constant shift |
-| data addresses rewritten in the C | 6,793 moved, 970 unplaceable (`analysis/unplaceable.txt`) |
-| flash data pointers repaired | 136 of 231 |
-| cases carried over from V2 | 5,341 of 6,731 (1,390 routines have no V1 counterpart) |
+| comparison cases | 7,756 |
+| of those, passing | see `tools/check.sh`; the last full run was 7,692 of 7,756 |
+| cases that disagree | 3, all of them screen_body_2B, and explained below |
+| cases whose ORIGINAL never returns | 61, in loops that want a touch or a link reply the harness does not supply |
+| routines a case enters | 931 of the 1,140 in the symbol file |
+| of those, covered to the byte | over 800 |
+
+The three disagreements are one routine and one cause.
+`sew_settings_screen` reaches `message_show_held` with an UNINITIALISED
+local, which is what H'218458 does -- H'21847C leaves the index slot as
+the caller's frame left it, and only a hit writes it. V1's frame holds
+H'403C there and gcc's H'5888, so the two latch different values into
+H'115896 and paint different boxes. The routine itself has twelve cases of
+its own, all passing, because a case that enters it directly finds H'FFFF
+in the slot on both sides.
+
+### Reading the figures
+
+`analysis/failure_kinds.md` is the guide to how a case can mislead, and it
+is worth reading before trusting any number here. The three outcomes a
+case can have are not interchangeable -- a mismatch tells you which byte
+is wrong, a hang tells you nothing -- and a passing case can still be
+measuring nothing at all. Ten ways that happens are written up there, each
+one found the hard way:
+
+  * a case that sets a byte the routine derives from another one first
+    (178 screen_action cases drove one arm of a sixteen-way dispatch)
+  * a case with no `boot`, reading a table through a pointer that is still
+    H'FFFFFFFF
+  * a case whose fill names a V2 address, so it sets a byte nothing reads
+  * a case comparing a result register wider than the routine answers in
+  * the step cap, which makes an unfinished case look like an untested arm
+  * a wait for a module that is not on the other end of the link
+  * a countdown only the millisecond handler moves
 
 ## How far V1 is from V2
 
@@ -61,15 +89,70 @@ So roughly 380 routines come almost free, and 400 need real work, of which
     `analysis/image_layout.md`.
   * **Item categories are numbered one lower.** V1 category 2 is V2 category
     3, so V2 inserted one. `item_preview` picks its three styles by category
-    band, so those bands move.
+    band, so those bands move -- and so do four other places the shift was
+    missed in and has now been corrected: `screen_request`'s two menu keys
+    (H'03 and H'02, not H'04 and H'03), `menu_category`'s three boxes
+    (H'11, H'12, H'13), `category_wanted`'s four list thresholds, and
+    `help_by_category`'s eleven records.
   * **The version string is `NMMV01.47`,** `Februar 98`. Two pieces of code
     compare against it -- `config_block_check` against the flash copy at
     `H'57FFB0`, and `module_identify` against the module's reply -- so it has
     to be the original's. `vectors.S` says so at length.
   * **`screen_dispatch` is bigger in V1,** not smaller, and does not line up
-    from its first instruction. Not yet understood.
+    from its first instruction. The tables themselves are now settled --
+    seventy-two screens against V2's seventy-eight, and every arm checked
+    against the C -- so what is left is the shape of the routine around
+    them, not which screen goes where. See `analysis/screens.md`.
 
 ## The tools
+
+### Running the cases
+
+    tools/check.sh                      build, splice, run every case
+    tools/check.sh touch_hit            one routine, in full
+    CAP=0 tools/check.sh                no step cap, over two hours
+    IMG=/tmp/mine.bin tools/check.sh X  its own merged image, so a
+                                        one-routine check can run beside
+                                        a full one
+
+`tools/tally.py` does the counting and its header explains why the three
+kinds of failure must not be added together.
+`dart run tool/hang_profile.dart <spec> <case> --side original` says where
+a case that does not return is spending its steps, and whether it would
+return at all with a bigger budget -- sixteen cases this session turned out
+to be only short of steps.
+
+### Finding what the cases do NOT test
+
+    tools/armgaps.py module_state_machine     the runs of bytes inside one
+                                              routine that no case executes
+    dart run tool/coverage.dart <spec> --partial FILE   every routine, ranked
+    dart run tool/coverage.dart <spec> --map NAME,NAME  the same, by routine
+
+This is the half of the question "which cases fail" leaves out, and it is
+where most of this session's corrections came from: an arm no case enters
+is exactly where V2's logic survives, because nothing ever disagrees with
+it. Read `tools/armgaps.py`'s header before trusting a gap -- three of the
+ways it misleads are written down there.
+
+### Finding differences without running anything
+
+    tools/storeaudit.py --class both    the absolute addresses each routine
+                                        WRITES, V1's code against the C's
+    tools/staleaddr.py                  addresses the C uses that V1's image
+                                        never names, live code separated
+                                        from transcription
+    tools/staleaddr.py --cases          the same sweep over the SPEC: a fill
+                                        that names a V2 address sets a byte
+                                        nothing reads
+    tools/constaudit.py                 the byte CONSTANTS each routine uses,
+                                        V1's against the C's
+
+Each of the three has a header listing the kinds of false report it makes,
+and each list was written by working through them. They answer for the
+paths no case reaches, which is most of them.
+
+### The port's own tools
 
 `tools/` came from `../applicationv2` and still names its two sides "V3" and
 "V2". In this tree the reference side is the **V2** build and the target side
