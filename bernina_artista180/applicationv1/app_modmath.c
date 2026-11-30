@@ -1339,11 +1339,10 @@ void module_state_machine(void)
                 link_send_start();
                 REG8(0x00110C98UL) = 0x0E;
             } else {
-                REG8(0x00FFFEC4UL) |= 0x20;
-                REG8(0x00FFFED1UL) = REG8(0x0011F337UL);
-                REG16(0x00110C8AUL) |= 0x0200;
-                REG8(0x00110C98UL) = 0x00;
-                REG8(0x00110C9CUL) = 0x00;
+                /* H'22C9B8. The four stores module_lost_home is, and no
+                 * more: the port copied H'11F337 into H'FFFED1 as well, and
+                 * H'11F337 is an address V1's image never names. */
+                module_lost_home();
             }
         }
         return;
