@@ -24,10 +24,10 @@ The figures that say how far that has got:
 
 | | |
 | --- | --- |
-| comparison cases | 7,966 |
-| of those, passing | see `tools/check.sh`; the last full run was 7,896 of 7,935 |
+| comparison cases | 7,967 |
+| of those, passing | see `tools/check.sh`; the last full run was 7,927 of 7,966. The 7,967th is module_park's, added after that run started; it passes on its own |
 | cases that disagree | 3, all of them screen_body_2B, and explained below |
-| cases whose ORIGINAL never returns | 36, in loops that want a touch or a link reply the harness does not supply |
+| cases whose ORIGINAL never returns | 36. Twenty-six of them now have a twin that uses `held` to satisfy the wait and passes; the originals are kept because what they record is true -- the machine really does sit there until an interrupt it is not getting |
 | routines a case enters | 934 of the 1,139 in the symbol file |
 | of those, covered to the byte | 913 of the 934 |
 | bytes no case runs, in the 21 that are short | 250, of which 126 are the module link routines below |
