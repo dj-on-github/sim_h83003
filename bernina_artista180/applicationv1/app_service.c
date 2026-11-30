@@ -504,6 +504,7 @@ void service_readings(void)
  * the command byte -- H'2087D6 and H'208830 against H'208776 and H'20888A --
  * where all three of the other motors write both. Left as it is.
  */
+/* H'20866A */
 void motor_1_off(void)
 {
     REG8(0x00110D04UL) &= (u8)~0x01;
@@ -512,6 +513,7 @@ void motor_1_off(void)
     REG8(0x00110D06UL) |= 0x40;
 }
 
+/* H'208696 */
 void motor_2_off(void)
 {
     REG8(0x00110D04UL) &= (u8)~0x02;
@@ -520,6 +522,7 @@ void motor_2_off(void)
     REG8(0x00110D06UL) |= 0x40;
 }
 
+/* H'2086C2 */
 void motor_3_off(void)
 {
     REG8(0x00110D04UL) &= (u8)~0x20;
@@ -529,6 +532,7 @@ void motor_3_off(void)
     REG8(0x00110D06UL) |= 0x40;
 }
 
+/* H'2086F4 */
 void motor_4_off(void)
 {
     REG8(0x00110D0BUL) &= (u8)~0x02;
@@ -537,15 +541,17 @@ void motor_4_off(void)
     REG8(0x00110D06UL) |= 0x40;
 }
 
-/* H'208720. All four released, a quarter second apart -- except that the
- * wait is another of the settle loops that leave at once: the counter is
- * zeroed and the test is "below H'FA", which it is. */
+/* NO V1 ADDRESS: inlined. V1 writes the wait out three times inside
+ * motors_off_stepped -- H'208726, H'208740 and H'20875A -- and has no
+ * routine of its own for it. It is another of the settle loops that leave
+ * at once: the counter is zeroed and the test is "below H'FA", which it is. */
 static void tick_settle_FA(void)
 {
     REG16(0x00110D24UL) = 0x0000;
     while (REG16(0x00110D24UL) >= 0x00FA) { }
 }
 
+/* H'208720. All four released, a quarter second apart. */
 void motors_off_stepped(void)
 {
     motor_1_off(); tick_settle_FA();
@@ -734,10 +740,11 @@ void motor_preset(u8 step)
     }
 }
 
-/* H'208B90, H'208BCC, H'20BA34, H'20BA70. One motor between its pair of
- * steps, a quarter second at a time, and only while its ready byte reads 1.
- * H'110D24 is the tick counter and here too the test is inverted, so the
- * quarter second is not waited for. */
+/* H'208B90, H'208BCC, H'208C08 and H'208C44 -- the last two were V2's
+ * H'20BA34 and H'20BA70. One motor between its pair of steps, a quarter
+ * second at a time, and only while its ready byte reads 1. H'110D24 is the
+ * tick counter and here too the test is inverted, so the quarter second is
+ * not waited for. */
 void motor_1_cycle(void)
 {
     if (REG8(0xFFFED2UL) != 0x01) return;
@@ -1073,7 +1080,10 @@ void hall_window_set(void)
     REG16(0x00110D2EUL) = (u16)((u16)(u8)(REG8(0x57FF8CUL) << 2) << 8);
 }
 
-/* H'20BFDA. Code 08: the hall trim, running while the pedal is down. */
+/* H'209118. Code 08: the hall trim, running while the pedal is down.
+ *
+ * The address was H'20BFDA, which is V2's; H'209390 in the dispatch table
+ * settles it. */
 void service_hall_trim(void)
 {
     REG8(0x00110D04UL) |= 0x01;
@@ -1112,7 +1122,8 @@ void service_hall_trim(void)
     service_exit();
 }
 
-/* H'20B392. Code 09: analog channels 4 and 6 on the screen, over and over.
+/* H'208548, not V2's H'20B392. Code 09: analog channels 4 and 6 on the
+ * screen, over and over.
  * Both are scaled by H'64 / H'100, and the raw byte is left in the two
  * foot-lift bytes -- which is what the screen draws from. */
 void service_analog_show(void)
@@ -1179,7 +1190,8 @@ void service_module_test(void)
     service_exit();
 }
 
-/* H'20BE40. Code 0F: the foot-lift calibration. The two end stops are put on
+/* H'208FFE, not V2's H'20BE40. Code 0F: the foot-lift calibration. The two
+ * end stops are put on
  * the screen when it finishes, and written into the settings block. */
 void service_foot_calibrate(void)
 {

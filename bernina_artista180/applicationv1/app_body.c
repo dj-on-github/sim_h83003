@@ -4005,7 +4005,7 @@ void screen_dispatch(void)
 }
 
 /* ---- going to a pattern by its number ---------------------------------
- * H'20F200, H'21A46E, H'23782C and H'21D856. Screens H'46 and H'47 are the
+ * H'20F200, H'215F00, H'23782C and H'21D856. Screens H'46 and H'47 are the
  * keypad the operator types a pattern number into; these four are what turns
  * the typed number into a screen.
  */
@@ -4038,8 +4038,12 @@ u16 list_holding(u16 number, u32 list)
     return 0x0000;
 }
 
-/* H'21A46E. The pattern with that number made current, and the screen that
+/* H'215F00. The pattern with that number made current, and the screen that
  * shows its category gone to. Answers zero when no list has it.
+ *
+ * The address was H'21A46E, which is V2's and in V1 is a key-table arm in
+ * the middle of queue_screen; H'215F92, the screen_switch below, is inside
+ * this routine's own body and settles it.
  *
  * H'11A6C0 is which page of five the pattern sits on, counted from the
  * first of its own category: the difference rounded down to a multiple of

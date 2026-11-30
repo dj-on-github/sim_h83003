@@ -149164,6 +149164,382 @@
      "7": "1:02"
     }
    }
+  },
+  {
+   "name": "motor_3_cycle step=00",
+   "boot": 1900000,
+   "seed": {
+    "FFFED6": "01",
+    "119DE1": "00"
+   },
+   "original": {
+    "addr": "208C08"
+   },
+   "rebuilt": {
+    "symbol": "_motor_3_cycle"
+   },
+   "fillBase": "f099"
+  },
+  {
+   "name": "motor_3_cycle step=05",
+   "boot": 1900000,
+   "seed": {
+    "FFFED6": "01",
+    "119DE1": "05"
+   },
+   "original": {
+    "addr": "208C08"
+   },
+   "rebuilt": {
+    "symbol": "_motor_3_cycle"
+   },
+   "fillBase": "f099"
+  },
+  {
+   "name": "motor_3_cycle step=06",
+   "boot": 1900000,
+   "seed": {
+    "FFFED6": "01",
+    "119DE1": "06"
+   },
+   "original": {
+    "addr": "208C08"
+   },
+   "rebuilt": {
+    "symbol": "_motor_3_cycle"
+   },
+   "fillBase": "f099"
+  },
+  {
+   "name": "motor_3_cycle step=07",
+   "boot": 1900000,
+   "seed": {
+    "FFFED6": "01",
+    "119DE1": "07"
+   },
+   "original": {
+    "addr": "208C08"
+   },
+   "rebuilt": {
+    "symbol": "_motor_3_cycle"
+   },
+   "fillBase": "f099"
+  },
+  {
+   "name": "motor_3_cycle step=08",
+   "boot": 1900000,
+   "seed": {
+    "FFFED6": "01",
+    "119DE1": "08"
+   },
+   "original": {
+    "addr": "208C08"
+   },
+   "rebuilt": {
+    "symbol": "_motor_3_cycle"
+   },
+   "fillBase": "f099"
+  },
+  {
+   "name": "motor_3_cycle not ready",
+   "boot": 1900000,
+   "seed": {
+    "FFFED6": "00",
+    "119DE1": "00"
+   },
+   "original": {
+    "addr": "208C08"
+   },
+   "rebuilt": {
+    "symbol": "_motor_3_cycle"
+   },
+   "fillBase": "f099"
+  },
+  {
+   "name": "motor_4_cycle step=00",
+   "boot": 1900000,
+   "seed": {
+    "FFFED0": "01",
+    "119DE1": "00"
+   },
+   "original": {
+    "addr": "208C44"
+   },
+   "rebuilt": {
+    "symbol": "_motor_4_cycle"
+   },
+   "fillBase": "f099"
+  },
+  {
+   "name": "motor_4_cycle step=05",
+   "boot": 1900000,
+   "seed": {
+    "FFFED0": "01",
+    "119DE1": "05"
+   },
+   "original": {
+    "addr": "208C44"
+   },
+   "rebuilt": {
+    "symbol": "_motor_4_cycle"
+   },
+   "fillBase": "f099"
+  },
+  {
+   "name": "motor_4_cycle step=06",
+   "boot": 1900000,
+   "seed": {
+    "FFFED0": "01",
+    "119DE1": "06"
+   },
+   "original": {
+    "addr": "208C44"
+   },
+   "rebuilt": {
+    "symbol": "_motor_4_cycle"
+   },
+   "fillBase": "f099"
+  },
+  {
+   "name": "motor_4_cycle step=07",
+   "boot": 1900000,
+   "seed": {
+    "FFFED0": "01",
+    "119DE1": "07"
+   },
+   "original": {
+    "addr": "208C44"
+   },
+   "rebuilt": {
+    "symbol": "_motor_4_cycle"
+   },
+   "fillBase": "f099"
+  },
+  {
+   "name": "motor_4_cycle step=08",
+   "boot": 1900000,
+   "seed": {
+    "FFFED0": "01",
+    "119DE1": "08"
+   },
+   "original": {
+    "addr": "208C44"
+   },
+   "rebuilt": {
+    "symbol": "_motor_4_cycle"
+   },
+   "fillBase": "f099"
+  },
+  {
+   "name": "motor_4_cycle not ready",
+   "boot": 1900000,
+   "seed": {
+    "FFFED0": "00",
+    "119DE1": "00"
+   },
+   "original": {
+    "addr": "208C44"
+   },
+   "rebuilt": {
+    "symbol": "_motor_4_cycle"
+   },
+   "fillBase": "f099"
+  },
+  {
+   "name": "goto_pattern_number (a pattern the menu list holds)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "215F00",
+    "result": "r6l",
+    "regs": {
+     "er6": "0101"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_goto_pattern_number",
+    "result": "r0l",
+    "regs": {
+     "er0": "0101"
+    }
+   },
+   "fillBase": "f073",
+   "steps": 2000000,
+   "fill": {
+    "119E48:1": "00",
+    "119E49:1": "03",
+    "119E4A:1": "00",
+    "119E4B:1": "01",
+    "119E4C:1": "00",
+    "119E4D:1": "02",
+    "119E4E:1": "00",
+    "119E4F:1": "03",
+    "0E902C:1": "01",
+    "0E902D:1": "01",
+    "0E902F:1": "03",
+    "0E9044:1": "01",
+    "0E9045:1": "02",
+    "0E9047:1": "03",
+    "0E905C:1": "01",
+    "0E905D:1": "03",
+    "0E905F:1": "04",
+    "11A6C0:1": "FF",
+    "11A6C1:1": "FF",
+    "FFFEE0:1": "FF",
+    "FFFEE1:1": "FF"
+   }
+  },
+  {
+   "name": "goto_pattern_number (another pattern on the same page)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "215F00",
+    "result": "r6l",
+    "regs": {
+     "er6": "0102"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_goto_pattern_number",
+    "result": "r0l",
+    "regs": {
+     "er0": "0102"
+    }
+   },
+   "fillBase": "f073",
+   "steps": 2000000,
+   "fill": {
+    "119E48:1": "00",
+    "119E49:1": "03",
+    "119E4A:1": "00",
+    "119E4B:1": "01",
+    "119E4C:1": "00",
+    "119E4D:1": "02",
+    "119E4E:1": "00",
+    "119E4F:1": "03",
+    "0E902C:1": "01",
+    "0E902D:1": "01",
+    "0E902F:1": "03",
+    "0E9044:1": "01",
+    "0E9045:1": "02",
+    "0E9047:1": "03",
+    "0E905C:1": "01",
+    "0E905D:1": "03",
+    "0E905F:1": "04",
+    "11A6C0:1": "FF",
+    "11A6C1:1": "FF",
+    "FFFEE0:1": "FF",
+    "FFFEE1:1": "FF"
+   }
+  },
+  {
+   "name": "goto_pattern_number (a pattern further down the list)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "215F00",
+    "result": "r6l",
+    "regs": {
+     "er6": "0103"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_goto_pattern_number",
+    "result": "r0l",
+    "regs": {
+     "er0": "0103"
+    }
+   },
+   "fillBase": "f073",
+   "steps": 2000000,
+   "fill": {
+    "119E48:1": "00",
+    "119E49:1": "03",
+    "119E4A:1": "00",
+    "119E4B:1": "01",
+    "119E4C:1": "00",
+    "119E4D:1": "02",
+    "119E4E:1": "00",
+    "119E4F:1": "03",
+    "0E902C:1": "01",
+    "0E902D:1": "01",
+    "0E902F:1": "03",
+    "0E9044:1": "01",
+    "0E9045:1": "02",
+    "0E9047:1": "03",
+    "0E905C:1": "01",
+    "0E905D:1": "03",
+    "0E905F:1": "04",
+    "11A6C0:1": "FF",
+    "11A6C1:1": "FF",
+    "FFFEE0:1": "FF",
+    "FFFEE1:1": "FF"
+   }
+  },
+  {
+   "name": "goto_pattern_number (a number no list holds)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "215F00",
+    "result": "r6l",
+    "regs": {
+     "er6": "7FFF"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_goto_pattern_number",
+    "result": "r0l",
+    "regs": {
+     "er0": "7FFF"
+    }
+   },
+   "fillBase": "f073",
+   "steps": 2000000,
+   "fill": {
+    "119E48:1": "00",
+    "119E49:1": "03",
+    "119E4A:1": "00",
+    "119E4B:1": "01",
+    "119E4C:1": "00",
+    "119E4D:1": "02",
+    "119E4E:1": "00",
+    "119E4F:1": "03",
+    "0E902C:1": "01",
+    "0E902D:1": "01",
+    "0E902F:1": "03",
+    "0E9044:1": "01",
+    "0E9045:1": "02",
+    "0E9047:1": "03",
+    "0E905C:1": "01",
+    "0E905D:1": "03",
+    "0E905F:1": "04",
+    "11A6C0:1": "FF",
+    "11A6C1:1": "FF",
+    "FFFEE0:1": "FF",
+    "FFFEE1:1": "FF"
+   }
   }
  ],
  "fills": {
