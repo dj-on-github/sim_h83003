@@ -179,6 +179,11 @@ float float_sqrt(float x)
  *
  * The index is decremented in the caller's own stack slot, a store the
  * reconstruction cannot make; the cases leave that address out. */
+/* NOT PLACED. H'23F424 is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 u8 pattern_record_at(u8 *rec, u8 index)
 {
     const u32 limit = 0x0010F6E7UL;
@@ -246,6 +251,11 @@ u8 pattern_record_at(u8 *rec, u8 index)
  * When the scaled width is nought the angle to the corner is never worked
  * out and the ROM uses whatever the stack held; this starts it at nought,
  * and no case goes there. */
+/* NOT PLACED. H'240350 is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 void pattern_half_extent(u16 *half_w, u16 *half_h, u8 slot)
 {
     u8 rec[0x18];
@@ -313,6 +323,11 @@ void pattern_half_extent(u16 *half_w, u16 *half_h, u8 slot)
  * centre moved to the middle of the box that holds them all. Each pattern is
  * asked for its own reach around the centre it is pinned to, and the centres
  * live sixteen bytes apart at H'119F72 and H'119F74. */
+/* NOT PLACED. H'240176 is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 void pattern_run_extent(void)
 {
     u16 hw = 0, hh = 0;
@@ -390,6 +405,11 @@ u8 module_link_quiet(void)
  * H'FF first -- which is the same shared-tail trick the jump table itself
  * uses. Every state but the two early exits finishes by blinking the box.
  */
+/* NOT PLACED. H'23F9D4 is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 void module_fetch_step(u8 *step)
 {
     u8 n;

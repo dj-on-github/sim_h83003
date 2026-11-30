@@ -108,17 +108,33 @@ def main():
     rows = []
     for path in sorted(glob.glob(os.path.join(HERE, 'app_*.c'))):
         lines = open(path).read().split('\n')
-        comment = []
+        # The comment blocks since the last line of code, newest last. The
+        # address is looked for in the LAST block first and in all of them
+        # only if that one has none: a section header several paragraphs up
+        # -- "Seven routines from the top of H'21DD14" -- was being read as
+        # a claim about each of the routines under it, which is how
+        # module_is_idle's own H'242C44 went unnoticed for a week.
+        blocks = []
+        in_block = False
         for i, line in enumerate(lines):
             s = line.strip()
-            if s.startswith('/*') or (comment and s.startswith('*')):
-                comment.append(s)
-                if s.endswith('*/') and not s.startswith('/*'):
-                    pass
+            if not in_block and s.startswith('/*'):
+                blocks.append([s])
+                in_block = not s.endswith('*/')
+                continue
+            if in_block:
+                blocks[-1].append(s)
+                if s.endswith('*/'):
+                    in_block = False
                 continue
             m = FUNC.match(line)
-            if m and comment:
-                text = ' '.join(comment)
+            if m and blocks:
+                def codes(text):
+                    return [h for h in (int(x, 16) for x in ADDR.findall(text))
+                            if 0x200000 <= h < 0x260000]
+                last = ' '.join(blocks[-1])
+                every = ' '.join(' '.join(b) for b in blocks)
+                text = last if codes(last) else every
                 hits = [int(h, 16) for h in ADDR.findall(text)]
                 # The first address in the code range, not the first address
                 # of any kind: a comment that opens with a RAM address --
@@ -135,7 +151,7 @@ def main():
                                  'NO V1 ADDRESS' in text or
                                  'ADDRESS IS RIGHT' in text))
             if s and not s.startswith('*'):
-                comment = []
+                blocks = []
     order = {'filler': 0, 'rts': 1, 'v2code': 2, 'unreached': 3,
              'notcode': 4, 'code': 5}
     rows.sort(key=lambda r: (order[r[0]], r[1], r[2]))

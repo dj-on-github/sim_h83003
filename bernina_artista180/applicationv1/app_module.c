@@ -16,6 +16,11 @@
 
 /* H'242C44. Whether the module has nothing of its own going on: seven bytes
  * that all have to be clear. */
+/* NOT PLACED. H'242C44 is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 u8 module_is_idle(void)
 {
     if (REG8(0x00110CAFUL) != 0) return 0x00;
@@ -554,6 +559,11 @@ void label_colours(void)
 
 /* H'242CD8. Either of the two stop keys down: bit 2 or bit 6 of H'FFFEDB,
  * which H'21A380 knows as keys H'77 and H'7A. */
+/* NOT PLACED. H'242CD8 is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 u8 stop_key_down(void)
 {
     const u8 keys = REG8(0x00FFFEDBUL);
@@ -789,6 +799,11 @@ u8 module_lid_sequence(void)
 /* H'2482A0. The little picture box beside the module panel, in one of three
  * ways: cleared, drawn from H'34C148, or filled with colour two. Where it
  * goes depends on H'110CC2, and five of the twelve states have no box. */
+/* NOT PLACED. H'2482A0 is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 void module_panel_box(u8 mode)
 {
     u16 x, y;
@@ -826,6 +841,11 @@ void module_panel_box(u8 mode)
  * H'119EFC -- pairs of bytes, x then y, added to the origin given. The first
  * lays down twenty-six of them and the second forty-three, out of the same
  * table. */
+/* NOT PLACED. H'2483E0 is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 static void module_dots(u16 x0, u16 y0, short n)
 {
     short i;
@@ -953,6 +973,11 @@ void module_panel_blink(u8 on)
  * is a store the reconstruction has no way to make; the cases leave that
  * address out.
  */
+/* NOT PLACED. H'247858 is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 void module_speed_show(u16 value, u16 hold)
 {
     if (REG8(0x00114D71UL) != 0) return;
@@ -1037,6 +1062,11 @@ void module_speed_show(u16 value, u16 hold)
  * more: H'02 forces the answer to nought and H'01 refuses to say nought.
  * None of that is here; this build has one sum and one test.
  */
+/* NOT PLACED. H'2411C2 is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 void module_minutes_left(u8 mode)
 {
     float left;
@@ -1073,6 +1103,11 @@ void module_minutes_left(u8 mode)
 /* H'2410FE. Message H'04/H'0E sent and then, on the next pass, the estimate
  * forgotten and the caller's step counter moved on. Both halves wait for the
  * link to be quiet. */
+/* NOT PLACED. H'2410FE is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 void module_ask_time(u8 *step)
 {
     if (REG8(0x0011F37AUL) == 0x00) {
@@ -1832,6 +1867,11 @@ u8 module_busy(void)
  */
 /* H'247CF4. Whether the module screen may be left: anything but H'0D is
  * free to go, and H'0D only while the switches are not being reported. */
+/* NOT PLACED. H'247CF4 is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 u8 module_screen_free(void)
 {
     if (REG8(0x00FFFEC5UL) != 0x0D) return 0x01;
@@ -2969,6 +3009,11 @@ void module_pattern_screen(void)
  */
 /* H'23F67C. The stitch stream cleared, the sibling of
  * H'232BE8's pattern store: H'1081B7 up to but not including H'10F6E7. */
+/* NOT PLACED. H'23F67C is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 void stream_clear(void)
 {
     u32 p;
@@ -3025,6 +3070,11 @@ void module_label_mid_second(const char *str)
  */
 /* H'242C84. True when bit 6 of H'110C8F is down -- the bit the sewing screen
  * puts up when the module has something to report. */
+/* NOT PLACED. H'242C84 is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 u8 module_nothing_to_report(void)
 {
     if (REG8(0x00110C8FUL) & 0x40) return 0x00;
@@ -3041,6 +3091,11 @@ u8 module_nothing_to_report(void)
  * three bits of H'114D11 name it, and two of the eight are allowed -- H'40
  * with bit 4 up and word H'110C8A's bit H'4000 down, or H'60 with bit 1 of
  * H'110C8F up. */
+/* NOT PLACED. H'242C96 is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 u8 module_hoop_sewable(void)
 {
     if ((u8)(REG8(0x00110CB8UL) & 0xE0) == 0x40 &&
@@ -3105,6 +3160,11 @@ u8 module_colour_check(u8 asked)
  * Left in place rather than deleted, the same way module_fetch_step is.
  */
 /* H'248096. One pixel in the back buffer. */
+/* NOT PLACED. H'248096 is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 void plot_pixel_back(u16 x, u16 y, u8 colour)
 {
     plot_pixel(x, y, LCD_FRAME_B, colour);
@@ -3141,6 +3201,11 @@ void module_area_clear_back(void)
  */
 /* H'248106 and H'248146. A rectangle blacked in the back buffer, and one
  * drawn as an outline in the front. */
+/* NOT PLACED. H'248106 is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 void module_box_clear_back(u16 x0, u16 y0, u16 x1, u16 y1)
 {
     draw_rect(x0, y0, x1, y1, LCD_FRAME_B, 0x00, 0x01);
@@ -3424,6 +3489,11 @@ void module_colours_show(void)
  * H'81 arm asks only whether there is something to report, where this one
  * also lets H'11F332 through.
  */
+/* NOT PLACED. H'2448F8 is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 u8 module_fault_report(u8 code)
 {
     const u8 state = REG8(0x00110CC2UL);
@@ -3482,6 +3552,11 @@ u8 module_fault_report(u8 code)
 /* H'23F6AA. Every one of the twenty-eight slots put back to nothing: the
  * H'12-byte block at H'115A4E and the H'10-byte one at H'119F66, then the
  * dozen odds and ends that go with them and the stitch stream. */
+/* NOT PLACED. H'23F6AA is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 void module_slots_clear(void)
 {
     u8 s, k;
@@ -3558,6 +3633,11 @@ static u8 link_idle3(void)
 /* H'247EE6 and H'247FBE. The hoop's own outline, drawn as four lines through
  * the corners at H'11EF02: x and y of A, then B, then C at H'11EF0C and D at
  * H'11EF0E. One draws into the front buffer and one into the back. */
+/* NOT PLACED. H'247EE6 is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 void module_frame_front(u8 colour)
 {
     draw_line(REG16(0x0011EF02UL), REG16(0x0011EF06UL),
@@ -4371,6 +4451,11 @@ void module_design_outline(void)
  *
  * [mode] says which buffer: one the front, two the back.
  */
+/* NOT PLACED. H'23E6EC is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 void module_block_draw(const u8 *rec, u8 colour, u8 mode)
 {
     u32 p = REG32((u32)(unsigned long)(rec + 0x10)) + (u32)rec[0x14];
@@ -4449,6 +4534,11 @@ void module_block_draw(const u8 *rec, u8 colour, u8 mode)
  *
  * A record the stream cannot give up stops the walk rather than skipping it.
  */
+/* NOT PLACED. H'23E5CE is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 void module_stitches_walk(u8 which, u8 colour, u8 mode, u8 skip)
 {
     u8 rec[0x18];
@@ -4496,6 +4586,11 @@ void module_stitches_walk(u8 which, u8 colour, u8 mode, u8 skip)
 /* H'23E59E. The whole stream drawn into the back buffer, and the design's
  * corners worked out to go with it. The slot's own block is the one left
  * out. */
+/* NOT PLACED. H'23E59E is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 void module_stitches_draw(void)
 {
     if (REG8(0x0011A34CUL) == 0) return;
@@ -4524,6 +4619,11 @@ void module_stitches_draw(void)
  * says a message is still going out, and leave the counters alone when it is
  * up so that the same pass is tried again.
  */
+/* NOT PLACED. H'246102 is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 void module_screen_tick(void)
 {
     const u32 s16 = (u32)(long)(short)(u16)(
@@ -6427,6 +6527,11 @@ void module_number_label(short n, u16 x0, u16 y0, u16 x1, u16 y1, u16 mark)
  * The wait after the first message tests only three of the six things
  * H'242CCA does -- the ROM has the shorter form here and the longer one
  * either side of it. */
+/* NOT PLACED. H'242ABC is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 void module_pattern_send(void)
 {
     const u8 k = REG8(0x00115A53UL + module_slot12());

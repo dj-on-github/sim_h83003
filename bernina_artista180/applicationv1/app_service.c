@@ -458,6 +458,11 @@ void itu1_return(void)
  */
 /* H'2464DA. The module link brought up once, the first time anything asks
  * for it. H'11F38B is the "has been" flag. */
+/* NOT PLACED. H'2464DA is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 void module_link_once(void)
 {
     if (REG8(0x0011F38BUL) != 0) return;

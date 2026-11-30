@@ -34,6 +34,11 @@ void module_run_step(u8 *step);
 /* H'242D46. Whether the module is in a state that will take a message. The
  * two states that will are H'04 and H'06, and in H'04 bit 3 of H'FFFEC1
  * takes it away again. Refusals hand the link to an owner first. */
+/* NOT PLACED. H'242D46 is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 u8 module_can_talk(void)
 {
     u8 state;
@@ -309,6 +314,11 @@ void module_cursor_erase(void)
 /* H'2408C6. Bit 1 of H'110CDB set when there is a pattern to be going on
  * with: either one waiting in H'11A34C, or the current slot's record says
  * kind three. */
+/* NOT PLACED. H'2408C6 is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 void pattern_mark_ready(void)
 {
     if (REG8(0x0011A34CUL) == 0 && REG8(PAT_B(0x03)) != 0x03) return;
@@ -414,6 +424,11 @@ void module_restart(void)
  * while the module's is not, so any expected byte of H'80 or over could
  * never match. None of the five is.
  */
+/* NOT PLACED. H'247D12 is V2's own address: it is above H'23C940, where V1's
+ * code ends, so the port never found this routine in V1 and no case can
+ * enter it. What is below is V2's logic on translated addresses, kept as
+ * transcription until the V1 entry is found. */
+
 u8 module_identify(void)
 {
     short n;
