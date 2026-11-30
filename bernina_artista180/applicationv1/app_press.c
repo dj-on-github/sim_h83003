@@ -236,8 +236,17 @@ void link_send_start(void);
  * H'22DD84 is the handler for a key press when the embroidery module is
  * attached, and it is a jump table of twelve: the key codes H'6D, H'70-H'75,
  * H'77-H'79, H'7D and H'81 that H'21A380 names. Nine routines under it are
- * written here; the handler itself waits on the module's own state machine
- * at H'22BEC4, which is not written yet.
+ * written here.
+ *
+ * A sentence here used to have the handler waiting on the module's own
+ * state machine at H'22BEC4, and call that address missing from the build.
+ * Both halves were wrong. H'22BEC4 is module_state_machine in
+ * app_modmath.c, which claims the address in its own comment; and V1's
+ * H'22DD84 does not reach it at all -- H'22BEC4 appears nowhere between
+ * H'22DD84 and its first RTS at H'22DF4C. It was describing V2's shape.
+ * The only calls to module_state_machine in this build are
+ * module_reset_wait's and app_module.c's, and the handler's own comment at
+ * H'22DD84 sets out in detail what it does and does not do.
  */
 
 void link_delay(u16 units);
