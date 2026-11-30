@@ -18366,6 +18366,21 @@
    "fillBase": "f134"
   },
   {
+   "name": "motor_3_step (on, the phase wrapping to seven)",
+   "boot": 1900000,
+   "fill": {
+    "119DE8:1": "01",
+    "119DF6:1": "00"
+   },
+   "original": {
+    "addr": "209A40"
+   },
+   "rebuilt": {
+    "symbol": "_motor_3_step"
+   },
+   "fillBase": "f134"
+  },
+  {
    "name": "motor_4_step (back)",
    "boot": 1900000,
    "original": {

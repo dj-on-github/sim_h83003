@@ -1984,3 +1984,98 @@ class in one sentence, the sentence is doing the work the tool was built to
 do. Three of this session's findings -- module_size_step's missing
 hoop-fits, ITEM_LIST_DISPLAY's collision, and the one-line-definition hole
 -- were all inside a class that had a sentence like that over it.
+
+Covered is not the same as aimed at
+-----------------------------------
+
+`coverage.dart --partial` answers "did ANY case execute this byte", and by
+the end of the address work the answer was 46 bytes over eleven routines,
+every one argued. That looked like the end of the coverage question. It is
+not, because it is the wrong question for finding a V2 leftover.
+
+`tools/armgaps.py` asks the right one of a single routine: did a case
+BELONGING TO THIS ROUTINE execute the byte? An arm reached only through
+some caller's case is compared -- the harness compares every write either
+way -- but nothing is aimed at it. Nobody chose the state that takes it,
+nobody will notice when it stops being taken, and a case whose name says it
+tests the routine may be testing one side of every test in it.
+
+`--own` asks that of all of them in one pass, and the answer was **38
+routines of the 748 that have cases of their own**. Fifteen are closed, and
+the shape of what was in them is worth recording, because it is the same
+shape over and over: a two-sided test with cases on one side only.
+
+    message_beep          18 of 38.  "message_beep" and "message_beep
+                          (silent)" are two names for the same path: both
+                          had a message that makes no noise, so the one
+                          branch the routine exists for was reached by
+                          neither.
+    image_load            62 of 96.  The one case had a run count of one,
+                          so the loop never ran: nineteen steps and not a
+                          byte written. A case that asserts nothing.
+    hitbox_redraw_run    186 of 324. Seven cases, every one stopping at the
+                          `slot == 0' arm, so both blit branches -- the
+                          pattern list's and the icon table's -- had
+                          nothing aimed at them.
+    screen_body_33       428 of 488. The body exists to tell two PAIRS of
+                          alphabet screens apart and no case of its own
+                          entered with H'35 or H'36. Its comment names a
+                          V1-versus-V2 correction inside that very arm.
+    stitch_size_screen    44 of 88.  Thirty-one cases, all with bit 2 of
+                          H'FFFEE2 clear.
+    adc_sequence_step    142 of 194. Three cases for a six-channel round
+                          robin.
+    screen_remember       46 of 86.  Four slots, two cases, and one of the
+                          two out of range.
+
+### Two traps in the spec, found by writing cases rather than reading them
+
+**`"ADDR:N"` is a repeat count, not a width.** `seedFill` writes the same
+byte N times, so `"115C5A:2": "0FA0"` writes H'A0 twice and the word reads
+H'A0A0. The case still passes, because both sides see the same memory, so
+nothing in `check.sh` could see it and the spec carried numbers nobody
+meant. Four were in the tree, two of them written the same day the check
+was. `tools/check.sh` refuses such a key now. The fill bases' own style is
+the right one: `"0E2012:1": "00"` then `"0E2013:1": "10"`.
+
+**A fill on a byte the routine recomputes sets nothing.** The first attempt
+at `stitch_begin`'s missing arm filled H'115D94 and changed neither the
+path nor the step count, because `sew_variant_load` copies H'12 bytes over
+H'115D8E before the test and H'115D94 is byte 6 of them. The byte that
+decides it is H'0E0106, in the variant row the copy reads. `tool/deadseed.dart`
+catches the neighbouring fault -- a write the BUS throws away -- and this
+one it cannot: the write sticks, and the routine overwrites it. An existing
+case has a fill of the same ineffective kind and passes for an unrelated
+reason.
+
+Both are the same failure as a tool's header explaining a class away: a
+case that looks like an assertion and is not. The step and write counts are
+what tell them apart, which is why every case added here was checked
+against the one it was modelled on for a DIFFERENT count.
+
+### What --own gets wrong
+
+Two false reports, and both belong to --own alone.
+
+The first is a bare RTS after a tail-call JMP. gcc emits the epilogue and
+the tail call makes it unreachable, so a routine whose last statement is a
+call ends in two bytes nothing can run. Four of the 38 are that and nothing
+else -- motor_1_cycle, motor_2_cycle, motors_cycle_all and
+sew_variant_service -- and the shape to look for is a two-byte run at the
+very end of the span with a JMP in front of it.
+
+The second is a thunk.
+`_isr_sci0_eri` and `_isr_sci0_txi` come out at nought of 38 bytes with 8
+and 129 cases to their names, and nothing is wrong with either -- every one
+of those cases is named after the thunk and enters the `_body` directly,
+which is what a case should do.
+
+So of the 38: sixteen closed, four tail-call epilogues, two thunks, and
+sixteen left, none of them more than 24 bytes.
+
+And the trap that fooled me before I had the full answer: `--every` makes a
+SAMPLE, and a sample is not a smaller version of the answer. At
+`--every 40` module_state_machine read as 64 of 854 bytes with two cases;
+it is 854 of 854 with all 104. Every figure a sample prints is a floor, and
+for a routine whose cases are many and similar the floor is nowhere near
+the answer.

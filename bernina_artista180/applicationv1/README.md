@@ -298,6 +298,24 @@ is exactly where V2's logic survives, because nothing ever disagrees with
 it. Read `tools/armgaps.py`'s header before trusting a gap -- three of the
 ways it misleads are written down there.
 
+There are two coverage questions and they have very different answers.
+`--partial` asks whether ANY case executed a byte; `--own` asks whether a
+case BELONGING TO THAT ROUTINE did. An arm reached only through some
+caller's case is compared -- the harness compares every write either way --
+but nothing is aimed at it, and that is where a V2 leftover sits through a
+clean run.
+
+| | |
+| --- | --- |
+| `--partial`, any case | 11 routines short, 46 bytes, every one argued |
+| `--own`, the routine's own cases | 38 of the 748 routines that have cases; fifteen closed so far |
+
+`message_beep` is the shape of it: its two cases are called "message_beep"
+and "message_beep (silent)" and both had a message that makes no noise, so
+the one branch the routine exists for was reached by neither.
+`analysis/failure_kinds.md` has the rest, and the two spec traps that came
+out of writing the cases to close them.
+
 Pass `--rebuilt`. Without it coverage reads the `/tmp/appv1_merged.bin` the
 spec names, which `tools/check.sh` rewrites, while `app.sym` beside it is
 current -- a stale image measured against fresh symbols, and nothing says

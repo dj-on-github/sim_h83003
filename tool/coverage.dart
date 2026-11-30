@@ -69,6 +69,13 @@
 // enters the _body directly, which is what a case should do. The thunk is
 // a wrapper no case is meant to enter. A routine at nought of its span
 // with cases to its name is this, not a finding.
+//
+// The second false report is a bare RTS after a tail-call JMP: gcc emits
+// the epilogue and the tail call makes it unreachable, so a routine whose
+// last statement is a call ends in two bytes nothing can run.
+// motor_1_cycle, motor_2_cycle, motors_cycle_all and sew_variant_service
+// are all of that kind -- each is a two-byte run at the very end of the
+// span with a JMP in front of it, which is the shape to look for.
 
 import 'dart:convert';
 import 'dart:io';
