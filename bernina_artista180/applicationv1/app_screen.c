@@ -759,30 +759,44 @@ void region_copy(u16 x0, u16 y0, u16 x1, u16 y1, u16 dst_y, u32 from, u32 to)
  * "back" means something different depending on how the operator got here.
  */
 
-/* H'219FD4. What leaving a screen costs. The table says which of three
- * things -- and most of the sixty-eight screens want none of them. Kind 1
- * also puts the pattern number and a word of panel state aside, but only
- * when the pattern has changed since last time or the caller insists. */
-static const u8 screen_leave_kind[0x44] = {
-    1,1,1,0,0,1,0,0,0,0,1,1,0,0,0,0,
-    3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,
-    0,2,3,0,0,0,0,0,0,0,0,0,0,0,1,0,
-    0,1,1,1,1,3,3,0,0,0,0,0,0,0,0,0,
-    0,0,0,1
-};
-
+/* H'219FD4. What leaving a screen costs.
+ *
+ * FORTY-SEVEN instructions, and a chain of range tests rather than a table.
+ * Two kinds of screen want anything at all:
+ *
+ *   H'02..H'04, H'07, H'0C..H'0D, H'33..H'36
+ *       the screen being left is filed at H'115882, H'11A6C0 at H'11A6C8
+ *       and H'FFFEE0 at H'1158BC -- but only when the pattern has moved
+ *       since the last time, and nothing else is asked
+ *   H'12..H'16, H'23, H'24, H'37..H'38
+ *       the screen being left is filed, and no more
+ *
+ * V2's H'21F406 is 170 instructions behind a sixty-eight entry table, and
+ * the port carried that table. Its kinds differ: screen H'30 and screen
+ * H'45 are kind 1 there and neither is anything here, which is how
+ * number_keypad_screen came to file a screen V1 leaves alone.
+ *
+ * The force argument is not read: H'219FFE compares the two words and gives
+ * up when they agree, with no second chance. It is kept because every
+ * caller passes it.
+ */
 void screen_leave(u8 screen, u8 force)
 {
-    u8 idx = (u8)(screen + 0xFE);
-    u8 kind = (idx <= 0x43) ? screen_leave_kind[idx] : 0;
+    (void)force;
 
-    if (kind == 1) {
-        if (REG16(0xFFFEE0UL) != REG16(0x001158BCUL) || force != 0) {
+    if ((screen >= 0x02 && screen < 0x05) || screen == 0x07 ||
+        (screen >= 0x0C && screen < 0x0E) ||
+        (screen >= 0x33 && screen <= 0x36)) {
+        if (REG16(0xFFFEE0UL) != REG16(0x001158BCUL)) {
             REG8(0x00115882UL)  = REG8(0x00115883UL);
             REG16(0x0011A6C8UL) = REG16(0x0011A6C0UL);
             REG16(0x001158BCUL) = REG16(0xFFFEE0UL);
         }
-    } else if (kind == 2 || kind == 3) {
+        return;
+    }
+
+    if (screen == 0x23 || (screen >= 0x12 && screen < 0x17) ||
+        screen == 0x24 || (screen >= 0x37 && screen <= 0x38)) {
         REG8(0x00115882UL) = REG8(0x00115883UL);
     }
 }

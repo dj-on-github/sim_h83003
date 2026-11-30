@@ -195,10 +195,12 @@ u8 pattern_list_screen(void)
         return 0x00;
     }
 
+    /* Neither way out asks whether the machine is running, and the second
+     * does not pop the stack: H'215A54 and H'215A7E go straight from the
+     * message to the switch. */
     if (value == 0x0019) {
         if (REG16(0x0011AF42UL) != 0) {
             message_show_held(index);
-            if (REG8(0x00110D04UL) & 0x80) return 0x00;
             screen_switch(0x10, 0x02, 0x00);
             REG16(0x0011AF42UL) = 0x0000;
         }
@@ -207,8 +209,6 @@ u8 pattern_list_screen(void)
 
     if (value == 0x001A) {
         message_show_held(index);
-        if (REG8(0x00110D04UL) & 0x80) return 0x00;
-        screen_stack_pop();
         screen_switch(0x0E, 0x01, 0x00);
         REG16(0x0011AF42UL) = 0x0000;
         return 0x00;
@@ -221,7 +221,8 @@ u8 pattern_list_screen(void)
         }
         hitbox_set_state(index, index, 0x01, 0);
         REG16(0x0011AF42UL) = value;
-        REG8(0x0011A6B6UL) = (u8)((u8)value + 0xDB);
+        /* H'215AFC is ADD.B #H'CF; V2's H'219ED8 is H'DB. */
+        REG8(0x0011A6B6UL) = (u8)((u8)value + 0xCF);
     }
     return 0x00;
 }
