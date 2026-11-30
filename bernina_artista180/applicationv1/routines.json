@@ -243100,6 +243100,45 @@
     "110C8B:01": "00",
     "0FFFF7:01": "02"
    }
+  },
+  {
+   "name": "link_wait_idle [H'11EEC0 busy in memory, masked idle]",
+   "boot": 1900000,
+   "original": {
+    "addr": "236360",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_link_wait_idle",
+    "result": "r0l"
+   },
+   "fillBase": "f194",
+   "fill": {
+    "11EEC0:01": "01"
+   },
+   "held": {
+    "11EEC0": {
+     "clear": "01"
+    }
+   }
+  },
+  {
+   "name": "link_wait_idle [H'11EEC0 busy and no hold, must spin after the one above]",
+   "boot": 1900000,
+   "original": {
+    "addr": "236360",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_link_wait_idle",
+    "result": "r0l"
+   },
+   "fillBase": "f194",
+   "fill": {
+    "11EEC0:01": "01"
+   },
+   "steps": 50000000,
+   "uncapped": true
   }
  ],
  "fills": {
