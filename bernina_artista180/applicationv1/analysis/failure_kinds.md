@@ -608,3 +608,53 @@ timer handler while the routine spins, which is a simulator feature rather
 than a case. It is the third of the three shapes that cost a routine its
 coverage without costing it a failing case -- the other two being the wait
 for a module that is not there and the arm behind an uninitialised local.
+
+## An open difference: display_init on an H'AA machine
+
+Two cases added at the end of this session fail, and they are the first
+real disagreement outside screen_body_2B:
+
+    display_init (the splash on, the machine with one)
+    display_init (the splash off, the machine with one)
+
+Both set H'57FF80 to H'AA -- the machine WITH the module -- and both end
+with two bytes different:
+
+    H'11A6C1: original 01, rebuild 3D
+    H'11AEDF: original 01, rebuild 3D
+
+which is the one value `selected` written to H'11A6C0 and H'11AEDE at the
+end of the routine: `first_item_of_category(0x02, MENU_LIST)`. The
+original answers 1, which is what that routine returns when it finds
+nothing; the rebuild answers H'3D.
+
+What has been ruled out, each by its own case or by reading:
+
+  * first_item_of_category itself. Nine cases drive it with a hand-built
+    list under H'AA, H'B4 and a configuration that is neither, and all
+    nine agree. V1's H'20F1AA tests for H'B4 and reads the record's
+    longword at +4 when it matches and at +0 otherwise, which is what the
+    C does.
+  * scan_items and build_item_list. Three cases run the whole four-list
+    walk under the same three configurations and all three agree. V1's
+    H'20EA8A tests for H'AA and reads +0 when it matches and +4
+    otherwise -- the mirror of the test above, and what item_wanted does.
+    The category thresholds H'0F, H'11, H'10 and H'0F are already V1's.
+  * the splash. The case with it off fails the same way.
+  * the starting state. tool/case_state_diff says the two sides are level
+    over H'119E48 (the list), H'110D1E (the item table pointer) and
+    H'57FF80 itself.
+  * display_init_223010. V1's H'21D61C is the same H'802 bytes from
+    H'57A800 to H'11A6D2 with no configuration test in it.
+
+So the two routines agree in isolation and the inputs are the same, and
+yet the answer differs when display_init runs them in order. The likely
+place is the pointer overrun the note above list_base describes -- the
+second list is long enough to write over H'11A650, its own base, and
+under H'AA the lists are longer than under H'B4, so the overrun lands
+somewhere else. That is the thing to measure next: the final contents of
+H'119E48 and the three pointers, on both sides, for this case.
+
+The cases are left failing on purpose. A difference that is understood
+down to two bytes and written up is worth more in the tally than one
+that has been deleted.

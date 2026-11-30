@@ -197582,6 +197582,546 @@
    },
    "steps": 60000000,
    "uncapped": true
+  },
+  {
+   "name": "display_init (the splash on, the machine with no module)",
+   "original": {
+    "addr": "20D99E"
+   },
+   "rebuilt": {
+    "symbol": "_display_init"
+   },
+   "fillBase": "f605",
+   "fill": {
+    "57B0F2:1": "01",
+    "57FF80:1": "B4",
+    "57B0F3:1": "00"
+   },
+   "steps": 200000000,
+   "uncapped": true
+  },
+  {
+   "name": "display_init (the splash on, the machine with one)",
+   "original": {
+    "addr": "20D99E"
+   },
+   "rebuilt": {
+    "symbol": "_display_init"
+   },
+   "fillBase": "f605",
+   "fill": {
+    "57B0F2:1": "01",
+    "57FF80:1": "AA",
+    "57B0F3:1": "00"
+   },
+   "steps": 200000000,
+   "uncapped": true
+  },
+  {
+   "name": "display_init (the splash off, the setting on)",
+   "original": {
+    "addr": "20D99E"
+   },
+   "rebuilt": {
+    "symbol": "_display_init"
+   },
+   "fillBase": "f605",
+   "fill": {
+    "57B0F2:1": "00",
+    "57B0F3:1": "01"
+   }
+  },
+  {
+   "name": "display_init (the splash off, the setting off)",
+   "original": {
+    "addr": "20D99E"
+   },
+   "rebuilt": {
+    "symbol": "_display_init"
+   },
+   "fillBase": "f605",
+   "fill": {
+    "57B0F2:1": "00",
+    "57B0F3:1": "00"
+   }
+  },
+  {
+   "name": "first_item_of_category (category 02, on an AA)",
+   "original": {
+    "addr": "20F150",
+    "result": "r6",
+    "regs": {
+     "er6": "2"
+    },
+    "stack": {
+     "4": "4:116400"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_first_item_of_category",
+    "result": "r0",
+    "regs": {
+     "er0": "2",
+     "er1": "116400"
+    }
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "fill": {
+    "116400:1": "00",
+    "116401:1": "04",
+    "116402:1": "00",
+    "116403:1": "01",
+    "116404:1": "00",
+    "116405:1": "02",
+    "116406:1": "00",
+    "116407:1": "3A",
+    "116408:1": "01",
+    "116409:1": "19",
+    "57FF80:1": "AA"
+   }
+  },
+  {
+   "name": "first_item_of_category (category 04, on an AA)",
+   "original": {
+    "addr": "20F150",
+    "result": "r6",
+    "regs": {
+     "er6": "4"
+    },
+    "stack": {
+     "4": "4:116400"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_first_item_of_category",
+    "result": "r0",
+    "regs": {
+     "er0": "4",
+     "er1": "116400"
+    }
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "fill": {
+    "116400:1": "00",
+    "116401:1": "04",
+    "116402:1": "00",
+    "116403:1": "01",
+    "116404:1": "00",
+    "116405:1": "02",
+    "116406:1": "00",
+    "116407:1": "3A",
+    "116408:1": "01",
+    "116409:1": "19",
+    "57FF80:1": "AA"
+   }
+  },
+  {
+   "name": "first_item_of_category (category 11, on an AA)",
+   "original": {
+    "addr": "20F150",
+    "result": "r6",
+    "regs": {
+     "er6": "11"
+    },
+    "stack": {
+     "4": "4:116400"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_first_item_of_category",
+    "result": "r0",
+    "regs": {
+     "er0": "11",
+     "er1": "116400"
+    }
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "fill": {
+    "116400:1": "00",
+    "116401:1": "04",
+    "116402:1": "00",
+    "116403:1": "01",
+    "116404:1": "00",
+    "116405:1": "02",
+    "116406:1": "00",
+    "116407:1": "3A",
+    "116408:1": "01",
+    "116409:1": "19",
+    "57FF80:1": "AA"
+   }
+  },
+  {
+   "name": "first_item_of_category (category 02, on a B4)",
+   "original": {
+    "addr": "20F150",
+    "result": "r6",
+    "regs": {
+     "er6": "2"
+    },
+    "stack": {
+     "4": "4:116400"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_first_item_of_category",
+    "result": "r0",
+    "regs": {
+     "er0": "2",
+     "er1": "116400"
+    }
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "fill": {
+    "116400:1": "00",
+    "116401:1": "04",
+    "116402:1": "00",
+    "116403:1": "01",
+    "116404:1": "00",
+    "116405:1": "02",
+    "116406:1": "00",
+    "116407:1": "3A",
+    "116408:1": "01",
+    "116409:1": "19",
+    "57FF80:1": "B4"
+   }
+  },
+  {
+   "name": "first_item_of_category (category 04, on a B4)",
+   "original": {
+    "addr": "20F150",
+    "result": "r6",
+    "regs": {
+     "er6": "4"
+    },
+    "stack": {
+     "4": "4:116400"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_first_item_of_category",
+    "result": "r0",
+    "regs": {
+     "er0": "4",
+     "er1": "116400"
+    }
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "fill": {
+    "116400:1": "00",
+    "116401:1": "04",
+    "116402:1": "00",
+    "116403:1": "01",
+    "116404:1": "00",
+    "116405:1": "02",
+    "116406:1": "00",
+    "116407:1": "3A",
+    "116408:1": "01",
+    "116409:1": "19",
+    "57FF80:1": "B4"
+   }
+  },
+  {
+   "name": "first_item_of_category (category 11, on a B4)",
+   "original": {
+    "addr": "20F150",
+    "result": "r6",
+    "regs": {
+     "er6": "11"
+    },
+    "stack": {
+     "4": "4:116400"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_first_item_of_category",
+    "result": "r0",
+    "regs": {
+     "er0": "11",
+     "er1": "116400"
+    }
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "fill": {
+    "116400:1": "00",
+    "116401:1": "04",
+    "116402:1": "00",
+    "116403:1": "01",
+    "116404:1": "00",
+    "116405:1": "02",
+    "116406:1": "00",
+    "116407:1": "3A",
+    "116408:1": "01",
+    "116409:1": "19",
+    "57FF80:1": "B4"
+   }
+  },
+  {
+   "name": "first_item_of_category (category 02, on neither)",
+   "original": {
+    "addr": "20F150",
+    "result": "r6",
+    "regs": {
+     "er6": "2"
+    },
+    "stack": {
+     "4": "4:116400"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_first_item_of_category",
+    "result": "r0",
+    "regs": {
+     "er0": "2",
+     "er1": "116400"
+    }
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "fill": {
+    "116400:1": "00",
+    "116401:1": "04",
+    "116402:1": "00",
+    "116403:1": "01",
+    "116404:1": "00",
+    "116405:1": "02",
+    "116406:1": "00",
+    "116407:1": "3A",
+    "116408:1": "01",
+    "116409:1": "19",
+    "57FF80:1": "00"
+   }
+  },
+  {
+   "name": "first_item_of_category (category 04, on neither)",
+   "original": {
+    "addr": "20F150",
+    "result": "r6",
+    "regs": {
+     "er6": "4"
+    },
+    "stack": {
+     "4": "4:116400"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_first_item_of_category",
+    "result": "r0",
+    "regs": {
+     "er0": "4",
+     "er1": "116400"
+    }
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "fill": {
+    "116400:1": "00",
+    "116401:1": "04",
+    "116402:1": "00",
+    "116403:1": "01",
+    "116404:1": "00",
+    "116405:1": "02",
+    "116406:1": "00",
+    "116407:1": "3A",
+    "116408:1": "01",
+    "116409:1": "19",
+    "57FF80:1": "00"
+   }
+  },
+  {
+   "name": "first_item_of_category (category 11, on neither)",
+   "original": {
+    "addr": "20F150",
+    "result": "r6",
+    "regs": {
+     "er6": "11"
+    },
+    "stack": {
+     "4": "4:116400"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_first_item_of_category",
+    "result": "r0",
+    "regs": {
+     "er0": "11",
+     "er1": "116400"
+    }
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "fill": {
+    "116400:1": "00",
+    "116401:1": "04",
+    "116402:1": "00",
+    "116403:1": "01",
+    "116404:1": "00",
+    "116405:1": "02",
+    "116406:1": "00",
+    "116407:1": "3A",
+    "116408:1": "01",
+    "116409:1": "19",
+    "57FF80:1": "00"
+   }
+  },
+  {
+   "name": "scan_items (on an AA)",
+   "original": {
+    "addr": "20EA48"
+   },
+   "rebuilt": {
+    "symbol": "_scan_items"
+   },
+   "seed": {
+    "11A650": "FF",
+    "11A651": "FF",
+    "11A652": "FF",
+    "11A653": "FF",
+    "11A655": "FF",
+    "11A656": "FF",
+    "11A657": "FF",
+    "11A658": "FF",
+    "11A659": "FF",
+    "11A65A": "FF",
+    "11A65B": "FF"
+   },
+   "fillBase": "f599",
+   "fill": {
+    "57FF80:1": "AA"
+   },
+   "steps": 200000000,
+   "uncapped": true
+  },
+  {
+   "name": "scan_items (on a B4)",
+   "original": {
+    "addr": "20EA48"
+   },
+   "rebuilt": {
+    "symbol": "_scan_items"
+   },
+   "seed": {
+    "11A650": "FF",
+    "11A651": "FF",
+    "11A652": "FF",
+    "11A653": "FF",
+    "11A655": "FF",
+    "11A656": "FF",
+    "11A657": "FF",
+    "11A658": "FF",
+    "11A659": "FF",
+    "11A65A": "FF",
+    "11A65B": "FF"
+   },
+   "fillBase": "f599",
+   "fill": {
+    "57FF80:1": "B4"
+   },
+   "steps": 200000000,
+   "uncapped": true
+  },
+  {
+   "name": "scan_items (on neither)",
+   "original": {
+    "addr": "20EA48"
+   },
+   "rebuilt": {
+    "symbol": "_scan_items"
+   },
+   "seed": {
+    "11A650": "FF",
+    "11A651": "FF",
+    "11A652": "FF",
+    "11A653": "FF",
+    "11A655": "FF",
+    "11A656": "FF",
+    "11A657": "FF",
+    "11A658": "FF",
+    "11A659": "FF",
+    "11A65A": "FF",
+    "11A65B": "FF"
+   },
+   "fillBase": "f599",
+   "fill": {
+    "57FF80:1": "00"
+   },
+   "steps": 200000000,
+   "uncapped": true
+  },
+  {
+   "name": "display_init (the splash off, the machine with one)",
+   "original": {
+    "addr": "20D99E"
+   },
+   "rebuilt": {
+    "symbol": "_display_init"
+   },
+   "fillBase": "f605",
+   "fill": {
+    "57B0F2:1": "00",
+    "57FF80:1": "AA",
+    "57B0F3:1": "00"
+   },
+   "steps": 200000000,
+   "uncapped": true
+  },
+  {
+   "name": "display_init (the splash off, the machine with no module)",
+   "original": {
+    "addr": "20D99E"
+   },
+   "rebuilt": {
+    "symbol": "_display_init"
+   },
+   "fillBase": "f605",
+   "fill": {
+    "57B0F2:1": "00",
+    "57FF80:1": "B4",
+    "57B0F3:1": "00"
+   },
+   "steps": 200000000,
+   "uncapped": true
   }
  ],
  "fills": {
