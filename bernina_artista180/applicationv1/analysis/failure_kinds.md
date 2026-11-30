@@ -1169,3 +1169,55 @@ nought.
 What would settle it is the receive interrupt actually firing, so H'11EEC0
 is cleared by the thing that clears it on the machine. That is a bigger
 change than this one and it is not made here.
+
+The service waits, and the one of them that has a second door
+-------------------------------------------------------------
+
+The other eight never-returning cases are service_dispatch, one for each
+of the panel codes 01, 02, 03, 04, 08, 09, 0A and 0F. Every one of them has
+the same shape, and it is a shape a constant cannot open:
+
+    switch (REG8(0xFFFEC5UL)) {          the dispatch needs the code HERE
+    case 0x0F: service_foot_calibrate();
+    ...
+    } while (REG8(0xFFFEC5UL) == 0x0F && ...);   the handler needs it GONE
+
+One byte, read twice, wanted different both times. Holding H'FFFEC5 at the
+code leaves the handler spinning; holding it at nought sends the switch to
+its default and no handler runs at all. A held value consumed one per read
+would do it and is not worth having: the original and gcc do not read an
+address the same number of times, so a sequence indexed by read-count would
+diverge the two sides by construction and report differences that are the
+harness's own.
+
+Code 0F is the exception, and the reason is one operator:
+
+    service_foot_calibrate   while (REG8(0xFFFEC5) == 0x0F && !(REG8(0x110D0C) & 0x20))
+    service_sew_slow         while (REG8(0xFFFEC5) == 0x01 || (REG8(0x110D04) & 0x80))
+    service_hall_watch       while (REG8(0xFFFEC5) == 0x0A || (REG8(0x110D04) & 0x80))
+    service_hall_trim        while (REG8(0xFFFEC5) == 0x08)
+    service_analog_show      while (REG8(0xFFFEC5) == 0x09)
+    service_motor_cycle      while (REG8(0xFFFEC5) == 0x03)
+    service_motor_home       while (REG8(0xFFFEC5) == 0x04)
+
+foot_calibrate's is `&&`, so the foot being found ends the loop with the
+code still in place. Holding H'110D0C bit 5 up, and foot_zero's countdown
+out with it, the case returns and the two sides agree on 36 bytes -- which
+is service_foot_calibrate's body, the 44 dead bytes the coverage list has
+been carrying. The two `||` arms cannot be opened that way: looping while
+EITHER is true means both have to go false, and one of them is the code.
+
+Two things were nearly written down here wrongly, and both were measured
+instead:
+
+  * that `held` does not reach H'FFFExx at all, because holding H'FFFEC5
+    left service_motor_home still hanging. It reaches it perfectly well --
+    a five-line program that installs the entry and calls readB answers
+    H'5A on every one of H'FFFEC5, H'FFFED9, H'FFFEDA and H'FFFEF3. The
+    routine hangs EARLIER, in the four motor_N_wait_ready loops, and the
+    panel wait at the end was never what blocked it.
+  * that holding those four motors ready was therefore worth a case. It is
+    not: `service_motor_home (every motor ready)` already seeds them and
+    writes 36 bytes where the held version writes 17, and neither enters
+    the four-byte loop_tick. The case was added, measured against the one
+    already there, and dropped again.

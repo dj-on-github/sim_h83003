@@ -242241,6 +242241,25 @@
     "result": "r0l"
    },
    "fillBase": "f194"
+  },
+  {
+   "name": "service_dispatch (code 0F) [the countdown run out and the foot found]",
+   "boot": 1900000,
+   "fill": {
+    "FFFEC5:1": "0F"
+   },
+   "original": {
+    "addr": "20925A"
+   },
+   "rebuilt": {
+    "symbol": "_service_dispatch"
+   },
+   "steps": 12000000,
+   "held": {
+    "110D2E": "FF",
+    "110D2F": "FF",
+    "110D0C": "20"
+   }
   }
  ],
  "fills": {
