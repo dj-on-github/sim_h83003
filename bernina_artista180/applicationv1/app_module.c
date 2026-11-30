@@ -5005,27 +5005,35 @@ void module_colour_step_service(void)
     }
 }
 
-/* Screen H'23's own pause, which box seven is and nothing else reaches.
- * V3 has this shared as the tail of box six as well, for when the link is
- * busy; here box six has no such tail. */
-static void module_panel_pause(void)
-{
-    REG8(0x00110CB1UL) = 0x00;
-    REG8(0x00110CC5UL) = 0x01;
-    if (module_home_request() != 0) return;
-    module_pause_toggle();
-}
+/* DELETED: module_panel_pause.
+ *
+ * The port had it as screen H'23's box seven -- H'110CB1 down, H'110CC5 up,
+ * module_home_request and module_pause_toggle. V1's screen has SIX boxes,
+ * its if-chain ends at H'2278AC with box six, and H'2278F2 is a bare
+ * "answer nought". There is no box seven to reach it and nothing else
+ * called it. V3's box six falls into its box seven; V1's does not.
+ */
 
-/* H'227640, the key that starts the sewing. A routine of its own
- * because box one falls into it: with the link busy, the way out
- * runs this instead, which is the shared-tail trick the ROM uses
- * all over this cluster. V3 has the same trick here but the other
- * way up, its box six falling into box seven. */
+/* H'227640. The start key, and the arm box one falls into when the link is
+ * busy. A routine of its own because of that fall-through, which is the
+ * shared-tail trick the ROM uses all over this cluster.
+ *
+ * The message is NOT put up on the way in: H'227648 shows it only when
+ * H'110CDE says the module has gone, and H'22768E shows it on the way to
+ * the screen change. The port had it at the top, which put it up on every
+ * path including the two that turn straight back.
+ *
+ * Nor are there any fault reports: the port asked module_fault_report
+ * twice, with H'81 and H'84, and wrote the slot's bytes H'03 and H'05 --
+ * through the WRONG stride, H'0C where H'115A51 belongs to the H'12 byte
+ * record. V1 goes straight from the H'110CCF/H'110CCD test to H'110CC5. */
 static void module_panel_start(u16 index)
-{                  /* H'227640, V3's box one */
-        message_show_held(index);
-
-        if (REG8(0x00110CDEUL) != 0) { module_link_lost(); return; }
+{
+        if (REG8(0x00110CDEUL) != 0) {
+            message_show_held(index);
+            module_link_lost();
+            return;
+        }
         if (REG8(0x00110CCFUL) != 0 || REG8(0x00110CCDUL) != 0) {
             module_reset_walk();
             return;
@@ -5033,27 +5041,24 @@ static void module_panel_start(u16 index)
 
         REG8(0x00110CC5UL) = 0x00;
         (void)module_home_request();
-        if (module_fault_report(0x81) != 0) return;
-        if (module_fault_report(0x84) != 0) return;
-
         REG8(0x00110CC9UL) = 0x00;
-        REG8(0x00115A51UL + module_slot12()) = REG8(0x00110CD1UL);
-        REG8(0x00115A53UL + module_slot12()) =
-            (u8)((u16)REG8(0x00110CC0UL) / 0x1B);
 
-        if (REG8(0x00FFFEC6UL) == 0) {
-            if (REG8(0x00110CD1UL) == 0x01) {
-                REG8(0x00110CC2UL) = 0x03;
-                screen_switch(0x14, 0x01, 0x00);
-            } else {
-                REG8(0x00110CC2UL) = 0x02;
-                screen_switch(0x13, 0x01, 0x00);
-            }
-            REG8(0x00110CB2UL) = 0x01;
-            if (REG8(0x00110CCCUL) == 0) REG8(0x00110CDFUL) = 0x01;
-        } else {
+        if (REG8(0x00FFFEC6UL) != 0) {
             REG8(0x00110CBEUL) = 0x02;
+            return;
         }
+
+        message_show_held(index);
+
+        if (REG8(0x00110CD1UL) == 0x01) {
+            REG8(0x00110CC2UL) = 0x03;
+            screen_switch(0x14, 0x01, 0x00);
+        } else {
+            REG8(0x00110CC2UL) = 0x02;
+            screen_switch(0x13, 0x01, 0x00);
+        }
+        REG8(0x00110CB2UL) = 0x01;
+        if (REG8(0x00110CCCUL) == 0) REG8(0x00110CDFUL) = 0x01;
 }
 
 /* H'22EBCC. Screen H'23's press: the module's sewing panel, seven boxes.
@@ -5085,17 +5090,20 @@ void module_panel_screen(void)
 {
     u16 value = 0, index = 0;
 
-    if (touch_hit(0x0001, 0x0007, &value, &index) != 0x03) return;
+    /* H'22753A. SIX boxes, not seven, and no range test at all: V1
+     * dispatches with an if-chain and an unknown value falls out of the
+     * bottom of it. */
+    if (touch_hit(0x0001, 0x0006, &value, &index) != 0x03) return;
 
     REG8(0x00110CC2UL) = 0x04;
     if (module_busy() != 0) return;
 
-    if ((u16)(value - 1) > 0x0006) return;
-
-    if (value == 0x0001) {                  /* H'22EC54, V3's box six */
-        message_show_held(index);
-
-        if (REG8(0x00110CDEUL) != 0) return;
+    if (value == 0x0001) {                  /* H'227570, V3's box six */
+        /* H'227580. The message only when the module has gone. */
+        if (REG8(0x00110CDEUL) != 0) {
+            message_show_held(index);
+            return;
+        }
 
         REG8(0x00110CC5UL) = 0x00;
         (void)module_home_request();
@@ -5115,6 +5123,9 @@ void module_panel_screen(void)
             REG8(0x00110CA8UL) = 0x04;
             REG8(0x0011EF36UL) = 0x01;
         }
+        /* H'227610 and H'227624: the message goes up after the screen
+         * change, on both halves. */
+        message_show_held(index);
         return;
     }
 
@@ -5123,9 +5134,7 @@ void module_panel_screen(void)
         return;
     }
 
-    if (value == 0x0003) {                  /* H'22EE18, V3's box two */
-        message_show_held(index);
-
+    if (value == 0x0003) {                  /* H'2276F8, V3's box two */
         if (module_machine_running() == 0) return;
         REG8(0x00110CB1UL) = 0x00;
         if (module_hoop_fits() == 0) return;
@@ -5135,6 +5144,8 @@ void module_panel_screen(void)
         if (module_home_request() != 0) return;
 
         if (module_link_quiet()) {
+            /* H'227772. Inside the gate, not at the top of the arm. */
+            message_show_held(index);
             REG8(0x00115C4CUL) = 0x01;
             REG8(0x00115C4EUL) = 0x01;
             REG8(0x00115C4CUL) =
@@ -5144,9 +5155,7 @@ void module_panel_screen(void)
         return;
     }
 
-    if (value == 0x0004) {                  /* H'22EF04, V3's box three */
-        message_show_held(index);
-
+    if (value == 0x0004) {                  /* H'2277A0, V3's box three */
         if (module_machine_running() == 0) return;
         if (module_hoop_fits() == 0) return;
 
@@ -5155,6 +5164,8 @@ void module_panel_screen(void)
         if (module_home_request() != 0) return;
 
         if (module_link_quiet()) {
+            /* H'227812. Inside the gate again. */
+            message_show_held(index);
             REG8(0x00115C4CUL) = 0x01;
             REG8(0x00115C4EUL) = 0x01;
             REG8(0x00115C4CUL) = (u8)(REG8(0x00115C4CUL) | 0xC0);
@@ -5163,12 +5174,12 @@ void module_panel_screen(void)
         return;
     }
 
-    if (value == 0x0005) {                  /* H'22EFE6, V3's box four */
-        message_show_held(index);
-
+    if (value == 0x0005) {                  /* H'22783E, V3's box four */
         REG8(0x00110CB1UL) = 0x00;
         if (module_hoop_fits() == 0) return;
 
+        /* H'22785A. After the fit test, not before it. */
+        message_show_held(index);
         REG8(0x00110CC5UL) = 0x00;
         (void)module_home_request();
         REG16(0x0011EF2CUL) = 0x0000;
@@ -5196,10 +5207,9 @@ void module_panel_screen(void)
         return;
     }
 
-    if (value == 0x0007) {                  /* H'2278F2 */
-        module_panel_pause();
-        return;
-    }
+    /* H'2278F2. V1 has no box seven: the if-chain ends at six and anything
+     * else falls out of it. The port called module_panel_pause here, which
+     * is V2's. */
 }
 
 /* V3 has a screen H'10 for the module at H'227DA8 -- twenty-five arms, all
@@ -5587,23 +5597,17 @@ u8 module_slot_changed(void)
 }
 
 
-/* Every arm's way in: the module has to be home, and for most of them the
- * link has to be idle and nothing outstanding. */
-static u8 module_sizes_ready(u8 claim_on_walk, u8 with_faults)
-{
-    if (module_home_request() != 0) return 0x00;
+/* DELETED: module_sizes_ready.
+ *
+ * It was V2's gate -- link_claim(H'07) on a walk, then module_fault_report
+ * with H'80 and H'82, then module_nothing_to_report -- and five of
+ * module_hoop_screen's arms went through it. What those arms really ask is
+ * module_lid_message and then module_home_request, two calls, and they are
+ * written out in each arm because the arms differ in what sits between
+ * them: H'2255BC tests H'110CA8 in the middle, H'225860 asks only for home,
+ * and H'225616 walks the reset instead.
+ */
 
-    if (claim_on_walk && REG8(0x00110CCFUL) != 0) {
-        link_claim(0x07);
-        return 0x00;
-    }
-    if (with_faults) {
-        if (module_fault_report(0x80) != 0) return 0x00;
-        if (module_fault_report(0x82) != 0) return 0x00;
-        if (module_nothing_to_report() == 0) return 0x00;
-    }
-    return 0x01;
-}
 
 /* The number under the two size bytes, which is their sum: both start at
  * H'32 and are stepped together, so the label reads 100% and moves by two. */
@@ -5699,20 +5703,16 @@ static void module_hoop_step(u8 direction)
 }
 
 
-/* H'22C6F2, H'22C75C and H'22C7E4. Three keys that each raise one bit of
- * H'11A346. The first does not ask about faults; the other two do. */
-static void module_sizes_flag(u8 bit, u8 with_faults)
-{
-    if (module_home_request() != 0) return;
-    if (REG8(0x00110CCFUL) != 0) { link_claim(0x07); return; }
-    if (with_faults) {
-        if (module_fault_report(0x80) != 0) return;
-        if (module_nothing_to_report() == 0) return;
-    }
-    if (module_link_quiet() == 0) return;
+/* DELETED: module_sizes_flag.
+ *
+ * Three keys that each raised one bit of H'11A346, at V2's H'22C6F2,
+ * H'22C75C and H'22C7E4. The hoop screen's own table has no arm that does
+ * anything of the kind: the values the port had them on -- H'58, H'59 and
+ * H'0E -- are H'5D, H'5E and nothing once the +5 is put back, and H'5D is
+ * two instructions that answer nought while H'5E asks for home and stops.
+ * H'11A346 is written nowhere else in this build.
+ */
 
-    REG16(0x0011A346UL) = (u16)(REG16(0x0011A346UL) | (u16)(1u << bit));
-}
 
 /* H'225BD8 and H'225C60. Two keys that hand the module a job number. */
 static void module_sizes_job(u8 job)
@@ -5727,23 +5727,33 @@ static void module_sizes_job(u8 job)
     REG8(0x00115C48UL) = job;
 }
 
+/* H'225394. Screen H'1D's press: the hoop, the pad and the sizes.
+ *
+ * H'2253B0. TWENTY-FOUR boxes, not twenty-five: the port had H'19 where the
+ * ROM has H'18. */
 void module_hoop_screen(void)
 {
     u16 value = 0, index = 0;
 
-    if (touch_hit(0x0001, 0x0019, &value, &index) != 0x03) return;
+    if (touch_hit(0x0001, 0x0018, &value, &index) != 0x03) return;
 
     /* V3 turns 5, 6 and 7 away here. This one only leaves the message out. */
     if (value != 0x0005) message_show_held(index);
     REG8(0x00110CC2UL) = 0x08;
     if (module_busy() != 0) return;
 
-    if ((u16)(value - 0x0005) > 0x0065) return;
+    /* H'2253F2. The table at H'225410 is H'6B longwords indexed by
+     * value - 5, so the values run H'05 to H'6F.  The port had H'65 for the
+     * bound and, worse, had the whole H'5B..H'6F block of case labels five
+     * too low: it is the same +5 shift the panel keys carry, and the
+     * addresses in its own comments were already the right ones, which is
+     * how it showed. */
+    if ((u16)(value - 0x0005) > 0x006A) return;
 
     switch (value) {
-    case 0x0005:                            /* H'22D6FA */
-        if (REG8(0x00110CCFUL) != 0) { link_claim(0x07); return; }
-        if (module_sizes_ready(0x00, 0x01) == 0) return;
+    case 0x0005:                            /* H'2262C8 */
+        if (module_lid_message() != 0) return;
+        if (module_home_request() != 0) return;
         if (module_link_quiet() == 0) return;
         {
             const u32 a = 0x00115903UL + module_slot16();
@@ -5755,10 +5765,6 @@ void module_hoop_screen(void)
         }
         return;
 
-    case 0x000E:                            /* H'22C7E4 */
-        module_sizes_flag(2, 0x01);
-        return;
-
     case 0x0010:                            /* H'225B58 */
         if (module_home_request() != 0) return;
         if (REG8(0x00110CCFUL) != 0) return;
@@ -5768,7 +5774,8 @@ void module_hoop_screen(void)
         embroidery_panel_save();
         REG8(0x00110CA8UL) = 0x06;
         screen_switch(0x37, 0x01, 0x00);
-        pattern_mark_ready();
+        /* H'225BD0 ends the arm. The port called pattern_mark_ready here
+         * and V1 does not. */
         return;
 
     case 0x0019:                            /* H'2264DE */
@@ -5780,15 +5787,13 @@ void module_hoop_screen(void)
         REG8(0x00110CA8UL) = 0x03;
         REG8(0x00110CBDUL) = 0x00;
         REG8(0x00110CC8UL) = 0x01;
-        pattern_mark_ready();
+        /* No pattern_mark_ready here either. */
         return;
 
-    case 0x0056:                            /* H'2255CA */
+    case 0x005B:                            /* H'2255BC */
+        if (module_lid_message() != 0) return;
         if (REG8(0x00110CA8UL) != 0) return;
         if (module_home_request() != 0) return;
-        if (REG8(0x00110CCFUL) != 0) { link_claim(0x07); return; }
-        if (module_fault_report(0x80) != 0) return;
-        if (module_nothing_to_report() == 0) return;
 
         REG8(0x00110C8EUL) &= (u8)~0x01;
         REG8(0x00110C8EUL) &= (u8)~0x02;
@@ -5797,58 +5802,59 @@ void module_hoop_screen(void)
         REG8(0x00110CA8UL) = 0x02;
         return;
 
-    case 0x0057:                            /* H'225616, the one that sews */
+    case 0x005C:                            /* H'225616, the one that sews */
         if (REG8(0x00110CCFUL) != 0) { module_reset_walk(); return; }
         if (module_home_request() != 0) return;
-        /* V3 asks about H'84 as well; this build does not. */
-        if (module_fault_report(0x81) != 0) return;
+        if (module_link_quiet() == 0) return;
 
-        pattern_slot_begin();
-        REG8(0x00115A51UL + module_slot12()) = REG8(0x00110CD1UL);
-        REG8(0x00115A53UL + module_slot12()) =
-            (u8)((u16)REG8(0x00110CC0UL) / 0x1B);
-
-        /* V3 sends message 1 here first, when the link is quiet and there is
-         * something to send. This build goes straight on. */
-        message_show_held(index);
-        if (REG8(0x00110CD1UL) == 0x01) {
-            REG8(0x00110CC2UL) = 0x03;
-            screen_switch(0x14, 0x01, 0x00);
-        } else {
-            REG8(0x00110CC2UL) = 0x02;
-            screen_switch(0x13, 0x01, 0x00);
-        }
+        module_buffers_clear();
         REG8(0x00110CB2UL) = 0x01;
-        if (REG8(0x00110CCCUL) == 0) REG8(0x00110CDFUL) = 0x01;
+        REG8(0x00110CD1UL) = 0x00;
+        REG8(PAT_B(0x03)) = 0x00;
+        REG8(0x00110CBFUL) = 0x00;
+        REG8(0x00110CCCUL) = 0x01;
+        REG8(0x00110CC2UL) = 0x02;
+        screen_switch(0x13, 0x01, 0x00);
         return;
 
-    case 0x0058: module_sizes_flag(1, 0x00); return;   /* H'22C6F2 */
-    case 0x0059: module_sizes_flag(0, 0x01); return;   /* H'22C75C */
+    case 0x005D:                            /* H'2256C0 */
+        /* Two instructions: answer nought. The port had
+         * module_sizes_flag(1, 0) here, which is V2's H'22C6F2. */
+        return;
 
-    case 0x005A:                            /* H'22C86C */
-        if (module_sizes_ready(0x01, 0x01) == 0) return;
+    case 0x005E:                            /* H'2256C6 */
+        /* The home ask, and then module_link_quiet asked and the answer
+         * thrown away -- every branch of it lands on the same "answer
+         * nought". The port had module_sizes_flag(0, 1), V2's H'22C75C. */
+        if (module_home_request() != 0) return;
+        return;
+
+    case 0x005F:                            /* H'22570E */
+        if (module_lid_message() != 0) return;
+        if (module_home_request() != 0) return;
         module_size_step(0x00);
         return;
 
-    case 0x005B:                            /* H'225860 */
-        if (module_sizes_ready(0x00, 0x01) == 0) return;
+    case 0x0060:                            /* H'225860 */
+        if (module_home_request() != 0) return;
         module_size_middle();
         return;
 
-    case 0x005C:                            /* H'22CBF6 */
-        if (module_sizes_ready(0x01, 0x01) == 0) return;
+    case 0x0061:                            /* H'2259BE */
+        if (module_lid_message() != 0) return;
+        if (module_home_request() != 0) return;
         module_size_step(0x01);
         return;
 
     /* H'225C40. The job is not a constant: this key asks
      * module_slot_is_plain and sends H'03 for a plain slot and H'02 for
      * anything else. The port had H'03 flat. */
-    case 0x005D:
+    case 0x0062:
         module_sizes_job((u8)(module_slot_is_plain() != 0 ? 0x03 : 0x02));
         return;                                        /* H'225BD8 */
-    case 0x005E: module_sizes_job(0x02); return;       /* H'225C60 */
+    case 0x0063: module_sizes_job(0x02); return;       /* H'225C60 */
 
-    case 0x005F:                            /* H'225CD6 */
+    case 0x0064:                            /* H'225CD6 */
         /* H'225CE4. The one site that calls module_ready_gate inline, and
          * the only one that raises H'110CD6. Where the port had
          * module_can_talk. No H'110CB1 store at the end: V1 writes the
@@ -5865,9 +5871,10 @@ void module_hoop_screen(void)
         REG8(0x00115C48UL) = 0x01;
         return;
 
-    case 0x0060:                            /* H'225D62, V3's H'0C */
+    case 0x0065:                            /* H'225D62, V3's H'0C */
+        /* H'225D70. One byte, and no fault report: the port asked
+         * module_fault_report(H'82) here, which put a screen up. */
         if (module_home_request() != 0) return;
-        if (module_fault_report(0x82) != 0) return;
         if (REG8(0x00110C9CUL) != 0) return;
         if (module_link_quiet() == 0) return;
 
@@ -5885,34 +5892,39 @@ void module_hoop_screen(void)
         }
         return;
 
-    /* The pad, H'61 to H'69, in the order the ROM numbers the directions. */
-    case 0x0062: module_hoop_step(0x01); return;       /* H'225E8A */
-    case 0x0063: module_hoop_step(0x02); return;       /* H'225F12 */
-    case 0x0066: module_hoop_step(0x03); return;       /* H'226022 */
-    case 0x0069: module_hoop_step(0x04); return;       /* H'2261B8 */
-    case 0x0068: module_hoop_step(0x05); return;       /* H'226130 */
-    case 0x0067: module_hoop_step(0x06); return;       /* H'2260A8 */
-    case 0x0064: module_hoop_step(0x07); return;       /* H'225F9A */
-    case 0x0061: module_hoop_step(0x08); return;       /* H'225E02 */
-    case 0x0065: module_hoop_step(0x09); return;       /* H'226240 */
+    /* The pad, H'66 to H'6E, in the order the ROM numbers the directions,
+     * with the centre at H'6A. */
+    case 0x0067: module_hoop_step(0x01); return;       /* H'225E8A */
+    case 0x0068: module_hoop_step(0x02); return;       /* H'225F12 */
+    case 0x006B: module_hoop_step(0x03); return;       /* H'226022 */
+    case 0x006E: module_hoop_step(0x04); return;       /* H'2261B8 */
+    case 0x006D: module_hoop_step(0x05); return;       /* H'226130 */
+    case 0x006C: module_hoop_step(0x06); return;       /* H'2260A8 */
+    case 0x0069: module_hoop_step(0x07); return;       /* H'225F9A */
+    case 0x0066: module_hoop_step(0x08); return;       /* H'225E02 */
+    case 0x006A: module_hoop_step(0x09); return;       /* H'226240 */
 
-    case 0x006A:                            /* H'22D820 */
-        if (REG8(0x00110CCFUL) != 0) { link_claim(0x07); return; }
-        if (module_sizes_ready(0x00, 0x01) == 0) return;
+    case 0x006F:                            /* H'2263A0 */
+        /* The rotate key. The angle is NOT worked out from the slot byte:
+         * H'11EEB0 carries it and goes up by H'1E a press, round at H'168,
+         * and the byte it is drawn beside goes DOWN by six and wraps to
+         * H'48 at nought. H'24 in that byte puts the angle back to nought
+         * before the step. The port had deg = H'B4 - byte * 5, which is
+         * V2's. */
+        if (module_lid_message() != 0) return;
+        if (module_home_request() != 0) return;
         if (module_link_quiet() == 0) return;
         if (module_turn_fits(0x01) == 0) return;
         {
             const u32 a = 0x00115904UL + module_slot16();
-            short deg;
+
+            if (REG8(a) == 0x24) REG16(0x0011EEB0UL) = 0x0000;
 
             REG8(a) = (u8)(REG8(a) - 0x06);
-            if (REG8(a) == 0) REG8(a) = 0x48;
+            REG16(0x0011EEB0UL) = (u16)(REG16(0x0011EEB0UL) + 0x001E);
+            if (REG16(0x0011EEB0UL) == 0x0168) REG16(0x0011EEB0UL) = 0x0000;
+            if (REG8(a) == 0x00) REG8(a) = 0x48;
 
-            deg = (short)(0x00B4 - (short)(u16)(REG8(a) * 5));
-            REG16(0x0011EEB0UL) = (u16)deg;
-            if (deg < 0) {
-                REG16(0x0011EEB0UL) = (u16)(REG16(0x0011EEB0UL) + 0x0168);
-            }
             int_to_decimal((short)REG16(0x0011EEB0UL), (char *)0x0011EEF4UL);
             REG8(0x0011EEB2UL) = 0xB0;      /* the degree sign */
             REG8(0x0011EEB3UL) = 0x00;
@@ -5927,7 +5939,7 @@ void module_hoop_screen(void)
     }
 }
 
-/* One axis of the fit test at H'245848. The corner reaches `reach' from the
+/* One axis of the fit test at H'2336E8. The corner reaches `reach' from the
  * design's own centre, that centre sits `pos' off the middle of the hoop in
  * tenths, and `lim' is how far the hoop goes. Two millimetres are kept in
  * hand at the edge. */
@@ -5942,8 +5954,13 @@ static u8 module_turn_clear(u32 pos, u32 lim, float reach)
     return 0x01;
 }
 
-/* H'245848. Whether the design would still sit inside the hoop if it were
+/* H'2336E8. Whether the design would still sit inside the hoop if it were
  * turned. One when it fits, nought when a corner would run out.
+ *
+ * The address was H'245848, which is V2's. Its one caller settles it:
+ * H'2263FE, the rotate key on the hoop screen, asks H'2336E8 with H'01, and
+ * the body's first instructions are the H'0C slot stride, H'1158FE, and
+ * 2.0 over 100.0 as H'40000000 and H'42C80000.
  *
  * The design's width and height come from H'100BEE and H'100C26, scaled by
  * the slot's two percentages (twice the byte, over a hundred). Those give a
