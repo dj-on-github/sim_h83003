@@ -1963,7 +1963,13 @@ u8 module_hoop_home(void)
 
     REG8(0x0011EEC3UL) = 0x03;
     REG8(0x00115C49UL) = 0x09;
-    REG8(0x0011EEC4UL) &= (u8)~0x08;
+    /* H'2367A2 is SUB.B R6L,R6L and H'2367A4 stores it: the byte goes to
+     * NOUGHT, not down by a bit. V2's H'11F0A0 is cleared of bit 3 there
+     * and the port kept that, which leaves the byte holding whatever the
+     * message before it put in -- and link_send_start asks whether this
+     * byte is zero on message H'0D, so the difference reaches the panel's
+     * busy bits on the next send. */
+    REG8(0x0011EEC4UL) = 0x00;
     link_send_start();
     link_delay(0x03E8);
     if (link_wait_idle() == 0) return 0x00;

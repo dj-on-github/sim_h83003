@@ -116377,7 +116377,16 @@
    "rebuilt": {
     "symbol": "_module_switches_toggle"
    },
-   "fillBase": "f330"
+   "fillBase": "f330",
+   "fill": {
+    "110CD3:1": "01",
+    "110CD2:1": "01",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "115C4E:1": "00",
+    "11EEC3:1": "00"
+   }
   },
   {
    "name": "module_switches_toggle (the link busy)",
@@ -200032,6 +200041,54 @@
     "FFFEF4:1": "50",
     "110D0C:1": "00"
    }
+  },
+  {
+   "name": "panel_strip_choose (cat 03, kind 16, the pedal to settle)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "0E5097:1": "03",
+    "0E5095:1": "16",
+    "11589B:1": "00",
+    "11589C:1": "00",
+    "11589D:1": "00",
+    "FFFEFD:1": "01",
+    "FFFEF8:1": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "21A58A"
+   },
+   "rebuilt": {
+    "symbol": "_panel_strip_choose"
+   },
+   "fillBase": "f022"
+  },
+  {
+   "name": "panel_strip_choose (cat 03, kind 16, the pedal still held)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "0E5097:1": "03",
+    "0E5095:1": "16",
+    "11589B:1": "00",
+    "11589C:1": "00",
+    "11589D:1": "00",
+    "FFFEFD:1": "01",
+    "FFFEF8:1": "01"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "21A58A"
+   },
+   "rebuilt": {
+    "symbol": "_panel_strip_choose"
+   },
+   "fillBase": "f022"
   }
  ],
  "fills": {
