@@ -60,6 +60,13 @@ H'115896 and paint different boxes. The routine itself has twelve cases of
 its own, all passing, because a case that enters it directly finds H'FFFF
 in the slot on both sides.
 
+Four bytes differ in each of the three, and all four follow from the one
+index: H'115896 and H'115897 are the index itself, and H'10C41A and
+H'117972 are the two box bytes the two values pick. Nothing is excluded to
+make them pass -- there is no value to match, and hiding the difference
+would hide the one place in the tree where the two builds really do behave
+differently.
+
 ### Reading the figures
 
 `analysis/failure_kinds.md` is the guide to how a case can mislead, and it
