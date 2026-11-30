@@ -19652,10 +19652,453 @@
    "fillBase": "f045"
   },
   {
+   "name": "isr_motors_12 feed state=02, the second phase table",
+   "boot": 1900000,
+   "fill": {
+    "FFFED4:1": "02",
+    "119DF5:1": "01",
+    "119DF3:1": "05"
+   },
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045"
+  },
+  {
+   "name": "isr_motors_12 feed state=02, the count out",
+   "boot": 1900000,
+   "fill": {
+    "FFFED4:1": "02",
+    "119DF5:1": "00",
+    "119DF3:1": "01"
+   },
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045"
+  },
+  {
+   "name": "isr_motors_12 feed state=02, the step held",
+   "boot": 1900000,
+   "fill": {
+    "FFFED4:1": "02",
+    "119DF5:1": "01",
+    "119DF3:1": "05",
+    "119DE7:1": "10"
+   },
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045"
+  },
+  {
+   "name": "isr_motors_12 feed state=03, the second phase table",
+   "boot": 1900000,
+   "fill": {
+    "FFFED4:1": "03",
+    "119DF5:1": "01",
+    "119DF4:1": "05"
+   },
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045"
+  },
+  {
+   "name": "isr_motors_12 feed state=03, the count out",
+   "boot": 1900000,
+   "fill": {
+    "FFFED4:1": "03",
+    "119DF5:1": "00",
+    "119DF4:1": "01"
+   },
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045"
+  },
+  {
+   "name": "isr_motors_12 feed state=03, the step held",
+   "boot": 1900000,
+   "fill": {
+    "FFFED4:1": "03",
+    "119DF5:1": "01",
+    "119DF4:1": "05",
+    "119DE7:1": "10"
+   },
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045"
+  },
+  {
+   "name": "isr_motors_12 feed state=01, the position odd low",
+   "boot": 1900000,
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045",
+   "fill": {
+    "119DF2:1": "11",
+    "FFFED5:1": "20"
+   }
+  },
+  {
+   "name": "isr_motors_12 feed state=01, the position odd high",
+   "boot": 1900000,
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045",
+   "fill": {
+    "119DF2:1": "13",
+    "FFFED5:1": "20"
+   }
+  },
+  {
+   "name": "isr_motors_12 feed state=01, the position above the target",
+   "boot": 1900000,
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045",
+   "fill": {
+    "119DF2:1": "40",
+    "FFFED5:1": "20"
+   }
+  },
+  {
+   "name": "isr_motors_12 feed state=01, a short distance",
+   "boot": 1900000,
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045",
+   "fill": {
+    "119DF2:1": "20",
+    "FFFED5:1": "28"
+   }
+  },
+  {
+   "name": "isr_motors_12 feed state=01, a middling distance",
+   "boot": 1900000,
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045",
+   "fill": {
+    "119DF2:1": "20",
+    "FFFED5:1": "70"
+   }
+  },
+  {
+   "name": "isr_motors_12 feed state=01, a long distance",
+   "boot": 1900000,
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045",
+   "fill": {
+    "119DF2:1": "00",
+    "FFFED5:1": "F0"
+   }
+  },
+  {
+   "name": "isr_motors_12 feed state=01, the target odd, bit 1 up",
+   "boot": 1900000,
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045",
+   "fill": {
+    "119DF2:1": "00",
+    "FFFED5:1": "23"
+   }
+  },
+  {
+   "name": "isr_motors_12 feed state=01, the target odd, bit 1 down",
+   "boot": 1900000,
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045",
+   "fill": {
+    "119DF2:1": "00",
+    "FFFED5:1": "21"
+   }
+  },
+  {
+   "name": "isr_motors_12 feed state=01, the target odd, counting down",
+   "boot": 1900000,
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045",
+   "fill": {
+    "119DF2:1": "40",
+    "FFFED5:1": "21"
+   }
+  },
+  {
+   "name": "isr_motors_12 feed state=01, the target odd, counting down with bit 1",
+   "boot": 1900000,
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045",
+   "fill": {
+    "119DF2:1": "40",
+    "FFFED5:1": "23"
+   }
+  },
+  {
+   "name": "isr_motors_12 feed state=01, no distance at all",
+   "boot": 1900000,
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045",
+   "fill": {
+    "119DF2:1": "20",
+    "FFFED5:1": "20"
+   }
+  },
+  {
+   "name": "isr_motors_12 feed state=01, a half distance of one",
+   "boot": 1900000,
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045",
+   "fill": {
+    "119DF2:1": "20",
+    "FFFED5:1": "22"
+   }
+  },
+  {
+   "name": "isr_motors_12 feed state=01, a half distance of two",
+   "boot": 1900000,
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045",
+   "fill": {
+    "119DF2:1": "20",
+    "FFFED5:1": "24"
+   }
+  },
+  {
    "name": "isr_motors_12 feed state=04 target=20",
    "boot": 1900000,
    "fill": {
     "FFFED4:1": "04"
+   },
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045"
+  },
+  {
+   "name": "isr_motors_12 feed state=04, the target low nibble 01",
+   "boot": 1900000,
+   "fill": {
+    "FFFED4:1": "04",
+    "FFFED5:1": "21"
+   },
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045"
+  },
+  {
+   "name": "isr_motors_12 feed state=04, the target low nibble 07",
+   "boot": 1900000,
+   "fill": {
+    "FFFED4:1": "04",
+    "FFFED5:1": "27"
+   },
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045"
+  },
+  {
+   "name": "isr_motors_12 feed state=04, the target low nibble 09",
+   "boot": 1900000,
+   "fill": {
+    "FFFED4:1": "04",
+    "FFFED5:1": "29"
+   },
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045"
+  },
+  {
+   "name": "isr_motors_12 feed state=04, the target low nibble 0F",
+   "boot": 1900000,
+   "fill": {
+    "FFFED4:1": "04",
+    "FFFED5:1": "2F"
+   },
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045"
+  },
+  {
+   "name": "isr_motors_12 feed state=04, the target low nibble 03",
+   "boot": 1900000,
+   "fill": {
+    "FFFED4:1": "04",
+    "FFFED5:1": "23"
+   },
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045"
+  },
+  {
+   "name": "isr_motors_12 feed state=04, the target low nibble 0D",
+   "boot": 1900000,
+   "fill": {
+    "FFFED4:1": "04",
+    "FFFED5:1": "2D"
+   },
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045"
+  },
+  {
+   "name": "isr_motors_12 feed state=04, the target low nibble 05",
+   "boot": 1900000,
+   "fill": {
+    "FFFED4:1": "04",
+    "FFFED5:1": "25"
+   },
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045"
+  },
+  {
+   "name": "isr_motors_12 feed state=04, the target low nibble 0B",
+   "boot": 1900000,
+   "fill": {
+    "FFFED4:1": "04",
+    "FFFED5:1": "2B"
+   },
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045"
+  },
+  {
+   "name": "isr_motors_12 feed state=04, the target even with bit 1",
+   "boot": 1900000,
+   "fill": {
+    "FFFED4:1": "04",
+    "FFFED5:1": "22"
+   },
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045"
+  },
+  {
+   "name": "isr_motors_12 feed state=04, the target even without bit 1",
+   "boot": 1900000,
+   "fill": {
+    "FFFED4:1": "04",
+    "FFFED5:1": "20"
    },
    "original": {
     "addr": "209C94"
@@ -19756,6 +20199,138 @@
    "boot": 1900000,
    "fill": {
     "FFFED4:1": "00"
+   },
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045"
+  },
+  {
+   "name": "isr_motors_12 needle state=00, the inner count out",
+   "boot": 1900000,
+   "fill": {
+    "FFFED2:1": "00",
+    "119DED:1": "02",
+    "119DEE:1": "08",
+    "119DEB:1": "00"
+   },
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f067"
+  },
+  {
+   "name": "isr_motors_12 needle state=00, the inner count out and the phase round",
+   "boot": 1900000,
+   "fill": {
+    "FFFED2:1": "00",
+    "119DED:1": "02",
+    "119DEE:1": "08",
+    "119DEB:1": "07"
+   },
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f067"
+  },
+  {
+   "name": "isr_motors_12 needle state=00, the outer count out",
+   "boot": 1900000,
+   "fill": {
+    "FFFED2:1": "00",
+    "119DED:1": "07",
+    "119DEE:1": "00",
+    "119DEB:1": "00"
+   },
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f067"
+  },
+  {
+   "name": "isr_motors_12 needle state=06, the count out",
+   "boot": 1900000,
+   "fill": {
+    "FFFED2:1": "06",
+    "119DED:1": "0A"
+   },
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f067"
+  },
+  {
+   "name": "isr_motors_12 feed state=00, the inner count out",
+   "boot": 1900000,
+   "fill": {
+    "FFFED4:1": "00",
+    "119DF3:1": "02",
+    "119DF4:1": "08",
+    "119DF1:1": "00"
+   },
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045"
+  },
+  {
+   "name": "isr_motors_12 feed state=00, the inner count out and the phase round",
+   "boot": 1900000,
+   "fill": {
+    "FFFED4:1": "00",
+    "119DF3:1": "02",
+    "119DF4:1": "08",
+    "119DF1:1": "07"
+   },
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045"
+  },
+  {
+   "name": "isr_motors_12 feed state=00, the outer count out",
+   "boot": 1900000,
+   "fill": {
+    "FFFED4:1": "00",
+    "119DF3:1": "0F",
+    "119DF4:1": "00",
+    "119DF1:1": "00"
+   },
+   "original": {
+    "addr": "209C94"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motors_12_body"
+   },
+   "fillBase": "f045"
+  },
+  {
+   "name": "isr_motors_12 feed state=06, the count out",
+   "boot": 1900000,
+   "fill": {
+    "FFFED4:1": "06",
+    "119DF3:1": "32"
    },
    "original": {
     "addr": "209C94"
