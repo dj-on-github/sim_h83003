@@ -4383,9 +4383,9 @@ u8 sew_settings_screen(u8 fresh)
     message_show_held(index);
 
     if (value == 0x0001) {
-        sew_param_b_load();
-        sew_param_a_load();
-        stitch_width_load();
+        sew_param_b_default_restore();
+        sew_param_a_default_restore();
+        stitch_width_default_restore();
         return 0x00;
     }
 

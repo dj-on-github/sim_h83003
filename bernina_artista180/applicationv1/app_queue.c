@@ -2141,35 +2141,79 @@ u8 stitch_width_get(void)
     return REG8(0x00FFFEEAUL);
 }
 
-/* H'203032, H'20306C and H'2030A6. The three settings taken from the row of
- * the table at H'115CC4 that H'115D84 picks, which is how a pattern brings
- * its own defaults with it. The first two go through the knob setters as
- * well as the byte; the third is masked to four bits. */
+/* H'201384, H'201420 and H'2014F0. Three of the four "put this default
+ * back" routines, the fourth being pattern_default_restore at H'20158E --
+ * which is the one the port got right, and which these three are built the
+ * same way as.
+ *
+ * The port had them as H'203032, H'20306C and H'2030A6, which are V2's and
+ * in V1 land in the middle of the stitch-position arithmetic. V2's three
+ * take the byte out of the row and write it into RAM through the knob
+ * setters; V1's write it into FLASH, into the pattern's own ten-byte record
+ * at H'57D000, and then load the variants again -- so the setting sticks
+ * across a power cycle, where V2's does not.
+ *
+ * All four are the same eleven steps: the byte out of the row that H'115D84
+ * picks, the working copy at H'115DAE cut back to bit 7, H'110D05 bit 5 up
+ * while the flash is written, one byte out, the bit down again, and
+ * sew_variant_load. The pattern is H'115CB2, not an argument.
+ *
+ * Only the destination byte differs:
+ *
+ *   H'201384  row +H'09 -> +0 of the record
+ *   H'201420  row +H'0B -> +2 when bit 6 of H'115D95 is up, else +1
+ *   H'2014F0  row +H'0D, low nibble -> +3
+ *   H'20158E  row +H'0F -> +4            (pattern_default_restore)
+ */
 static u32 sew_row(void)
 {
     return REG32(0x00115CC4UL +
         (u32)(long)(short)(u16)((u16)((u16)REG8(0x00115D84UL) << 2)));
 }
 
-void sew_param_a_load(void)
+static void sew_default_restore(u8 v, u32 at)
 {
-    const u8 v = REG8(sew_row() + 0x09);
+    const u16 n    = REG16(0x00115CB2UL);
+    const u32 copy = 0x00115DAEUL + (u32)((u16)(n << 4));
 
-    REG8(0x00115C84UL) = v;
-    (void)sew_param_a_set(v);
+    REG8(copy) = (u8)(REG8(copy) & 0x80);
+
+    FLASH_BUSY |= 0x20;
+    rom_flash_write(&v, at + (u32)((u16)((u16)0x000A * n)), 1);
+    FLASH_BUSY &= (u8)~0x20;
+
+    sew_variant_load();
 }
 
-void sew_param_b_load(void)
+void sew_param_a_default_restore(void)
+{
+    sew_default_restore(REG8(sew_row() + 0x09), 0x0057D000UL);
+}
+
+void sew_param_b_default_restore(void)
 {
     const u8 v = REG8(sew_row() + 0x0B);
+    const u16 n = REG16(0x00115CB2UL);
+    const u32 copy = 0x00115DAEUL + (u32)((u16)(n << 4));
 
-    REG8(0x00FFFEE7UL) = v;
-    (void)sew_param_b_set(v);
+    /* H'20147A. The branch is INSIDE the flash window here, so the copy and
+     * the bit go down whichever byte is written. */
+    REG8(copy) = (u8)(REG8(copy) & 0x80);
+
+    FLASH_BUSY |= 0x20;
+    if (REG8(0x00115D95UL) & 0x40) {
+        rom_flash_write(&v, 0x0057D002UL + (u32)((u16)((u16)0x000A * n)), 1);
+    } else {
+        rom_flash_write(&v, 0x0057D001UL + (u32)((u16)((u16)0x000A * n)), 1);
+    }
+    FLASH_BUSY &= (u8)~0x20;
+
+    sew_variant_load();
 }
 
-void stitch_width_load(void)
+void stitch_width_default_restore(void)
 {
-    REG8(0x00FFFEEAUL) = (u8)(REG8(sew_row() + 0x0D) & 0x0F);
+    sew_default_restore((u8)(REG8(sew_row() + 0x0D) & 0x0F), 0x0057D003UL);
 }
 
 /* H'202F62, H'202F6A and H'202F72. The same three readers again -- the ROM

@@ -149540,6 +149540,288 @@
     "FFFEE0:1": "FF",
     "FFFEE1:1": "FF"
    }
+  },
+  {
+   "name": "sew_param_a_default_restore (as it comes)",
+   "boot": 1900000,
+   "fill": {},
+   "original": {
+    "addr": "201384"
+   },
+   "rebuilt": {
+    "symbol": "_sew_param_a_default_restore"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "sew_param_a_default_restore (the wide variant)",
+   "boot": 1900000,
+   "fill": {
+    "115D95:1": "40"
+   },
+   "original": {
+    "addr": "201384"
+   },
+   "rebuilt": {
+    "symbol": "_sew_param_a_default_restore"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "sew_param_a_default_restore (the narrow variant)",
+   "boot": 1900000,
+   "fill": {
+    "115D95:1": "00"
+   },
+   "original": {
+    "addr": "201384"
+   },
+   "rebuilt": {
+    "symbol": "_sew_param_a_default_restore"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "sew_param_a_default_restore (another pattern)",
+   "boot": 1900000,
+   "fill": {
+    "115CB2:1": "00",
+    "115CB3:1": "05"
+   },
+   "original": {
+    "addr": "201384"
+   },
+   "rebuilt": {
+    "symbol": "_sew_param_a_default_restore"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "sew_param_a_default_restore (another row)",
+   "boot": 1900000,
+   "fill": {
+    "115D84:1": "01"
+   },
+   "original": {
+    "addr": "201384"
+   },
+   "rebuilt": {
+    "symbol": "_sew_param_a_default_restore"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "sew_param_b_default_restore (as it comes)",
+   "boot": 1900000,
+   "fill": {},
+   "original": {
+    "addr": "201420"
+   },
+   "rebuilt": {
+    "symbol": "_sew_param_b_default_restore"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "sew_param_b_default_restore (the wide variant)",
+   "boot": 1900000,
+   "fill": {
+    "115D95:1": "40"
+   },
+   "original": {
+    "addr": "201420"
+   },
+   "rebuilt": {
+    "symbol": "_sew_param_b_default_restore"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "sew_param_b_default_restore (the narrow variant)",
+   "boot": 1900000,
+   "fill": {
+    "115D95:1": "00"
+   },
+   "original": {
+    "addr": "201420"
+   },
+   "rebuilt": {
+    "symbol": "_sew_param_b_default_restore"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "sew_param_b_default_restore (another pattern)",
+   "boot": 1900000,
+   "fill": {
+    "115CB2:1": "00",
+    "115CB3:1": "05"
+   },
+   "original": {
+    "addr": "201420"
+   },
+   "rebuilt": {
+    "symbol": "_sew_param_b_default_restore"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "sew_param_b_default_restore (another row)",
+   "boot": 1900000,
+   "fill": {
+    "115D84:1": "01"
+   },
+   "original": {
+    "addr": "201420"
+   },
+   "rebuilt": {
+    "symbol": "_sew_param_b_default_restore"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "stitch_width_default_restore (as it comes)",
+   "boot": 1900000,
+   "fill": {},
+   "original": {
+    "addr": "2014F0"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_width_default_restore"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "stitch_width_default_restore (the wide variant)",
+   "boot": 1900000,
+   "fill": {
+    "115D95:1": "40"
+   },
+   "original": {
+    "addr": "2014F0"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_width_default_restore"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "stitch_width_default_restore (the narrow variant)",
+   "boot": 1900000,
+   "fill": {
+    "115D95:1": "00"
+   },
+   "original": {
+    "addr": "2014F0"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_width_default_restore"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "stitch_width_default_restore (another pattern)",
+   "boot": 1900000,
+   "fill": {
+    "115CB2:1": "00",
+    "115CB3:1": "05"
+   },
+   "original": {
+    "addr": "2014F0"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_width_default_restore"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "stitch_width_default_restore (another row)",
+   "boot": 1900000,
+   "fill": {
+    "115D84:1": "01"
+   },
+   "original": {
+    "addr": "2014F0"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_width_default_restore"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "pattern_default_restore (the wide variant)",
+   "boot": 1900000,
+   "fill": {
+    "115D95:1": "40"
+   },
+   "original": {
+    "addr": "20158E"
+   },
+   "rebuilt": {
+    "symbol": "_pattern_default_restore"
+   },
+   "steps": 2000000
+  },
+  {
+   "name": "sew_settings_screen (the defaults put back)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "01",
+    "FFFED9:1": "0C",
+    "FFFEDA:1": "24"
+   },
+   "original": {
+    "addr": "218458",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_sew_settings_screen",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f153"
+  },
+  {
+   "name": "sew_settings_screen (the defaults put back, the wide variant)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "01",
+    "FFFED9:1": "0C",
+    "FFFEDA:1": "24",
+    "115D95:1": "40"
+   },
+   "original": {
+    "addr": "218458",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_sew_settings_screen",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f153"
   }
  ],
  "fills": {
