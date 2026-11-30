@@ -993,3 +993,32 @@ same mistake read twice:
 A comment naming a SECOND code address is left alone: "H'207278, not V2's
 H'209FB0" is config_to_eeprom's, where the V2 address is in the text only
 to say what it is not.
+
+The other half of the same question
+-----------------------------------
+
+v2addr.py asks whether a routine's claimed ADDRESS is still V2's. The
+complementary question is whether its BODY is: whether the routine reads
+and writes the same application RAM in both trees. The two images agree on
+almost no RAM -- the blocks differ by sixteen to thirty-nine thousand bytes
+-- so a routine whose H'0Exxxx..H'11xxxx addresses are identical to
+applicationv2's is one the translation never touched. The on-chip
+registers, H'FFFFxx and H'FFFExx, are the same in both and are left out.
+
+tools/untranslated.py does the comparison, and the answer is five
+routines, all five already accounted for:
+
+    screen_stack_pop     H'119E8C H'119E9B   V1 has no screen stack
+    screen_stack_clear   H'119E8C H'119E9B   the same two addresses
+    queue_run_length     H'11AE2A H'11B08A   reached from nowhere
+    module_dots          H'119EFC H'119EFD   NOT PLACED, V2's H'2483E0
+    cursor_blink         H'11B118 H'11B11A   H'218E42 is not an entry
+
+Every routine that a case can enter has had its RAM moved. The five that
+have not are the five there is nothing to move them to: two name RAM V1
+does not have anywhere in its image, one is unreachable behind two
+unreachable callers, and two sit at addresses V1 never enters. That is the
+same list the address check leaves behind, arrived at from the opposite
+direction, and the agreement is the useful part -- an untranslated body
+under a correctly translated address, or the reverse, would have shown up
+in one tool and not the other.
