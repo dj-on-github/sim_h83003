@@ -1145,16 +1145,24 @@ u8 screen_touch(void)
     }
 
     for (;;) {
-        if ((u16)(value - 1) > 0x007B) return 0;
+        /* H'21B320 is CMP.W #H'0080 followed by BHI: the table at H'21B33A
+         * is a hundred and twenty-NINE entries, one to H'81. V2's is a
+         * hundred and twenty-four, and the port had its bound and its
+         * numbers. V1's messages are V2's plus nine from H'40 to H'49 and
+         * plus five from H'6D up, which is the same shift the panel keys
+         * and the screen numbers carry. */
+        if ((u16)(value - 1) > 0x0080) return 0;
 
         switch (value) {
 
-        /* The panel's own state: twenty of the hundred and twenty-four
-         * messages are a field of H'211202, stepped on by the press. */
+        /* The panel's own state: sixteen of the hundred and twenty-nine
+         * messages are a field of H'211202, stepped on by the press.
+         *
+         * V2's H'46 is NOT one of them -- H'4F is V1's number for it and it
+         * has a body of its own below. */
         case 0x01: case 0x02: case 0x03: case 0x04: case 0x05: case 0x06:
-        case 0x07: case 0x08: case 0x09: case 0x0A: case 0x0C: case 0x44:
-        case 0x46: case 0x47: case 0x49: case 0x6E: case 0x6F: case 0x76:
-        case 0x7B:
+        case 0x07: case 0x08: case 0x09: case 0x0A: case 0x0C: case 0x4D:
+        case 0x50: case 0x52: case 0x73: case 0x74: case 0x7B: case 0x80:
             panel_switch((u8)value, index, 0x01);
             return 0;
 
@@ -1217,7 +1225,7 @@ u8 screen_touch(void)
         }
 
         /* ---- the queue ------------------------------------------------ */
-        case 0x45: {
+        case 0x4E: {
             const u8 s = REG8(0x00115883UL);
 
             message_show_held(index);
@@ -1235,7 +1243,7 @@ u8 screen_touch(void)
             return 0;
         }
 
-        case 0x48: {
+        case 0x51: {
             const u8 s = REG8(0x00115883UL);
 
             if (s == 0x04 || s == 0x07 || s == 0x34 || s == 0x36 || s == 0x45) {
@@ -1267,14 +1275,14 @@ u8 screen_touch(void)
             }
             return 0;
 
-        case 0x40:
+        case 0x49:
             if (REG8(0x0011AFE2UL) != 0 && queue_screen(REG8(0x00115883UL))) {
                 message_show_held(index);
                 picker_back(0x0001);
             }
             return 0;
 
-        case 0x41:
+        case 0x4A:
             if (REG8(0x0011AFE3UL) != 0 && queue_screen(REG8(0x00115883UL))) {
                 message_show_held(index);
                 picker_forward(0x0001);
@@ -1301,25 +1309,17 @@ u8 screen_touch(void)
             return 0;
         }
 
-        case 0x4A:
-            message_show_held(index);
-            pattern_state_reset();
-            return 0;
-
-        case 0x4B:
-            message_show_held(index);
-            if (REG8(0x00FFFEE2UL) != 0) {
-                if (!picker_may_leave()) return 0;
-                screen_remember(0x01);
-            }
-            screen_switch(0x2D, 0x01, 0x00);
-            return 0;
+        /* V2's H'4A (pattern_state_reset) and H'4B (screen H'2D) would be
+         * V1's H'53 and H'54, and both of those go to the default arm:
+         * H'21C45E, which returns nought and does nothing. Dropped. */
 
         case 0x0B:
+            /* H'21C0E4 is three calls and no gate. V2 asks H'FFFEE2 and
+             * picker_may_leave first and goes to its screen H'3F; V1 goes
+             * straight to screen H'40. */
             message_show_held(index);
-            if (REG8(0x00FFFEE2UL) != 0 && !picker_may_leave()) return 0;
             screen_remember(0x01);
-            screen_switch(0x3F, 0x01, 0x00);
+            screen_switch(0x40, 0x01, 0x00);
             return 0;
 
         case 0x0D:
@@ -1354,21 +1354,20 @@ u8 screen_touch(void)
             screen_switch(0x0A, 0x01, 0x00);
             return 0;
 
-        case 0x4C:
-            if (hitbox_kind(index) == 0x05) return 0;
-            message_show_held(index);
-            stitch_working_load((u16)(REG16(0x00FFFEE0UL) + REG8(0x00FFFEFDUL)),
-                                0x01);
-            return 0;
-
-        case 0x4D:
-            if (hitbox_kind(index) == 0x05) return 0;
-            message_show_held(index);
-            stitch_working_save((u16)(REG16(0x00FFFEE0UL) + REG8(0x00FFFEFDUL)));
+        /* H'21C13A. The stroke number stepped on, wrapping at two -- and
+         * nothing else: no message held, no greyed-box test. This is V1's
+         * H'4F, V2's H'46, which the port had sitting in the panel-switch
+         * group above.
+         *
+         * V2's H'4C and H'4D -- the working copy loaded and saved -- would
+         * be V1's H'55 and H'56, and both go to the default arm. Dropped. */
+        case 0x4F:
+            if (REG8(0x00FFFEFDUL) == 0x02) REG8(0x00FFFEFDUL) = 0x00;
+            else                            REG8(0x00FFFEFDUL)++;
             return 0;
 
         /* ---- coming back from a sub-screen ---------------------------- */
-        case 0x6D: {
+        case 0x72: {
             const u8 s = REG8(0x00115883UL);
 
             if (REG8(0x00110D04UL) & 0x80) return 0;
@@ -1440,17 +1439,18 @@ u8 screen_touch(void)
 
         /* H'57EFC4 holds a message the machine wants acting on next, which
          * is taken here and put through the same table. */
-        case 0x7A: {
+        case 0x7F: {
             const u16 next = REG16(0x0057B0F0UL);
 
             if (next == 0) return 0;
             value = next;
             index = 0x0000;
-            REG8(0x0011588EUL) = 0x01;
+            /* H'21C448 is the branch back and nothing else: V2 raises
+             * H'119E84 -- H'11588E here -- before it, and V1 does not. */
             continue;
         }
 
-        case 0x7C:
+        case 0x81:
             REG8(0x00FFFEF8UL) |= 0x20;
             return 0;
 
