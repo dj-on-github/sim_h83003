@@ -648,7 +648,13 @@ u8 sew_interpolate(u8 percent, u8 from, u8 to)
     return (u8)((u8)((u8)q + REG8(0x00115CB0UL)) + to);
 }
 
-/* H'2051EA. The offset the interpolation above works from. */
+/* H'203476. The offset the interpolation above works from.
+ *
+ * The address was H'2051EA, which is V2's and is not a call target in V1 at
+ * all. With the right one comes the clamp at H'2034C4: the width out of
+ * H'FFFEEA is taken as it stands only while it is H'0A or less, and
+ * ANYTHING ABOVE H'0A is read as FIVE, not as itself. The port had no clamp,
+ * so every width over ten put H'115CB0 somewhere it never goes. */
 void sew_offset_set(void)
 {
     u8 a = REG8(0x00FFFEEAUL);
@@ -662,6 +668,8 @@ void sew_offset_set(void)
         top = 0x38;
         extra = (u8)((short)((short)(0x0064 - (u16)top) / (short)2));
     }
+
+    if (a > 0x0A) a = 0x05;
 
     t = (u16)((u16)((u16)top - (u16)b) * (u16)a);
     REG8(0x00115CB0UL) = (u8)((u8)((short)((short)t / (short)10)) + extra);

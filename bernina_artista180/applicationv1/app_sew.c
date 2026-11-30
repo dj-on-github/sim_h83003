@@ -356,7 +356,8 @@ u8 needle_step_mirrored(void)
     }
 }
 
-/* H'205266. The needle's own position for this stitch.
+/* H'2034FC, not V2's H'205266, which in V1 is in the middle of
+ * stitch_state_init. The needle's own position for this stitch.
  *
  * H'115D96's low three bits are how wide the swing is in whole units, and
  * H'115C84 the width the operator has set -- capped at H'38 on the H'B4 data
@@ -420,11 +421,14 @@ void needle_span_set(void)
         REG8(0x00115CA5UL) = (u8)(lo - (u8)((short)((short)(u16)
                                 ((u16)half - (u16)span) / (short)2)));
         break;
-    case 0x06: REG8(0x00115CA5UL) = (u8)(lo + 0xFD); break;
+    /* H'2035D8 is a table of THIRTEEN longwords and entries H'06 and H'07
+     * both hold H'203762, which is also where the out-of-range branch at
+     * H'2035C0 goes. V1 has no arm of its own for either: codes H'39 and
+     * H'3A fall through to the general case. V2's H'06 is `lo - 3' and its
+     * H'07 is `hi + 3', and the port had both. */
     case 0x01: REG8(0x00115CA5UL) = lo;              break;
     case 0x08: REG8(0x00115CA5UL) = 0x19;            break;
     case 0x02: REG8(0x00115CA5UL) = hi;              break;
-    case 0x07: REG8(0x00115CA5UL) = (u8)(hi + 3);    break;
     case 0x09:
         half = (u8)((short)((short)((short)(u16)((u16)0x4B * (u16)wide)
                                     / (short)0x0064)) / (short)2);
