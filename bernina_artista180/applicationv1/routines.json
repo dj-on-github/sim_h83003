@@ -233821,6 +233821,230 @@
    },
    "steps": 40000000,
    "uncapped": true
+  },
+  {
+   "name": "stitch_variants_build (more variants than there is room for)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "20433E"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_variants_build"
+   },
+   "fillBase": "f467",
+   "fill": {
+    "0E0007:1": "80",
+    "0E0008:1": "40"
+   }
+  },
+  {
+   "name": "stitch_variants_build (exactly as many as there is room for)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "20433E"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_variants_build"
+   },
+   "fillBase": "f467",
+   "fill": {
+    "0E0007:1": "80",
+    "0E0008:1": "30"
+   }
+  },
+  {
+   "name": "service_sew_fast (on an AA machine)",
+   "boot": 1900000,
+   "original": {
+    "addr": "209036"
+   },
+   "rebuilt": {
+    "symbol": "_service_sew_fast"
+   },
+   "steps": 2000000,
+   "fill": {
+    "57FF80:1": "AA"
+   }
+  },
+  {
+   "name": "service_sew_fast (on a B4 machine)",
+   "boot": 1900000,
+   "original": {
+    "addr": "209036"
+   },
+   "rebuilt": {
+    "symbol": "_service_sew_fast"
+   },
+   "steps": 2000000,
+   "fill": {
+    "57FF80:1": "B4"
+   }
+  },
+  {
+   "name": "scroll_rect (right to left)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20C454",
+    "regs": {
+     "er6": "E7"
+    },
+    "stack": {
+     "4": "2:00A0",
+     "6": "2:0040",
+     "8": "2:00C0",
+     "0A": "2:0030"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_scroll_rect",
+    "regs": {
+     "er0": "E7",
+     "er1": "A0",
+     "er2": "40"
+    },
+    "stack": {
+     "4": "4:000000C0",
+     "8": "4:00000030"
+    }
+   },
+   "fillBase": "f376"
+  },
+  {
+   "name": "panel_service_idle (state nought, nothing set, the selection quiet)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205880"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_idle"
+   },
+   "fillBase": "f742",
+   "fill": {
+    "115C8B:1": "00",
+    "115C82:1": "00",
+    "FFFEFE:1": "FF",
+    "FFFEFF:1": "FF",
+    "FFFEE0:1": "00",
+    "FFFEE1:1": "00",
+    "FFFEFD:1": "03",
+    "115CB6:1": "00",
+    "115CB7:1": "03",
+    "115D84:1": "00",
+    "115D85:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_idle (state nought, the top bit and bit 2, the selection quiet)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205880"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_idle"
+   },
+   "fillBase": "f742",
+   "fill": {
+    "115C8B:1": "00",
+    "115C82:1": "84",
+    "FFFEFE:1": "FF",
+    "FFFEFF:1": "FF",
+    "FFFEE0:1": "00",
+    "FFFEE1:1": "00",
+    "FFFEFD:1": "03",
+    "115CB6:1": "00",
+    "115CB7:1": "03",
+    "115D84:1": "00",
+    "115D85:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "pattern_state_reset (a category H'15 pattern)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "11",
+    "110D20": "B4",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "21D516"
+   },
+   "rebuilt": {
+    "symbol": "_pattern_state_reset"
+   },
+   "fillBase": "f401",
+   "fill": {
+    "11B400:200": "00",
+    "FFFEE0:01": "00",
+    "FFFEE1:01": "00",
+    "11B417:01": "15"
+   }
+  },
+  {
+   "name": "pattern_state_reset (a category that is not H'15)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "11",
+    "110D20": "B4",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "21D516"
+   },
+   "rebuilt": {
+    "symbol": "_pattern_state_reset"
+   },
+   "fillBase": "f401",
+   "fill": {
+    "11B400:200": "00",
+    "FFFEE0:01": "00",
+    "FFFEE1:01": "00",
+    "11B417:01": "07"
+   }
   }
  ],
  "fills": {
