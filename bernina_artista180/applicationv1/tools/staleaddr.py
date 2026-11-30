@@ -25,7 +25,21 @@ by V1, and H'115C86 19 times by V1 and once by V2 -- the same H'115Cxx page
 holds live variables in both builds, so neither a range rule nor the map's
 vote count can decide a site. Read the routine.
 
+The L column counts the places in routines the build can reach, and all
+six it currently reports are false. It knows nothing about a routine kept
+deliberately as transcription, so sew_params_restore's store to H'11A3E2
+counts as live even though the comment above it says in as many words that
+H'11A3AD..H'11A3B8 and H'11A3E2 are addresses V1's image never names;
+H'11AE2A, H'11B08A and H'11AE2C are app.h macros for queue code nothing
+reaches; and H'3CBE7A and H'3CE472 are help_picture's two data pointers,
+in routines nothing calls. Read the routine before changing anything: a
+non-zero L is a question.
+
   python3 tools/staleaddr.py [--class v2only|both|v1only|neither] [--top N]
+
+Run it from the REPOSITORY ROOT. The paths below are relative, and from
+anywhere else the globs match nothing; it now dies rather than report the
+nought that looks like good news.
 
 Needs the two disassemblies cached; it makes them if they are missing.
 """
@@ -138,7 +152,18 @@ def main():
     occ = collections.Counter()
     live = collections.Counter()
     files = collections.defaultdict(set)
-    for f in glob.glob(f'{SRC}/*.c') + glob.glob(f'{SRC}/*.h'):
+    # ROOT is relative, so this must be run from the repository root. Run
+    # from tools/ or from applicationv1/ the globs match nothing and every
+    # count comes out nought -- which reads as "no stale addresses" and is
+    # the most misleading thing this tool could possibly say. Die instead.
+    sources = sorted(glob.glob(f'{SRC}/*.c') + glob.glob(f'{SRC}/*.h'))
+    if not sources:
+        sys.exit('staleaddr: no sources under %s/ -- run this from the '
+                 'repository root (%s), not from %s'
+                 % (SRC, os.path.abspath(os.path.join(
+                     os.path.dirname(os.path.abspath(__file__)),
+                     '..', '..', '..')), os.getcwd()))
+    for f in sources:
         spans = live_spans(f) if f.endswith('.c') else []
         text = open(f).read()
         starts = [0]
