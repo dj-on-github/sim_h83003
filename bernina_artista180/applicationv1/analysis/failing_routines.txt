@@ -1,7 +1,6 @@
 module_measure_second
 module_pick_screen
 module_pick_screen_b
-module_scale_show
 module_sew_screen
 panel_marks_screen
 panel_strips_drop_4e
@@ -9,6 +8,4 @@ pattern_strip_restore
 scan_items
 screen_body_08
 screen_body_30
-screen_body_41
 screen_touch
-stitch_begin

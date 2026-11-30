@@ -1429,8 +1429,15 @@ u16 panel_switch(u8 key, u16 box, u8 step)
     }
 }
 
-/* H'2138A6. Whether anything in a box's list is away from its default, and
- * the little indicator box lit or put out to say so.
+/* NOT PLACED. Whether anything in a box's list is away from its default,
+ * and the little indicator box lit or put out to say so.
+ *
+ * H'2138A6 is V2's H'217C1A translated, and the translation is wrong: the
+ * V1 address holds a BNE in the middle of a four-instruction lamp setter at
+ * H'213896. Nothing in V1 calls this -- panel_strip_draw, V2's only caller,
+ * ends without it -- and H'1158A4, the byte it carries its answer in, is
+ * written in V1 only by the run of eleven MOV.L at H'214A7A..H'214C94,
+ * which belongs to another routine. Kept for the reading of V2 it records.
  *
  * The box at [box] carries a list at +H'0C -- a count and then that many
  * words, the low byte of each a panel key. Every key is read through
@@ -1739,8 +1746,11 @@ tail:
  * changes the entry in between, so the copy makes no difference -- but it is
  * what the original does and the fields are read from the copy here too.
  *
- * Either way it finishes by asking H'2138A6 whether anything in the run is
- * away from its default. */
+ * H'20FD92 is the stack unwound and nothing else: V1 does NOT finish by
+ * asking panel_any_set whether anything in the run is away from its
+ * default. V2 does, and the port had the call -- which cleared H'11588E
+ * behind the queue screen's back, so the pattern strip was never put
+ * back. */
 void panel_strip_draw(u16 first, u16 last, u8 fresh)
 {
     if (fresh != 0) {
@@ -1768,8 +1778,6 @@ void panel_strip_draw(u16 first, u16 last, u8 fresh)
                 (u16)i, 0x00);
         }
     }
-
-    panel_any_set(first, last);
 }
 
 /* ---- which strip the screen wears ---------------------------------------
