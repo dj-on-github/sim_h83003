@@ -3739,7 +3739,8 @@ void screen_body_2B(void)
         bar_length((u16)REG8(0x00FFFEE4UL), 0x01, LCD_FRAME_A, 0x03);
         width_strip_draw(0x01);
         item_preview(REG16(0x00FFFEE0UL));
-        (void)sew_settings_screen(0x01);
+        /* H'220CC0. item_preview is the last call in the arm: there is no
+         * laying-out pass of the press handler here, where V2 has one. */
         REG8(0x0011A661UL) = 0x00;
     }
 

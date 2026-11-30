@@ -181,6 +181,28 @@ seventeen cases already exclude H'11FF00:H'0100 for the first reason -- but
 an exclude over live stack would hide real differences too, so they are left
 failing and counted here instead.
 
+### A local the original reads before it writes -- not work
+
+`sew_settings_screen` hands `message_show_held` its second local on the path
+where `touch_hit` answers H'02 and `screen_leave_check` then answers H'03.
+Nothing on that path has written it. H'218490 reads @(H'0002,ER7) and the
+original does the same thing with the same slot, so the C leaves the local
+uninitialised on purpose -- the comment on the routine says so, and
+`variant_screen` and `picture_choice_screen` carry the same note.
+
+What lands in that slot is whatever the frame held, and gcc's frame is not
+the original's: the original hands over H'403C where the rebuild hands over
+H'5888. `message_show_held` then writes H'115896 and lights a box at that
+index, so each case shows four differences -- the word, and one state byte
+in each build at a different wild address.
+
+Three of `screen_body_2B`'s cases are in this class: the three that lay the
+screen out. Their two siblings were brought out of it by giving the fill a
+panel with no key down, which makes `key_scan` leave H'11A6C6 at KEY_NONE
+and `screen_leave_check` answer H'02 -- that closes the path rather than
+hiding it. The three that remain reach it through the laying-out arm and are
+left failing and counted here.
+
 ### What this section used to say about scan_items -- WRONG
 
 It said scan_items' one case could not pass because the original stores an
