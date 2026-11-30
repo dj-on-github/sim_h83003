@@ -243005,6 +243005,101 @@
     "11EED8": "00",
     "110C8E": "00"
    }
+  },
+  {
+   "name": "module_sew_step (the slot already done) [the link already idle]",
+   "boot": 1900000,
+   "steps": 40000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "231636",
+    "result": "r6l",
+    "regs": {}
+   },
+   "rebuilt": {
+    "symbol": "_module_sew_step",
+    "result": "r0l",
+    "regs": {}
+   },
+   "fillBase": "f051",
+   "held": {
+    "11EEC0": "00",
+    "11EED8": "00",
+    "110C8E": "00"
+   },
+   "fill": {
+    "115A75:01": "01"
+   }
+  },
+  {
+   "name": "module_sew_step (bit 14 of the word up) [the link already idle]",
+   "boot": 1900000,
+   "steps": 40000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "231636",
+    "result": "r6l",
+    "regs": {}
+   },
+   "rebuilt": {
+    "symbol": "_module_sew_step",
+    "result": "r0l",
+    "regs": {}
+   },
+   "fillBase": "f051",
+   "held": {
+    "11EEC0": "00",
+    "11EED8": "00",
+    "110C8E": "00"
+   },
+   "fill": {
+    "115A75:01": "00",
+    "110C8A:01": "40",
+    "110C8B:01": "00"
+   }
+  },
+  {
+   "name": "module_sew_step (the edge already measured) [the link already idle]",
+   "boot": 1900000,
+   "steps": 40000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "231636",
+    "result": "r6l",
+    "regs": {}
+   },
+   "rebuilt": {
+    "symbol": "_module_sew_step",
+    "result": "r0l",
+    "regs": {}
+   },
+   "fillBase": "f051",
+   "held": {
+    "11EEC0": "00",
+    "11EED8": "00",
+    "110C8E": "00"
+   },
+   "fill": {
+    "115A75:01": "00",
+    "110C8A:01": "00",
+    "110C8B:01": "00",
+    "0FFFF7:01": "02"
+   }
   }
  ],
  "fills": {
