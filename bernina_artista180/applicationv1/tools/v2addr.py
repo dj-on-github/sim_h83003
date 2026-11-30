@@ -23,6 +23,16 @@ marked "(comment says so)" and is not work.
 False reports: a routine the two builds genuinely share an address for.
 There are a few -- the boot ROM's own entry points are at the same place in
 both -- so read the address before changing anything.
+
+A rule that used to be here and is not any more: a comment naming a SECOND
+code address was taken as evidence that somebody had looked at it, and the
+routine was skipped before the four phrases were even tested. It hid three
+-- build_tables, bus_byte_10 and module_number_centred -- and
+module_number_centred was the plainest case the tool could have: its
+comment names H'230BEC, which is its own sister routine's address, so the
+cross-reference that was meant to prove attention is what bought the
+exemption. Whether a comment has been read is what the phrases record, and
+nothing else is allowed to stand in for them.
 """
 import os
 import re
@@ -79,13 +89,6 @@ def main():
         if name not in theirs:
             continue
         if theirs[name][0] != a:
-            continue
-        # A comment that names a SECOND code address has been looked at --
-        # "H'207278, not V2's H'209FB0" is config_to_eeprom's, and the V2
-        # one is in it only to say what it is not.
-        others = {h for h in (int(x, 16) for x in ADDR.findall(text))
-                  if 0x200000 <= h < 0x260000} - {a}
-        if others:
             continue
         said = ('NOT PLACED' in text or 'UNREACHABLE' in text
                 or 'NO V1 ADDRESS' in text or 'ADDRESS IS RIGHT' in text

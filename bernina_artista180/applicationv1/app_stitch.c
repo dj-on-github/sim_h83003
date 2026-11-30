@@ -402,11 +402,22 @@ void sew_flag_copy_6(void)
 }
 
 /* H'206646, H'206662. Two bytes of a block on the bus at H'0E0000. */
-/* NOT ENTERED BY ANY CASE. Nothing in V1 calls it: V2 works the
+/* NOT PLACED -- but only the CODE addresses. H'206646 and H'206662 are the
+ * two applicationv2's comment claims, word for word, and in V1 H'206646 is
+ * the middle of a different sequence altogether: read H'060000, NOT it,
+ * keep it at H'119DB8, and the same again sixteen bytes later into
+ * H'119DB9. So the port never found these two one-line getters in V1, and
+ * no JSR or BSR names either address.
+ *
+ * The DATA address is a different question and the answer is the other way:
+ * H'0E0010 is in the bus block at H'0E0000, which is at the same place in
+ * both machines, so reading it is right rather than untranslated. The two
+ * halves of this comment are not in conflict -- V2's code address is wrong
+ * here and V2's bus address is not.
+ *
+ * NOT ENTERED BY ANY CASE. Nothing in V1 calls it: V2 works the
  * stitch time from stitch_length_limit() less bus_byte_10(), and V1
- * reads one byte at H'0E0013 instead. H'0E0010 is in the bus block at
- * H'0E0000, which is the same in both machines, so the address being
- * shared with V2 is right rather than untranslated. */
+ * reads one byte at H'0E0013 instead. */
 u8 bus_byte_10(void) { return REG8(0x0E0010UL); }
 /* NOT ENTERED BY ANY CASE. Its one caller is stitch_length_limit,
  * which is never entered either. H'0E0011 is in the shared bus block,

@@ -301,6 +301,14 @@ u8 memory_check(void)
 
 /* H'200220. Clears the application's working memory.
  *
+ * ADDRESS IS RIGHT, and it is the same address applicationv2's comment
+ * claims -- one of the few the two builds genuinely share, because the
+ * start-up code sits at the bottom of both images. V1 at H'200220 is this
+ * routine instruction for instruction, first three no-op fills included:
+ * H'11EF72 to H'11EF72 twice over and then the longword form. One JSR in
+ * V1 names it. tools/v2addr.py reports a shared address as work until the
+ * comment says which kind it is, and this is the right kind.
+ *
  * The list is the original's, in its order, no-ops included: the first three
  * calls have equal ends and fill nothing at all. They are kept because this
  * is a reconstruction, and because a list that matches makes the next person
@@ -845,7 +853,12 @@ void finish_22950C(void)
     REG16(0x001158CCUL) = 0x0000;
 }
 
-/* NOT IN THIS BUILD, and the body is gone rather than retargeted. V2's
+/* NOT IN THIS BUILD, and the body is gone rather than retargeted.
+ *
+ * NO V1 ADDRESS. H'211092 is the address applicationv2's comment claims,
+ * untranslated; V1 has a BRA there, inside build_consecutive_lists.
+ *
+ * V2's
  * H'211092 writes five table addresses and then copies 27 longwords out of
  * one of them into H'115906.
  *
@@ -871,8 +884,6 @@ void finish_22950C(void)
 void build_tables(void)
 {
 }
-/* (The H'211092 this used to carry is V2's and in V1 is a BRA inside
- * build_consecutive_lists.) */
 
 /* H'20C590. A run-length picture, unpacked into a buffer.
  *

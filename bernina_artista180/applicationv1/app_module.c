@@ -7117,9 +7117,22 @@ void goto_number_screen(void)
  *
  * The plain sister of H'230BEC: no mark after it, centred rather than
  * right-aligned, and the other font. H'11EEF9 is cleared first so that a
- * shorter number cannot leave a digit of the last one behind it. Fourteen
- * places call this, which is more than call any other routine still without
- * a case. */
+ * shorter number cannot leave a digit of the last one behind it. */
+/* NOT PLACED. H'230B8E is the address applicationv2's comment for this
+ * routine claims, word for word, so the port's model never translated it --
+ * and V1 has a BHI at H'230B8E, in the middle of a loop that draws into
+ * H'100C87, not the head of a routine. The sentence about fourteen callers
+ * came over with the rest of the comment and is V2's count: no JSR or BSR in
+ * V1 names H'230B8E at all.
+ *
+ * Its sister H'230BEC carries the same note for the same reason. H'11EEF9,
+ * the translation of V2's H'11F0D9, occurs nowhere in V1's image either --
+ * tools/staleaddr.py has it in the "neither" class -- which is what one
+ * expects of a routine that was never placed.
+ *
+ * tools/v2addr.py is what finds these, and this one it did not: its rule
+ * skipped any comment naming a second code address, and the second address
+ * here is the sister's. The rule is gone. */
 /* NOT ENTERED BY ANY CASE. Nothing in the C calls it. */
 void module_number_centred(short n, u16 x0, u16 y0, u16 x1, u16 y1)
 {
