@@ -174369,6 +174369,430 @@
     "FFFEFE:1": "00",
     "FFFEFF:1": "03"
    }
+  },
+  {
+   "name": "speed_target_set (the hold bit)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206EAC"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_set"
+   },
+   "fillBase": "f617",
+   "fill": {
+    "110D23:1": "02"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "speed_target_set (the pedal bit, no limit)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206EAC"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_set"
+   },
+   "fillBase": "f617",
+   "fill": {
+    "110D23:1": "00",
+    "FFFEC4:1": "01",
+    "FFFEC9:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "speed_target_set (the pedal bit with a limit)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206EAC"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_set"
+   },
+   "fillBase": "f617",
+   "fill": {
+    "110D23:1": "00",
+    "FFFEC4:1": "01",
+    "FFFEC9:1": "40"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "speed_target_set (zone nought)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206EAC"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_set"
+   },
+   "fillBase": "f617",
+   "fill": {
+    "110D23:1": "00",
+    "FFFEC4:1": "00",
+    "FFFEC3:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "speed_target_set (zone one, the fast bit)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206EAC"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_set"
+   },
+   "fillBase": "f617",
+   "fill": {
+    "110D23:1": "00",
+    "FFFEC4:1": "00",
+    "FFFEC3:1": "01",
+    "110D06:1": "20"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "speed_target_set (zone one, no fast bit)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206EAC"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_set"
+   },
+   "fillBase": "f617",
+   "fill": {
+    "110D23:1": "00",
+    "FFFEC4:1": "00",
+    "FFFEC3:1": "01",
+    "110D06:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "speed_target_set (zone two, no fast bit)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206EAC"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_set"
+   },
+   "fillBase": "f617",
+   "fill": {
+    "110D23:1": "00",
+    "FFFEC4:1": "00",
+    "FFFEC3:1": "02",
+    "110D06:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "speed_target_set (zone three, no fast bit)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206EAC"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_set"
+   },
+   "fillBase": "f617",
+   "fill": {
+    "110D23:1": "00",
+    "FFFEC4:1": "00",
+    "FFFEC3:1": "03",
+    "110D06:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "speed_target_set (zone four, the fast bit)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206EAC"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_set"
+   },
+   "fillBase": "f617",
+   "fill": {
+    "110D23:1": "00",
+    "FFFEC4:1": "00",
+    "FFFEC3:1": "04",
+    "110D06:1": "20"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "speed_target_set (zone four, following the pedal)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206EAC"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_set"
+   },
+   "fillBase": "f617",
+   "fill": {
+    "110D23:1": "00",
+    "FFFEC4:1": "00",
+    "FFFEC3:1": "04",
+    "110D06:1": "00",
+    "FFFEC2:1": "90"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "speed_target_set (zone four, the pedal at the floor)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206EAC"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_set"
+   },
+   "fillBase": "f617",
+   "fill": {
+    "110D23:1": "00",
+    "FFFEC4:1": "00",
+    "FFFEC3:1": "04",
+    "110D06:1": "00",
+    "FFFEC2:1": "64"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "speed_target_set (zone four, the pedal under the floor)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206EAC"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_set"
+   },
+   "fillBase": "f617",
+   "fill": {
+    "110D23:1": "00",
+    "FFFEC4:1": "00",
+    "FFFEC3:1": "04",
+    "110D06:1": "00",
+    "FFFEC2:1": "40"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "speed_target_set (zone five)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206EAC"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_set"
+   },
+   "fillBase": "f617",
+   "fill": {
+    "110D23:1": "00",
+    "FFFEC4:1": "00",
+    "FFFEC3:1": "05"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "speed_target_set (a zone past the last)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206EAC"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_set"
+   },
+   "fillBase": "f617",
+   "fill": {
+    "110D23:1": "00",
+    "FFFEC4:1": "00",
+    "FFFEC3:1": "07"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "stitch_chunk_load (one chunk)",
+   "boot": 1900000,
+   "original": {
+    "addr": "20453C"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_chunk_load"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "119DB1:1": "01",
+    "119DB0:1": "00"
+   }
+  },
+  {
+   "name": "stitch_chunk_load (four chunks, the first)",
+   "boot": 1900000,
+   "original": {
+    "addr": "20453C"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_chunk_load"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "119DB1:1": "04",
+    "119DB0:1": "00"
+   }
+  },
+  {
+   "name": "stitch_chunk_load (four chunks, the third)",
+   "boot": 1900000,
+   "original": {
+    "addr": "20453C"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_chunk_load"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "119DB1:1": "04",
+    "119DB0:1": "02"
+   }
+  },
+  {
+   "name": "stitch_chunk_load (the B4 data set)",
+   "boot": 1900000,
+   "original": {
+    "addr": "20453C"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_chunk_load"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "119DB1:1": "04",
+    "119DB0:1": "00",
+    "57FF80:1": "B4"
+   }
+  },
+  {
+   "name": "stitch_chunk_load (the AA data set)",
+   "boot": 1900000,
+   "original": {
+    "addr": "20453C"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_chunk_load"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "119DB1:1": "04",
+    "119DB0:1": "00",
+    "57FF80:1": "AA"
+   }
+  },
+  {
+   "name": "queue_step_next (past the last)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "201B34"
+   },
+   "rebuilt": {
+    "symbol": "_queue_step_next"
+   },
+   "fillBase": "f474",
+   "fill": {
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "03",
+    "1158D2:1": "00",
+    "1158D3:1": "03",
+    "115CBA:1": "00",
+    "115CBB:1": "01"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "queue_step_next (one before the last)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "201B34"
+   },
+   "rebuilt": {
+    "symbol": "_queue_step_next"
+   },
+   "fillBase": "f474",
+   "fill": {
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "02",
+    "1158D2:1": "00",
+    "1158D3:1": "03",
+    "115CBA:1": "00",
+    "115CBB:1": "01"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "queue_step_next (well inside)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "201B34"
+   },
+   "rebuilt": {
+    "symbol": "_queue_step_next"
+   },
+   "fillBase": "f474",
+   "fill": {
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "01",
+    "1158D2:1": "00",
+    "1158D3:1": "08",
+    "115CBA:1": "00",
+    "115CBB:1": "01"
+   },
+   "steps": 40000000,
+   "uncapped": true
   }
  ],
  "fills": {
