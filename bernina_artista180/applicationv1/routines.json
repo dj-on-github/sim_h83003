@@ -64356,7 +64356,10 @@
     },
     "result": "r0"
    },
-   "fillBase": "f004"
+   "fillBase": "f004",
+   "fill": {
+    "FFFEF6:01": "87"
+   }
   },
   {
    "name": "panel_switch (key 7B step)",
@@ -65962,7 +65965,10 @@
     },
     "result": "r0"
    },
-   "fillBase": "f004"
+   "fillBase": "f004",
+   "fill": {
+    "FFFEF8:01": "00"
+   }
   },
   {
    "name": "panel_switch (key 50 read, the bit set)",
@@ -65997,7 +66003,8 @@
    },
    "fillBase": "f004",
    "fill": {
-    "FFFEF8:1": "01"
+    "FFFEF8:1": "01",
+    "FFFEF8:01": "01"
    }
   },
   {
@@ -66031,7 +66038,10 @@
     },
     "result": "r0"
    },
-   "fillBase": "f004"
+   "fillBase": "f004",
+   "fill": {
+    "FFFEF8:01": "00"
+   }
   },
   {
    "name": "panel_switch (key 50 step, the bit set)",
@@ -66066,7 +66076,8 @@
    },
    "fillBase": "f004",
    "fill": {
-    "FFFEF8:1": "01"
+    "FFFEF8:1": "01",
+    "FFFEF8:01": "01"
    }
   },
   {
@@ -66636,39 +66647,6 @@
    }
   },
   {
-   "name": "panel_switch (key 7B read)",
-   "boot": 1900000,
-   "seed": {},
-   "exclude": [
-    "FFFF95:3"
-   ],
-   "original": {
-    "addr": "211202",
-    "regs": {
-     "er6": "7B"
-    },
-    "stack": {
-     "4": "2:0003",
-     "6": "2:0000",
-     "8": "2:0000"
-    },
-    "result": "r6"
-   },
-   "rebuilt": {
-    "symbol": "_panel_switch",
-    "regs": {
-     "er0": "7B",
-     "er1": "3",
-     "er2": "0"
-    },
-    "stack": {
-     "4": "4:00000000"
-    },
-    "result": "r0"
-   },
-   "fillBase": "f004"
-  },
-  {
    "name": "panel_switch (key 7B read, the bit set)",
    "boot": 1900000,
    "seed": {},
@@ -66701,7 +66679,8 @@
    },
    "fillBase": "f004",
    "fill": {
-    "FFFEF6:1": "20"
+    "FFFEF6:1": "20",
+    "FFFEF6:01": "A7"
    }
   },
   {
