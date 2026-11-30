@@ -1095,6 +1095,11 @@ void service_motor_home(void)
     motor_4_wait_ready();
     REG8(0xFFFED1UL) = 0x19; REG8(0x00115CA4UL) = 0x19;
 
+    /* The wait no case can be inside: four bytes of the rebuild are the
+     * loop_tick in it, and the only way out is the panel putting H'FFFEC5
+     * to something else, which nothing in the harness does. A case that
+     * sets the byte to H'04 never returns and one that does not never
+     * enters. */
     while (REG8(0xFFFEC5UL) == 0x04) loop_tick();
 
     service_exit();
