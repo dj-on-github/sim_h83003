@@ -1377,10 +1377,23 @@ The 14 that are left, and how far each got:
                             module_list_arrow_back's and not
                             module_page_arrow_back's. All three callers call
                             module_list_arrow_back, correctly.
+    queue_edit_press        FALSE. V1 calls H'21D61C there and the C
+                            writes that routine's one mem_copy out by hand,
+                            with "/* H'21D61C: ... */" over it.
+                            display_init_223010 is exactly that one
+                            mem_copy, so the inline is complete.
+    picker_forward,         FALSE, both, and the same cause as the four
+    picker_back             arrows with N=2. "H'222618, H'222688. The
+                            strip's contents shifted left and right"
+                            names dialog_scroll_left and
+                            dialog_scroll_right in order, and "H'22264A,
+                            H'2225DC" names the two shift_to_edge routines
+                            in order -- so H'222688 is dialog_scroll_right's
+                            and H'2225DC is dialog_shift_to_right_edge's,
+                            which is what the C calls in each case.
     the rest                NOT READ: stop_step_a, redraw_full,
                             config_to_eeprom, panel_strips_add_4e,
-                            screen_touch, queue_edit_press, picker_forward,
-                            picker_back, queue_strip_forward,
+                            screen_touch, queue_strip_forward,
                             module_sew_sequence.
 
 Two of the first four read turned out real, so the rest are worth the
@@ -1390,3 +1403,14 @@ module_sew_screen find with them, because H'22815C then belonged to
 embroidery_panel_save_b and no caller uses that name. It was withdrawn.
 Unowned addresses cost recall, not precision, and the check that the tool
 still finds the one difference it is known to find outranks a lower count.
+
+But the reason it failed is worth having, because it was NOT the idea. A
+diagnostic put owner[H'22815C] at None afterwards: the pending-address
+plumbing never assigned anything, so the call had no owner at all and was
+skipped rather than reported. The twin check that would have rescued the
+ROM-duplicate form -- embroidery_panel_save and its _b copy normalise to
+the same body -- was in place by then and never got the chance to fire. So
+in-order assignment PLUS the twin check is probably right, and would take
+the four arrows, picker_forward, picker_back and probably more with it;
+what it needs is the plumbing written carefully rather than the idea
+rethought. That is the first thing to try on this tool next.
