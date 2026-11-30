@@ -470,12 +470,12 @@ void sew_variant_load(void)
      * H'FFFEE6 from H'115D98, and H'11A4F0, which this build has not got --
      * were one line of sew_params_publish inlined and one of V2's.
      *
-     * Still missing: at H'201074 V1 takes the current pattern's 24-byte
-     * record off the table pointer at H'110D1E and calls
-     * pattern_defaults_load when bit 7 of its byte H'16 is set. That call
-     * is left out because V1's H'200DC2 reads H'115CB2 itself and takes no
-     * arguments, while this build's pattern_defaults_load takes two; the
-     * routine wants doing before the call site can be written. */
+     * H'201074 takes the current pattern's record off the table pointer and
+     * loads the defaults when bit 7 of its byte H'16 is set. */
+    if (REG8(stitch_record(REG16(0x00115CB2UL)) + 0x16) & 0x80) {
+        pattern_defaults_load();
+    }
+
     sew_params_publish();
 }
 

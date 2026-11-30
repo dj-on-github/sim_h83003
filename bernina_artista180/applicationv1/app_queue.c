@@ -1016,31 +1016,39 @@ void variant_step(void)
     }
 }
 
-/* H'200DC2. The three parameters a pattern has no working copy for, taken
- * from the default tables in flash. The mark says the machine has to stop
- * and start again before the change takes. */
-void pattern_defaults_load(u16 n, u8 mark)
+/* H'200DC2. The seven parameters a pattern has no working copy for, taken
+ * from the default table in flash.
+ *
+ * TEN bytes a pattern at H'57D000, and the pattern is H'115CB2, read here --
+ * the routine takes no arguments at all. V2's H'20195C takes the number and
+ * a mark, works from FOUR-byte records at H'57B6D6, writes three parameters
+ * and not seven, keeps copies at H'11A3AB and H'11A3AD, and on the mark
+ * raises H'114D7E bit 3 with H'FFFEF7 bit 3 and clears H'FFFEFA bit 7. V1
+ * has none of that tail: H'200E88 is the first pop.
+ *
+ *   +0     H'115D97          +4     H'115D9D
+ *   +1/+2  H'115D99, which of the two decided by bit 6 of H'115D95
+ *   +3     the low nibble of H'115D9B
+ *   +5     H'115D88
+ *   +6..7  the word at H'110D00
+ *   +8..9  the word at H'110D02
+ */
+void pattern_defaults_load(void)
 {
-    u32 off = (u32)(u16)(n << 2);
-    u8 v;
+    const u32 off = (u32)(u16)((u16)0x000A * REG16(0x00115CB2UL));
 
     REG8(0x00115D97UL) = REG8(0x0057D000UL + off);
 
-    if (REG8(0x00115D95UL) & 0x40) v = REG8(0x57B6D8UL + off);
-    else                         v = REG8(0x57B6D7UL + off);
-    REG8(0x00115D99UL) = v;
-
-    REG8(0x00115D97UL) = REG8(0x00115D97UL);
-    REG8(0x0011A3ADUL) = v;
+    if (REG8(0x00115D95UL) & 0x40) REG8(0x00115D99UL) = REG8(0x57D002UL + off);
+    else                           REG8(0x00115D99UL) = REG8(0x57D001UL + off);
 
     REG8(0x00115D9BUL) = (u8)(REG8(0x00115D9BUL) & 0xF0);
-    REG8(0x00115D9BUL) = (u8)(REG8(0x00115D9BUL) | REG8(0x57B6D9UL + off));
+    REG8(0x00115D9BUL) = (u8)(REG8(0x00115D9BUL) | REG8(0x57D003UL + off));
 
-    if (mark != 0) {
-        REG8(0x00110D04UL) |= 0x08;
-        REG8(0xFFFEF7UL) |= 0x08;
-        REG8(0xFFFEFAUL) &= (u8)~0x80;
-    }
+    REG8(0x00115D9DUL) = REG8(0x57D004UL + off);
+    REG8(0x00115D88UL) = REG8(0x57D005UL + off);
+    REG16(0x00110D00UL) = REG16(0x57D006UL + off);
+    REG16(0x00110D02UL) = REG16(0x57D008UL + off);
 }
 
 /* H'2023DC. The companion of pattern_variant_flag: the same search, but for
@@ -1476,7 +1484,7 @@ void stitch_working_refresh(void)
 /* H'2027B8. */
 void sew_params_for_pattern(u16 n)
 {
-    if (REG8(stitch_record(n) + 0x16) & 0x80) pattern_defaults_load(n, 0);
+    if (REG8(stitch_record(n) + 0x16) & 0x80) pattern_defaults_load();
     if (n != 0) sew_params_from_working(n);
 }
 
@@ -2174,7 +2182,7 @@ void pattern_settings_write(u16 n)
     }
 
     FLASH_BUSY &= (u8)~0x20;
-    pattern_defaults_load(n, 0x00);
+    pattern_defaults_load();
 }
 
 /* H'2022A0. The pattern the machine is on written back -- and with it every

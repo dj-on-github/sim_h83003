@@ -1,38 +1,22 @@
 bar_width 60->40
 demo_screen_step
-feed_demand_apply
-foot_demand_restore
 foot_offset_apply
 foot_pressure_screen
-foot_ramp
-foot_test_step state=00
-foot_test_step state=08
-hook_pos_apply
 hoop_nudge_screen
-input_state_init
-key_and_diag
 label_minutes 0000
-link_claim owner=07 held=00
-link_claim owner=07 held=03
-link_claim owner=07 held=07
 main_menu_screen
 message_show
 module_box4_press
-module_busy
 module_home_request asked, at five, latch set
 module_hoop_home
 module_hoop_leave
-module_link_lost
 module_measure_second
 module_pick_screen
 module_pick_screen_b
-module_ready
 module_scale_show
 module_send_step
 module_sew_screen
 module_stitch_marks_clear
-motor_preset step=7
-needle_demand_apply
 needle_position_apply
 number_keypad_screen
 panel_marks_screen
@@ -54,12 +38,8 @@ screen_body_41
 screen_request
 screen_touch
 service_exit
-service_pass
-service_readings
 sew_picture_box
 sew_settings_screen
 stitch_begin
 stitch_length_screen
 stitch_variants_build
-thread_demand_apply
-tick_all

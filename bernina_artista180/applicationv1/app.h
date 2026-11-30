@@ -902,7 +902,7 @@ u16 queue_group_count(void);
 void queue_step_next(void);
 void queue_step_or_stop(void);
 void variant_step(void);
-void pattern_defaults_load(u16 n, u8 mark);
+void pattern_defaults_load(void);
 u8 pattern_variant_flag_b(u16 n);
 void stitch_next_or_variant(void);
 void stitch_advance(void);
