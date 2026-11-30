@@ -2189,7 +2189,14 @@ u8 module_settings_screen(void)
      * of the link the first of them never answers and the other two never
      * come back. The H'05 arm is reachable with the link busy, which is
      * what the case for it does; with the link quiet its toggle stops in
-     * the same wait and neither side returns, so that case is dropped. */
+     * the same wait and neither side returns, so that case is dropped.
+     *
+     * All four are verified by reading H'227EF8 against this instead, and
+     * they agree: H'227FB8 and H'227FC6 are the two switch asks each
+     * answering ONE, and H'227FD4 is screen H'21 and then the toggle, also
+     * answering one. The eight other routines of the link family were read
+     * the same way, and one of them -- module_hoop_home's H'2367A4 -- was
+     * a real difference. */
     if (value == 0x0003) {
         module_switches_ask_12();
         return 0x01;
