@@ -1707,3 +1707,28 @@ counts were misleading throughout -- 62, 75, 75, 138 steps for sequences
 that differ only in their lead -- and only `--map`, which names the runs of
 addresses no case executed, showed which of them had actually reached the
 body.
+
+A correction: module_size_step's two bytes were never covered
+-------------------------------------------------------------
+
+Commit "module_size_step's last two bytes, covered" claimed that two
+module_sizes_screen cases with H'115916 and H'115917 set asymmetrically
+put the routine at fully covered. They do not. They never enter it at all.
+
+The mistake was reading `--partial`'s silence as good news. A routine
+appears in the partial list only when some case ENTERS it and some of its
+bytes do not run; a routine no case enters is in the never-entered list
+instead, and is equally absent from the partial one. So "grep found nothing
+in the partial file" means EITHER fully covered OR never entered, and the
+two have to be told apart by looking at the other list -- which is exactly
+the check that settled module_service_tail's four bytes a few hours
+earlier, and which I did not repeat here.
+
+Run with `--out` as well, the two cases put _module_size_step squarely in
+the never-entered list. The full suite does enter it, from somewhere else,
+and leaves 2 of its 94 bytes unrun -- which is what the coverage table said
+all along.
+
+The two cases are kept: they pass, they exercise module_sizes_screen's
+asymmetric-floor arms, and nothing about them is wrong except the claim
+made for them.
