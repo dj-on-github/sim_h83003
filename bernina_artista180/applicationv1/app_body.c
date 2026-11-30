@@ -4232,11 +4232,15 @@ u8 module_busy_screen(void)
  */
 u8 sew_settings_screen(u8 fresh)
 {
-    u16 value = 0, index = 0;
+    u16 value = 0, index;
     u8 r;
 
     (void)fresh;
 
+    /* [index] is deliberately left as it comes: touch_hit writes it only on
+     * a hit, and the screen_leave_check path below reaches
+     * message_show_held with whatever the frame held -- which is what
+     * H'115896 ends up with, and what the original does. */
     r = touch_hit(0x0001, 0x0002, &value, &index);
     if (r == 0x02) r = screen_leave_check(&value, 0x00);
     if (r != 0x03) return 0x00;

@@ -241,36 +241,49 @@ void queue_record_fill(u16 rec)
     queue_put_byte10(rec, off);
 }
 
-/* H'210F24. Room made in the three lists for a run of entries.
+/* H'21D5E4. Whether an entry may go in the list at all: its record's own
+ * byte H'17 has to be one of H'02 to H'0E. */
+static u8 queue_item_listable(u16 n)
+{
+    const u8 cat = REG8(stitch_record(n) + 0x17);
+
+    return (u8)((cat >= 0x02 && cat <= 0x0E) ? 0x01 : 0x00);
+}
+
+/* H'21D698. An entry taken out of the list, and the position it was at --
+ * nought when the list is empty or it was not in it. */
+static u16 queue_list_drop(u16 at)
+{
+    const u16 pos = list_position((const u16 *)0x0011A6D2UL, at);
+
+    if (REG16(0x0011A6D2UL) == 0 || pos == 0) return 0x0000;
+
+    list_delete((u16 *)0x0011A6D2UL, pos);
+    return pos;
+}
+
+/* H'21D646. Room made in the list at H'11A6D2 for one entry.
  *
- * H'210BF6 says how long the run is -- the entry asked for plus every
- * category-1 entry after it -- and the whole run has to fit: adding it to
- * H'11AEF6 must not take the total past H'3C, and when it would, H'119E9A is
- * raised and nothing is inserted.
+ * THIRTY-ONE instructions, and ONE list. A full list -- H'0400 entries --
+ * takes nothing, nor does an entry queue_item_listable refuses, and an entry
+ * already in the list is taken out before it is put back at the end.
  *
- * Otherwise one slot is opened in H'11A6D2 for the entry itself, and then
- * one slot in each of H'11AEF6 and H'11AE2C for every entry of the run. */
+ * V2's H'210F24 is fifty-three and works on three lists: it asks
+ * queue_run_length how long the run is, refuses when adding it to H'11AEF6
+ * would pass H'64, and then opens a slot in H'11AFC0 for the entry and one
+ * in each of H'11AEF6 and H'11AE2C for every entry of the run. None of that
+ * is here -- V1 reads H'11AEF6 and H'11AE2C nowhere in the routine.
+ */
 void queue_make_room(u16 at)
 {
-    const u16 run = queue_run_length(at);
-    short i;
-    u16 put = at;
+    if (REG16(0x0011A6D2UL) == 0x0400) return;
+    if (queue_item_listable(at) == 0) return;
 
-    /* H'210F3E. The list holds H'64 stitches here, sixty in V3. */
-    if ((short)(REG16(0x0011AEF6UL) + run) > 0x0064) {
-        REG8(0x0011A662UL) = 0x01;
-        return;
+    if (list_position((const u16 *)0x0011A6D2UL, at) != 0) {
+        (void)queue_list_drop(at);
     }
 
     list_insert((u16 *)0x0011A6D2UL, (u16)(REG16(0x0011A6D2UL) + 1), at);
-    REG16(0x0011A6C0UL) = REG16(0x0011A6D2UL);
-
-    for (i = 1; i <= (short)run; i++) {
-        list_insert((u16 *)0x0011AEF6UL, (u16)(REG16(0x0011AEF6UL) + 1),
-                    (u16)(REG16(0x0011AE2AUL) + REG16(0x0011AEF6UL) + 1));
-        list_insert((u16 *)0x0011AE2CUL, (u16)(REG16(0x0011AE2CUL) + 1), put);
-        put++;
-    }
 }
 
 /* H'2226BC. One entry added to the queue.

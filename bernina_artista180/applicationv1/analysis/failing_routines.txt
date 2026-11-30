@@ -1,34 +1,27 @@
-bar_width 60->40
 demo_screen_step
 foot_offset_apply
 foot_pressure_screen
 hoop_nudge_screen
-label_minutes 0000
 main_menu_screen
-message_show
 module_box4_press
-module_home_request asked, at five, latch set
 module_hoop_home
 module_hoop_leave
 module_measure_second
 module_pick_screen
 module_pick_screen_b
 module_scale_show
-module_send_step
 module_sew_screen
 module_stitch_marks_clear
 needle_position_apply
 number_keypad_screen
 panel_marks_screen
 panel_strips_drop_4e
-pattern_defaults_load
 pattern_list_screen
 pattern_strip_restore
 picker_strip_screen
 picture_choice_screen
 queue_delete_entry
 queue_edit_press
-queue_save_ranges
 queue_strip_screen
 scan_items
 screen_body_08
@@ -42,4 +35,3 @@ sew_picture_box
 sew_settings_screen
 stitch_begin
 stitch_length_screen
-stitch_variants_build

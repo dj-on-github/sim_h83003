@@ -2156,72 +2156,89 @@ void sew_param_b_put(u8 v)
     (void)sew_param_b_set(v);
 }
 
-/* H'2012EC. One pattern's working copy written back into flash.
+/* H'201094. One pattern's working copy written back into flash.
  *
  * The catalogue's own byte at H'16 gets bit 7 raised -- "this one has been
- * changed" -- in the copy at H'0E4010 and in flash, and the four parameter
- * bytes beside it go from the copy into the table at H'57B6D6. Then the
- * three defaults are read back, which is what makes the change take.
+ * changed" -- in the copy at H'115DAE and in flash, and then NINE bytes go
+ * out to the pattern's ten-byte record at H'57D000, in the same shape
+ * pattern_defaults_load reads them back in:
+ *
+ *   +0     H'115C84          +4     H'FFFEEC
+ *   +1/+2  H'115C86, bit 6 of H'115D95 picking which
+ *   +3     H'FFFEEA          +5     H'115D88
+ *   +6..7  the word at H'110D00
+ *   +8..9  the word at H'110D02
+ *
+ * The low nibble of H'115D9B is cleared in RAM on the way through -- the
+ * byte is not written to flash at all -- and the defaults are read back at
+ * the end, which is what makes the change take.
+ *
+ * V2's H'2012EC writes FOUR bytes into four-byte records at H'57B6D6.
  */
 void pattern_settings_write(u16 n)
 {
-    const u32 entry = ITEM_TABLE + (u32)((u16)(n * ITEM_STRIDE));
-    const u32 copy  = 0x00115DAEUL + (u32)((u16)(n << 4));
-    u8 mark = REG8(entry + 0x16);
-    u8 k;
+    const u32 rec  = stitch_record(n);
+    const u32 copy = 0x00115DAEUL + (u32)((u16)(n << 4));
+    const u32 dst  = 0x0057D000UL + (u32)((u16)((u16)0x000A * n));
+    u8 mark = REG8(rec + 0x16);
 
     FLASH_BUSY |= 0x20;
 
     REG8(copy) = (u8)(REG8(copy) | 0x80);
     mark = (u8)(mark | 0x80);
-    rom_flash_write(&mark, entry + 0x16, 1);
+    rom_flash_write(&mark, rec + 0x16, 1);
 
-    for (k = 0; k < 4; k++) {
-        rom_flash_write((const void *)(copy + 1 + k),
-                        0x0057D000UL + (u32)((u16)(n << 2)) + k, 1);
+    rom_flash_write((const void *)0x00115C84UL, dst + 0, 1);
+    if (REG8(0x00115D95UL) & 0x40) {
+        rom_flash_write((const void *)0x00115C86UL, dst + 2, 1);
+    } else {
+        rom_flash_write((const void *)0x00115C86UL, dst + 1, 1);
     }
+
+    REG8(0x00115D9BUL) = (u8)(REG8(0x00115D9BUL) & 0xF0);
+
+    rom_flash_write((const void *)0x00FFFEEAUL, dst + 3, 1);
+    rom_flash_write((const void *)0x00FFFEECUL, dst + 4, 1);
+    rom_flash_write((const void *)0x00115D88UL, dst + 5, 1);
+    rom_flash_write((const void *)0x00110D00UL, dst + 6, 2);
+    rom_flash_write((const void *)0x00110D02UL, dst + 8, 2);
 
     FLASH_BUSY &= (u8)~0x20;
     pattern_defaults_load();
 }
 
-/* H'2022A0. The pattern the machine is on written back -- and with it every
- * unlisted entry that belongs to it.
+/* H'20127C. The pattern at H'115CB2 written back -- and with it the whole
+ * run, when the run is one.
  *
- * The run is found by walking forward past the category-1 entries and then
- * back again counting them; a category of H'10 means the whole run is one
- * pattern and all of it is written, and anything else means only the one
- * the machine is actually on.
+ * The walk back is the same six instructions as stitch_working_refresh's:
+ * while the record's byte H'17 reads H'01 the entry is a continuation, so
+ * one step back and ask again. A head of H'0F means a run of sixteen and
+ * all of them are written; anything else means the one at H'115CB2.
+ *
+ * V2's H'2022A0 starts from H'FFFEE0 plus H'FFFEFD, walks forward and then
+ * back counting, and takes a head of H'10 for the run -- none of which is
+ * here.
  */
 void pattern_settings_store(void)
 {
-    u16 at = (u16)(REG16(0x00FFFEE0UL) + (u16)REG8(0x00FFFEFDUL));
-    const u16 first = at;
-    u8 run = 0;
+    u16 at = REG16(0x00115CB2UL);
     u8 cat;
 
-    cat = REG8(ITEM_TABLE + (u32)((u16)(at * ITEM_STRIDE)) + ITEM_CATEGORY);
-
-    do {
-        at = (u16)(at + 1);
-        cat = REG8(ITEM_TABLE + (u32)((u16)(at * ITEM_STRIDE)) + ITEM_CATEGORY);
-    } while (cat == 0x01);
-
-    do {
-        run = (u8)(run + 1);
+    for (;;) {
+        cat = REG8(stitch_record(at) + 0x17);
+        if (cat != 0x01) break;
         at = (u16)(at - 1);
-        cat = REG8(ITEM_TABLE + (u32)((u16)(at * ITEM_STRIDE)) + ITEM_CATEGORY);
-    } while (cat == 0x01);
+    }
 
-    if (cat == 0x10) {
-        u8 k;
+    if (cat == 0x0F) {
+        u8 n;
 
-        for (k = 0; k < run; k++) {
+        for (n = 0; n <= 0x0F; n++) {
             pattern_settings_write(at);
             at = (u16)(at + 1);
         }
         return;
     }
 
-    pattern_settings_write(first);
+    pattern_settings_write(REG16(0x00115CB2UL));
 }

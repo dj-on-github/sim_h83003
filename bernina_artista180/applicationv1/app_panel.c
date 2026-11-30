@@ -1964,7 +1964,7 @@ static void picture_choice(u16 index, u32 picture, u32 second, u8 code)
 
 u8 picture_choice_screen(void)
 {
-    u16 value = 0, index = 0;
+    u16 value = 0, index;
     u8  hit = touch_hit(0x0001, 0x000A, &value, &index);
 
     if (hit != 0x03) hit = screen_leave_check(&value, 0x00);
@@ -2026,7 +2026,7 @@ u8 picture_choice_screen(void)
  */
 u8 needle_choice_screen(void)
 {
-    u16 index = 0, value = 0;
+    u16 index, value = 0;
     u8 answer;
 
     answer = touch_hit(0x0001, 0x0008, &value, &index);
