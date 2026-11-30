@@ -945,17 +945,19 @@ void analog_input_init(void)
  *
  * Nothing happens while the motor is running: bit 7 of H'110D04.
  */
+/* H'206B3C. All four motors asked for the same thing, and the demand held.
+ *
+ * The four tests are a conjunction, each one of them "is it H'01", and the
+ * H'110D04 test comes FIRST: V2 works out an "idle" flag with the four
+ * tests inverted, lets H'FFFED6 answer H'05 as well, and asks H'110D04
+ * afterwards. */
 void foot_demand_hold(void)
 {
-    u8 idle = 0x01;
-
-    if (REG8(0x00FFFED0UL) == 0x01) idle = 0x00;
-    if (REG8(0x00FFFED2UL) == 0x01) idle = 0x00;
-    if (REG8(0x00FFFED4UL) == 0x01) idle = 0x00;
-    if (REG8(0x00FFFED6UL) == 0x01 || REG8(0x00FFFED6UL) == 0x05) idle = 0x00;
-
     if (REG8(0x00110D04UL) & 0x80) return;
-    if (idle == 0x01) return;
+    if (REG8(0x00FFFED0UL) != 0x01) return;
+    if (REG8(0x00FFFED2UL) != 0x01) return;
+    if (REG8(0x00FFFED4UL) != 0x01) return;
+    if (REG8(0x00FFFED6UL) != 0x01) return;
 
     REG8(0x00119DC4UL) = REG8(0x00FFFEC1UL);
     REG8(0x00FFFEF7UL) |= 0x80;

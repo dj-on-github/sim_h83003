@@ -11,24 +11,14 @@ foot_pressure_screen
 foot_ramp
 foot_test_step state=00
 foot_test_step state=08
-hitbox_select_current preview numbers differ
-hitbox_select_current screen H'44 second half
-hitbox_select_current with the preview
 home_state_b
 hook_pos_apply
 hoop_nudge_screen
 input_state_init
-isr_millisecond
 isr_motors_12 feed state=05 target=20
 isr_motors_12 feed state=08 target=20
 isr_motors_12 feed state=09 target=20
 isr_motors_12 needle state=05 target=20
-item_preview cat=01
-item_preview cat=04
-item_preview cat=05
-item_preview cat=0F
-item_preview cat=10
-item_preview_stitch
 key_and_diag
 label_colours_picture
 label_minutes 0000
@@ -36,7 +26,6 @@ link_claim owner=07 held=00
 link_claim owner=07 held=03
 link_claim owner=07 held=07
 main_menu_screen
-menu_repick
 menu_six_categories
 menu_three_lists
 menu_twelve_choice
@@ -46,12 +35,6 @@ module_buffers_clear want=00 slot=03
 module_buffers_clear want=04 slot=00
 module_buffers_clear want=11 slot=07
 module_busy
-module_colour_bitmap
-module_colour_bitmap index=00 first
-module_colour_bitmap index=00 hoop moved
-module_colour_bitmap index=01 second
-module_colour_bitmap index=02 third, moved
-module_colour_bitmap index=03 fourth
 module_colour_check
 module_edge_service H'FFFEF7=02
 module_edge_service H'FFFEF7=04
@@ -75,7 +58,6 @@ motor_b_init
 motor_c_init
 motor_d_init
 motor_preset step=7
-ms_counters_tick
 needle_demand_apply
 needle_position_apply
 needle_stop_service
@@ -88,7 +70,6 @@ panel_service_idle
 panel_strips_drop_4e
 pattern_defaults_load
 pattern_list_screen
-pattern_reset_current
 pattern_strip_restore
 picker_strip_screen
 picture_choice_screen
@@ -108,18 +89,13 @@ queue_edit_press
 queue_flags_group_end
 queue_flags_reset
 queue_get_bit7
-queue_get_high4
 queue_get_low6
-queue_group_count
 queue_group_restart
 queue_group_start
-queue_put_params
-queue_record_fill
 queue_row_back
 queue_save_ranges
 queue_step_flags_first
 queue_step_next
-queue_step_or_stop
 queue_strip_back
 queue_strip_screen
 redraw_pattern
@@ -140,31 +116,23 @@ sew_edge_off_b
 sew_lamp_service
 sew_latch_7D4_7
 sew_limit_6BB
-sew_limits_apply
 sew_mechanism_service
-sew_param_a_set
-sew_param_b_set
 sew_params_writeback
 sew_picture_box
-sew_position_sense
 sew_settings_screen
 sew_stop_flags_clear
 sew_watch_7DE
 stitch_advance
 stitch_begin
 stitch_length_screen
-stitch_length_shown
 stitch_state_init
 stitch_variants_build
 stop_countdown_set
 thread_demand_apply
 tick_all
-tick_slice_1
 touch_allowed run=80 pend=00 code=0083
 touch_allowed run=80 pend=00 code=008E
-touch_cal_screen
 touch_hit on screen 30
 touch_hit on screen 44
 trim_to_eeprom
 variant_advance
-variant_step

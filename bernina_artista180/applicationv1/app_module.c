@@ -555,21 +555,32 @@ u8 module_running(void)
 
 /* H'232C0E. Two edges left by the interrupt in H'FFFEF7, each handed to the
  * link as an owner and then cleared. H'01 means neither was waiting. */
+/* H'232C0E. Either of the two edges in H'FFFEF7 stops the module: the
+ * state goes to H'09, the motor is told to stop, the two "it is stopping"
+ * bytes go up, the edge is cleared and the link is dropped.
+ *
+ * The same nine stores on each arm, written out twice in the original. V2
+ * claims the link with owner H'09 or H'1C instead, through a routine; V1
+ * does none of that. */
 u8 module_edge_service(void)
 {
     const u8 edges = REG8(0x00FFFEF7UL);
+    u8 bit;
 
-    if (edges & 0x02) {
-        link_claim(0x09);
-        REG8(0x00FFFEF7UL) &= (u8)~0x02;
-        return 0x00;
-    }
-    if (edges & 0x04) {
-        link_claim(0x1C);
-        REG8(0x00FFFEF7UL) &= (u8)~0x04;
-        return 0x00;
-    }
-    return 0x01;
+    if (edges & 0x02)      bit = 0x02;
+    else if (edges & 0x04) bit = 0x04;
+    else                   return 0x01;
+
+    REG8(0x00110C98UL) = 0x09;
+    REG8(0x00FFFEC7UL) |= 0x40;
+    REG8(0x00FFFEC3UL) = 0x00;
+    REG8(0x00110CDAUL) = 0x01;
+    REG8(0x00110CBAUL) = 0x01;
+    REG8(0x00FFFEF7UL) &= (u8)~bit;
+    REG8(0x00FFFEC4UL) |= 0x20;
+    REG8(0x00110C8EUL) &= (u8)~0x02;
+    REG8(0x00110C8EUL) &= (u8)~0x01;
+    return 0x00;
 }
 
 /* UNREACHABLE in this build, and kept only as transcription.
@@ -1134,7 +1145,8 @@ void label_colours_picture(void)
     char buf[4];
     u8 drawn = 0;
 
-    if (REG8(0x00110CBDUL) > 0x3C) {
+    /* H'22E2C8. H'1B is the limit here; V2's is H'3C. */
+    if (REG8(0x00110CBDUL) > 0x1B) {
         REG16(0x00110C8AUL) |= 0x0400;
         return;
     }

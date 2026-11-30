@@ -1817,7 +1817,7 @@ void stop_countdown_set(u8 at_half)
     }
 }
 
-/* H'203476. Whether this stitch is one the machine may stop on.
+/* H'201ED2. Whether this stitch is one the machine may stop on.
  *
  * A stop that has come due clears itself and lets the presser foot back
  * down. Then, if the position has reached the last few stitches of the

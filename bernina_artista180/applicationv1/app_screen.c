@@ -1653,11 +1653,21 @@ void queue_strip_scroll_down(void)
 /* H'224AE2. Walking back from entry [from], where the row it is on begins
  * and how far along that row the walk got.
  *
- * The widths are added up backwards until one more would pass the right
- * edge, or until the first entry of the queue is reached. The entry the row
- * starts with goes back through [first]. */
+ * The widths are added up backwards until the entry AFTER [from] would no
+ * longer fit past the one just measured. That width is taken once, before
+ * the loop, out of the entry at [from] + 1, and the test is
+ * next + right + 1 against the right edge -- so what the loop is really
+ * asking is whether the row could still be drawn forwards from here.
+ *
+ * There is no test against the first entry of the queue: the loop has one
+ * way out and the callers' own head tests are what keep it off the start.
+ * V2 asks both, and answers x - 1 with [first] one further on when it is
+ * the edge that stopped it, which is a different number in a different
+ * place. */
 u16 queue_row_back(u16 *first, u16 from)
 {
+    const u16 next =
+        header_word_0((const u8 *)queue_strip_picture((u16)(from + 1)));
     u16 x = STRIP_X0;
     short i = (short)from;
 
@@ -1665,14 +1675,9 @@ u16 queue_row_back(u16 *first, u16 from)
         const u32 picture = queue_strip_picture((u16)i);
         const u16 right = (u16)(header_word_0((const u8 *)picture) + x);
 
-        if ((short)(u16)(right + 1) > (short)STRIP_X1 ||
-            (u16)(PICK_FIRST + 1) == (u16)i) {
-            if ((u16)(PICK_FIRST + 1) == (u16)i) {
-                *first = (u16)i;
-                return right;
-            }
-            *first = (u16)(i + 1);
-            return (u16)(x - 1);
+        if ((short)(u16)((u16)(next + right) + 1) > (short)STRIP_X1) {
+            *first = (u16)i;
+            return right;
         }
 
         x = (u16)(right + 1);

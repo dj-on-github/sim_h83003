@@ -698,72 +698,67 @@ void sew_width_limit_set(u8 fresh)
     REG8(0xFFFEEAUL) = (u8)(REG8(0x00115D9BUL) & 0x0F);
 }
 
-/* H'2022B4. Steps the variant on by itself.
+/* H'2022B4. The variant walked on, and the stop points watched.
  *
- * On a pattern with more than one variant the machine can be left to run
- * through them, and what decides when to move on is either the free-running
- * counter at H'FFFF00 against the four limits, or -- when H'FFFEF8 bit 0
- * says the pattern is timed rather than measured -- a count of stitches.
- * H'115D89 is which of the four limits is being watched.
+ * The handwheel position is the BYTE at H'FFFEF2 throughout, and the gate
+ * is a plain comparison against H'CC: V2 works a span out from two bus
+ * bytes and compares a word at H'11A4BA against it, and asks H'115D95 as
+ * well. The four stop points are the bytes H'115D8A to H'115D8D, not V2's
+ * words at H'11A4BA to H'11A4C0; each arm answers one of them and H'FA,
+ * and nothing is written to H'11A375.
  *
- * The window is worked out from two bytes on the bus scaled by H'64/H'0F,
- * which is how far the machine travels in the time it takes to decide.
- * H'11A375 is set three steps ahead of a change so the display has warning.
+ * Bit 0 of H'FFFEF8 splits the routine in two. With it up the walk is
+ * driven by the count at H'110CFE and the state at H'115D89 remembers
+ * where in the four it is; with it down the variant steps on by itself and
+ * the stop points are set from the position.
  */
 void variant_advance(void)
 {
-    u16 now  = REG16(0xFFFF00UL);
-    u16 sum  = (u16)((u16)bus_byte_10() + (u16)bus_byte_11());
-    u16 span = (u16)((u32)((u32)0x0064 * (u32)sum) / 0x000FUL);
-    u8  st;
+    const u8 now = REG8(0x00FFFEF2UL);
+    u8 st;
 
-    if (REG8(0xFFFEFDUL) == 0x02) return;
+    if (REG8(0x00FFFEFDUL) == 0x02) return;
 
     if (!(REG8(0x00110D04UL) & 0x08) && !(REG8(0x00110D09UL) & 0x20)) {
-        if ((u16)(REG16(0x0011A4BAUL) + span) > now) return;
-        if (!(REG8(0x00115D95UL) & 0x02)) return;
+        if (now < 0xCC) return;
     }
 
     if (REG8(0x00FFFEF8UL) & 0x01) {
         if (REG8(0x00110D09UL) & 0x20) {
             REG8(0x00110D09UL) &= (u8)~0x20;
             REG8(0x00115D84UL) = (u8)(REG8(0x00115D84UL) + 1);
-            if (REG8(0x00115D84UL) >= REG8(0x00115D86UL)) REG8(0x00115D84UL) = 0;
+            if (REG8(0x00115D84UL) >= REG8(0x00115D86UL)) {
+                REG8(0x00115D84UL) = 0x00;
+            }
 
             if (REG16(0x00110CFEUL) >= 0x0002) {
                 if (REG8(0x00115D89UL) == 0x01) {
                     REG16(0x00110D00UL) = REG16(0x00110CFEUL);
-                    REG16(0x00110D02UL) = REG16(0x00110CFEUL);
-                    REG8(0x00115D89UL) = 0;
-                    if (REG8(0x00115D87UL) == 0x01) {
-                        REG8(0x00110D04UL) |= 0x08;
-                        REG8(0xFFFEFAUL) |= 0x80;
-                        REG8(0xFFFEF7UL) &= (u8)~0x08;
-                    }
+                    REG8(0x00115D89UL) = 0x00;
                 } else {
                     REG16(0x00110D02UL) = REG16(0x00110CFEUL);
                     REG8(0x00115D89UL) = 0x01;
                     REG8(0x00110D04UL) |= 0x08;
-                    REG8(0xFFFEFAUL) |= 0x80;
-                    REG8(0xFFFEF7UL) &= (u8)~0x08;
+                    REG8(0x00FFFEFAUL) |= 0x80;
                 }
-                REG16(0x00110CFEUL) = 0;
+                REG16(0x00110CFEUL) = 0x0000;
             }
             return;
         }
 
-        {
-            u16 edge = (REG8(0x00115D89UL) == 0) ? REG16(0x00110D02UL)
-                                               : REG16(0x00110D00UL);
-            if ((u16)(REG16(0x00110CFEUL) + 1) >= edge) {
-                REG8(0x00115D89UL) = (u8)((REG8(0x00115D89UL) == 0) ? 0x01 : 0x00);
+        if (REG8(0x00115D89UL) == 0x00) {
+            if ((u16)(REG16(0x00110CFEUL) + 1) >= REG16(0x00110D02UL)) {
+                REG8(0x00115D89UL) = 0x01;
                 variant_step();
-                REG16(0x00110CFEUL) = 0;
-            } else if ((u16)(REG16(0x00110CFEUL) + 3) >= edge) {
-                REG8(0x0011A375UL) = 0x01;
-            } else {
-                REG8(0x0011A375UL) = 0x00;
+                REG16(0x00110CFEUL) = 0x0000;
             }
+            return;
+        }
+
+        if ((u16)(REG16(0x00110CFEUL) + 1) >= REG16(0x00110D00UL)) {
+            REG8(0x00115D89UL) = 0x00;
+            variant_step();
+            REG16(0x00110CFEUL) = 0x0000;
         }
         return;
     }
@@ -773,13 +768,13 @@ void variant_advance(void)
         REG8(0x00115D84UL) = (u8)(REG8(0x00115D84UL) + 1);
         if (REG8(0x00115D84UL) >= REG8(0x00115D86UL)) REG8(0x00115D84UL) = 0;
 
-        if ((u16)(REG16(0x0011A4BAUL) + 0x000A) <= now) {
+        if (now >= 0x22) {
             REG8(0x00110D04UL) |= 0x08;
-            REG8(0xFFFEFAUL) |= 0x80;
-            REG8(0xFFFEF7UL) &= (u8)~0x08;
-            REG16(0x0011A4C0UL) = (u16)(now - 1);
-            REG16(0x0011A4BCUL) = (u16)(now - 1);
-            REG8(0x00115D88UL) = (u8)((u8)(now - 1) - REG8(0x00115D8AUL));
+            REG8(0x00FFFEFAUL) |= 0x80;
+            REG8(0x00115D8DUL) = (u8)(now - 1);
+            REG8(0x00115D8BUL) = (u8)(now - 1);
+            REG8(0x00115D88UL) =
+                (u8)((u8)(now - 1) - REG8(0x00115D8AUL));
             REG8(0x00115D89UL) = 0x02;
         }
         return;
@@ -787,43 +782,27 @@ void variant_advance(void)
 
     st = REG8(0x00115D89UL);
     if (st == 0x00) {
-        if (now <= REG16(0x0011A4BAUL)) {
+        if (now <= REG8(0x00115D8AUL) || now >= 0xFA) {
             REG8(0x00115D89UL) = (u8)(st + 1);
             variant_step();
-        } else if ((u16)(now + 0xFFFD) <= REG16(0x0011A4BAUL)) {
-            REG8(0x0011A375UL) = 0x01;
-        } else {
-            REG8(0x0011A375UL) = 0x00;
         }
     } else if (st == 0x01) {
-        if (now >= REG16(0x0011A4BCUL)) {
+        if (now >= REG8(0x00115D8BUL) && now <= 0xFA) {
             REG8(0x00115D89UL) = (u8)(st + 1);
             variant_step();
-        } else if ((u16)(now + 0x0003) <= REG16(0x0011A4BCUL)) {
-            REG8(0x0011A375UL) = 0x01;
-        } else {
-            REG8(0x0011A375UL) = 0x00;
         }
     } else if (st == 0x02) {
-        if (now <= REG16(0x0011A4BEUL)) {
+        if (now <= REG8(0x00115D8CUL) || now >= 0xFA) {
             REG8(0x00115D89UL) = (u8)(st + 1);
             variant_step();
-        } else if ((u16)(now + 0xFFFD) <= REG16(0x0011A4BEUL)) {
-            REG8(0x0011A375UL) = 0x01;
-        } else {
-            REG8(0x0011A375UL) = 0x00;
         }
     } else if (st == 0x03) {
-        if (now >= REG16(0x0011A4C0UL)) {
-            REG8(0x00115D89UL) = 0;
+        if (now >= REG8(0x00115D8DUL) && now <= 0xFA) {
+            REG8(0x00115D89UL) = 0x00;
             variant_step();
-        } else if ((u16)(now + 0x0003) <= REG16(0x0011A4C0UL)) {
-            REG8(0x0011A375UL) = 0x01;
-        } else {
-            REG8(0x0011A375UL) = 0x00;
         }
     } else {
-        REG8(0x00115D89UL) = 0;
+        REG8(0x00115D89UL) = 0x00;
     }
 }
 
