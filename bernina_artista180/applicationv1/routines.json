@@ -50377,6 +50377,31 @@
    "fillBase": "f104"
   },
   {
+   "name": "panel_field_update (field 4D)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "210DBE",
+    "regs": {
+     "er6": "4D"
+    },
+    "stack": {
+     "4": "2:00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_panel_field_update",
+    "regs": {
+     "er0": "4D",
+     "er1": "0"
+    }
+   },
+   "fillBase": "f104"
+  },
+  {
    "name": "panel_field_update (field 44 unchanged)",
    "boot": 1900000,
    "seed": {},
@@ -50396,6 +50421,31 @@
     "symbol": "_panel_field_update",
     "regs": {
      "er0": "44",
+     "er1": "0"
+    }
+   },
+   "fillBase": "f105"
+  },
+  {
+   "name": "panel_field_update (field 4D unchanged)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "210DBE",
+    "regs": {
+     "er6": "4D"
+    },
+    "stack": {
+     "4": "2:00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_panel_field_update",
+    "regs": {
+     "er0": "4D",
      "er1": "0"
     }
    },
@@ -50427,6 +50477,31 @@
    "fillBase": "f104"
   },
   {
+   "name": "panel_field_update (field 4F)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "210DBE",
+    "regs": {
+     "er6": "4F"
+    },
+    "stack": {
+     "4": "2:00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_panel_field_update",
+    "regs": {
+     "er0": "4F",
+     "er1": "0"
+    }
+   },
+   "fillBase": "f104"
+  },
+  {
    "name": "panel_field_update (field 46 unchanged)",
    "boot": 1900000,
    "seed": {},
@@ -50446,6 +50521,31 @@
     "symbol": "_panel_field_update",
     "regs": {
      "er0": "46",
+     "er1": "0"
+    }
+   },
+   "fillBase": "f105"
+  },
+  {
+   "name": "panel_field_update (field 4F unchanged)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "210DBE",
+    "regs": {
+     "er6": "4F"
+    },
+    "stack": {
+     "4": "2:00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_panel_field_update",
+    "regs": {
+     "er0": "4F",
      "er1": "0"
     }
    },
@@ -50477,6 +50577,31 @@
    "fillBase": "f104"
   },
   {
+   "name": "panel_field_update (field 50)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "210DBE",
+    "regs": {
+     "er6": "50"
+    },
+    "stack": {
+     "4": "2:00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_panel_field_update",
+    "regs": {
+     "er0": "50",
+     "er1": "0"
+    }
+   },
+   "fillBase": "f104"
+  },
+  {
    "name": "panel_field_update (field 47 unchanged)",
    "boot": 1900000,
    "seed": {},
@@ -50496,6 +50621,31 @@
     "symbol": "_panel_field_update",
     "regs": {
      "er0": "47",
+     "er1": "0"
+    }
+   },
+   "fillBase": "f105"
+  },
+  {
+   "name": "panel_field_update (field 50 unchanged)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "210DBE",
+    "regs": {
+     "er6": "50"
+    },
+    "stack": {
+     "4": "2:00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_panel_field_update",
+    "regs": {
+     "er0": "50",
      "er1": "0"
     }
    },

@@ -10,10 +10,6 @@ foot_test_step state=08
 hook_pos_apply
 hoop_nudge_screen
 input_state_init
-isr_motors_12 feed state=05 target=20
-isr_motors_12 feed state=08 target=20
-isr_motors_12 feed state=09 target=20
-isr_motors_12 needle state=05 target=20
 key_and_diag
 label_minutes 0000
 link_claim owner=07 held=00
@@ -36,17 +32,12 @@ module_scale_show
 module_send_step
 module_sew_screen
 module_stitch_marks_clear
-motor_a_init
-motor_b_init
-motor_c_init
-motor_d_init
 motor_preset step=7
 needle_demand_apply
 needle_position_apply
 number_keypad_screen
 panel_field_update
 panel_marks_screen
-panel_selection_check
 panel_strips_drop_4e
 pattern_defaults_load
 pattern_list_screen
@@ -58,10 +49,7 @@ queue_delete_entry
 queue_edit_press
 queue_flags_group_end
 queue_flags_reset
-queue_get_bit7
-queue_get_low6
 queue_group_restart
-queue_group_start
 queue_save_ranges
 queue_step_flags_first
 queue_step_next
@@ -80,18 +68,13 @@ service_pass
 service_readings
 settings_menu_screen
 sew_lamp_service
-sew_params_writeback
 sew_picture_box
 sew_settings_screen
-sew_watch_7DE
 stitch_advance
 stitch_begin
 stitch_length_screen
-stitch_state_init
 stitch_variants_build
 thread_demand_apply
 tick_all
-touch_allowed run=80 pend=00 code=0083
-touch_allowed run=80 pend=00 code=008E
 touch_hit on screen 30
 touch_hit on screen 44

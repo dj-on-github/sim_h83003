@@ -1044,15 +1044,20 @@ void dialog_show(u16 which)
 
 /* H'217BD6. The settings menu: thirteen boxes, ten of them a screen change.
  *
- * H'119E8A is the "something was changed" flag: finding it set on the way in
- * writes the whole settings block out to flash, says so, and raises
- * H'1158B4 so that box H'0D knows to go back to the screen the change came
- * from rather than to the remembered one.
- *
  * Box H'0C is the odd one -- it has no screen number of its own, so the one
  * left in the register from the slot argument is used, which is screen 1.
  * That is in the original and is reproduced; it looks like an omission
- * rather than a choice, but it is what the machine does. */
+ * rather than a choice, but it is what the machine does.
+ *
+ * Three things the port carried that V1 has not got. The first pass is one
+ * store, H'11A662, and no screen_stack_push: H'217BDE is the whole arm.
+ * There is no H'119E8A block at all -- V2 writes the settings block out to
+ * flash on the way in when that flag is set and says so; H'217BE6 goes
+ * straight to the hit test. And box H'0D does not pop the stack: H'217D5A
+ * begins with screen_mark_repaint.
+ *
+ * Box H'08 is settings_save, not V2's dialog; dialog_show is not in this
+ * build. */
 static void settings_menu_goto(u8 screen)
 {
     screen_switch(screen, 0x01, 0x00);
@@ -1062,19 +1067,7 @@ u8 settings_menu_screen(u8 first_pass)
 {
     u16 value = 0, index = 0;
 
-    if (first_pass != 0) {
-        screen_stack_push();
-        REG8(0x0011A662UL) = 0x01;
-    }
-
-    if (REG8(0x00119E8AUL) != 0) {
-        sew_picture_box();
-        settings_save(0x00);
-        REG8(0x00119E8AUL) = 0x00;
-        message_show(0x001D);
-        REG8(0x00119E8DUL) = 0x01;
-        REG8(0x001158B4UL) = 0x01;
-    }
+    if (first_pass != 0) REG8(0x0011A662UL) = 0x01;
 
     if (touch_hit(0x0001, 0x000D, &value, &index) != 0x03) return 0x00;
     message_show_held(index);
@@ -1095,15 +1088,14 @@ u8 settings_menu_screen(u8 first_pass)
     case 0x0006: settings_menu_goto(0x2C); break;
     case 0x0007: settings_menu_goto(0x2F); break;
     case 0x0009: settings_menu_goto(0x28); break;
-    case 0x000A: settings_menu_goto(0x4A); break;
+    case 0x000A: settings_menu_goto(0x31); break;   /* H'217D3C; V2's is H'4A */
     case 0x000C: settings_menu_goto(0x01); break;   /* see above */
 
-    case 0x0008: break;    /* V2 puts dialog 1 up; no such screen here */
+    case 0x0008: settings_save(0x00); break;   /* H'217D14 */
 
     case 0x000B: break;             /* in the table, and doing nothing */
 
     case 0x000D:
-        screen_stack_pop();
         screen_mark_repaint(REG8(0x00115886UL));
         if (REG8(0x001158B4UL) != 0) {
             screen_switch(REG8(0x00115886UL), 0x01, 0x00);
@@ -1237,7 +1229,10 @@ void panel_field_update(u16 which, u8 fresh)
                         0x0011AF20UL, 0x00111332UL);
         break;
 
-    case 0x0044: {
+    /* H'210E7E's key list is 1..H'0A, H'0C, H'4D, H'4F, H'50. V2's last
+     * three are H'44, H'46 and H'47; these three are the same fields nine
+     * higher, which is how V1 numbers them. */
+    case 0x004D: {
         const u16 v = (u16)(REG8(0x00FFFEF5UL) & 0x04);
 
         if (REG16(0x0011AF36UL) != v) {
@@ -1247,11 +1242,11 @@ void panel_field_update(u16 which, u8 fresh)
         break;
     }
 
-    case 0x0046:
+    case 0x004F:
         panel_field_pic((u16)REG8(0x00FFFEFDUL),
                         0x0011AF38UL, 0x001113AEUL);
         break;
-    case 0x0047:
+    case 0x0050:
         panel_field_plain((u16)(REG8(0x00FFFEF8UL) & 0x01), 0x0011AF3AUL);
         break;
 
