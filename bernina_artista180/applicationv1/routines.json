@@ -116300,7 +116300,10 @@
     "symbol": "_screen_dispatch"
    },
    "steps": 40000000,
-   "fillBase": "f353"
+   "fillBase": "f353",
+   "fill": {
+    "115892:1": "01"
+   }
   },
   {
    "name": "screen_body_2D (laid out again)",
@@ -116313,7 +116316,8 @@
    },
    "fill": {
     "11A661:1": "00",
-    "11A662:1": "01"
+    "11A662:1": "01",
+    "115892:1": "01"
    },
    "original": {
     "addr": "21DD14"
@@ -116334,7 +116338,8 @@
     "110D21": "00"
    },
    "fill": {
-    "11A661:1": "00"
+    "11A661:1": "00",
+    "115892:1": "01"
    },
    "original": {
     "addr": "21DD14"
@@ -116355,7 +116360,8 @@
     "110D21": "00"
    },
    "fill": {
-    "11A674:1": "78"
+    "11A674:1": "78",
+    "115892:1": "01"
    },
    "original": {
     "addr": "21DD14"
@@ -116382,7 +116388,10 @@
     "symbol": "_screen_dispatch"
    },
    "steps": 40000000,
-   "fillBase": "f995"
+   "fillBase": "f995",
+   "fill": {
+    "115892:1": "01"
+   }
   },
   {
    "name": "module_box_clear (a plain one)",
@@ -148673,6 +148682,488 @@
     "symbol": "_service_motor_home"
    },
    "steps": 2000000
+  },
+  {
+   "name": "bar_needle value=00 fresh",
+   "boot": 1900000,
+   "fillBase": "f101",
+   "fill": {
+    "FFFEED:1": "14"
+   },
+   "original": {
+    "addr": "20D13E",
+    "regs": {
+     "er6": "00"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "4:00040000",
+     "A": "2:02"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_bar_needle",
+    "regs": {
+     "er0": "00",
+     "er1": "01",
+     "er2": "00040000"
+    },
+    "stack": {
+     "7": "1:02"
+    }
+   }
+  },
+  {
+   "name": "bar_needle value=14 fresh",
+   "boot": 1900000,
+   "fillBase": "f101",
+   "fill": {
+    "FFFEED:1": "14"
+   },
+   "original": {
+    "addr": "20D13E",
+    "regs": {
+     "er6": "14"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "4:00040000",
+     "A": "2:02"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_bar_needle",
+    "regs": {
+     "er0": "14",
+     "er1": "01",
+     "er2": "00040000"
+    },
+    "stack": {
+     "7": "1:02"
+    }
+   }
+  },
+  {
+   "name": "bar_needle value=27 fresh",
+   "boot": 1900000,
+   "fillBase": "f101",
+   "fill": {
+    "FFFEED:1": "14"
+   },
+   "original": {
+    "addr": "20D13E",
+    "regs": {
+     "er6": "27"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "4:00040000",
+     "A": "2:02"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_bar_needle",
+    "regs": {
+     "er0": "27",
+     "er1": "01",
+     "er2": "00040000"
+    },
+    "stack": {
+     "7": "1:02"
+    }
+   }
+  },
+  {
+   "name": "bar_needle value=28 fresh",
+   "boot": 1900000,
+   "fillBase": "f101",
+   "fill": {
+    "FFFEED:1": "14"
+   },
+   "original": {
+    "addr": "20D13E",
+    "regs": {
+     "er6": "28"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "4:00040000",
+     "A": "2:02"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_bar_needle",
+    "regs": {
+     "er0": "28",
+     "er1": "01",
+     "er2": "00040000"
+    },
+    "stack": {
+     "7": "1:02"
+    }
+   }
+  },
+  {
+   "name": "bar_needle value=29 fresh",
+   "boot": 1900000,
+   "fillBase": "f101",
+   "fill": {
+    "FFFEED:1": "14"
+   },
+   "original": {
+    "addr": "20D13E",
+    "regs": {
+     "er6": "29"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "4:00040000",
+     "A": "2:02"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_bar_needle",
+    "regs": {
+     "er0": "29",
+     "er1": "01",
+     "er2": "00040000"
+    },
+    "stack": {
+     "7": "1:02"
+    }
+   }
+  },
+  {
+   "name": "bar_needle value=50 fresh",
+   "boot": 1900000,
+   "fillBase": "f101",
+   "fill": {
+    "FFFEED:1": "14"
+   },
+   "original": {
+    "addr": "20D13E",
+    "regs": {
+     "er6": "50"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "4:00040000",
+     "A": "2:02"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_bar_needle",
+    "regs": {
+     "er0": "50",
+     "er1": "01",
+     "er2": "00040000"
+    },
+    "stack": {
+     "7": "1:02"
+    }
+   }
+  },
+  {
+   "name": "bar_needle value=14 limit at the top",
+   "boot": 1900000,
+   "fillBase": "f101",
+   "fill": {
+    "FFFEED:1": "28"
+   },
+   "original": {
+    "addr": "20D13E",
+    "regs": {
+     "er6": "14"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "4:00040000",
+     "A": "2:02"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_bar_needle",
+    "regs": {
+     "er0": "14",
+     "er1": "01",
+     "er2": "00040000"
+    },
+    "stack": {
+     "7": "1:02"
+    }
+   }
+  },
+  {
+   "name": "bar_needle value=14 limit nought",
+   "boot": 1900000,
+   "fillBase": "f101",
+   "fill": {
+    "FFFEED:1": "00"
+   },
+   "original": {
+    "addr": "20D13E",
+    "regs": {
+     "er6": "14"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "4:00040000",
+     "A": "2:02"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_bar_needle",
+    "regs": {
+     "er0": "14",
+     "er1": "01",
+     "er2": "00040000"
+    },
+    "stack": {
+     "7": "1:02"
+    }
+   }
+  },
+  {
+   "name": "bar_needle value=14 limit with its top bit",
+   "boot": 1900000,
+   "fillBase": "f101",
+   "fill": {
+    "FFFEED:1": "94"
+   },
+   "original": {
+    "addr": "20D13E",
+    "regs": {
+     "er6": "14"
+    },
+    "stack": {
+     "4": "2:01",
+     "6": "4:00040000",
+     "A": "2:02"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_bar_needle",
+    "regs": {
+     "er0": "14",
+     "er1": "01",
+     "er2": "00040000"
+    },
+    "stack": {
+     "7": "1:02"
+    }
+   }
+  },
+  {
+   "name": "bar_needle 20->30",
+   "boot": 1900000,
+   "fillBase": "f101",
+   "fill": {
+    "FFFEED:1": "14",
+    "119E1A:2": "0020",
+    "119E1C:2": "0059",
+    "119E1E:2": "0014",
+    "119E20:2": "0000",
+    "119E22:2": "0059"
+   },
+   "original": {
+    "addr": "20D13E",
+    "regs": {
+     "er6": "30"
+    },
+    "stack": {
+     "4": "2:00",
+     "6": "4:00040000",
+     "A": "2:02"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_bar_needle",
+    "regs": {
+     "er0": "30",
+     "er1": "00",
+     "er2": "00040000"
+    },
+    "stack": {
+     "7": "1:02"
+    }
+   }
+  },
+  {
+   "name": "bar_needle 30->20",
+   "boot": 1900000,
+   "fillBase": "f101",
+   "fill": {
+    "FFFEED:1": "14",
+    "119E1A:2": "0030",
+    "119E1C:2": "0040",
+    "119E1E:2": "0014",
+    "119E20:2": "0000",
+    "119E22:2": "0059"
+   },
+   "original": {
+    "addr": "20D13E",
+    "regs": {
+     "er6": "20"
+    },
+    "stack": {
+     "4": "2:00",
+     "6": "4:00040000",
+     "A": "2:02"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_bar_needle",
+    "regs": {
+     "er0": "20",
+     "er1": "00",
+     "er2": "00040000"
+    },
+    "stack": {
+     "7": "1:02"
+    }
+   }
+  },
+  {
+   "name": "bar_needle 20->20",
+   "boot": 1900000,
+   "fillBase": "f101",
+   "fill": {
+    "FFFEED:1": "14",
+    "119E1A:2": "0020",
+    "119E1C:2": "0059",
+    "119E1E:2": "0014",
+    "119E20:2": "0000",
+    "119E22:2": "0059"
+   },
+   "original": {
+    "addr": "20D13E",
+    "regs": {
+     "er6": "20"
+    },
+    "stack": {
+     "4": "2:00",
+     "6": "4:00040000",
+     "A": "2:02"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_bar_needle",
+    "regs": {
+     "er0": "20",
+     "er1": "00",
+     "er2": "00040000"
+    },
+    "stack": {
+     "7": "1:02"
+    }
+   }
+  },
+  {
+   "name": "bar_needle the mark moved",
+   "boot": 1900000,
+   "fillBase": "f101",
+   "fill": {
+    "FFFEED:1": "1E",
+    "119E1A:2": "0020",
+    "119E1C:2": "0059",
+    "119E1E:2": "0014",
+    "119E20:2": "0000",
+    "119E22:2": "0059"
+   },
+   "original": {
+    "addr": "20D13E",
+    "regs": {
+     "er6": "20"
+    },
+    "stack": {
+     "4": "2:00",
+     "6": "4:00040000",
+     "A": "2:02"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_bar_needle",
+    "regs": {
+     "er0": "20",
+     "er1": "00",
+     "er2": "00040000"
+    },
+    "stack": {
+     "7": "1:02"
+    }
+   }
+  },
+  {
+   "name": "bar_needle the flag up",
+   "boot": 1900000,
+   "fillBase": "f101",
+   "fill": {
+    "FFFEED:1": "14",
+    "FFFEE5:1": "80",
+    "119E1A:2": "0020",
+    "119E1C:2": "0059",
+    "119E1E:2": "0014",
+    "119E20:2": "0000",
+    "119E22:2": "0059"
+   },
+   "original": {
+    "addr": "20D13E",
+    "regs": {
+     "er6": "20"
+    },
+    "stack": {
+     "4": "2:00",
+     "6": "4:00040000",
+     "A": "2:02"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_bar_needle",
+    "regs": {
+     "er0": "20",
+     "er1": "00",
+     "er2": "00040000"
+    },
+    "stack": {
+     "7": "1:02"
+    }
+   }
+  },
+  {
+   "name": "bar_needle the flag down again",
+   "boot": 1900000,
+   "fillBase": "f101",
+   "fill": {
+    "FFFEED:1": "14",
+    "FFFEE5:1": "00",
+    "119E1A:2": "0020",
+    "119E1C:2": "0059",
+    "119E1E:2": "0014",
+    "119E20:2": "0080",
+    "119E22:2": "0059"
+   },
+   "original": {
+    "addr": "20D13E",
+    "regs": {
+     "er6": "20"
+    },
+    "stack": {
+     "4": "2:00",
+     "6": "4:00040000",
+     "A": "2:02"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_bar_needle",
+    "regs": {
+     "er0": "20",
+     "er1": "00",
+     "er2": "00040000"
+    },
+    "stack": {
+     "7": "1:02"
+    }
+   }
   }
  ],
  "fills": {

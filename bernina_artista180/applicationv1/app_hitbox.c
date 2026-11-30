@@ -1321,12 +1321,18 @@ void long_to_decimal(u32 v, char *out)
     }
 }
 
-/* H'210148. The third bar: the needle position, drawn across rather than up
+/* H'20D13E. The third bar: the needle position, drawn across rather than up
  * and down. The same shape as the two above -- the whole thing on [fresh],
  * only the difference otherwise, then the limit mark moved and taken off or
  * put back -- with its own four remembered words at H'119E1A.
  *
  * A value of H'28 is the top of it, and the scale is 3.2 pixels a step.
+ *
+ * The address was H'210148, which is V2's and lands mid-instruction in V1.
+ * Two differences come with the right one: the LIMIT IS NOT AN ARGUMENT --
+ * H'20D1FA, H'20D2D4, H'20D352 and H'20D386 all read H'FFFEED and mask
+ * H'7F, where V2 is passed it -- and the test that blacks the top of the
+ * bar is H'20D1AC's `below H'28', not V2's H'27.
  */
 #define BAR_N_X0    0x0094
 #define BAR_N_X1    0x00A6
@@ -1338,14 +1344,15 @@ static u16 bar_n_pixel(long v)
     return (u16)(BAR_N_BASE - (u16)(int)((float)v * 3.2f + 0.5f));
 }
 
-void bar_needle(u16 value, u16 limit, u8 fresh, u32 buffer, u8 colour)
+void bar_needle(u16 value, u8 fresh, u32 buffer, u8 colour)
 {
+    const u16 limit = (u16)(u8)(REG8(0x00FFFEEDUL) & 0x7F);
     u16 y;
 
     if (fresh != 0) {
         y = bar_n_pixel((long)(short)value);
         draw_rect(BAR_N_X0, y, BAR_N_X1, BAR_N_BASE, buffer, colour, 0x01);
-        if ((short)value < 0x0027) {
+        if ((short)value < 0x0028) {
             draw_rect(BAR_N_X0, BAR_N_TOP, BAR_N_X1, (u16)(y - 1),
                       buffer, 0x00, 0x01);
         }

@@ -1474,7 +1474,7 @@ u8 sew_param_b_get2(void);
 void stitch_width_put(u8 v);
 void sew_param_a_put(u8 v);
 void sew_param_b_put(u8 v);
-void bar_needle(u16 value, u16 limit, u8 fresh, u32 buffer, u8 colour);
+void bar_needle(u16 value, u8 fresh, u32 buffer, u8 colour);
 void pattern_settings_write(u16 n);
 void pattern_default_restore(void);
 void pattern_settings_store(void);

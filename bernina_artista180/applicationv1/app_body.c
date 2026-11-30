@@ -2553,15 +2553,21 @@ void screen_body_2A(void)
     (void)max_speed_screen(0x00);
 }
 
+/* H'220D1A, screen H'2C: the presser-foot pressure, on the needle bar.
+ *
+ * H'220E2E and H'220E5C: both passes draw the bar. The port had neither
+ * call, because the bar_needle it would have called carried V2's address. */
 void screen_body_2C(void)
 {
     if (REG8(0x0011A661UL) != 0) {
         setting_screen_lay_out(0x00114096UL);
         REG8(0x0011A661UL) = 0x00;
+        bar_needle((u16)REG8(0x00FFFEECUL), 0x01, LCD_FRAME_A, 0x02);
         (void)foot_pressure_screen(0x01);
     }
 
     (void)foot_pressure_screen(0x00);
+    bar_needle((u16)REG8(0x00FFFEECUL), 0x00, LCD_FRAME_A, 0x02);
 }
 
 /* H'224738, screen H'08: the big packed picture.
@@ -3722,10 +3728,14 @@ void screen_body_2D(void)
                     REG16(0x0011A66EUL), REG16(0x0011A670UL),
                     REG16(0x0011A66CUL), LCD_SCRATCH, LCD_FRAME_A);
         REG8(0x0011A661UL) = 0x00;
+        /* H'220F70 and H'220F9E: both passes draw the needle bar, the same
+         * two calls screen H'2C makes. The port had neither. */
+        bar_needle((u16)REG8(0x00FFFEECUL), 0x01, LCD_FRAME_A, 0x02);
         (void)needle_position_screen(0x01);
     }
 
     (void)needle_position_screen(0x00);
+    bar_needle((u16)REG8(0x00FFFEECUL), 0x00, LCD_FRAME_A, 0x02);
 }
 
 /* H'21DD14. What the machine does with a pass: the screen it is on, run.
