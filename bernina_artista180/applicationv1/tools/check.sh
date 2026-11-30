@@ -21,6 +21,13 @@
 # a run is using invalidates it from that case on -- that happened once and
 # cost a whole run. Give a parallel check its own IMG.
 #
+# The IMAGE is the only thing that matters. app.sym is read ONCE, before the
+# first case (compare_routines.dart:328), so rebuilding while a run is in
+# flight does not move the symbols under it -- a run was stopped on the
+# belief that it did, and did not need to be. routines.json is read once
+# too; editing it mid-run only makes tally.py count against the wrong
+# total, which is what the "want" below is taken early for.
+#
 # tools/tally.py does the counting, and its header explains the three ways a
 # case can fail and why two of them must not be added together.
 set -e
