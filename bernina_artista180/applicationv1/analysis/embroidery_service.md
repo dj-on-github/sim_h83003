@@ -48,13 +48,11 @@ makes calls to 49 distinct addresses.
     H'232AD4  itu1_borrow                  a case names it
     H'232B2E  itu1_return                  a case names it
     H'234452  module_running               a comment names it
-    H'2349EC  link_claim                   a comment names it
     H'234CFA  module_lid_check             a comment names it
     H'234FA2  module_design_outline        a case names it
     H'23C972  queue_items_renumber         a comment names it
 
 Three of those claims are wrong and want checking before they are used:
-H'2349EC is claimed by link_claim, which V1 has not got (see app_hitbox.c);
 H'23C972 is claimed by queue_items_renumber, and it is a ROM thunk --
 JMP @@H'58 -- not an application routine; and H'23284A is claimed by
 stitch_reset_current in a comment and by module_state_clear in a case, which
@@ -82,7 +80,6 @@ early returns.
     H'232328   1078 bytes
     H'2342DE    228 bytes
     H'234634    540 bytes
-    H'234850    412 bytes
     H'234BC2    312 bytes
     H'234E36    320 bytes
     H'235D66    690 bytes
@@ -111,7 +108,6 @@ and do not return on either side.
 
 Fifteen are left: H'228CE2, H'22CFA6, H'22D642, H'22D70C, H'22D9A8,
 H'22DF78, H'22E37C, H'22E8FE, H'22F1EA, H'22F892, H'232328, H'234634,
-H'234850, H'2349EC, H'234BC2, H'234E36, H'235D66 and H'236018's two arms.
 Seventeen, counting the two arms separately.
 
 ## The order to take them in
@@ -143,3 +139,18 @@ Two cases fail on account of the stub, and both are new:
 main_loop_normal's diff is four bytes -- H'110CAC, H'110CAE, H'110CE4,
 H'110CE5 -- because the original gets as far as starting the link up and the
 stub does not. That is the first state, and it is where the work starts.
+
+## Written since this note was made
+
+H'234850 is `module_stop_message` -- the third of the four message
+services, message H'08 with the countdown in H'11EF64.  Its last step
+clears bit 5 of H'110C8A, the word the gate in embroidery_service reads
+the low half of, and sends a H'07.  Step four does not reload the
+countdown, which is the one way it differs from H'234BC2 and H'234E36.
+
+H'2349EC is `module_owner_message` -- message H'05 with a beep, reached
+while the owner latch H'110CDB is up.  The countdown is three passes, not
+H'46, and the gate is three deep: H'11EF37 down or bit 2 of H'FFFEC1 down
+puts the latch down and does nothing; H'110CB2 up holds everything.  The
+last step puts the latch and H'11EF37 down together and arms H'110CDE
+when H'110CD1 is the second kind of slot and the module has not answered.

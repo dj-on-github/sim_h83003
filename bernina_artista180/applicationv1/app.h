@@ -1350,6 +1350,8 @@ void module_colour_blink(void);
 void module_present_edge(void);
 void module_busy_message(void);
 u8 module_lid_message(void);
+void module_stop_message(void);
+void module_owner_message(void);
 void module_box34_pick(u8 three);
 void module_lit_box(u16 box);
 void module_box3_grey(void);

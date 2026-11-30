@@ -6639,8 +6639,6 @@ STUB(module_sub_22F1EA, 22F1EA)   /*  384 bytes */
 STUB(module_sub_22F892, 22F892)   /*  542 bytes */
 STUB(module_sub_232328, 232328)   /* 1078 bytes */
 STUB(module_sub_234634, 234634)   /*  540 bytes */
-STUB(module_sub_234850, 234850)   /*  412 bytes */
-STUB(module_sub_2349EC, 2349EC)   /*  the owner service, see link_claim */
 STUB(module_sub_235D66, 235D66)   /*  690 bytes */
 
 /* The slot's byte H'05, which both of the message services below put the
@@ -6649,6 +6647,177 @@ static u8 module_slot_byte5(void)
 {
     return REG8(0x00115903UL +
         (u32)(long)(short)(u16)((u16)(0x000C * (u16)REG8(0x00115C6EUL))));
+}
+
+/* H'234850. Message H'08, the same six steps again with H'11EF64 for the
+ * countdown. Every step but the first puts H'110CC9 down.
+ *
+ * Reached from embroidery_service when bit 5 of H'110C8B is up, and the
+ * last step clears that bit -- through the WORD at H'110C8A, as H'234994
+ * does -- and sends a H'07. Step four does NOT reload the countdown with
+ * H'7D, which the other three services do. */
+void module_stop_message(void)
+{
+    const u8 st = REG8(0x00110CBAUL);
+
+    if (st == 0x00) {
+        message_state_clear();
+        REG16(0x0011EF64UL) = 0x0046;
+        REG8(0x00110CBAUL) = (u8)(REG8(0x00110CBAUL) + 1);
+        REG8(0x00110CC9UL) = 0x00;
+        return;
+    }
+
+    REG8(0x00110CC9UL) = 0x00;
+
+    if (st == 0x01) {
+        if (REG16(0x0011EF64UL) != 0) {
+            REG16(0x0011EF64UL) = (u16)(REG16(0x0011EF64UL) - 1);
+            return;
+        }
+        if (REG8(0x0011A661UL) != 0) {
+            REG16(0x0011EF64UL) = 0x0046;
+            return;
+        }
+        REG16(0x0011EF64UL) = 0x007D;
+        REG8(0x00110CBAUL) = (u8)(REG8(0x00110CBAUL) + 1);
+        return;
+    }
+
+    if (st == 0x02) {
+        message_show(0x0008);
+        REG8(0x00110CBAUL) = (u8)(REG8(0x00110CBAUL) + 1);
+        return;
+    }
+
+    if (st == 0x03) {
+        if (message_state_held() != 0) {
+            REG8(0x00110CBAUL) = (u8)(REG8(0x00110CBAUL) + 1);
+        }
+        return;
+    }
+
+    if (st == 0x04) {
+        if (REG16(0x0011EF64UL) != 0) {
+            REG16(0x0011EF64UL) = (u16)(REG16(0x0011EF64UL) - 1);
+            return;
+        }
+        if (REG8(0x0011A661UL) != 0) {
+            REG16(0x0011EF64UL) = 0x0046;
+            return;
+        }
+        REG8(0x00110CBAUL) = (u8)(REG8(0x00110CBAUL) + 1);
+        return;
+    }
+
+    if (st != 0x05) return;
+
+    if (REG8(0x0011EEC0UL) != 0) return;
+    if (REG8(0x0011EED8UL) != 0) return;
+
+    message_state_clear();
+    REG8(0x00110CBAUL) = 0x00;
+    REG16(0x00110C8AUL) = (u16)(REG16(0x00110C8AUL) & ~0x0020);
+    REG8(0x0011EEC3UL) = 0x07;
+    link_send_start();
+
+    if (REG8(0x00110CC2UL) == 0x04) {
+        module_box6_press(REG8(0x00110CC7UL));
+    } else if (REG8(0x00110CC2UL) == 0x08) {
+        module_box4_press(module_slot_byte5());
+    }
+}
+
+/* H'2349EC. Message H'05, the fourth of the four, with a countdown of
+ * THREE passes rather than H'46 and a beep when the message goes up.
+ *
+ * This is the one embroidery_service reaches while H'110CDB -- the link's
+ * owner latch -- is up, and the gate is three deep: H'11EF37 down, or bit
+ * 2 of H'FFFEC1 down, puts the latch down and does nothing, and H'110CB2 up
+ * holds everything. The last step clears the latch and H'11EF37 with it,
+ * and arms H'110CDE when the slot is the second kind and the module has not
+ * answered. */
+void module_owner_message(void)
+{
+    const u8 st = REG8(0x00110CBAUL);
+
+    if (st == 0x00) {
+        if (REG8(0x0011EF37UL) == 0) {
+            REG8(0x00110CDBUL) = 0x00;
+            return;
+        }
+        if (!(REG8(0xFFFEC1UL) & 0x04)) {
+            REG8(0x00110CDBUL) = 0x00;
+            return;
+        }
+        if (REG8(0x00110CB2UL) != 0) return;
+
+        message_state_clear();
+        REG16(0x0011EF66UL) = 0x0003;
+        REG8(0x00110CBAUL) = (u8)(REG8(0x00110CBAUL) + 1);
+        REG8(0x00110CC9UL) = 0x00;
+        return;
+    }
+
+    REG8(0x00110CC9UL) = 0x00;
+
+    if (st == 0x01) {
+        if (REG16(0x0011EF66UL) != 0) {
+            REG16(0x0011EF66UL) = (u16)(REG16(0x0011EF66UL) - 1);
+            return;
+        }
+        if (REG8(0x0011A661UL) != 0) {
+            REG16(0x0011EF66UL) = 0x0003;
+            return;
+        }
+        REG16(0x0011EF66UL) = 0x0003;
+        REG8(0x00110CBAUL) = (u8)(REG8(0x00110CBAUL) + 1);
+        return;
+    }
+
+    if (st == 0x02) {
+        message_show(0x0005);
+        message_beep(0x0003);
+        REG8(0x00110CBAUL) = (u8)(REG8(0x00110CBAUL) + 1);
+        return;
+    }
+
+    if (st == 0x03) {
+        if (message_state_held() != 0) {
+            REG8(0x00110CBAUL) = (u8)(REG8(0x00110CBAUL) + 1);
+        }
+        return;
+    }
+
+    if (st == 0x04) {
+        if (REG16(0x0011EF66UL) != 0) {
+            REG16(0x0011EF66UL) = (u16)(REG16(0x0011EF66UL) - 1);
+            return;
+        }
+        if (REG8(0x0011A661UL) != 0) {
+            REG16(0x0011EF66UL) = 0x0003;
+            return;
+        }
+        REG8(0x00110CBAUL) = (u8)(REG8(0x00110CBAUL) + 1);
+        return;
+    }
+
+    if (st != 0x05) return;
+
+    message_state_clear();
+    REG8(0x00110CBAUL) = 0x00;
+    REG8(0x00110CDBUL) = 0x00;
+    REG8(0x0011EF37UL) = 0x00;
+
+    if (REG8(0x00110CD1UL) == 0x01 && !(REG8(0x00110C8FUL) & 0x01)) {
+        REG8(0x00110CDEUL) = 0x01;
+    }
+
+    if (REG8(0x00110CC2UL) == 0x04) {
+        module_box6_press(REG8(0x00110CC7UL));
+    } else if (REG8(0x00110CC2UL) == 0x08) {
+        module_box4_press(module_slot_byte5());
+    }
 }
 
 /* H'234BC2. Message H'09 put up and taken down again, over six steps of
@@ -7227,14 +7396,14 @@ static void module_requests_service(void)
     if (REG8(0x00110CD9UL) != 0) (void)module_lid_message();
     if (REG8(0x00110CD7UL) != 0) (void)module_lid_check();
     if (REG8(0x00110CDAUL) != 0) module_busy_message();
-    if (REG8(0x00110CDBUL) != 0) module_sub_2349EC();
+    if (REG8(0x00110CDBUL) != 0) module_owner_message();
 
     module_sub_228CE2();
     module_count_report();
 
     /* H'22BC20 reads the WORD at H'110C8A and tests bit 5 of its low half,
      * which is bit 5 of the byte at H'110C8B. */
-    if (REG8(0x00110C8BUL) & 0x20) module_sub_234850();
+    if (REG8(0x00110C8BUL) & 0x20) module_stop_message();
 
     if ((REG8(0x00110C8DUL) & 0x08) || REG8(0x00110CB4UL) != 0) {
         module_sub_22D70C();
