@@ -880,18 +880,10 @@ static void module_state_0D(u8 *wait)
         module_home_request();
     }
 
-    {
-        const u8 s = REG8(0x00FFFEC6UL);
-
-        if (s == 0x00 || s == 0x05) {
-            if (REG8(0x00FFFEC7UL) & 0x01) {
-                REG8(0x00FFFEC4UL) |= 0x20;
-                REG8(0x00110C98UL) = 0x09;
-                link_claim(0x1A);
-            }
-        }
-    }
-
+    /* H'22C550. One test of H'FFFEC6, not three: nought or H'05 puts H'14
+     * in H'FFFECB and that is the whole arm. The port had an H'FFFEC7 bit 0
+     * test in front of it with a link_claim(H'1A), which is V2's and which
+     * nothing in V1 does. */
     {
         const u8 s = REG8(0x00FFFEC6UL);
 
@@ -901,80 +893,61 @@ static void module_state_0D(u8 *wait)
     REG8(0x00110CCBUL) = 0x01;
     REG8(0x00110CC9UL) = 0x01;
 
-    if (module_edge_service() == 0) {
-        REG8(0x00110CC5UL) = 0x01;
-        module_home_request();
-    }
+    /* H'22C56E. The answer is thrown away: V1 calls it and goes straight on
+     * to the H'FFFEC0 test. */
+    (void)module_edge_service();
 
-    if (REG8(0x00FFFEC0UL) == 0x01) { module_lost_home(); return; }
-
-    if ((REG8(0x00FFFEC4UL) & 0x10) && (REG8(0x00FFFEC7UL) & 0x01)) {
-        if (REG8(0x00FFFEC3UL) == 0) REG8(0x00FFFEC7UL) |= 0x40;
-        if (REG8(0x00FFFEC1UL) & 0x02) {
-            REG8(0x00FFFEC7UL) |= 0x40;
-            REG8(0x00FFFEC3UL) = 0x00;
-        }
-    }
-
+    /* H'22C572. Nothing between the edge service and this: the port had an
+     * H'FFFEC0 == H'01 test, an H'FFFEC4 bit 4 and H'FFFEC7 bit 0 block, an
+     * H'11F336 block and a wait loop on H'FFFEC0, and V1 has none of them.
+     * H'11F336 does not occur once in V1's image. */
     if (REG8(0x00FFFEC0UL) != 0x05) return;
-
-    if (REG8(0x0011F336UL) == 0x01) {
-        REG8(0x0011F336UL) = 0x00;
-        REG8(0x00110C98UL) = 0x09;
-        REG8(0x00FFFEC7UL) |= 0x40;
-        REG8(0x00FFFEC3UL) = 0x00;
-        REG8(0x00FFFEC4UL) |= 0x20;
-        REG8(0x00110C8EUL) &= (u8)~0x02;
-        REG8(0x00110C8EUL) &= (u8)~0x01;
-        return;
-    }
-
-    while (REG8(0x00FFFEC0UL) != 0x01) {
-        if (*wait == 0xFF) { *wait = 0x00; break; }
-        link_delay(0x0001);
-        *wait = (u8)(*wait + 1);
-    }
 
     if (REG8(0x0011EEC0UL) != 0 || REG8(0x0011EED8UL) != 0) {
         module_lost_home();
         return;
     }
 
-    REG16(0x00115C70UL) = 0x1FFF;
+    /* H'22C592. The message first, then the sentinel. */
     REG8(0x0011EEC3UL) = 0x03;
     REG8(0x00115C4AUL) = 0x01;
+    REG16(0x00115C70UL) = 0x1FFF;
     link_send_start();
     link_delay(0x0008);
 
     if (REG16(0x00115C70UL) == 0x1FFF) { module_lost_home(); return; }
 
+    /* H'22C5EE. Four stores, and the last is bit 0 of H'110C8E. The port
+     * had module_home_request and a link_claim(H'10) instead. */
     if (REG8(0x00110C92UL) == 0x02) {
-        REG8(0x00110CC5UL) = 0x00;
-        module_home_request();
+        REG8(0x00110C98UL) = 0x00;
         REG8(0x00FFFEC4UL) |= 0x20;
-        link_claim(0x10);
+        REG8(0x00110C9CUL) = 0x00;
+        REG8(0x00110C8EUL) &= (u8)~0x01;
         return;
     }
 
     REG8(0x00FFFEC1UL) &= (u8)~0x20;
 
+    /* H'22C62A. Two stores. The port wrote H'11F337 and H'FFFED1 as well,
+     * and neither is in V1's arm. */
     if (REG8(0x00110C92UL) == 0x04) {
         REG8(0x00FFFECBUL) = 0x14;
-        REG8(0x0011F337UL) = REG8(0x00FFFED1UL);
-        REG8(0x00FFFED1UL) = 0x28;
         REG8(0x00110C98UL) = 0x0D;
         return;
     }
 
     if (REG8(0x00110C92UL) == 0x05) REG8(0x00FFFEC1UL) |= 0x20;
 
+    /* H'22C656. The state goes to H'09 here, not H'0C -- H'0C belongs to
+     * the fall-through below -- and there is no link_delay and no H'11EF39,
+     * an address V1's image never names. */
     if (REG8(0x00110C92UL) == 0x01) {
         if (REG8(0x00110CC7UL) == 0) {
+            REG8(0x00110C98UL) = 0x09;
             REG8(0x00110CB0UL) = 0x01;
-            link_delay(0x0032);
             REG8(0x00FFFEC7UL) |= 0x40;
             REG8(0x00FFFEC3UL) = 0x00;
-            REG8(0x0011EF39UL) = 0x01;
         }
         if (REG8(0x00110CB0UL) == 0) {
             REG8(0x00110C8DUL) &= (u8)~0x01;
@@ -982,9 +955,11 @@ static void module_state_0D(u8 *wait)
             REG8(0x00FFFEC1UL) |= 0x20;
             label_colours_picture();
         }
-        REG8(0x00110C98UL) = 0x0C;
         return;
     }
+
+    /* H'22C6BC. Every other H'110C92 falls through to here. */
+    REG8(0x00110C98UL) = 0x0C;
 
     {
         float v;

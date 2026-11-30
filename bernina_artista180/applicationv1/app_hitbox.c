@@ -554,7 +554,14 @@ u8 screen_leave_check(u16 *out, u8 forced)
  * analysis/unplaced_routines.md, because fifteen of them sit in routines
  * whose own address is not V1 code.
  *
- * NO V1 ADDRESS. The port gave this H'2448D0, which is V2's; there is no
+ * UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere as of this pass: the two sites in module_state_0D
+ * went when that arm was read against V1's state H'0B at H'22C538, and
+ * the four that are left are in module_can_talk and
+ * module_pause_toggle, both of which are unreachable themselves.
+ *
+ * NO V1 ADDRESS either. The port gave this H'2448D0, which is V2's; there is no
  * V1 routine for it, and H'114D71 -- the byte it holds the owner in --
  * does not occur once in V1's image. Three of its six call sites went in
  * this pass with module_can_talk and module_pause_toggle; the three that
