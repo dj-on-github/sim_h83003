@@ -161,3 +161,53 @@ neither build.
 
 stroke_pick_screen is not one of them: it is the shared body of
 stroke_pick_screen_a and stroke_pick_screen_b, which both have cases.
+
+## Thirty-five V2 addresses down to ten
+
+tools/claimedaddr.py's "v2code" class is a routine whose comment names an
+address at or above H'23C980 -- past the end of V1's code at H'23C940 -- so
+the address is V2's, untranslated. There were thirty-five. Ten are left.
+
+Seven were placed by reading the one caller that settles them:
+
+    module_hoop_reset      H'246E5C -> H'236AB8
+    module_slot_is_plain   H'244828 -> H'2343C2
+    module_turn_fits       H'245848 -> H'2336E8
+    module_run_step        H'2412C8 -> H'231F46
+    module_hoop_screen     (none)   -> H'225394
+    module_panel_screen    (none)   -> H'227520
+    trim_screen            H'2229E2 -> H'21D042
+
+Eighteen more went the other way. A routine whose every caller is
+unreachable is unreachable, and that closes transitively: module_fetch_step
+and module_screen_tick are each the head of a chain, and module_menu_screen,
+module_slots_clear, module_pattern_send, module_pause_toggle and
+module_ask_time have no caller at all. Each now carries the UNREACHABLE note
+with its own chain written into it:
+
+    module_screen_tick   module_stitches_draw   module_stitches_walk
+    module_block_draw    pattern_record_at      plot_pixel_back
+    module_frame_front   pattern_half_extent    pattern_run_extent
+    module_stop_sequence pattern_mark_ready     stream_clear
+    module_slots_clear   module_panel_box       module_pattern_send
+    module_speed_show    module_ask_time        module_identify
+    module_link_once     link_owner_waiting     module_nothing_to_report
+
+module_fault_report and module_can_talk joined them from the other
+direction: the hoop-screen, panel-screen and module_run_step passes took
+away every one of their call sites.
+
+The ten that are left all have a live caller, so each has a V1 routine to
+find:
+
+    link_claim              six sites, and analysis/inherited_from_v2.md
+                            section 8 is about this one
+    link_counters_clear     module_state_clear, module_block_draw
+    module_area_clear_front module_design_outline
+    module_box_clear_back   module_colour_swatch
+    module_design_corners   module_design_outline
+    module_dots             module_dots_large, module_dots_small
+    module_hoop_sewable     module_start_step
+    module_minutes_left     module_state_0E
+    module_screen_free      module_settings_screen
+    module_start_step       module_sew_screen

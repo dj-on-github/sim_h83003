@@ -161,6 +161,13 @@ float float_sqrt(float x)
     return x / e + e * 0.25f;
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its two callers are module_stitches_walk and pattern_half_extent, and both are unreachable. Its address is V2's, above the end of V1's
+ * code at H'23C940, so there is nothing to point it at either.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'23F424. Finds one pattern's header in the stream at H'1081B7 and copies
  * it into the H'15-byte record the caller hands over.
  *
@@ -218,6 +225,13 @@ u8 pattern_record_at(u8 *rec, u8 index)
     return 0x01;
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its one caller is pattern_run_extent, which only module_fetch_step calls. Its address is V2's, above the end of V1's
+ * code at H'23C940, so there is nothing to point it at either.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'240350. How far one pattern reaches from its own centre, along each
  * axis, once its own scale and rotation are applied.
  *
@@ -288,6 +302,13 @@ void pattern_half_extent(u16 *half_w, u16 *half_h, u8 slot)
     }
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its one caller is module_fetch_step, which is unreachable and says so. Its address is V2's, above the end of V1's
+ * code at H'23C940, so there is nothing to point it at either.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'240176. Every pattern in the run taken together, and the current slot's
  * centre moved to the middle of the box that holds them all. Each pattern is
  * asked for its own reach around the centre it is pinned to, and the centres

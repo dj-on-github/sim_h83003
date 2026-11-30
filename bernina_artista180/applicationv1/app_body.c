@@ -1436,6 +1436,13 @@ void cursor_blink(u16 x, u16 y)
     REG16(0x0011B118UL) = 0x0000;
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: nothing in the C calls it, and it was already marked NOT PLACED. Its address is V2's, above the end of V1's
+ * code at H'23C940, so there is nothing to point it at either.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* NOT PLACED, and nothing in this build calls it. H'2481E2 is past the end
  * of V1's code at H'23C940, H'114D71 is not one of V1's bytes -- see
  * link_claim in app_hitbox.c for what V1 has instead -- and the routine has

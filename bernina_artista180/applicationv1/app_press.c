@@ -57,6 +57,13 @@ void label_percent_left(u8 value)
     text_left_94((const char *)0x0011EEF4UL);
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its one caller is module_fetch_step, which is unreachable and says so. Its address is V2's, above the end of V1's
+ * code at H'23C940, so there is nothing to point it at either.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'23C732. Stopping the module: four messages sent one after another, with
  * H'11A34A walking the steps and bit H'8000 of H'11A346 held up for the
  * whole run. The caller's step counter moves on at the end.
@@ -278,6 +285,13 @@ void module_cursor_erase(void)
     REG16(0x0011EF2EUL) = 0x0000;
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its one caller is module_menu_screen, which has no V1 address and which nothing calls. Its address is V2's, above the end of V1's
+ * code at H'23C940, so there is nothing to point it at either.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'2408C6. Bit 1 of H'110CDB set when there is a pattern to be going on
  * with: either one waiting in H'11A34C, or the current slot's record says
  * kind three. */
@@ -370,6 +384,13 @@ void module_restart(void)
     module_talk_end();
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: nothing in the C calls it. Its address is V2's, above the end of V1's
+ * code at H'23C940, so there is nothing to point it at either.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'247D12. Waits for the module to name itself: five bytes at the head of
  * the reply buffer against five in the machine's own identity block at
  * H'200103, tried up to H'9C4 times with a delay between. Returns H'01 when

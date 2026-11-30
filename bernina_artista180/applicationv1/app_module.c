@@ -770,6 +770,13 @@ u8 module_lid_sequence(void)
     return 0x01;
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its one caller is module_pattern_send, which nothing calls. Its address is V2's, above the end of V1's
+ * code at H'23C940, so there is nothing to point it at either.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'2482A0. The little picture box beside the module panel, in one of three
  * ways: cleared, drawn from H'34C148, or filled with colour two. Where it
  * goes depends on H'110CC2, and five of the twelve states have no box. */
@@ -914,6 +921,13 @@ void module_panel_blink(u8 on)
     REG16(0x0011EF3CUL) = 0x0000;
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: all seven of its call sites are inside module_fetch_step, which is unreachable and says so. Its address is V2's, above the end of V1's
+ * code at H'23C940, so there is nothing to point it at either.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'247858. The progress bar kept up to date, but only in state seven and
  * only while the link is unclaimed. Anything over a hundred is pinned to a
  * hundred unless it is exactly H'C8, which means finished. H'11F38E holds
@@ -1024,6 +1038,13 @@ void module_minutes_left(u8 mode)
     REG16(0x0011F37CUL) = REG16(0x0011EF34UL);
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: nothing in the C calls it. Its address is V2's, above the end of V1's
+ * code at H'23C940, so there is nothing to point it at either.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'2410FE. Message H'04/H'0E sent and then, on the next pass, the estimate
  * forgotten and the caller's step counter moved on. Both halves wait for the
  * link to be quiet. */
@@ -2849,6 +2870,13 @@ void module_pattern_screen(void)
  * screen that is kept in a buffer of its own.
  */
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its one caller is module_slots_clear, which nothing calls. Its address is V2's, above the end of V1's
+ * code at H'23C940, so there is nothing to point it at either.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'23F67C. The stitch stream cleared, the sibling of
  * H'232BE8's pattern store: H'1081B7 up to but not including H'10F6E7. */
 void stream_clear(void)
@@ -2898,6 +2926,13 @@ void module_label_mid_second(const char *str)
               (const u8 *)0x00115180UL);
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its one caller is module_fault_report, which went unreachable in this pass. Its address is V2's, above the end of V1's
+ * code at H'23C940, so there is nothing to point it at either.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'242C84. True when bit 6 of H'110C8F is down -- the bit the sewing screen
  * puts up when the module has something to report. */
 u8 module_nothing_to_report(void)
@@ -2966,6 +3001,13 @@ u8 module_colour_check(u8 asked)
     return 0x00;
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its two callers are module_block_draw and module_stitches_walk, and both are unreachable. Its address is V2's, above the end of V1's
+ * code at H'23C940, so there is nothing to point it at either.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'248096. One pixel in the back buffer. */
 void plot_pixel_back(u16 x, u16 y, u8 colour)
 {
@@ -3273,6 +3315,13 @@ u8 module_fault_report(u8 code)
     return 0x00;
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: nothing in the C calls it. Its address is V2's, above the end of V1's
+ * code at H'23C940, so there is nothing to point it at either.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'23F6AA. Every one of the twenty-eight slots put back to nothing: the
  * H'12-byte block at H'115A4E and the H'10-byte one at H'119F66, then the
  * dozen odds and ends that go with them and the stitch stream. */
@@ -3342,6 +3391,13 @@ static u8 link_idle3(void)
     return 0x01;
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its one caller is module_block_draw, which is itself unreachable. Its address is V2's, above the end of V1's
+ * code at H'23C940, so there is nothing to point it at either.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'247EE6 and H'247FBE. The hoop's own outline, drawn as four lines through
  * the corners at H'11EF02: x and y of A, then B, then C at H'11EF0C and D at
  * H'11EF0E. One draws into the front buffer and one into the back. */
@@ -4125,6 +4181,13 @@ void module_design_outline(void)
     }
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its one caller is module_stitches_walk, which is itself unreachable. Its address is V2's, above the end of V1's
+ * code at H'23C940, so there is nothing to point it at either.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'23E6EC. One block of the stitch stream drawn.
  *
  * A block's record says which of two kinds it is. Kind one is a one-bit
@@ -4197,6 +4260,13 @@ void module_block_draw(const u8 *rec, u8 colour, u8 mode)
     else if (mode == 0x02) module_frame_back(colour);
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its one caller is module_stitches_draw, which only module_screen_tick calls. Its address is V2's, above the end of V1's
+ * code at H'23C940, so there is nothing to point it at either.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'23E5CE. The stitch stream walked and drawn.
  *
  * [which] of H'FF is the whole of it: the buffer is blacked first, every
@@ -4244,6 +4314,13 @@ void module_stitches_walk(u8 which, u8 colour, u8 mode, u8 skip)
     }
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its one caller is module_screen_tick, which nothing calls. Its address is V2's, above the end of V1's
+ * code at H'23C940, so there is nothing to point it at either.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'23E59E. The whole stream drawn into the back buffer, and the design's
  * corners worked out to go with it. The slot's own block is the one left
  * out. */
@@ -4256,6 +4333,13 @@ void module_stitches_draw(void)
     module_design_corners();
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: nothing in the C calls it. Its address is V2's, above the end of V1's
+ * code at H'23C940, so there is nothing to point it at either.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'246102. What the module's screens do on a pass that is not a press.
  *
  * It is held off two ways. H'11EF6F counts H'7D passes down, and only when it
@@ -6120,6 +6204,13 @@ void module_number_label(short n, u16 x0, u16 y0, u16 x1, u16 y1, u16 mark)
     }
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: nothing in the C calls it. Its address is V2's, above the end of V1's
+ * code at H'23C940, so there is nothing to point it at either.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'242ABC, and NOTHING IN V1 CALLS IT: no JSR anywhere in H'200000..
  * H'250000 names the address. V2's pick arms call it; V1's two -- H'225326
  * and H'224F7E -- go straight from the slot stores to the attribute test,

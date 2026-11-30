@@ -423,6 +423,13 @@ void itu1_return(void)
     REG8(0x00110CE1UL) = 0x00;
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: nothing in the C calls it. Its address is V2's, above the end of V1's
+ * code at H'23C940, so there is nothing to point it at either.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'2464DA. The module link brought up once, the first time anything asks
  * for it. H'11F38B is the "has been" flag. */
 void module_link_once(void)
