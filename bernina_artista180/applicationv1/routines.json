@@ -242893,6 +242893,118 @@
     "11EED8": "00",
     "110C8E": "00"
    }
+  },
+  {
+   "name": "module_settings_screen (the hoop sent home, the link already idle)",
+   "boot": 1900000,
+   "steps": 40000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "227EF8",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_settings_screen",
+    "result": "r0l"
+   },
+   "fillBase": "f110",
+   "fill": {
+    "0E501B:01": "02"
+   },
+   "held": {
+    "11EEC0": "00",
+    "11EED8": "00",
+    "110C8E": "00"
+   }
+  },
+  {
+   "name": "module_settings_screen (the first switch asked, the link already idle)",
+   "boot": 1900000,
+   "steps": 40000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "227EF8",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_settings_screen",
+    "result": "r0l"
+   },
+   "fillBase": "f110",
+   "fill": {
+    "0E501B:01": "03"
+   },
+   "held": {
+    "11EEC0": "00",
+    "11EED8": "00",
+    "110C8E": "00"
+   }
+  },
+  {
+   "name": "module_settings_screen (the second switch asked, the link already idle)",
+   "boot": 1900000,
+   "steps": 40000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "227EF8",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_settings_screen",
+    "result": "r0l"
+   },
+   "fillBase": "f110",
+   "fill": {
+    "0E501B:01": "04"
+   },
+   "held": {
+    "11EEC0": "00",
+    "11EED8": "00",
+    "110C8E": "00"
+   }
+  },
+  {
+   "name": "module_settings_screen (the reporting turned over, the link already idle)",
+   "boot": 1900000,
+   "steps": 40000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "227EF8",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_settings_screen",
+    "result": "r0l"
+   },
+   "fillBase": "f110",
+   "fill": {
+    "0E501B:01": "05"
+   },
+   "held": {
+    "11EEC0": "00",
+    "11EED8": "00",
+    "110C8E": "00"
+   }
   }
  ],
  "fills": {

@@ -2186,14 +2186,15 @@ u8 module_settings_screen(void)
         screen_switch(0x20, 0x01, 0x00);
         return 0x00;
     }
-    /* NO CASE REACHES THE THREE ARMS BELOW, nor the screen switch in the
-     * H'02 arm above. module_hoop_home answers 1 only if the link stays
-     * quiet through four sends, and module_switches_ask ends in a wait
-     * that only an arriving frame clears, so with nothing on the other end
-     * of the link the first of them never answers and the other two never
-     * come back. The H'05 arm is reachable with the link busy, which is
-     * what the case for it does; with the link quiet its toggle stops in
-     * the same wait and neither side returns, so that case is dropped.
+    /* All four arms are now reached, and the "held" case input is what
+     * made them reachable -- this said no case could, because
+     * module_hoop_home answers 1 only if the link stays quiet through four
+     * sends and module_switches_ask ends in a wait only an arriving frame
+     * clears. Holding H'11EEC0, H'11EED8 and H'110C8E at nought is that
+     * quiet link, so four cases now enter the H'02, H'03, H'04 and H'05
+     * arms by setting box 1's value word and nothing else, and all four
+     * agree on both sides. The H'02 one runs three and a half million
+     * steps getting through the four sends.
      *
      * All four are verified by reading H'227EF8 against this instead, and
      * they agree: H'227FB8 and H'227FC6 are the two switch asks each
