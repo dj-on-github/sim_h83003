@@ -200,9 +200,16 @@ void main(List<String> argv) {
     entry.live = <int, int>{};
     cpu.mem.undoLog = entry.live;
 
-    seedFill(cpu, composeFill(c, fills));
+    // SEED FIRST, THEN FILL, which is the order compare_routines applies
+    // them in: it builds the seed list from "seed" and then appends the
+    // fill's ranges to the same list, so a key in both is the fill's value.
+    // This had them the other way round, and a case whose fill overrides
+    // its own seed -- hall_trim's H'119DE1 is one -- ran a different path
+    // here than in the comparison, so its arm read as never covered while
+    // the case was in fact taking it.
     (c['seed'] as Map<String, dynamic>? ?? const {})
         .forEach((k, v) => cpu.writeB(hex(k), hex(v)));
+    seedFill(cpu, composeFill(c, fills));
     final side = buildSide(c['rebuilt'] as Map<String, dynamic>, symbols);
     const sentinel = 0x00FFF800;
     const sp0 = 0x00FFF600;
