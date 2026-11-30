@@ -3016,19 +3016,20 @@ void module_area_restore(void)
 }
 
 /* H'2138F2. Box four lit or put back, and lit again from scratch when it was
- * in the kind that does not repaint. */
-/* H'2138F2. V3 works box four; this build works box H'17, which is the same
- * box on a panel whose boxes are numbered differently -- the hoop screen's
- * run from five to H'6A here and from one to H'19 there. */
+ * in the kind that does not repaint.
+ *
+ * The box is H'16 -- H'2138F8, H'21390C, H'213924 and H'21393C all hold it
+ * -- where V2's is H'17. Both builds number the hoop screen's boxes
+ * differently from V3's four, and the two numberings are one apart. */
 void module_box4_press(u8 on)
 {
     if (on != 0) {
-        if (hitbox_kind(0x0017) == 0x01) {
-            hitbox_set_state(0x0017, 0x0017, 0x00, 0);
+        if (hitbox_kind(0x0016) == 0x01) {
+            hitbox_set_state(0x0016, 0x0016, 0x00, 0);
         }
-        hitbox_set_state(0x0017, 0x0017, 0x01, 0);
+        hitbox_set_state(0x0016, 0x0016, 0x01, 0);
     } else {
-        hitbox_set_state(0x0017, 0x0017, 0x00, 0);
+        hitbox_set_state(0x0016, 0x0016, 0x00, 0);
     }
 }
 
@@ -5976,7 +5977,8 @@ void module_stitch_marks_clear(void)
 
     for (i = 0; i < 0x0A41; i++) REG8(REG32(0x0011EEE8UL) + (u32)i) = 0x00;
 
-    for (k = 0; k < 0x15; k++) {
+    /* H'22FCC4 is CMP.B #H'0F; V2's H'238BC8 is H'15. */
+    for (k = 0; k < 0x0F; k++) {
         REG8(0x000FFFA6UL + (u32)k) = 0x00;
         REG8(0x000FFFE2UL + (u32)k) = 0x00;
     }

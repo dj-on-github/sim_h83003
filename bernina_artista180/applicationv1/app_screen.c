@@ -1815,7 +1815,11 @@ void queue_strip_screen(u8 fresh)
 
     if (touch_hit(0x0001, 0x0003, &value, &index) != 0x03) return;
 
-    if (value == 0x0040) {
+    /* The two arrows are H'49 and H'4A -- H'22454C and H'224566 -- where
+     * V2's are H'40 and H'41, the same nine-higher numbering the module's
+     * screens carry. The way out does not pop the stack: H'224586 goes
+     * straight to the message. */
+    if (value == 0x0049) {
         if (REG8(0x001158E0UL) != 0) {
             message_show_held(index);
             queue_strip_back();
@@ -1823,7 +1827,7 @@ void queue_strip_screen(u8 fresh)
         return;
     }
 
-    if (value == 0x0041) {
+    if (value == 0x004A) {
         if (REG8(0x001158E1UL) != 0) {
             message_show_held(index);
             queue_strip_forward();
@@ -1832,7 +1836,6 @@ void queue_strip_screen(u8 fresh)
     }
 
     if (value == 0x001A) {
-        screen_stack_pop();
         message_show_held(index);
         screen_switch(REG8(0x0011A65DUL), 0x01, 0x00);
     }
