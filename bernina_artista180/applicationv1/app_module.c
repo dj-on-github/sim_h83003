@@ -6024,9 +6024,20 @@ void module_number_label(short n, u16 x0, u16 y0, u16 x1, u16 y1, u16 mark)
     }
 }
 
-/* H'242ABC. The picked pattern handed over to the module: a code in
- * H'115C4F worked out from the slot's second record byte, then two messages
- * sent one after the other, each waited on until the link goes quiet again.
+/* H'242ABC, and NOTHING IN V1 CALLS IT: no JSR anywhere in H'200000..
+ * H'250000 names the address. V2's pick arms call it; V1's two -- H'225326
+ * and H'224F7E -- go straight from the slot stores to the attribute test,
+ * and the port had V2's call in both. It is kept as transcription.
+ *
+ * The call was also the hang: the wait loops here turn module_panel_blink
+ * for as long as the link stays busy, and in a comparison run there is
+ * nothing on the other end of the link to answer, so it never stops. Both
+ * picking screens read as "the rebuild did not return" on the one case that
+ * got this far.
+ *
+ * The picked pattern handed over to the module: a code in H'115C4F worked
+ * out from the slot's second record byte, then two messages sent one after
+ * the other, each waited on until the link goes quiet again.
  *
  * The code is H'0C for a record byte of nought and one more for each step up
  * to eight; anything above that gets H'15. The ROM writes this as a jump
@@ -6245,7 +6256,7 @@ void module_pick_screen(void)
     if (value == 0x0017) { module_page_back(); return; }
     if (value == 0x0018) { module_page_on();   return; }
 
-    if (value == 0x0055) {
+    if (value == 0x005A) {
         module_buffers_clear();
         REG8(0x00110CB2UL) = 0x01;
         REG8(0x00110CD1UL) = 0x00;
@@ -6270,6 +6281,7 @@ void module_pick_screen(void)
 
     {
         const u8 v = (u8)value;
+        const u16 reach = (u16)((u16)REG8(0x00110CBFUL) + value);
 
         if (module_pick_past_end(v) != 0) return;
         if (REG16(0x00110C8AUL) & 0x4000) return;
@@ -6280,12 +6292,42 @@ void module_pick_screen(void)
         REG8(0x00110CC9UL) = 0x00;
         stitch_reset_current();
 
-        REG8(0x00115A53UL + module_slot12()) =
-            (u8)((u16)(u8)((u8)(REG8(0x00110CBFUL) + v) - 0x01) / 0x1B);
-        REG8(0x00115A4EUL + module_slot12()) = (u8)(REG8(0x00110CBFUL) + v);
-        REG8(0x00115A4EUL + module_slot12()) =
-            (u8)(REG8(0x00115A4EUL + module_slot12())
-                 - (u8)((u16)REG8(0x00115A53UL + module_slot12()) * 0x1B));
+        /* H'225184. Four arms, not V2's one division. Which pair is taken
+         * is whether H'110CC0 -- the patterns in the colour the grid is
+         * showing -- is H'1B, the full colour; and within each pair it is
+         * whether the page start plus the cell has passed H'1B. The port
+         * had V2's single "divide by H'1B for the colour, take the
+         * remainder for the place", which is only the H'1B arm's answer
+         * and only when the page does not straddle. */
+        if (REG8(0x00110CC0UL) == 0x1B) {
+            if ((short)reach > 0x001B) {
+                REG8(0x00115A4EUL + module_slot12()) =
+                    (u8)(REG8(0x00110CBFUL) + v);
+                REG8(0x00115A4EUL + module_slot12()) =
+                    (u8)(REG8(0x00115A4EUL + module_slot12())
+                         - REG8(0x00110CC0UL));
+                REG8(0x00115A53UL + module_slot12()) = 0x01;
+            } else {
+                REG8(0x00115A4EUL + module_slot12()) =
+                    (u8)(REG8(0x00110CBFUL) + v);
+                REG8(0x00115A53UL + module_slot12()) = 0x00;
+            }
+        } else {
+            if ((short)reach > 0x001B) {
+                REG8(0x00115A4EUL + module_slot12()) =
+                    (u8)(REG8(0x00110CBFUL) + v);
+                REG8(0x00115A4EUL + module_slot12()) =
+                    (u8)(REG8(0x00115A4EUL + module_slot12()) - 0x1B);
+                REG8(0x00115A53UL + module_slot12()) = 0x01;
+            } else {
+                REG8(0x00115A4EUL + module_slot12()) =
+                    (u8)(REG8(0x00110CBFUL) + v);
+                REG8(0x00115A4EUL + module_slot12()) =
+                    (u8)(REG8(0x00115A4EUL + module_slot12())
+                         - REG8(0x00110CC0UL));
+                REG8(0x00115A53UL + module_slot12()) = 0x00;
+            }
+        }
 
         REG16(0x0011A6BEUL) = value;
         REG8(0x0011EF36UL) = 0x00;
@@ -6294,20 +6336,20 @@ void module_pick_screen(void)
         REG16(0x0011EF2CUL) = 0x0000;
         REG16(0x0011EF2EUL) = 0x0000;
 
-        module_pattern_send();
-
+        /* H'225326 goes straight to the attribute test: no
+         * module_pattern_send, which is V2's, and no H'110CC7 either way.
+         * The send is what the C was hanging in -- module_panel_blink
+         * draws for ever when the link has nothing on the other end. */
         if (pattern_attr_bit3() != 0) {
             screen_switch(0x38, 0x01, 0x00);
             module_stitch_marks_clear();
             REG8(0x00110CC2UL) = 0x06;
             REG8(0x00110CB3UL) = 0x01;
-            REG8(0x00110CC7UL) = 0x01;
         } else {
             REG8(0x00110C9FUL) = 0x01;
             screen_switch(0x23, 0x01, 0x00);
             REG8(0x00110CA9UL) = 0x01;
             REG8(0x00110CA8UL) = 0x03;
-            REG8(0x00110CC7UL) = 0x00;
         }
     }
 }
@@ -6338,7 +6380,7 @@ void module_pick_screen_b(void)
     if (value == 0x0017) { module_page_back(); return; }
     if (value == 0x0018) { module_page_on();   return; }
 
-    if (value == 0x0055) {
+    if (value == 0x005A) {
         if (!(REG8(0x00110C8FUL) & 0x01)) return;
 
         module_buffers_clear();
@@ -6371,37 +6413,31 @@ void module_pick_screen_b(void)
         if (module_link_quiet() == 0) return;
         if (REG8(0x00110CA8UL) != 0) return;
 
-        REG8(0x00110CC9UL) = 0x00;
+        /* H'224F28. The reset comes first and there is no colour
+         * arithmetic at all: one store of the page start plus the cell,
+         * and H'115A53 is left alone. H'110CC9 goes down with the other
+         * five, not before the reset. */
         stitch_reset_current();
-
-        REG8(0x00115A53UL + module_slot12()) =
-            (u8)((u16)(u8)((u8)(REG8(0x00110CBFUL) + v) - 0x01) / 0x1B);
         REG8(0x00115A4EUL + module_slot12()) = (u8)(REG8(0x00110CBFUL) + v);
-        REG8(0x00115A4EUL + module_slot12()) =
-            (u8)(REG8(0x00115A4EUL + module_slot12())
-                 - (u8)((u16)REG8(0x00115A53UL + module_slot12()) * 0x1B));
 
         REG16(0x0011A6BEUL) = value;
+        REG8(0x00110CC9UL) = 0x00;
         REG8(0x0011EF36UL) = 0x00;
         REG16(0x0011EEB0UL) = 0x0000;
         REG8(0x00110CBDUL) = 0x00;
         REG16(0x0011EF2CUL) = 0x0000;
         REG16(0x0011EF2EUL) = 0x0000;
 
-        module_pattern_send();
-
         if (pattern_attr_bit3() != 0) {
             screen_switch(0x38, 0x01, 0x00);
             module_stitch_marks_clear();
             REG8(0x00110CC2UL) = 0x06;
             REG8(0x00110CB3UL) = 0x01;
-            REG8(0x00110CC7UL) = 0x01;
         } else {
             REG8(0x00110C9FUL) = 0x01;
             screen_switch(0x23, 0x01, 0x00);
             REG8(0x00110CA9UL) = 0x01;
             REG8(0x00110CA8UL) = 0x03;
-            REG8(0x00110CC7UL) = 0x00;
         }
     }
 }
