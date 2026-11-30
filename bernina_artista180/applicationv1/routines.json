@@ -242421,6 +242421,64 @@
      "clear": "23"
     }
    }
+  },
+  {
+   "name": "stitch_size_screen (not fresh, the clear key, two numbers)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2189D6",
+    "regs": {
+     "er6": "00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_stitch_size_screen",
+    "regs": {
+     "er0": "00"
+    }
+   },
+   "fillBase": "f561",
+   "fill": {
+    "11A6C7:01": "7C",
+    "1158BA:01": "01",
+    "FFFEFC:01": "2A",
+    "FFFEFB:01": "1B"
+   }
+  },
+  {
+   "name": "stitch_size_screen (not fresh, the clear key, one number)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2189D6",
+    "regs": {
+     "er6": "00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_stitch_size_screen",
+    "regs": {
+     "er0": "00"
+    }
+   },
+   "fillBase": "f561",
+   "fill": {
+    "11A6C7:01": "7C",
+    "1158BA:01": "00",
+    "FFFEFC:01": "2A",
+    "FFFEFB:01": "1B"
+   }
   }
  ],
  "fills": {

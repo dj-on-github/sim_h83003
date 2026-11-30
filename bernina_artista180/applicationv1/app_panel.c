@@ -2213,6 +2213,28 @@ void stitch_size_screen(u8 fresh)
         }
     }
 
+    /* H'218A54. Both paths arrive here, fresh or not, and the clear key
+     * redraws the numbers that are already on the screen -- no write to
+     * H'FFFEFC or H'FFFEFB in front of it, just the same two or one
+     * offset_number_draw calls the fresh block above makes. That reads
+     * oddly and it is what H'218A6E..H'218AA6 does.
+     *
+     * This block was missing altogether. tools/missedcall.py found it: V1
+     * calls H'21A542 at H'218A5C and nothing in the C body named
+     * screen_leave_check. */
+    {
+        u16 code = 0;
+
+        if (screen_leave_check(&code, 0x00) == 0x03 && code == KEY_CLR) {
+            if (REG8(0x001158BAUL) != 0) {
+                offset_number_draw(REG8(0x00FFFEFCUL), 0x01);
+                offset_number_draw(REG8(0x00FFFEFBUL), 0x02);
+            } else {
+                offset_number_draw(REG8(0x00FFFEFCUL), 0x03);
+            }
+        }
+    }
+
     /* H'218AC0. Six boxes with the second number, four without; V2 has
      * seven and five. */
     if (REG8(0x001158BAUL) != 0) answer = touch_hit(0x0001, 0x0006, &value, &index);
