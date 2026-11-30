@@ -34,6 +34,12 @@ WHAT IT CANNOT SEE, and all of these show up as a false report:
   * a constant that is part of an address. Both sides are filtered to
     bytes, so H'115C84 does not contribute H'84, but a V1 ADD.W #H'FF8B
     does contribute H'8B.
+  * a stride or a count the C never spells out at all: the H'12 slot
+    stride reaches the C through PAT_B, which this does follow, but
+    module_name_digits and module_stop_send build the same index by hand
+    and the compiler folds it, and a key table's length -- picture_choice's
+    H'18, service_dispatch's H'56 -- is a switch in the C and a loop
+    counter in V1.
   * the SAME number used for two different things, which hides a swap:
     V1's H'7D-then-H'96 pair would have read as clean if the port had
     written H'7D in both places instead of H'96.
@@ -79,9 +85,19 @@ CLIT = re.compile(r'0[xX]([0-9A-Fa-f]{1,4})\b|(?<![\w.])(\d{1,5})(?![\w.])')
 MACDEF = re.compile(r'^#define\s+(\w+)\s+(?:\(\s*)?'
                     r'(0[xX][0-9A-Fa-f]{1,4}|\d{1,5})\b')
 MACVAL = {}
-for _h in ('app.h', 'app_keys.h'):
+# Function-like macros too, by their text: PAT_B(off) carries the H'12
+# stride and PAT_A the H'0C one, and without them every routine that reads
+# a slot field reads as missing its stride.
+FUNCMAC = {}
+import glob as _glob
+for _h in (['app.h', 'app_keys.h', '../bootrom/h8_3003.h']
+           + [os.path.basename(_x) for _x in
+              _glob.glob(os.path.join(HERE, '..', 'app_*.c'))]):
     try:
         for _l in open(os.path.join(HERE, '..', _h)):
+            _fm = re.match(r'^#define\s+(\w+)\(', _l)
+            if _fm:
+                FUNCMAC[_fm.group(1)] = _l
             _m = MACDEF.match(_l)
             if _m:
                 _v = _m.group(2)
@@ -101,6 +117,7 @@ def c_consts(body):
         v = int(m.group(1), 16) if m.group(1) else int(m.group(2))
         if 0 <= v <= 0xFFFF:
             out[v & 0xFF] += 1
+            out[(v >> 8) & 0xFF] += 1   # H'4B00 is V1's MOV.B #H'4B
             out[v] += 1
     # a complement is the same constant: ~0x20 is how the C spells BCLR #5
     for m in re.finditer(r'~\s*0[xX]([0-9A-Fa-f]{1,2})\b', body):
@@ -109,7 +126,14 @@ def c_consts(body):
         v = MACVAL.get(m.group(1))
         if v is not None and 0 <= v <= 0xFFFF:
             out[v & 0xFF] += 1
+            out[(v >> 8) & 0xFF] += 1
             out[v] += 1
+        t = FUNCMAC.get(m.group(1))
+        if t:
+            for mm in re.finditer(r'0[xX]([0-9A-Fa-f]{1,4})\b', t):
+                k = int(mm.group(1), 16)
+                out[k & 0xFF] += 1
+                out[(k >> 8) & 0xFF] += 1
     return out
 
 
