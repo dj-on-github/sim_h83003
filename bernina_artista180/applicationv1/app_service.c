@@ -840,24 +840,25 @@ void foot_zero(void)
 }
 
 /* H'208D7A. Eight counts backed off each stop and written to the EEPROM.
- * A stop that came out below 8 or at H'FF is not a real end, and the beeper
- * says so before the numbers go down anyway. */
+ * A stop that reads H'FF is not a real end, and the beeper says so before
+ * the numbers go down anyway.
+ *
+ * THIRTY-FIVE instructions. V2's H'20BBA6 is fifty-one: it also refuses a
+ * stop below H'09 and clamps each number at nought on the way down. V1
+ * takes eight off whatever is there and asks only about H'FF. */
 void foot_offset_apply(void)
 {
     u8 v;
 
-    if (!(REG8(0xFFFEF3UL) > 0x08 && REG8(0xFFFEF4UL) > 0x08 &&
-          REG8(0xFFFEF3UL) < 0xFF && REG8(0xFFFEF4UL) < 0xFF)) {
+    if (REG8(0xFFFEF3UL) >= 0xFF || REG8(0xFFFEF4UL) >= 0xFF) {
         beep(0x0064, 0x00C8, 0x03);
     }
 
-    v = REG8(0xFFFEF3UL);
-    v = (u8)((v < 0x08) ? 0x00 : (v - 0x08));
+    v = (u8)(REG8(0xFFFEF3UL) - 0x08);
     REG8(0xFFFEF3UL) = v;
     eeprom_write_verify(0xA9, v);
 
-    v = REG8(0xFFFEF4UL);
-    v = (u8)((v < 0x08) ? 0x00 : (v - 0x08));
+    v = (u8)(REG8(0xFFFEF4UL) - 0x08);
     REG8(0xFFFEF4UL) = v;
     eeprom_write_verify(0xAA, v);
 

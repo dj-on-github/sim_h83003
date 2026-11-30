@@ -138,8 +138,6 @@ void feed_position_set(void)
 void needle_position_apply(void)
 {
     u8 trim = REG8(0x0011A4E8UL);
-    u8 wide = REG8(0x00115C84UL);
-    u8 len  = REG8(0x00115DA1UL);
     u8 raw  = 0;
     u8 v    = 0;
     u8 t;
@@ -149,44 +147,43 @@ void needle_position_apply(void)
         else                         raw = REG8(0x00115C9DUL);
         v = (u8)(raw & 0x3F);
 
+        /* H'203B32. One scaling: the position times H'115C86 over H'14,
+         * and only while H'115C86 is H'14 or less. V2 scales by H'115DA1
+         * over H'115C86 and has a second arm on bit 5 of H'11A4CA that
+         * scales by H'115C84 over H'115D98; V1 reads neither byte. */
         if (REG8(0x00115D95UL) & 0x10) {
-            if (len <= REG8(0x00115C86UL)) {
-                v = (u8)((short)((short)(u16)((u16)len * (u16)v)
-                                 / (short)(u16)REG8(0x00115C86UL)));
-            }
-        } else if (REG8(0x00115D96UL) & 0x20) {
-            if (wide <= REG8(0x00115D98UL)) {
-                v = (u8)((short)((short)(u16)((u16)wide * (u16)v)
-                                 / (short)(u16)REG8(0x00115D98UL)));
+            const u8 w = REG8(0x00115C86UL);
+
+            if (w <= 0x14) {
+                v = (u8)((short)((short)(u16)((u16)w * (u16)v)
+                                 / (short)0x0014));
             }
         }
 
+        /* H'203B64 is reached with no H'110D08 test: V2's H'20597E asks bit
+         * 4 of H'114D82 and gives up on the trim when it is set. */
         if (!((REG8(0x00115D94UL) & 0x02) && !(REG8(0x00115DA1UL) & 0x40))) {
-            if (!(REG8(0x00110D08UL) & 0x10)) {
-                if (trim & 0x80) {
-                    trim = (u8)(-(signed char)trim);
-                    if (!(raw & 0x40)) {
-                        if (v >= trim) v = (u8)(v - trim);
-                        else           v = 0;
-                    }
-                } else {
-                    if (raw & 0x40) {
-                        if (v >= trim) v = (u8)(v - trim);
-                        else           v = 0;
-                    }
+            if (trim & 0x80) {
+                trim = (u8)(-(signed char)trim);
+                if (!(raw & 0x40)) {
+                    if (v >= trim) v = (u8)(v - trim);
+                    else           v = 0;
+                }
+            } else {
+                if (raw & 0x40) {
+                    if (v >= trim) v = (u8)(v - trim);
+                    else           v = 0;
                 }
             }
         }
 
+        /* H'203BA6 always flips bit 6 for H'119DB2 of one or two; V2's
+         * H'2059CA asks stitch_run_head for H'11 first. */
         t = REG8(0x00119DB2UL);
         if (t == 0x00 || t == 0x03) {
             v = (u8)(v | (u8)(raw & 0xC0));
         } else if (t >= 0x01 && t <= 0x02) {
-            if (stitch_run_head(REG16(0x00115CB2UL)) == 0x0011) {
-                v = (u8)(v | (u8)(raw & 0xC0));
-            } else {
-                v = (u8)(v | (u8)((u8)(raw & 0xC0) ^ 0x40));
-            }
+            v = (u8)(v | (u8)((u8)(raw & 0xC0) ^ 0x40));
         }
     } else {
         raw = 0;
