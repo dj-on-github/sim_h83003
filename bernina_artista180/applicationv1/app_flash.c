@@ -351,6 +351,13 @@ void item_flags_clear(void)
     sew_variant_load();
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its one caller is user_items_reset, which nothing
+ * calls. H'210D7E is V2's, and so is the H'11AE2A the routine indexes
+ * through -- V1 names that word nowhere in its image.
+ *
+ */
 /* H'210D7E. The run length in field H'14 of the descriptor the item lists
  * are built from -- the terminator's own descriptor, whose index sits in
  * H'11AE2A.
@@ -376,7 +383,12 @@ void item_run_length_set(u16 length)
     FLASH_BUSY &= (u8)~0x20;
 }
 
-/* H'21E1F2. One user pattern left, and the lists rebuilt round it. */
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: nothing in the C calls it, and H'21E1F2 is V2's --
+ * in V1 it is in the middle of screen H'03's own block.
+ *
+ * One user pattern left, and the lists rebuilt round it. */
 void user_items_reset(void)
 {
     item_run_length_set(0x0001);

@@ -21,8 +21,9 @@ void port_c_bits_high(void)
     PCDR |= 0x02;
     PCDR |= 0x40;
 }
-/* H'209332. Port C bits 0, 1 and 6 to inputs, P4 bit 5 to an input, then
- * the three data bits above. */
+/* H'20678C, not V2's H'209332, which in V1 is in the middle of
+ * service_hall_trim. Port C bits 0, 1 and 6 to inputs, P4 bit 5 to an
+ * input, then the three data bits above. */
 void port_c_init(void)
 {
     u8 v;
@@ -189,12 +190,18 @@ void key_scan_step(void)
     default: break;
     }
 }
-/* H'20B16C. A whole settled scan, then what the machine makes of it.
+/* H'2083AA, not V2's H'20B16C. A whole settled scan, then what the machine
+ * makes of it.
  *
  * Bit 2 of the first bank is the one that matters here: it says the
  * embroidery module is attached, and its absence is what decides whether
  * H'FFFEC5 -- which analog_scan reads before it will write the trim back to
  * the settings store -- is left at zero or set to 6.
+ *
+ * H'2083E0 and H'2083E4 are two BEQs to the SAME place, H'2083FA, so a
+ * second bank with bit 3 up and bit 5 down takes the clearing arm just as a
+ * bank with bit 3 down does. The port's else-if had no else, so that case
+ * left H'FFFEC4 and H'FFFEC5 as they stood.
  */
 void keys_scan_settled(void)
 {
@@ -206,13 +213,14 @@ void keys_scan_settled(void)
         PEDAL_FLAGS |= 0x80;
         REG8(0xFFFEC5UL) = 0;
     } else {
-        u8 v = REG8(0xFFFEDDUL);
-        if (!(v & 0x08)) {
-            PEDAL_FLAGS &= (u8)~0x80;
-            REG8(0xFFFEC5UL) = 0;
-        } else if (v & 0x20) {
+        const u8 v = REG8(0xFFFEDDUL);
+
+        if ((v & 0x08) && (v & 0x20)) {
             PEDAL_FLAGS |= 0x80;
             REG8(0xFFFEC5UL) = 0x06;
+        } else {
+            PEDAL_FLAGS &= (u8)~0x80;
+            REG8(0xFFFEC5UL) = 0;
         }
     }
 }

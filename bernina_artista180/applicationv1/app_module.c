@@ -6967,9 +6967,13 @@ static void module_grid_row(u8 row, u8 first, u8 base, u8 from_ram)
     module_pick_row(row, (u16)first, (u16)(u8)count, (u16)from_ram);
 }
 
-/* The two page arrows set from where the page is: box ten lit while the
+/* NO V1 ADDRESS: inlined. The ROM writes it out twice, at H'22EDD4 and
+ * H'22F6EC, and has no routine for it; it is kept as a helper of the
+ * port's because two places want it.
+ *
+ * The two page arrows set from where the page is: box ten lit while the
  * page is off its start, box eleven lit while there is more than nine
- * patterns' worth left. H'22EDD4, H'22F6EC -- the ROM has it twice. */
+ * patterns' worth left. */
 static void module_grid_arrows(void)
 {
     if (REG8(0x00110CBFUL) != 0) module_arrow_10(0x01);

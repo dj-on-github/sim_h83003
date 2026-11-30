@@ -150773,6 +150773,117 @@
     },
     "result": "r0"
    }
+  },
+  {
+   "name": "port_c_init",
+   "boot": 1900000,
+   "fill": {},
+   "original": {
+    "addr": "20678C"
+   },
+   "rebuilt": {
+    "symbol": "_port_c_init"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "config_to_eeprom",
+   "boot": 1900000,
+   "fill": {
+    "57FF90:1": "12",
+    "57FF91:1": "34"
+   },
+   "original": {
+    "addr": "207278"
+   },
+   "rebuilt": {
+    "symbol": "_config_to_eeprom"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "config_to_eeprom (both nought)",
+   "boot": 1900000,
+   "fill": {
+    "57FF90:1": "00",
+    "57FF91:1": "00"
+   },
+   "original": {
+    "addr": "207278"
+   },
+   "rebuilt": {
+    "symbol": "_config_to_eeprom"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "keys_scan_settled (the module attached)",
+   "boot": 1900000,
+   "fill": {
+    "FFFEDB:1": "04",
+    "119DB7:1": "00"
+   },
+   "original": {
+    "addr": "2083AA"
+   },
+   "rebuilt": {
+    "symbol": "_keys_scan_settled"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "keys_scan_settled (no module, bit 3 down)",
+   "boot": 1900000,
+   "fill": {
+    "FFFEDB:1": "00",
+    "FFFEDD:1": "00",
+    "119DB7:1": "00",
+    "FFFEC4:1": "FF",
+    "FFFEC5:1": "55"
+   },
+   "original": {
+    "addr": "2083AA"
+   },
+   "rebuilt": {
+    "symbol": "_keys_scan_settled"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "keys_scan_settled (no module, bit 3 up bit 5 down)",
+   "boot": 1900000,
+   "fill": {
+    "FFFEDB:1": "00",
+    "FFFEDD:1": "08",
+    "119DB7:1": "00",
+    "FFFEC4:1": "FF",
+    "FFFEC5:1": "55"
+   },
+   "original": {
+    "addr": "2083AA"
+   },
+   "rebuilt": {
+    "symbol": "_keys_scan_settled"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "keys_scan_settled (no module, both bits up)",
+   "boot": 1900000,
+   "fill": {
+    "FFFEDB:1": "00",
+    "FFFEDD:1": "28",
+    "119DB7:1": "00",
+    "FFFEC4:1": "00",
+    "FFFEC5:1": "55"
+   },
+   "original": {
+    "addr": "2083AA"
+   },
+   "rebuilt": {
+    "symbol": "_keys_scan_settled"
+   },
+   "steps": 4000000
   }
  ],
  "fills": {

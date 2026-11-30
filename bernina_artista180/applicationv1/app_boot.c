@@ -573,6 +573,8 @@ void sci0_module_init(void)
  * changed over the download protocol.
  *
  * Whether the write verified is not looked at.
+ *
+ * H'207278, not V2's H'209FB0: machine_init's own call settles it.
  */
 void config_to_eeprom(void)
 {
@@ -856,6 +858,8 @@ void finish_22950C(void)
 void build_tables(void)
 {
 }
+/* (The H'211092 this used to carry is V2's and in V1 is a BRA inside
+ * build_consecutive_lists.) */
 
 /* H'20C590. A run-length picture, unpacked into a buffer.
  *
