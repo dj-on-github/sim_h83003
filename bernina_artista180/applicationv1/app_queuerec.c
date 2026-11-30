@@ -1180,7 +1180,11 @@ u8 screen_touch(void)
         if (r != 0x03) r = touch_hit(0x0015, 0x001B, &value, &index);
         break;
 
-    case 0x42: r = touch_hit(0x0008, 0x000A, &value, &index); break;
+    /* H'21B274. Screen H'42's range is H'06 to H'0D -- the panel strip's two
+     * boxes and the four above them included. V2's is H'08 to H'0A, which is
+     * what the port had, so a press on box 6, 7, H'0B, H'0C or H'0D did
+     * nothing at all. */
+    case 0x42: r = touch_hit(0x0006, 0x000D, &value, &index); break;
     case 0x44: r = touch_hit(0x0018, 0x0019, &value, &index); break;
     case 0x46: r = touch_hit(0x0000, 0x0000, &value, &index); break;
     case 0x47: r = touch_hit(0x000E, 0x0012, &value, &index); break;
@@ -1341,22 +1345,23 @@ u8 screen_touch(void)
             }
             return 0;
 
+        /* H'21C060. Neither arm asks H'110D04 and neither writes H'FFFEE2:
+         * H'21C07A goes straight from message_show_held to the store and
+         * the switch, and H'21C0C2 is a BRA to the next instruction. V2 has
+         * the bit-7 gate on the way in and sets H'FFFEE2 to one there and
+         * to nought on the way back, and the port had all three. */
         case 0x11: {
             const u8 s = REG8(0x00115883UL);
 
             if (s == 0x04 || s == 0x07 || s == 0x34 || s == 0x36 || s == 0x45) {
                 message_show_held(index);
-                if (!(REG8(0x00110D04UL) & 0x80)) {
-                    REG8(0x0011A65CUL) = REG8(0x00115883UL);
-                    screen_switch(0x42, 0x01, 0x00);
-                    REG8(0x00FFFEE2UL) = 0x01;
-                }
+                REG8(0x0011A65CUL) = REG8(0x00115883UL);
+                screen_switch(0x42, 0x01, 0x00);
             } else if (s == 0x42) {
                 message_show_held(index);
                 /* V1 has no screen stack: screen_stack_pop was V2's. */
                 dialog_backdrop_save(0x01);
                 screen_switch(REG8(0x0011A65CUL), 0x01, 0x00);
-                REG8(0x00FFFEE2UL) = 0x00;
             }
             return 0;
         }
