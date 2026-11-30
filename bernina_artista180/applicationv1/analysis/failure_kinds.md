@@ -1458,7 +1458,21 @@ handed to one of those calls is what to find -- a count, not a rectangle --
 and both sides agree on it, which is why this is the case's fault and not
 the C's.
 
-So the 28 bytes are reachable and the remaining work is a case whose
-geometry is sane, the same way the degenerate-box cases were fixed by
-giving the box a small VALID rectangle rather than zeroing it. The two
-cases are NOT added, because a case that does not return records nothing.
+And that is exactly what it was. module_measure_first's two link waits
+both pass under the hold -- link_idle3 reads the same two bytes -- so it
+reaches module_colours_show, which paints boxes H'05 to H'13 one after
+another through hitbox_paint. The case sets no hitbox geometry at all and
+has no fillBase, so all fifteen boxes are whatever the boot left, and a
+zeroed box is the degenerate one: fifteen draw_rects of sixty-five
+thousand rows each.
+
+The remedy is the documented one. H'11A672 pointed at H'0E5000 and boxes
+H'05 to H'13 given (0, 0, 8, 8) -- 124 fill keys, which is what it takes --
+and both cases return in 65,089 steps writing 43 bytes, agreeing on both
+sides. Coverage over just those two puts module_present_edge at 46 of 50
+where the whole suite had it at 22, so they close 24 of the 28. Added.
+
+The lesson is the one the degenerate-box section already draws, and it
+caught me anyway: a case that reaches new code through a routine that
+PAINTS needs the geometry set, and "no geometry" is not neutral -- it is
+the worst possible geometry.
