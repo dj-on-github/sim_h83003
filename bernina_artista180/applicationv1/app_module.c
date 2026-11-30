@@ -3530,6 +3530,11 @@ void module_scale_show(u16 across, u16 down)
 {
     const u32 e = (u32)(long)(short)(u16)(0x000C * (u16)REG8(0x00115C6EUL));
 
+    /* H'2282A6. The design's own rectangle brought back from H'0E8B00
+     * before any of the labels; V2 has nothing like it here. */
+    region_copy(0x0026, 0x0053, 0x00C1, 0x00EA, 0x0053,
+                0x000E8B00UL, LCD_FRAME_A);
+
     int_to_decimal((short)(u16)((u16)REG8(0x001158FEUL + e) << 1),
                    (char *)0x0011EEF4UL);
     REG8(0x0011EEB2UL) = 0x25;
@@ -3544,8 +3549,10 @@ void module_scale_show(u16 across, u16 down)
     str_append((char *)0x0011EEF4UL, (const char *)0x0011EEB2UL);
     module_label_mid_second((const char *)0x0011EEF4UL);
 
+    /* H'2283A0 and H'228404 read H'115905 and H'115900, not V2's H'119F6D
+     * and H'119F68: the pair analysis/unplaced_ram.md places at -H'4668. */
     int_to_decimal((short)(u16)(0x00C8 -
-                       (u16)((u16)REG8(0x00119F6DUL + e) << 1)),
+                       (u16)((u16)REG8(0x00115905UL + e) << 1)),
                    (char *)0x0011EEF4UL);
     REG8(0x0011EEB2UL) = 0x25;
     REG8(0x0011EEB3UL) = 0x00;
@@ -3553,7 +3560,7 @@ void module_scale_show(u16 across, u16 down)
     module_label_right_low((const char *)0x0011EEF4UL);
 
     int_to_decimal((short)(u16)(0x00C8 -
-                       (u16)((u16)REG8(0x00119F68UL + e) << 1)),
+                       (u16)((u16)REG8(0x00115900UL + e) << 1)),
                    (char *)0x0011EEF4UL);
     REG8(0x0011EEB2UL) = 0x25;
     REG8(0x0011EEB3UL) = 0x00;
