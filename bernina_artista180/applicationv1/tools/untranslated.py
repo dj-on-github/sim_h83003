@@ -10,7 +10,9 @@ images agree on almost nothing.
 
     python3 tools/untranslated.py [--min N]
 
-  --min N   only routines with at least N such addresses (default 2)
+  --min N   only routines with at least N such addresses (default 1).
+            A routine with a SINGLE shared address counts: six of the
+            eleven below have exactly one, so a default of 2 hides them.
 
 A routine listed here either has not been looked at, or is one of the few
 whose RAM genuinely did not move. The way to tell is the same as always:
@@ -31,7 +33,7 @@ V2 = os.path.join(os.path.dirname(HERE), 'applicationv2')
 
 FUNC = re.compile(r'^(?:static\s+)?(?:void|u8|u16|u32|short|char|float|long|int'
                   r'|u8\s*\*|char\s*\*)\s+\**(\w+)\s*\(')
-REG = re.compile(r'0[xX]((?:00)?(?:0[Ee]|1[01])[0-9A-Fa-f]{4})UL')
+REG = re.compile(r'0[xX]((?:00)?(?:0[Ee]|1[01])[0-9A-Fa-f]{4})(?:UL)?\b')
 
 
 def bodies(root):
@@ -63,7 +65,7 @@ def bodies(root):
 
 
 def main():
-    least = 2
+    least = 1
     if '--min' in sys.argv:
         least = int(sys.argv[sys.argv.index('--min') + 1])
     mine = bodies(HERE)

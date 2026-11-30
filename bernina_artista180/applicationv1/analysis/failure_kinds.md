@@ -1005,20 +1005,55 @@ almost no RAM -- the blocks differ by sixteen to thirty-nine thousand bytes
 applicationv2's is one the translation never touched. The on-chip
 registers, H'FFFFxx and H'FFFExx, are the same in both and are left out.
 
-tools/untranslated.py does the comparison, and the answer is five
-routines, all five already accounted for:
+tools/untranslated.py does the comparison, and the answer is eleven
+routines, all eleven already accounted for:
 
     screen_stack_pop     H'119E8C H'119E9B   V1 has no screen stack
     screen_stack_clear   H'119E8C H'119E9B   the same two addresses
+    screen_stack_depth   H'119E9B            one of the same two
+    screen_stack_at      H'119E9B            one of the same two
     queue_run_length     H'11AE2A H'11B08A   reached from nowhere
     module_dots          H'119EFC H'119EFD   NOT PLACED, V2's H'2483E0
     cursor_blink         H'11B118 H'11B11A   H'218E42 is not an entry
+    stitch_length_limit  H'0E0013            H'20666E is not an entry
+    module_stitches_walk H'11A34C            NOT PLACED, V2's H'23E5CE
+    module_link_once     H'11F38B            NOT PLACED, V2's H'2464DA
+    module_can_talk      H'114D71            NOT PLACED, V2's H'242D46
 
-Every routine that a case can enter has had its RAM moved. The five that
-have not are the five there is nothing to move them to: two name RAM V1
+Every routine that a case can enter has had its RAM moved. The eleven that
+have not are the eleven there is nothing to move them to: four name RAM V1
 does not have anywhere in its image, one is unreachable behind two
-unreachable callers, and two sit at addresses V1 never enters. That is the
-same list the address check leaves behind, arrived at from the opposite
-direction, and the agreement is the useful part -- an untranslated body
-under a correctly translated address, or the reverse, would have shown up
-in one tool and not the other.
+unreachable callers, four are NOT PLACED at V2 addresses above H'23C940,
+and two sit at addresses V1 never enters. That is the same list the address
+check leaves behind, arrived at from the opposite direction, and the
+agreement is the useful part -- an untranslated body under a correctly
+translated address, or the reverse, would have shown up in one tool and not
+the other.
+
+Six of the eleven have exactly ONE shared address, and the tool's first
+default of --min 2 hid all six. Two addresses in common looked like the
+safer threshold because one could be a coincidence; it cannot, when the
+blocks moved by tens of thousands of bytes, and the six it hid included the
+only four that were not already in the screen-stack family. The default is
+1 now.
+
+Why 206 bodies can be byte-identical and still be right
+-------------------------------------------------------
+
+Comparing the two trees' bodies as TEXT rather than as addresses reports
+206 routines, which sounds alarming and is not. The port carries the whole
++5/+9 shift in the macros, not in the bodies: 96 macros differ in value
+between the trees, 52 of the 206 use one, and those 52 are identical text
+that compiles to different numbers. screen_only_77 is the clearest case --
+the same nine lines in both, and V1 at H'217478 really does compare against
+#H'007C where V2 compares against #H'0077, because KEY_CLR is 0x007C in one
+app_keys.h and 0x0077 in the other.
+
+That leaves 154 that use no differing macro at all. Classifying every hex
+literal in those 154: 658 constants and masks, 37 on-chip registers, 47
+floating-point and port-shadow words, 3 ROM data addresses, and 20
+application-RAM addresses -- and the routines holding those 20 are in the
+eleven above. So the text comparison adds nothing the address comparison
+missed, and the reason to write this down is the opposite one: a reader who
+runs the text diff and finds 206 names should know that 52 are the shift
+working as designed and 154 have nothing in them that could have shifted.
