@@ -116467,7 +116467,8 @@
    "fillBase": "f992",
    "fill": {
     "115892:1": "01"
-   }
+   },
+   "uncapped": true
   },
   {
    "name": "screen_body_1F (just arrived)",

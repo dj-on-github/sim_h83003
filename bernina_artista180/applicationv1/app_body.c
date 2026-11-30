@@ -2010,8 +2010,12 @@ void screen_body_3E(void)
             dst += 4;
         }
 
+        /* H'21EB24 goes straight from hitbox_reset_all to the bitmap: there
+         * is no sew_picture_box, no store to H'115892 at the end of the arm,
+         * and the tail is one unconditional call. V2 has all three, and the
+         * H'119E8D the port asked about is V2's screen-stack flag, which
+         * V1 does not have. */
         hitbox_reset_all();
-        sew_picture_box();
         bitmap_draw(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
                     REG16(0x0011A66EUL), REG16(0x0011A670UL),
                     (const u8 *)REG32(0x0011A666UL), LCD_SCRATCH);
@@ -2026,7 +2030,7 @@ void screen_body_3E(void)
         REG8(0x00115892UL) = 0x00;
     }
 
-    if (REG8(0x00119E8DUL) == 0) message_wait_screen();
+    (void)message_wait_screen();
 }
 
 /* H'21EF4C, screen H'0D: one picture chosen out of seven, with the two bars
