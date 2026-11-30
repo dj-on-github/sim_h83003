@@ -491,7 +491,11 @@ void isr_motors_12_body(void)
              * Two bytes of the rebuild are dead here and cannot be
              * otherwise: gcc's signed divide adds one before the shift when
              * the numerator is negative, and both arms have already made
-             * sure it is not -- H'20BA22 is that INC. */
+             * sure it is not, each subtracting the smaller from the larger.
+             * The dead pair is the INC.W #1 immediately before the SHAR.W
+             * -- named by instruction rather than address, because the
+             * address moves with every build: it was given as H'20BA22
+             * here and `coverage.dart --map` now puts it at H'20BA1E. */
             if (REG8(0x00119DF2UL) > tgt) {
                 REG8(0x00119DE7UL) &= (u8)~0x08;
                 REG8(0x00119DE9UL) =
