@@ -3461,9 +3461,19 @@ void queue_edit_press(void)
     u16 hit[2];
 
     if (screen_leave_check(&hit[0], 0x00) == 0x03 && hit[0] == KEY_CLR) {
-        const u16 box  = hitbox_find(0x0001, 0x000F, REG16(0x00FFFEE0UL));
-        const u16 from = queue_entry_delete();
+        const u16 box = hitbox_find(0x0001, 0x000F, REG16(0x00FFFEE0UL));
+        u16 from;
 
+        /* H'21D71A. The item itself is the guard, not the cursor: entry one
+         * is the queue and cannot go. V2 asks queue_entry_delete, whose own
+         * first line is a test on H'11A6C0. */
+        if (REG16(0x00FFFEE0UL) == 0x0001) return;
+
+        /* H'21D724 calls queue_list_drop, which takes the item out of the
+         * one list at H'11A6D2 and answers where it was. V2's
+         * queue_entry_delete measures the run, works on three lists and
+         * renumbers what is left; none of that is in V1. */
+        from = queue_list_drop(REG16(0x00FFFEE0UL));
         if (from == 0) return;
 
         if ((short)box < 0x0001) {
@@ -3476,12 +3486,9 @@ void queue_edit_press(void)
             hitbox_fill_from_list(box, 0x000F, from, ITEM_LIST_OUT);
         }
 
-        if ((short)REG16(0x0011A6C0UL) > (short)REG16(ITEM_LIST_OUT)) {
-            REG16(0x0011A6C0UL) = (u16)(REG16(0x0011A6C0UL) - 1);
-        }
-        REG16(0x00FFFEE0UL) = REG16(ITEM_LIST_OUT +
-            (u32)(long)(short)(u16)((u16)(REG16(0x0011A6C0UL) << 1)));
-        hitbox_select_current(0x0001, 0x000F);
+        /* H'21D78A and H'21D7B0 both branch straight to the epilogue: there
+         * is no tail. V2 brings H'11A6C0 down when it has run past the end,
+         * rewrites H'FFFEE0 out of the list and lights the box it names. */
         return;
     }
 

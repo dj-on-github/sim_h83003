@@ -11,10 +11,16 @@
  * H'210BF6, H'218D66 and the two little stores below them.
  */
 
-/* H'210BF6. How many entries at [from] and after it are category 1 -- the
- * ones build_item_list leaves out -- plus one. The end of the run is
- * recomputed on every pass because H'11AE2A and H'11B08A can move while the
- * queue is being edited. */
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its callers are queue_entry_delete and
+ * queue_run_extra, and both of those are unreachable as well. H'210BF6 is
+ * V2's and in V1 is in the middle of status_bar_refresh; H'11AE2A and
+ * H'11B08A, the two bounds it reads, are V2's RAM -- V1 names neither
+ * anywhere in its image.
+ *
+ * How many entries at [from] and after it are category 1 -- the ones
+ * build_item_list leaves out -- plus one. */
 u16 queue_run_length(u16 from)
 {
     u16 n = 0x0001;
@@ -253,7 +259,7 @@ static u8 queue_item_listable(u16 n)
 
 /* H'21D698. An entry taken out of the list, and the position it was at --
  * nought when the list is empty or it was not in it. */
-static u16 queue_list_drop(u16 at)
+u16 queue_list_drop(u16 at)
 {
     const u16 pos = list_position((const u16 *)0x0011A6D2UL, at);
 
@@ -1606,14 +1612,24 @@ void pattern_reset_current(void)
     REG8(0x0011588EUL) = 0x01;
 }
 
-/* ---- the queue's list, edited ------------------------------------------
- * H'210C46 to H'210FCA, and the press handler in app_body.c that drives
- * them. Deleting one position from the queue moves three lists at once:
- * H'11A6D2, which is what the strip shows; and H'11AE2C and H'11AEF6, which
- * are the patterns behind it and the slots they are written to.
+/* ---- V2's three-list delete ---------------------------------------------
+ * V2's H'210C46 to H'210FCA. Deleting one position from the queue moves
+ * three lists at once there: H'11A6D2, which is what the strip shows; and
+ * H'11AE2C and H'11AEF6, which are the patterns behind it and the slots
+ * they are written to.
+ *
+ * V1 moves ONE list. queue_list_drop at H'21D698 is the whole of it --
+ * nineteen instructions over H'11A6D2 -- and H'11AE2A, H'11AE2C, H'11AEF6
+ * and H'11B08A are V2's RAM that V1 names nowhere. All three routines below
+ * are unreachable and say so.
  */
 
-/* H'210C46. What the runs at positions [first] to [last] cost beyond their
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its one caller is queue_entry_delete, which is
+ * unreachable and says so. H'210C46 is V2's.
+ */
+/* What the runs at positions [first] to [last] cost beyond their
  * own places: each run is queue_run_length long and one of that is the
  * position itself. */
 u16 queue_run_extra(u16 first, u16 last)
@@ -1689,7 +1705,15 @@ void queue_items_renumber(void)
     }
 }
 
-/* H'210FCA. The position the cursor is on taken out of the queue.
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its one caller was queue_edit_press, and V1's
+ * H'21D724 calls queue_list_drop -- H'21D698, nineteen instructions over
+ * the one list at H'11A6D2 -- in its place. H'210FCA is V2's, and the
+ * H'11AE2A and H'11B08A that queue_run_length reads are V2's RAM: V1 names
+ * neither anywhere.
+ *
+ * The position the cursor is on taken out of the queue.
  *
  * Position one is the queue itself and cannot go; the answer is zero and
  * nothing moves. Otherwise the run at that position is measured, the

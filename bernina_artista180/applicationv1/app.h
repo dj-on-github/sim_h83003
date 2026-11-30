@@ -1661,6 +1661,7 @@ void item_descriptor_copy(u16 from, u16 to);
 void queue_items_renumber(void);
 u16 queue_entry_delete(void);
 void list_insert(u16 *list, u16 at, u16 value);
+u16 queue_list_drop(u16 at);
 void beep_pair_store(u16 v);
 void queue_put_number(u16 rec, u16 v);
 void queue_put_mid4(u16 rec, u8 v);
