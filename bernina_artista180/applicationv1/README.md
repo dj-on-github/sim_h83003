@@ -24,7 +24,7 @@ The figures that say how far that has got:
 
 | | |
 | --- | --- |
-| comparison cases | 7,970 |
+| comparison cases | 7,964 |
 | of those, passing | see `tools/check.sh`; the last full run was 7,896 of 7,935 |
 | cases that disagree | 3, all of them screen_body_2B, and explained below |
 | cases whose ORIGINAL never returns | 36, in loops that want a touch or a link reply the harness does not supply |

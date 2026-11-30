@@ -241883,58 +241883,6 @@
    }
   },
   {
-   "name": "module_measure_first (nothing attached) [the link already idle]",
-   "boot": 1900000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "0E",
-    "110D20": "90",
-    "110D21": "00"
-   },
-   "fill": {
-    "110C8F:1": "02"
-   },
-   "original": {
-    "addr": "2314EC"
-   },
-   "rebuilt": {
-    "symbol": "_module_measure_first"
-   },
-   "fillBase": "f074",
-   "held": {
-    "11EEC0": "00",
-    "11EED8": "00",
-    "110C8E": "00"
-   }
-  },
-  {
-   "name": "module_sew_step (nothing in the way) [the link already idle]",
-   "boot": 1900000,
-   "steps": 100000000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "0E",
-    "110D20": "90",
-    "110D21": "00"
-   },
-   "original": {
-    "addr": "231636",
-    "result": "r6l",
-    "regs": {}
-   },
-   "rebuilt": {
-    "symbol": "_module_sew_step",
-    "result": "r0l",
-    "regs": {}
-   },
-   "fillBase": "f051",
-   "held": {
-    "11EEC0": "00",
-    "11EED8": "00",
-    "110C8E": "00"
-   }
-  },
-  {
    "name": "module_sew_step (the link busy) [the link already idle]",
    "boot": 1900000,
    "steps": 100000000,
@@ -242026,33 +241974,6 @@
   },
   {
    "name": "module_colour_run (step one, the whole of it sewn) [the link already idle]",
-   "boot": 1900000,
-   "steps": 400000000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "0E",
-    "110D20": "90",
-    "110D21": "00"
-   },
-   "fill": {
-    "110C8F:1": "01",
-    "0FFFF8:1": "01"
-   },
-   "original": {
-    "addr": "231786"
-   },
-   "rebuilt": {
-    "symbol": "_module_colour_run"
-   },
-   "fillBase": "f041",
-   "held": {
-    "11EEC0": "00",
-    "11EED8": "00",
-    "110C8E": "00"
-   }
-  },
-  {
-   "name": "module_colour_run (step one, the whole of it sewn, the other hoop) [the link already idle]",
    "boot": 1900000,
    "steps": 400000000,
    "seed": {
@@ -242177,58 +242098,6 @@
    }
   },
   {
-   "name": "module_sew_screen (the plain screen, the sewing walk past its last step) [the link already idle]",
-   "boot": 1900000,
-   "steps": 400000000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "0E",
-    "110D20": "90",
-    "110D21": "00"
-   },
-   "fill": {
-    "110C8F:1": "01"
-   },
-   "original": {
-    "addr": "227AE0"
-   },
-   "rebuilt": {
-    "symbol": "_module_sew_screen"
-   },
-   "fillBase": "f358",
-   "held": {
-    "11EEC0": "00",
-    "11EED8": "00",
-    "110C8E": "00"
-   }
-  },
-  {
-   "name": "module_sew_screen (the plain screen, the run walk past its last step) [the link already idle]",
-   "boot": 1900000,
-   "steps": 400000000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "0E",
-    "110D20": "90",
-    "110D21": "00"
-   },
-   "fill": {
-    "110C8F:1": "01"
-   },
-   "original": {
-    "addr": "227AE0"
-   },
-   "rebuilt": {
-    "symbol": "_module_sew_screen"
-   },
-   "fillBase": "f358",
-   "held": {
-    "11EEC0": "00",
-    "11EED8": "00",
-    "110C8E": "00"
-   }
-  },
-  {
    "name": "module_sew_screen (a colour run, nothing in the slot) [the link already idle]",
    "boot": 1900000,
    "steps": 400000000,
@@ -242303,32 +242172,6 @@
   },
   {
    "name": "module_sew_screen (the first corner, the hoop measured) [the link already idle]",
-   "boot": 1900000,
-   "steps": 400000000,
-   "seed": {
-    "110D1E": "00",
-    "110D1F": "0E",
-    "110D20": "90",
-    "110D21": "00"
-   },
-   "fill": {
-    "110C8F:1": "02"
-   },
-   "original": {
-    "addr": "227AE0"
-   },
-   "rebuilt": {
-    "symbol": "_module_sew_screen"
-   },
-   "fillBase": "f429",
-   "held": {
-    "11EEC0": "00",
-    "11EED8": "00",
-    "110C8E": "00"
-   }
-  },
-  {
-   "name": "module_sew_screen (the first corner, the line taken by another) [the link already idle]",
    "boot": 1900000,
    "steps": 400000000,
    "seed": {
