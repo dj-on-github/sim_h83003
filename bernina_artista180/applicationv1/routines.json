@@ -132625,6 +132625,432 @@
     }
    },
    "steps": 2000000
+  },
+  {
+   "name": "module_blink_service (nothing asked for)",
+   "boot": 1900000,
+   "original": {
+    "addr": "22D478"
+   },
+   "rebuilt": {
+    "symbol": "_module_blink_service"
+   },
+   "steps": 2000000,
+   "fill": {
+    "110CE0:1": "00"
+   }
+  },
+  {
+   "name": "module_blink_service (the blink on)",
+   "boot": 1900000,
+   "original": {
+    "addr": "22D478"
+   },
+   "rebuilt": {
+    "symbol": "_module_blink_service"
+   },
+   "steps": 2000000,
+   "fill": {
+    "110CE0:1": "01",
+    "110C8E:1": "20"
+   }
+  },
+  {
+   "name": "module_blink_service (the blink off again)",
+   "boot": 1900000,
+   "original": {
+    "addr": "22D478"
+   },
+   "rebuilt": {
+    "symbol": "_module_blink_service"
+   },
+   "steps": 2000000,
+   "fill": {
+    "110CE0:1": "01",
+    "110C8E:1": "00",
+    "11EF3E:1": "01"
+   }
+  },
+  {
+   "name": "module_blink_service (never blinked)",
+   "boot": 1900000,
+   "original": {
+    "addr": "22D478"
+   },
+   "rebuilt": {
+    "symbol": "_module_blink_service"
+   },
+   "steps": 2000000,
+   "fill": {
+    "110CE0:1": "01",
+    "110C8E:1": "00",
+    "11EF3E:1": "00"
+   }
+  },
+  {
+   "name": "link_shut_down (a message already nine)",
+   "boot": 1900000,
+   "original": {
+    "addr": "22B584"
+   },
+   "rebuilt": {
+    "symbol": "_link_shut_down"
+   },
+   "steps": 2000000,
+   "fill": {
+    "11EEC3:1": "09"
+   }
+  },
+  {
+   "name": "link_shut_down (a message to send)",
+   "boot": 1900000,
+   "original": {
+    "addr": "22B584"
+   },
+   "rebuilt": {
+    "symbol": "_link_shut_down"
+   },
+   "steps": 2000000,
+   "fill": {
+    "11EEC3:1": "03"
+   }
+  },
+  {
+   "name": "module_arrows_service (no state of ours)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2370D0"
+   },
+   "rebuilt": {
+    "symbol": "_module_arrows_service"
+   },
+   "steps": 2000000,
+   "fill": {
+    "110CC2:1": "00"
+   }
+  },
+  {
+   "name": "module_arrows_service (the colour list, the back arrow)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2370D0"
+   },
+   "rebuilt": {
+    "symbol": "_module_arrows_service"
+   },
+   "steps": 2000000,
+   "fill": {
+    "110CC2:1": "04",
+    "110C8D:1": "80",
+    "110CC3:1": "01"
+   }
+  },
+  {
+   "name": "module_arrows_service (the colour list, no number shown)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2370D0"
+   },
+   "rebuilt": {
+    "symbol": "_module_arrows_service"
+   },
+   "steps": 2000000,
+   "fill": {
+    "110CC2:1": "04",
+    "110C8D:1": "80",
+    "110CC3:1": "00"
+   }
+  },
+  {
+   "name": "module_arrows_service (the colour list, the forward arrow)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2370D0"
+   },
+   "rebuilt": {
+    "symbol": "_module_arrows_service"
+   },
+   "steps": 2000000,
+   "fill": {
+    "110CC2:1": "04",
+    "110C8D:1": "40"
+   }
+  },
+  {
+   "name": "module_arrows_service (the colour list, both)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2370D0"
+   },
+   "rebuilt": {
+    "symbol": "_module_arrows_service"
+   },
+   "steps": 2000000,
+   "fill": {
+    "110CC2:1": "04",
+    "110C8D:1": "C0",
+    "110CC3:1": "01"
+   }
+  },
+  {
+   "name": "module_arrows_service (the page pair, the back arrow)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2370D0"
+   },
+   "rebuilt": {
+    "symbol": "_module_arrows_service"
+   },
+   "steps": 2000000,
+   "fill": {
+    "110CC2:1": "05",
+    "110C8D:1": "80"
+   }
+  },
+  {
+   "name": "module_arrows_service (the page pair, the forward arrow)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2370D0"
+   },
+   "rebuilt": {
+    "symbol": "_module_arrows_service"
+   },
+   "steps": 2000000,
+   "fill": {
+    "110CC2:1": "05",
+    "110C8D:1": "40"
+   }
+  },
+  {
+   "name": "module_arrows_service (the page pair, neither)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2370D0"
+   },
+   "rebuilt": {
+    "symbol": "_module_arrows_service"
+   },
+   "steps": 2000000,
+   "fill": {
+    "110CC2:1": "05",
+    "110C8D:1": "00"
+   }
+  },
+  {
+   "name": "module_count_report (the link busy)",
+   "boot": 1900000,
+   "original": {
+    "addr": "236C82"
+   },
+   "rebuilt": {
+    "symbol": "_module_count_report"
+   },
+   "steps": 2000000,
+   "fill": {
+    "110C8E:1": "01"
+   }
+  },
+  {
+   "name": "module_count_report (nothing counted)",
+   "boot": 1900000,
+   "original": {
+    "addr": "236C82"
+   },
+   "rebuilt": {
+    "symbol": "_module_count_report"
+   },
+   "steps": 2000000,
+   "fill": {
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "110CB0:1": "00",
+    "110CA8:1": "00",
+    "110D12:4": "00"
+   }
+  },
+  {
+   "name": "module_count_report (the wrong state)",
+   "boot": 1900000,
+   "original": {
+    "addr": "236C82"
+   },
+   "rebuilt": {
+    "symbol": "_module_count_report"
+   },
+   "steps": 2000000,
+   "fill": {
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "110CB0:1": "00",
+    "110CA8:1": "00",
+    "110D15:1": "00",
+    "110CC2:1": "02"
+   }
+  },
+  {
+   "name": "module_colour_blink (a state of its own)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2316A8"
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_blink"
+   },
+   "steps": 2000000,
+   "fill": {
+    "110CC2:1": "07",
+    "11EF52:1": "00",
+    "11EF50:2": "00",
+    "110C91:1": "00"
+   }
+  },
+  {
+   "name": "module_colour_blink (another state)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2316A8"
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_blink"
+   },
+   "steps": 2000000,
+   "fill": {
+    "110CC2:1": "04"
+   }
+  },
+  {
+   "name": "module_colour_blink (the hold asked for)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2316A8"
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_blink"
+   },
+   "steps": 2000000,
+   "fill": {
+    "110CC2:1": "07",
+    "11EF52:1": "00",
+    "110C91:1": "50",
+    "110C8A:1": "00"
+   }
+  },
+  {
+   "name": "module_colour_blink (the step after the hold)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2316A8"
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_blink"
+   },
+   "steps": 2000000,
+   "fill": {
+    "110CC2:1": "07",
+    "11EF52:1": "01"
+   }
+  },
+  {
+   "name": "module_colour_blink (holding)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2316A8"
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_blink"
+   },
+   "steps": 2000000,
+   "fill": {
+    "110CC2:1": "07",
+    "11EF52:1": "02",
+    "110C91:1": "50",
+    "110C8A:1": "00"
+   }
+  },
+  {
+   "name": "module_colour_blink (the hold let go)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2316A8"
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_blink"
+   },
+   "steps": 2000000,
+   "fill": {
+    "110CC2:1": "07",
+    "11EF52:1": "02",
+    "110C91:1": "00"
+   }
+  },
+  {
+   "name": "module_present_edge (state 04, armed)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2342DE"
+   },
+   "rebuilt": {
+    "symbol": "_module_present_edge"
+   },
+   "steps": 2000000,
+   "fill": {
+    "110CC2:1": "04",
+    "110CBA:1": "00",
+    "110CD1:1": "01",
+    "110C8F:1": "00"
+   }
+  },
+  {
+   "name": "module_present_edge (state 05)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2342DE"
+   },
+   "rebuilt": {
+    "symbol": "_module_present_edge"
+   },
+   "steps": 2000000,
+   "fill": {
+    "110CC2:1": "05",
+    "110CBA:1": "00",
+    "110CD1:1": "01",
+    "110C8F:1": "00"
+   }
+  },
+  {
+   "name": "module_present_edge (another state, the edge taken)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2342DE"
+   },
+   "rebuilt": {
+    "symbol": "_module_present_edge"
+   },
+   "steps": 2000000,
+   "fill": {
+    "110CC2:1": "02",
+    "110CD1:1": "01",
+    "110CBA:1": "00",
+    "110C8F:1": "00"
+   }
+  },
+  {
+   "name": "module_present_edge (another state, nothing asked)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2342DE"
+   },
+   "rebuilt": {
+    "symbol": "_module_present_edge"
+   },
+   "steps": 2000000,
+   "fill": {
+    "110CC2:1": "02",
+    "110CD1:1": "00"
+   }
   }
  ],
  "fills": {

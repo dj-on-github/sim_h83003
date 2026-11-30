@@ -93,6 +93,27 @@ early returns.
 About twelve kilobytes between them, and each will call further routines in
 the same region. That is the "150 routines" the old comment meant.
 
+### Eight of the twenty-three are now placed
+
+    H'213896  module_box6_press      box six lit or put back
+    H'2316A8  module_colour_blink    the colour pair blinked in state H'07
+    H'22B584  link_shut_down         the link torn down
+    H'22D478  module_blink_service   the box blinked while H'110C8E bit 5
+    H'2342DE  module_present_edge    bit 0 of H'110C8F watched for a change
+    H'236018  module_redraw_service  the screen settled, twelve states
+    H'236C82  module_count_report    the stitch count sent as message H'0D
+    H'2370D0  module_arrows_service  the two arrows put back
+
+Each has cases of its own: 27 between the six that are routines in their own
+right, plus 16 on module_redraw_service and 2 on module_box6_press. All pass
+except module_redraw_service's states 07 and 08, whose arms wait on the link
+and do not return on either side.
+
+Fifteen are left: H'228CE2, H'22CFA6, H'22D642, H'22D70C, H'22D9A8,
+H'22DF78, H'22E37C, H'22E8FE, H'22F1EA, H'22F892, H'232328, H'234634,
+H'234850, H'2349EC, H'234BC2, H'234E36, H'235D66 and H'236018's two arms.
+Seventeen, counting the two arms separately.
+
 ## The order to take them in
 
 Smallest first, because each one can have a case of its own the moment it is

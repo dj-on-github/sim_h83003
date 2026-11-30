@@ -6629,7 +6629,6 @@ void module_number_centred(short n, u16 x0, u16 y0, u16 x1, u16 y1)
  */
 STUB(module_sub_228CE2, 228CE2)   /*  672 bytes */
 STUB(module_sub_22CFA6, 22CFA6)   /* 1148 bytes */
-STUB(module_sub_22D478, 22D478)   /*   80 bytes */
 STUB(module_sub_22D642, 22D642)   /*  202 bytes */
 STUB(module_sub_22D70C, 22D70C)   /*  554 bytes */
 STUB(module_sub_22D9A8, 22D9A8)   /*  988 bytes */
@@ -6638,17 +6637,226 @@ STUB(module_sub_22E37C, 22E37C)   /*  404 bytes */
 STUB(module_sub_22E8FE, 22E8FE)   /* 1318 bytes */
 STUB(module_sub_22F1EA, 22F1EA)   /*  384 bytes */
 STUB(module_sub_22F892, 22F892)   /*  542 bytes */
-STUB(module_sub_2316A8, 2316A8)   /*  222 bytes */
 STUB(module_sub_232328, 232328)   /* 1078 bytes */
-STUB(module_sub_2342DE, 2342DE)   /*  228 bytes */
 STUB(module_sub_234634, 234634)   /*  540 bytes */
 STUB(module_sub_234850, 234850)   /*  412 bytes */
 STUB(module_sub_2349EC, 2349EC)   /*  the owner service, see link_claim */
 STUB(module_sub_234BC2, 234BC2)   /*  312 bytes */
 STUB(module_sub_234E36, 234E36)   /*  320 bytes */
 STUB(module_sub_235D66, 235D66)   /*  690 bytes */
-STUB(module_sub_236C82, 236C82)   /*  218 bytes */
-STUB(module_sub_2370D0, 2370D0)   /*  182 bytes */
+
+/* H'22D478. The box blinked while bit 5 of H'110C8E is up, and put back
+ * once it is down. H'11EF3E remembers that it was blinking, so the box is
+ * only redrawn on the edge; H'110CE0 is the request and goes down with it. */
+void module_blink_service(void)
+{
+    if (REG8(0x00110CE0UL) == 0) return;
+
+    if (REG8(0x00110C8EUL) & 0x20) {
+        module_panel_blink(0x01);
+        REG8(0x0011EF3EUL) = 0x01;
+        return;
+    }
+
+    if (REG8(0x0011EF3EUL) != 0) {
+        module_panel_blink(0x00);
+        REG8(0xFFFEC4UL) &= (u8)~0x20;
+    }
+    REG8(0x0011EF3EUL) = 0x00;
+    REG8(0x00110CE0UL) = 0x00;
+}
+
+/* H'22B584. The link torn down: the timer stopped, the two receive flags
+ * cleared, the transmitter stopped and the line handed back, bit 6 of
+ * H'110C8B raised and the two send bits cleared, the twelve bytes at
+ * H'115C46 wiped and the three low bits of H'FFFF71 with them. Unless the
+ * message number is already H'09, a H'07 goes out on the way.
+ *
+ * H'22B574 -- link_send_stop -- is the four instructions above it, and this
+ * calls that. */
+void link_shut_down(void)
+{
+    REG8(0xFFFF60UL) &= (u8)~0x02;
+    REG16(0xFFFF72UL) = 0x0000;
+    REG8(0x0011EED8UL) = 0x00;
+    REG8(0x0011EEC0UL) = 0x00;
+    link_send_stop();
+
+    /* H'22B5A0 reads the WORD at H'110C8A, sets bit 6 of its low half and
+     * writes the word back. */
+    REG16(0x00110C8AUL) = (u16)(REG16(0x00110C8AUL) | 0x0040);
+
+    REG8(0x00110C8EUL) &= (u8)~0x01;
+    REG8(0x00110C8EUL) &= (u8)~0x02;
+    REG8(0x00110C93UL) = 0x00;
+    REG8(0x00110C94UL) = 0x00;
+    link_clear_11A612();
+    REG8(0xFFFF71UL) = (u8)(REG8(0xFFFF71UL) & 0xF8);
+
+    if (REG8(0x0011EEC3UL) != 0x09) {
+        REG8(0x0011EEC3UL) = 0x07;
+        link_send_start();
+    }
+}
+
+/* H'2370D0. The two arrows put back and what they stood over rubbed out,
+ * when H'110C8D says one of them has been pressed.
+ *
+ * Which pair of arrows depends on the state: H'04 is the colour list, where
+ * the back arrow also writes the colour's number along the top, and H'05 is
+ * the page pair with nothing written. The bits are cleared as they are
+ * taken. */
+void module_arrows_service(void)
+{
+    char shown[4];
+
+    if (REG8(0x00110CC2UL) == 0x04) {
+        if (REG8(0x00110C8DUL) & 0x80) {
+            module_arrow_back_2(0x00);
+            int_to_decimal((short)(u16)((u16)REG8(0x00110CBDUL) + 1), shown);
+            shown[2] = 0x00;
+            if (REG8(0x00110CC3UL) != 0) text_top_CB(shown);
+            REG8(0x00110C8DUL) &= (u8)~0x80;
+        }
+        if (REG8(0x00110C8DUL) & 0x40) {
+            module_arrow_fwd_3(0x00);
+            module_colours_dither();
+            REG8(0x00110C8DUL) &= (u8)~0x40;
+        }
+        return;
+    }
+
+    if (REG8(0x00110CC2UL) != 0x05) return;
+
+    if (REG8(0x00110C8DUL) & 0x80) {
+        module_arrow_back_1(0x00);
+        REG8(0x00110C8DUL) &= (u8)~0x80;
+    }
+    if (REG8(0x00110C8DUL) & 0x40) {
+        module_arrow_fwd_2(0x00);
+        REG8(0x00110C8DUL) &= (u8)~0x40;
+    }
+}
+
+/* H'236C82. The stitch count reported to the module: message H'0D sub-code
+ * 2 with the long at H'110D12 copied into H'100C7A for the sender, and then
+ * the counter put back to nought.
+ *
+ * Eight things have to be true first -- the link quiet in both directions,
+ * H'110CB0 and H'110CA8 down, at least five stitches counted, state H'04,
+ * the machine running or stopping, nothing on H'FFFEC6 and the module's own
+ * state at H'0A -- and H'110CE0 is left up so the blink above runs. */
+void module_count_report(void)
+{
+    if (module_link_quiet() == 0) return;
+    if (REG8(0x00110CB0UL) != 0) return;
+    if (REG8(0x00110CA8UL) != 0) return;
+    if (REG32(0x00110D12UL) < 0x00000005UL) return;
+    if (REG8(0x00110CC2UL) != 0x04) return;
+    if (REG8(0xFFFEC0UL) != 0x04 && REG8(0xFFFEC0UL) != 0x06) return;
+    if (REG8(0xFFFEC6UL) != 0) return;
+    if (REG8(0x00110C98UL) != 0x0A) return;
+
+    REG8(0xFFFEC4UL) |= 0x20;
+    REG32(0x00100C7AUL) = REG32(0x00110D12UL);
+    REG8(0x0011EEC3UL) = 0x0D;
+    REG8(0x0011EEC4UL) = 0x02;
+    link_send_start();
+    REG32(0x00110D12UL) = 0x00000000UL;
+    REG8(0x00110CE0UL) = 0x01;
+}
+
+/* H'2316A8. The colour pair blinked while the state is H'07.
+ *
+ * H'11EF50 counts to H'C8 and round again, lighting box three at H'64 and
+ * putting it back at H'C8. H'11EF52 is the step: nought is the blink, one
+ * stops it and two holds it stopped, and it goes back to nought when the
+ * two bits of H'110C91 and bit 6 of H'110C8A stop saying "hold".
+ *
+ * Any state but H'07 puts both of them down and does nothing else. */
+void module_colour_blink(void)
+{
+    u16 n;
+
+    if (REG8(0x00110CC2UL) != 0x07) {
+        REG8(0x0011EF52UL) = 0x00;
+        REG16(0x0011EF50UL) = 0x0000;
+        return;
+    }
+
+    if (REG8(0x0011EF52UL) == 0x00) {
+        if ((REG8(0x00110C91UL) & 0x40) && (REG8(0x00110C91UL) & 0x10) &&
+            !(REG8(0x00110C8AUL) & 0x40)) {
+            REG8(0x0011EF52UL) = (u8)(REG8(0x0011EF52UL) + 1);
+            return;
+        }
+
+        if (REG16(0x0011EF50UL) == 0x0064) module_box34_pick(0x01);
+        if (REG16(0x0011EF50UL) == 0x00C8) module_box34_pick(0x00);
+
+        n = REG16(0x0011EF50UL);
+        if (n == 0x00C8) {
+            n = 0x0000;
+            REG16(0x0011EF50UL) = n;
+        }
+        REG16(0x0011EF50UL) = (u16)(n + 1);
+        return;
+    }
+
+    if (REG8(0x0011EF52UL) == 0x01) {
+        module_box34_pick(0x00);
+        REG16(0x0011EF50UL) = 0x0000;
+        REG8(0x0011EF52UL) = (u8)(REG8(0x0011EF52UL) + 1);
+        return;
+    }
+
+    if (!(REG8(0x00110C91UL) & 0x40) || !(REG8(0x00110C91UL) & 0x10) ||
+        (REG8(0x00110C8AUL) & 0x40)) {
+        REG8(0x0011EF52UL) = 0x00;
+    }
+}
+
+/* H'2342DE. Bit 0 of H'110C8F -- the module having answered -- watched for
+ * a change, with H'11EF5A remembering what it was last pass.
+ *
+ * State H'07 measures the hoop again on either edge, and turns H'0FFFF7
+ * from one to two when the measurement says so. States H'04 and H'05 only
+ * arm H'110CDE. Every other state acts on the armed edge: the buffers are
+ * cleared, the hoop sent home and the settings screen asked for.
+ */
+void module_present_edge(void)
+{
+    const u8 st = REG8(0x00110CC2UL);
+
+    if (st == 0x07) {
+        if ((REG8(0x00110C8FUL) & 0x01) && REG8(0x0011EF5AUL) == 0) {
+            module_measure_first();
+            if (REG8(0x000FFFF7UL) == 0x01) REG8(0x000FFFF7UL) = 0x02;
+        }
+        if (!(REG8(0x00110C8FUL) & 0x01) && REG8(0x0011EF5AUL) != 0) {
+            module_measure_first();
+            if (REG8(0x000FFFF7UL) == 0x01) REG8(0x000FFFF7UL) = 0x02;
+        }
+    } else if (st == 0x04 || st == 0x05) {
+        if (REG8(0x00110CBAUL) == 0 && REG8(0x00110CD1UL) == 0x01 &&
+            !(REG8(0x00110C8FUL) & 0x01)) {
+            REG8(0x00110CDEUL) = 0x01;
+        }
+    } else {
+        if (REG8(0x00110CD1UL) == 0x01 && REG8(0x00110CBAUL) == 0) {
+            if (!(REG8(0x00110C8FUL) & 0x01) ||
+                REG8(0x00110CDEUL) != 0) {
+                module_buffers_clear();
+                (void)module_home_request();
+                module_go_settings();
+            }
+        }
+        REG8(0x00110CDEUL) = 0x00;
+    }
+
+    if (REG8(0x00110C8FUL) & 0x01) REG8(0x0011EF5AUL) = 0x01;
+    else                           REG8(0x0011EF5AUL) = 0x00;
+}
 
 /* H'236018. The pass the module's screen settles with: H'11EF6F counts down
  * from H'7D while H'115890 is up, and when it reaches nought the screen is
@@ -6830,7 +7038,9 @@ static void module_corners_clear(void)
  * in -- except the three states that return before reaching them. */
 static void module_service_tail(void)
 {
-    if (REG8(0xFFFF71UL) & 0x01) link_send_stop();
+    /* H'22BE9E is JSR H'22B584, the tear-down, not H'22B574's
+     * four-instruction link_send_stop. */
+    if (REG8(0xFFFF71UL) & 0x01) link_shut_down();
     if (rom_host_confirmed() == 0x0001) module_sub_22D642();
     if (REG8(0x00110C8EUL) & 0x10) module_design_outline();
 }
@@ -6874,7 +7084,7 @@ static void module_requests_service(void)
     if (REG8(0x00110CDBUL) != 0) module_sub_2349EC();
 
     module_sub_228CE2();
-    module_sub_236C82();
+    module_count_report();
 
     /* H'22BC20 reads the WORD at H'110C8A and tests bit 5 of its low half,
      * which is bit 5 of the byte at H'110C8B. */
@@ -6883,7 +7093,7 @@ static void module_requests_service(void)
     if ((REG8(0x00110C8DUL) & 0x08) || REG8(0x00110CB4UL) != 0) {
         module_sub_22D70C();
     }
-    if (REG8(0x00110CE0UL) != 0) module_sub_22D478();
+    if (REG8(0x00110CE0UL) != 0) module_blink_service();
 
     if (REG8(0x00110C8DUL) & 0x10) {
         if (REG8(0x00110CC2UL) != 0x01) {
@@ -6895,10 +7105,10 @@ static void module_requests_service(void)
         REG8(0x00110C8DUL) &= (u8)~0x10;
     }
 
-    module_sub_2342DE();
+    module_present_edge();
     module_redraw_service();
-    module_sub_2370D0();
-    module_sub_2316A8();
+    module_arrows_service();
+    module_colour_blink();
 
     if (REG8(0x00110CB3UL) != 0) module_sub_22F892();
 
