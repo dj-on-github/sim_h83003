@@ -1391,10 +1391,49 @@ The 14 that are left, and how far each got:
                             in order -- so H'222688 is dialog_scroll_right's
                             and H'2225DC is dialog_shift_to_right_edge's,
                             which is what the C calls in each case.
-    the rest                NOT READ: stop_step_a, redraw_full,
-                            config_to_eeprom, panel_strips_add_4e,
-                            screen_touch, queue_strip_forward,
-                            module_sew_sequence.
+    config_to_eeprom        REAL, and a documentation bug rather than a
+                            code one. Its comment OPENED with H'209FB0 --
+                            V2's -- and ended eleven lines later with
+                            "H'207278, not V2's H'209FB0". Every tool reads
+                            the opening, so V1's six motor calls at
+                            H'209FB0 read as calls this routine had
+                            dropped. H'207278 is this routine instruction
+                            for instruction. Corrected.
+    module_sizes_screen     FALSE. Its twelve int_to_decimal calls are
+                            reached through module_pct_up and
+                            module_size_label, one level deeper than the
+                            delegation check went. The check now goes
+                            three.
+    stop_step_a,            All gone once the address lists were handed out
+    redraw_full,            in order; they were the four-arrows class in
+    panel_strips_add_4e,    other clothes.
+    queue_strip_forward,
+    module_sew_sequence
+
+    screen_touch            THE ONE OPEN LEAD, and it may be real. V1 calls
+                            H'20F992 six times and H'20FA74 six times from
+                            inside screen_touch -- hitbox_list_scroll_on
+                            and hitbox_list_scroll_back, which both claim
+                            those addresses -- plus H'21421C,
+                            preview_stroke_draw, twice. The C's
+                            screen_touch calls neither pair: it calls
+                            hitbox_run_scroll, ONE routine taking first and
+                            last, whose body shifts in a single direction
+                            (hitbox_run_shift(first + 1, last, first)) and
+                            so cannot stand for both of V1's. And
+                            hitbox_list_scroll_on and
+                            hitbox_list_scroll_back are both on the
+                            never-entered list, which is what you would
+                            expect if nothing calls them.
+
+                            What it needs is V1's screen_touch read arm by
+                            arm against the C's -- 6,662 bytes, the largest
+                            range the tool reports -- to see whether the
+                            twelve calls belong to screen_touch at all or
+                            to code after it that the tree has not claimed.
+                            The range is bounded by the first RTS, so
+                            over-reach is possible and has to be ruled out
+                            first. Not started.
 
 Two of the first four read turned out real, so the rest are worth the
 reading. Handing the N-address list out in order was tried, to kill the
