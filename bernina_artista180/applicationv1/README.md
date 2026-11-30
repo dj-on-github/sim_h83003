@@ -24,13 +24,13 @@ The figures that say how far that has got:
 
 | | |
 | --- | --- |
-| comparison cases | 7,911 |
-| of those, passing | see `tools/check.sh`; the last full run was 7,829 of 7,876 |
+| comparison cases | 7,970 |
+| of those, passing | see `tools/check.sh`; the last full run was 7,896 of 7,935 |
 | cases that disagree | 3, all of them screen_body_2B, and explained below |
-| cases whose ORIGINAL never returns | 44, in loops that want a touch or a link reply the harness does not supply |
-| routines a case enters | 931 of the 1,140 in the symbol file |
-| of those, covered to the byte | 894 of the 931 |
-| bytes no case runs, in the 37 that are short | 624, of which 464 are the module link routines below |
+| cases whose ORIGINAL never returns | 36, in loops that want a touch or a link reply the harness does not supply |
+| routines a case enters | 933 of the 1,139 in the symbol file |
+| of those, covered to the byte | 907 of the 933 |
+| bytes no case runs, in the 26 that are short | 594, of which 464 are the module link routines below |
 
 Of the 209 routines no case enters at all, 165 say in their own comment why
 -- UNREACHABLE, NOT AN ENTRY, NOT PLACED -- and twenty-nine of those were
