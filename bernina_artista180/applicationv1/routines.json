@@ -103807,6 +103807,43 @@
    "fillBase": "f914"
   },
   {
+   "name": "foot_demand_hold (all four reporting one)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206B3C"
+   },
+   "rebuilt": {
+    "symbol": "_foot_demand_hold"
+   },
+   "fillBase": "f910",
+   "fill": {
+    "110D04:1": "00",
+    "FFFED0:1": "01",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01"
+   }
+  },
+  {
+   "name": "foot_demand_hold (all four reporting one, the demand already low)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206B3C"
+   },
+   "rebuilt": {
+    "symbol": "_foot_demand_hold"
+   },
+   "fillBase": "f910",
+   "fill": {
+    "110D04:1": "00",
+    "FFFED0:1": "01",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "FFFEC1:1": "00"
+   }
+  },
+  {
    "name": "foot_demand_restore",
    "boot": 1900000,
    "original": {
@@ -103816,6 +103853,133 @@
     "symbol": "_foot_demand_restore"
    },
    "fillBase": "f915"
+  },
+  {
+   "name": "foot_demand_restore (all four reporting one)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206BA2"
+   },
+   "rebuilt": {
+    "symbol": "_foot_demand_restore"
+   },
+   "fillBase": "f915",
+   "fill": {
+    "110D04:1": "00",
+    "FFFED0:1": "01",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01"
+   }
+  },
+  {
+   "name": "foot_demand_restore (all four reporting one, nothing filed)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206BA2"
+   },
+   "rebuilt": {
+    "symbol": "_foot_demand_restore"
+   },
+   "fillBase": "f915",
+   "fill": {
+    "110D04:1": "00",
+    "FFFED0:1": "01",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "119DC4:1": "00"
+   }
+  },
+  {
+   "name": "foot_demand_restore (while sewing)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206BA2"
+   },
+   "rebuilt": {
+    "symbol": "_foot_demand_restore"
+   },
+   "fillBase": "f915",
+   "fill": {
+    "110D04:1": "80",
+    "FFFED0:1": "01",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01"
+   }
+  },
+  {
+   "name": "foot_demand_restore (D0 busy)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206BA2"
+   },
+   "rebuilt": {
+    "symbol": "_foot_demand_restore"
+   },
+   "fillBase": "f915",
+   "fill": {
+    "110D04:1": "00",
+    "FFFED0:1": "02",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01"
+   }
+  },
+  {
+   "name": "foot_demand_restore (D2 busy)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206BA2"
+   },
+   "rebuilt": {
+    "symbol": "_foot_demand_restore"
+   },
+   "fillBase": "f915",
+   "fill": {
+    "110D04:1": "00",
+    "FFFED0:1": "01",
+    "FFFED2:1": "02",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01"
+   }
+  },
+  {
+   "name": "foot_demand_restore (D4 busy)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206BA2"
+   },
+   "rebuilt": {
+    "symbol": "_foot_demand_restore"
+   },
+   "fillBase": "f915",
+   "fill": {
+    "110D04:1": "00",
+    "FFFED0:1": "01",
+    "FFFED2:1": "01",
+    "FFFED4:1": "02",
+    "FFFED6:1": "01"
+   }
+  },
+  {
+   "name": "foot_demand_restore (D6 busy)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206BA2"
+   },
+   "rebuilt": {
+    "symbol": "_foot_demand_restore"
+   },
+   "fillBase": "f915",
+   "fill": {
+    "110D04:1": "00",
+    "FFFED0:1": "01",
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "02"
+   }
   },
   {
    "name": "screen_state_park (screen 00)",
@@ -105154,6 +105318,651 @@
    "fillBase": "f072"
   },
   {
+   "name": "screen_request (75 from 02)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "75",
+    "115883:1": "02"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (75 from 07)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "75",
+    "115883:1": "07"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (76 from 02)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "76",
+    "115883:1": "02"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (76 from 07)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "76",
+    "115883:1": "07"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (77 on an AA, from 01)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "77",
+    "57FF80:1": "AA",
+    "115883:1": "01"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (77 on an AA, from 05)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "77",
+    "57FF80:1": "AA",
+    "115883:1": "05"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (7D on an AA, from 01)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "7D",
+    "57FF80:1": "AA",
+    "115883:1": "01"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (7D on an AA, from 25)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "7D",
+    "57FF80:1": "AA",
+    "115883:1": "25"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (7E from 01)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "7E",
+    "115883:1": "01"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (7E from 02)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "7E",
+    "115883:1": "02"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (7E from 27)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "7E",
+    "115883:1": "27"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (7E from 2D)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "7E",
+    "115883:1": "2D"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (7E from 30)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "7E",
+    "115883:1": "30"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (7E from 31)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "7E",
+    "115883:1": "31"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (7E from 32)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "7E",
+    "115883:1": "32"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (7E from 44)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "7E",
+    "115883:1": "44"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (7E while sewing)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "7E",
+    "115883:1": "02",
+    "110D04:1": "80"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (82, the frame screen)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "82"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (7C from 02)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "7C",
+    "115883:1": "02"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (7C from 44)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "7C",
+    "115883:1": "44"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (83, the demand already aside)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "83",
+    "FFFEF7:1": "80"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (83, the demand still live)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "83",
+    "FFFEF7:1": "00"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (86, downloading)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "86",
+    "FFFEC4:1": "01"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (86, another dialog and a download)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "86",
+    "FFFEC4:1": "01",
+    "11AEE1:1": "01"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (86, the filed screen differs)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "86",
+    "FFFEC4:1": "00",
+    "11AEE1:1": "00",
+    "11AEE0:1": "12",
+    "11588E:1": "00"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (86, another dialog parked it)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "86",
+    "FFFEC4:1": "00",
+    "11AEE1:1": "01"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (86, the same dialog, not sewing)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "86",
+    "FFFEC4:1": "00",
+    "11AEE1:1": "00",
+    "11AEE0:1": "00",
+    "11588E:1": "00",
+    "110D04:1": "00"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (86, the same dialog, sewing)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "86",
+    "FFFEC4:1": "00",
+    "11AEE1:1": "00",
+    "11AEE0:1": "00",
+    "11588E:1": "00",
+    "110D04:1": "80"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (7A, a key it does nothing for)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "7A"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
+   "name": "screen_request (80, a key it does nothing for)",
+   "boot": 1900000,
+   "fill": {
+    "11A6C7:1": "80"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f072"
+  },
+  {
    "name": "screen_request (70 from 02)",
    "boot": 1900000,
    "fill": {
@@ -105871,6 +106680,75 @@
     "symbol": "_screen_request"
    },
    "fillBase": "f932"
+  },
+  {
+   "name": "screen_request (downloading, the module not ready)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f932",
+   "fill": {
+    "FFFEC4:1": "01",
+    "110C8E:1": "01"
+   }
+  },
+  {
+   "name": "screen_request (downloading, an owner refused)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f932",
+   "fill": {
+    "FFFEC4:1": "01",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "110CBA:1": "01"
+   }
+  },
+  {
+   "name": "screen_request (downloading, the module ready)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21D1C4"
+   },
+   "rebuilt": {
+    "symbol": "_screen_request"
+   },
+   "fillBase": "f932",
+   "fill": {
+    "FFFEC4:1": "01",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "110CBA:1": "00"
+   }
   },
   {
    "name": "screen_request (asked for the screen it is on)",

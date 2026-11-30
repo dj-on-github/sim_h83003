@@ -1469,7 +1469,13 @@ void screen_request(void)
      * to the sewing screen with the first item of that category picked. */
     case KEY_BUTTONHOLE:
     case KEY_STITCH_SEL: {
-        const u8 category = (u8)((want == KEY_BUTTONHOLE) ? 0x04 : 0x03);
+        /* THREE and TWO, not V2's four and three: this is the one-lower
+         * numbering the whole build uses, and the port had carried V2's
+         * pair here. H'21D2E8 and H'21D310 are the H'75 arm's two H'03s,
+         * H'21D28E and H'21D2B6 the H'76 arm's two H'02s. Both arms use
+         * the same number twice, once for the item search and once for
+         * H'11AED4, so the error showed in either place. */
+        const u8 category = (u8)((want == KEY_BUTTONHOLE) ? 0x03 : 0x02);
 
         if (touch_allowed(want) == 0) return;
         if (REG8(0x00115883UL) == 0x02 || REG8(0x00115883UL) == 0x07) {
@@ -1523,7 +1529,9 @@ void screen_request(void)
     case KEY_SETUP: {
         const u8 s = REG8(0x00115883UL);
 
-        if (REG8(0x00110D04UL) & 0x80) return;
+        /* H'21D426 begins with the screen number: there is no H'110D04
+         * gate in front of it, so V1 goes to the settings screen while the
+         * machine is sewing and V2 does not. The port had V2's. */
         if (s == 0x01) return;
         if (s >= 0x27) {
             if (s != 0x2D && s != 0x30) {
@@ -1552,16 +1560,20 @@ void screen_request(void)
         else                           foot_demand_hold();
         return;
 
-    /* The pattern parked by H'21DC12, asked for back -- but only when the
-     * dialog is still the one that parked it, and never while sewing. */
+    /* The pattern parked by H'21DC12, asked for back.
+     *
+     * H'21D4A4 is TWELVE instructions: one test on H'11AEE1 and then the
+     * three stores. The port had three more gates, all of them V2's -- bit
+     * 0 of H'FFFEC4 in front of everything, H'11588E against H'11AEE0
+     * beside the H'11AEE1 test, and bit 7 of H'110D04 before the stores.
+     * V1 asks none of them: a download, a dialog that is not the one that
+     * parked the pattern, and a machine in the middle of sewing all get
+     * the pattern back. */
     case KEY_SMART:
-        if (REG8(0x00FFFEC4UL) & 0x01) return;
-        if (REG8(0x0011AEE1UL) != 0 ||
-            REG8(0x0011588EUL) != REG8(0x0011AEE0UL)) {
+        if (REG8(0x0011AEE1UL) != 0) {
             screen_state_park();
             return;
         }
-        if (REG8(0x00110D04UL) & 0x80) return;
         REG8(0x0011AEE2UL) = 0x01;
         REG16(0x00FFFEE0UL) = REG16(0x0011AED6UL);
         REG8(0x00FFFEFDUL) = REG8(0x0011AED9UL);
