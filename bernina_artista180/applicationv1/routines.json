@@ -195298,6 +195298,790 @@
     "115898:1": "00",
     "115899:1": "00"
    }
+  },
+  {
+   "name": "queue_scan_service (the counter still short)",
+   "boot": 1900000,
+   "original": {
+    "addr": "201994"
+   },
+   "rebuilt": {
+    "symbol": "_queue_scan_service"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "119DB5:1": "10",
+    "115CBA:1": "00",
+    "115CBB:1": "00",
+    "1158D2:1": "00",
+    "1158D3:1": "02",
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "00"
+   }
+  },
+  {
+   "name": "queue_scan_service (the position at the end marker)",
+   "boot": 1900000,
+   "original": {
+    "addr": "201994"
+   },
+   "rebuilt": {
+    "symbol": "_queue_scan_service"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "119DB5:1": "64",
+    "115CBA:1": "00",
+    "115CBB:1": "00",
+    "1158D2:1": "00",
+    "1158D3:1": "02",
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "00",
+    "11B7B6:1": "FE",
+    "11B7B7:1": "03",
+    "11B7BE:1": "00",
+    "11B7BF:1": "00",
+    "11B7C0:1": "00"
+   }
+  },
+  {
+   "name": "queue_scan_service (a number inside the band)",
+   "boot": 1900000,
+   "original": {
+    "addr": "201994"
+   },
+   "rebuilt": {
+    "symbol": "_queue_scan_service"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "119DB5:1": "64",
+    "115CBA:1": "00",
+    "115CBB:1": "00",
+    "1158D2:1": "00",
+    "1158D3:1": "02",
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "00",
+    "11B7B6:1": "26",
+    "11B7B7:1": "02",
+    "11B7BE:1": "01",
+    "11B7BF:1": "00",
+    "11B7C0:1": "00"
+   }
+  },
+  {
+   "name": "queue_scan_service (a number under the band)",
+   "boot": 1900000,
+   "original": {
+    "addr": "201994"
+   },
+   "rebuilt": {
+    "symbol": "_queue_scan_service"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "119DB5:1": "64",
+    "115CBA:1": "00",
+    "115CBB:1": "00",
+    "1158D2:1": "00",
+    "1158D3:1": "02",
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "00",
+    "11B7B6:1": "00",
+    "11B7B7:1": "01",
+    "11B7BE:1": "01",
+    "11B7BF:1": "00",
+    "11B7C0:1": "00"
+   }
+  },
+  {
+   "name": "queue_scan_service (a number over the band)",
+   "boot": 1900000,
+   "original": {
+    "addr": "201994"
+   },
+   "rebuilt": {
+    "symbol": "_queue_scan_service"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "119DB5:1": "64",
+    "115CBA:1": "00",
+    "115CBB:1": "00",
+    "1158D2:1": "00",
+    "1158D3:1": "02",
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "00",
+    "11B7B6:1": "00",
+    "11B7B7:1": "03",
+    "11B7BE:1": "01",
+    "11B7BF:1": "00",
+    "11B7C0:1": "00"
+   }
+  },
+  {
+   "name": "queue_scan_service (the category twenty)",
+   "boot": 1900000,
+   "original": {
+    "addr": "201994"
+   },
+   "rebuilt": {
+    "symbol": "_queue_scan_service"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "119DB5:1": "64",
+    "115CBA:1": "00",
+    "115CBB:1": "00",
+    "1158D2:1": "00",
+    "1158D3:1": "02",
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "00",
+    "11B7B6:1": "CD",
+    "11B7B7:1": "01",
+    "11B7BE:1": "00",
+    "11B7BF:1": "00",
+    "11B7C0:1": "00"
+   }
+  },
+  {
+   "name": "queue_scan_service (a category that is not twenty)",
+   "boot": 1900000,
+   "original": {
+    "addr": "201994"
+   },
+   "rebuilt": {
+    "symbol": "_queue_scan_service"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "119DB5:1": "64",
+    "115CBA:1": "00",
+    "115CBB:1": "00",
+    "1158D2:1": "00",
+    "1158D3:1": "02",
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "00",
+    "11B7B6:1": "3A",
+    "11B7B7:1": "00",
+    "11B7BE:1": "00",
+    "11B7BF:1": "00",
+    "11B7C0:1": "00"
+   }
+  },
+  {
+   "name": "module_sizes_screen (the first width down, well above its floor)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "02",
+    "115916:1": "40"
+   },
+   "original": {
+    "addr": "226562"
+   },
+   "rebuilt": {
+    "symbol": "_module_sizes_screen"
+   },
+   "fillBase": "f017"
+  },
+  {
+   "name": "module_sizes_screen (the second width down, well above its floor)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "09",
+    "115917:1": "40"
+   },
+   "original": {
+    "addr": "226562"
+   },
+   "rebuilt": {
+    "symbol": "_module_sizes_screen"
+   },
+   "fillBase": "f017"
+  },
+  {
+   "name": "module_sizes_screen (the first width up, well below its ceiling)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "04",
+    "115916:1": "20"
+   },
+   "original": {
+    "addr": "226562"
+   },
+   "rebuilt": {
+    "symbol": "_module_sizes_screen"
+   },
+   "fillBase": "f017"
+  },
+  {
+   "name": "module_sizes_screen (the first pair down, both well above their floor)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "0D",
+    "115918:1": "20",
+    "115919:1": "20"
+   },
+   "original": {
+    "addr": "226562"
+   },
+   "rebuilt": {
+    "symbol": "_module_sizes_screen"
+   },
+   "fillBase": "f017"
+  },
+  {
+   "name": "module_sizes_screen (the second pair down, both well above their floor)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "10",
+    "11591D:1": "20",
+    "11591E:1": "20"
+   },
+   "original": {
+    "addr": "226562"
+   },
+   "rebuilt": {
+    "symbol": "_module_sizes_screen"
+   },
+   "fillBase": "f017"
+  },
+  {
+   "name": "module_sizes_screen (the first pair up, both well below their ceiling)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "0F",
+    "115918:1": "20",
+    "115919:1": "20"
+   },
+   "original": {
+    "addr": "226562"
+   },
+   "rebuilt": {
+    "symbol": "_module_sizes_screen"
+   },
+   "fillBase": "f017"
+  },
+  {
+   "name": "module_sizes_screen (the first pair back, both set)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "0E",
+    "115918:1": "20",
+    "115919:1": "20"
+   },
+   "original": {
+    "addr": "226562"
+   },
+   "rebuilt": {
+    "symbol": "_module_sizes_screen"
+   },
+   "fillBase": "f017"
+  },
+  {
+   "name": "module_sizes_screen (the first width back, the byte set)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "03",
+    "115916:1": "40"
+   },
+   "original": {
+    "addr": "226562"
+   },
+   "rebuilt": {
+    "symbol": "_module_sizes_screen"
+   },
+   "fillBase": "f017"
+  },
+  {
+   "name": "module_sizes_screen (value 09, the pair down)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "09",
+    "115918:1": "20",
+    "115919:1": "20"
+   },
+   "original": {
+    "addr": "226562"
+   },
+   "rebuilt": {
+    "symbol": "_module_sizes_screen"
+   },
+   "fillBase": "f017"
+  },
+  {
+   "name": "module_sizes_screen (value 0B, the pair up)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "0B",
+    "115918:1": "20",
+    "115919:1": "20"
+   },
+   "original": {
+    "addr": "226562"
+   },
+   "rebuilt": {
+    "symbol": "_module_sizes_screen"
+   },
+   "fillBase": "f017"
+  },
+  {
+   "name": "module_sizes_screen (value 0C, the other pair down)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "0C",
+    "11591D:1": "20",
+    "11591E:1": "20"
+   },
+   "original": {
+    "addr": "226562"
+   },
+   "rebuilt": {
+    "symbol": "_module_sizes_screen"
+   },
+   "fillBase": "f017"
+  },
+  {
+   "name": "module_sizes_screen (value 0E, the other pair up)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "0E",
+    "11591D:1": "20",
+    "11591E:1": "20"
+   },
+   "original": {
+    "addr": "226562"
+   },
+   "rebuilt": {
+    "symbol": "_module_sizes_screen"
+   },
+   "fillBase": "f017"
+  },
+  {
+   "name": "module_sizes_screen (value 05, the second per cent down)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "05",
+    "115917:1": "40"
+   },
+   "original": {
+    "addr": "226562"
+   },
+   "rebuilt": {
+    "symbol": "_module_sizes_screen"
+   },
+   "fillBase": "f017"
+  },
+  {
+   "name": "module_sizes_screen (value 07, the second per cent up)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "07",
+    "115917:1": "20"
+   },
+   "original": {
+    "addr": "226562"
+   },
+   "rebuilt": {
+    "symbol": "_module_sizes_screen"
+   },
+   "fillBase": "f017"
+  },
+  {
+   "name": "module_sizes_screen (value 04, the first per cent up)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "04",
+    "115916:1": "20"
+   },
+   "original": {
+    "addr": "226562"
+   },
+   "rebuilt": {
+    "symbol": "_module_sizes_screen"
+   },
+   "fillBase": "f017"
+  },
+  {
+   "name": "module_sizes_screen (value 09, the pair down at its floor)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "09",
+    "115918:1": "01",
+    "115919:1": "20"
+   },
+   "original": {
+    "addr": "226562"
+   },
+   "rebuilt": {
+    "symbol": "_module_sizes_screen"
+   },
+   "fillBase": "f017"
+  },
+  {
+   "name": "module_sizes_screen (value 09, the second of the pair at its floor)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "09",
+    "115918:1": "20",
+    "115919:1": "01"
+   },
+   "original": {
+    "addr": "226562"
+   },
+   "rebuilt": {
+    "symbol": "_module_sizes_screen"
+   },
+   "fillBase": "f017"
+  },
+  {
+   "name": "module_sizes_screen (value 09, the number at its bound)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "09",
+    "115918:1": "04",
+    "115919:1": "20"
+   },
+   "original": {
+    "addr": "226562"
+   },
+   "rebuilt": {
+    "symbol": "_module_sizes_screen"
+   },
+   "fillBase": "f017"
+  },
+  {
+   "name": "module_sizes_screen (value 0B, the pair up at its ceiling)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "0B",
+    "115918:1": "60",
+    "115919:1": "60"
+   },
+   "original": {
+    "addr": "226562"
+   },
+   "rebuilt": {
+    "symbol": "_module_sizes_screen"
+   },
+   "fillBase": "f017"
+  },
+  {
+   "name": "module_sizes_screen (value 0B, the number at its bound)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "0B",
+    "115918:1": "63",
+    "115919:1": "20"
+   },
+   "original": {
+    "addr": "226562"
+   },
+   "rebuilt": {
+    "symbol": "_module_sizes_screen"
+   },
+   "fillBase": "f017"
+  },
+  {
+   "name": "module_sizes_screen (value 0B, the first of the pair at its ceiling)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "0B",
+    "115918:1": "C8",
+    "115919:1": "20"
+   },
+   "original": {
+    "addr": "226562"
+   },
+   "rebuilt": {
+    "symbol": "_module_sizes_screen"
+   },
+   "fillBase": "f017"
+  },
+  {
+   "name": "module_sizes_screen (value 0B, the second of the pair at its ceiling)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "0B",
+    "115918:1": "20",
+    "115919:1": "C8"
+   },
+   "original": {
+    "addr": "226562"
+   },
+   "rebuilt": {
+    "symbol": "_module_sizes_screen"
+   },
+   "fillBase": "f017"
+  },
+  {
+   "name": "module_sizes_screen (value 04, the hoop refusing the step)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "04",
+    "115916:1": "63",
+    "100BEE:1": "03",
+    "100BEF:1": "84",
+    "100C26:1": "03",
+    "100C27:1": "84",
+    "115C5A:1": "00",
+    "115C5B:1": "32",
+    "115C5C:1": "00",
+    "115C5D:1": "32",
+    "115A72:1": "00",
+    "11591C:1": "24",
+    "11591F:1": "00",
+    "115920:1": "00",
+    "11591D:1": "00",
+    "115917:1": "10"
+   },
+   "original": {
+    "addr": "226562"
+   },
+   "rebuilt": {
+    "symbol": "_module_sizes_screen"
+   },
+   "fillBase": "f017"
+  },
+  {
+   "name": "module_sizes_screen (value 03, the hoop refusing the middle)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "03",
+    "115916:1": "10",
+    "100BEE:1": "03",
+    "100BEF:1": "84",
+    "100C26:1": "03",
+    "100C27:1": "84",
+    "115C5A:1": "00",
+    "115C5B:1": "32",
+    "115C5C:1": "00",
+    "115C5D:1": "32",
+    "115A72:1": "00",
+    "11591C:1": "24",
+    "11591F:1": "00",
+    "115920:1": "00",
+    "11591D:1": "00",
+    "115917:1": "10"
+   },
+   "original": {
+    "addr": "226562"
+   },
+   "rebuilt": {
+    "symbol": "_module_sizes_screen"
+   },
+   "fillBase": "f017"
+  },
+  {
+   "name": "module_sizes_screen (value 06, the hoop refusing the other middle)",
+   "boot": 1900000,
+   "steps": 400000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "06",
+    "115917:1": "10",
+    "100BEE:1": "03",
+    "100BEF:1": "84",
+    "100C26:1": "03",
+    "100C27:1": "84",
+    "115C5A:1": "00",
+    "115C5B:1": "32",
+    "115C5C:1": "00",
+    "115C5D:1": "32",
+    "115A72:1": "00",
+    "11591C:1": "24",
+    "11591F:1": "00",
+    "115920:1": "00",
+    "11591D:1": "00",
+    "115916:1": "10"
+   },
+   "original": {
+    "addr": "226562"
+   },
+   "rebuilt": {
+    "symbol": "_module_sizes_screen"
+   },
+   "fillBase": "f017"
   }
  ],
  "fills": {
