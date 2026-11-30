@@ -106,6 +106,35 @@ for _h in (['app.h', 'app_keys.h', '../bootrom/h8_3003.h']
     except OSError:
         pass
 
+# A macro defined as other macros OR'd together -- SSR_RX_ERRORS is
+# (SSR_ORER | SSR_FER | SSR_PER), which is H'38 -- read as no constant at
+# all, and link_bridge_pass's H'38 was reported as missing for it. Resolved
+# here by substitution, a few rounds deep, which is enough for the ones
+# this tree has.
+_COMPOSED = {}
+for _h in (['app.h', 'app_keys.h', '../bootrom/h8_3003.h']
+           + [os.path.basename(_x) for _x in
+              _glob.glob(os.path.join(HERE, '..', 'app_*.c'))]):
+    try:
+        for _l in open(os.path.join(HERE, '..', _h)):
+            _m = re.match(r'^#define\s+(\w+)\s+\(([^()]*[|+][^()]*)\)\s*$', _l)
+            if _m and _m.group(1) not in MACVAL:
+                _COMPOSED[_m.group(1)] = _m.group(2)
+    except OSError:
+        pass
+for _round in range(4):
+    for _name, _expr in list(_COMPOSED.items()):
+        _e = _expr
+        for _w in set(re.findall(r'[A-Za-z_]\w*', _e)):
+            if _w in MACVAL:
+                _e = re.sub(r'\b%s\b' % re.escape(_w), str(MACVAL[_w]), _e)
+        if not re.search(r'[A-Za-z_]', _e):
+            try:
+                MACVAL[_name] = int(eval(_e, {'__builtins__': {}}, {}))
+                del _COMPOSED[_name]
+            except Exception:
+                del _COMPOSED[_name]
+
 
 def c_consts(body):
     out = collections.Counter()
