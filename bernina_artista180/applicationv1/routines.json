@@ -4531,6 +4531,466 @@
    "fillBase": "f722"
   },
   {
+   "name": "stitch_advance (the half-way beep)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205232"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_advance"
+   },
+   "fillBase": "f721",
+   "fill": {
+    "110CEA:1": "00",
+    "110CEB:1": "14",
+    "110CEC:1": "00",
+    "110CED:1": "09",
+    "FFFEF5:1": "80"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "stitch_advance (the half-way beep not reached)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205232"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_advance"
+   },
+   "fillBase": "f721",
+   "fill": {
+    "110CEA:1": "00",
+    "110CEB:1": "14",
+    "110CEC:1": "00",
+    "110CED:1": "03",
+    "FFFEF5:1": "80"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "stitch_advance (the half-way bit down)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205232"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_advance"
+   },
+   "fillBase": "f721",
+   "fill": {
+    "110CEA:1": "00",
+    "110CEB:1": "14",
+    "110CEC:1": "00",
+    "110CED:1": "09",
+    "FFFEF5:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "stitch_advance (a total under two)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205232"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_advance"
+   },
+   "fillBase": "f721",
+   "fill": {
+    "110CEA:1": "00",
+    "110CEB:1": "01",
+    "110CEC:1": "00",
+    "110CED:1": "00",
+    "FFFEF5:1": "80"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "stitch_advance (the count bit, no queue)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205232"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_advance"
+   },
+   "fillBase": "f721",
+   "fill": {
+    "110CEA:1": "00",
+    "110CEB:1": "14",
+    "110CEC:1": "00",
+    "110CED:1": "03",
+    "110D07:1": "20",
+    "115D84:1": "00",
+    "110D08:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "stitch_advance (the count bit, the queue on)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205232"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_advance"
+   },
+   "fillBase": "f721",
+   "fill": {
+    "110CEA:1": "00",
+    "110CEB:1": "14",
+    "110CEC:1": "00",
+    "110CED:1": "03",
+    "110D07:1": "20",
+    "115D84:1": "00",
+    "110D08:1": "02"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "stitch_advance (the count bit, the queue on and counting)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205232"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_advance"
+   },
+   "fillBase": "f721",
+   "fill": {
+    "110CEA:1": "00",
+    "110CEB:1": "14",
+    "110CEC:1": "00",
+    "110CED:1": "03",
+    "110D07:1": "20",
+    "115D84:1": "00",
+    "110D08:1": "0A"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "stitch_advance (the count bit, a variant showing)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205232"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_advance"
+   },
+   "fillBase": "f721",
+   "fill": {
+    "110CEA:1": "00",
+    "110CEB:1": "14",
+    "110CEC:1": "00",
+    "110CED:1": "03",
+    "110D07:1": "20",
+    "115D84:1": "01"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "stitch_advance (one short of the end, the flag up, no queue)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205232"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_advance"
+   },
+   "fillBase": "f721",
+   "fill": {
+    "110CEA:1": "00",
+    "110CEB:1": "14",
+    "110CEC:1": "00",
+    "110CED:1": "12",
+    "115D94:1": "80",
+    "110D08:1": "00",
+    "110D04:1": "10"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "stitch_advance (one short of the end, the flag up, the queue)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205232"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_advance"
+   },
+   "fillBase": "f721",
+   "fill": {
+    "110CEA:1": "00",
+    "110CEB:1": "14",
+    "110CEC:1": "00",
+    "110CED:1": "12",
+    "115D94:1": "80",
+    "110D08:1": "0A",
+    "110D04:1": "10"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "stitch_advance (one short of the end, the flag down)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205232"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_advance"
+   },
+   "fillBase": "f721",
+   "fill": {
+    "110CEA:1": "00",
+    "110CEB:1": "14",
+    "110CEC:1": "00",
+    "110CED:1": "12",
+    "115D94:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "stitch_advance (the end, the flag down, no queue)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205232"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_advance"
+   },
+   "fillBase": "f721",
+   "fill": {
+    "110CEA:1": "00",
+    "110CEB:1": "14",
+    "110CEC:1": "00",
+    "110CED:1": "13",
+    "115D94:1": "00",
+    "110D08:1": "00",
+    "110D04:1": "10"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "stitch_advance (the end, the flag down, the queue)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205232"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_advance"
+   },
+   "fillBase": "f721",
+   "fill": {
+    "110CEA:1": "00",
+    "110CEB:1": "14",
+    "110CEC:1": "00",
+    "110CED:1": "13",
+    "115D94:1": "00",
+    "110D08:1": "0A",
+    "110D04:1": "10"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "stitch_advance (the end, the flag down, the queue and no mark)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205232"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_advance"
+   },
+   "fillBase": "f721",
+   "fill": {
+    "110CEA:1": "00",
+    "110CEB:1": "14",
+    "110CEC:1": "00",
+    "110CED:1": "13",
+    "115D94:1": "00",
+    "110D08:1": "0A",
+    "110D04:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "stitch_advance (the end, the flag down, the queue not counting)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205232"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_advance"
+   },
+   "fillBase": "f721",
+   "fill": {
+    "110CEA:1": "00",
+    "110CEB:1": "14",
+    "110CEC:1": "00",
+    "110CED:1": "13",
+    "115D94:1": "00",
+    "110D08:1": "02"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "stitch_advance (the end, the flag up)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205232"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_advance"
+   },
+   "fillBase": "f721",
+   "fill": {
+    "110CEA:1": "00",
+    "110CEB:1": "14",
+    "110CEC:1": "00",
+    "110CED:1": "13",
+    "115D94:1": "80"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "stitch_advance (neither the end nor one short)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205232"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_advance"
+   },
+   "fillBase": "f721",
+   "fill": {
+    "110CEA:1": "00",
+    "110CEB:1": "14",
+    "110CEC:1": "00",
+    "110CED:1": "05",
+    "115D94:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
    "name": "stop_step_a",
    "boot": 1900000,
    "seed": {
@@ -7501,6 +7961,585 @@
     "symbol": "_variant_advance"
    },
    "fillBase": "f768"
+  },
+  {
+   "name": "variant_advance (the stroke at two)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2022B4"
+   },
+   "rebuilt": {
+    "symbol": "_variant_advance"
+   },
+   "fillBase": "f478",
+   "fill": {
+    "FFFEFD:1": "02"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "variant_advance (the position under the floor)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2022B4"
+   },
+   "rebuilt": {
+    "symbol": "_variant_advance"
+   },
+   "fillBase": "f478",
+   "fill": {
+    "FFFEFD:1": "00",
+    "110D04:1": "00",
+    "110D09:1": "00",
+    "FFFEF2:1": "40"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "variant_advance (the position over the floor)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2022B4"
+   },
+   "rebuilt": {
+    "symbol": "_variant_advance"
+   },
+   "fillBase": "f478",
+   "fill": {
+    "FFFEFD:1": "00",
+    "110D04:1": "00",
+    "110D09:1": "00",
+    "FFFEF2:1": "E0",
+    "FFFEF8:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "variant_advance (counted, the pass flag up, state one)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2022B4"
+   },
+   "rebuilt": {
+    "symbol": "_variant_advance"
+   },
+   "fillBase": "f478",
+   "fill": {
+    "FFFEFD:1": "00",
+    "FFFEF8:1": "01",
+    "110D09:1": "20",
+    "115D84:1": "00",
+    "115D86:1": "03",
+    "115D89:1": "01",
+    "110CFE:1": "00",
+    "110CFF:1": "10"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "variant_advance (counted, the pass flag up, state nought)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2022B4"
+   },
+   "rebuilt": {
+    "symbol": "_variant_advance"
+   },
+   "fillBase": "f478",
+   "fill": {
+    "FFFEFD:1": "00",
+    "FFFEF8:1": "01",
+    "110D09:1": "20",
+    "115D84:1": "00",
+    "115D86:1": "03",
+    "115D89:1": "00",
+    "110CFE:1": "00",
+    "110CFF:1": "10"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "variant_advance (counted, the pass flag up, the count under two)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2022B4"
+   },
+   "rebuilt": {
+    "symbol": "_variant_advance"
+   },
+   "fillBase": "f478",
+   "fill": {
+    "FFFEFD:1": "00",
+    "FFFEF8:1": "01",
+    "110D09:1": "20",
+    "115D84:1": "00",
+    "115D86:1": "03",
+    "110CFE:1": "00",
+    "110CFF:1": "01"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "variant_advance (counted, the pass flag up, the variant wrapping)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2022B4"
+   },
+   "rebuilt": {
+    "symbol": "_variant_advance"
+   },
+   "fillBase": "f478",
+   "fill": {
+    "FFFEFD:1": "00",
+    "FFFEF8:1": "01",
+    "110D09:1": "20",
+    "115D84:1": "02",
+    "115D86:1": "03",
+    "110CFE:1": "00",
+    "110CFF:1": "10"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "variant_advance (counted, state nought, the count short)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2022B4"
+   },
+   "rebuilt": {
+    "symbol": "_variant_advance"
+   },
+   "fillBase": "f478",
+   "fill": {
+    "FFFEFD:1": "00",
+    "FFFEF8:1": "01",
+    "110D09:1": "00",
+    "110D04:1": "08",
+    "115D89:1": "00",
+    "110CFE:1": "00",
+    "110CFF:1": "02",
+    "110D02:1": "00",
+    "110D03:1": "20"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "variant_advance (counted, state nought, the count out)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2022B4"
+   },
+   "rebuilt": {
+    "symbol": "_variant_advance"
+   },
+   "fillBase": "f478",
+   "fill": {
+    "FFFEFD:1": "00",
+    "FFFEF8:1": "01",
+    "110D09:1": "00",
+    "110D04:1": "08",
+    "115D89:1": "00",
+    "110CFE:1": "00",
+    "110CFF:1": "20",
+    "110D02:1": "00",
+    "110D03:1": "05"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "variant_advance (counted, state one, the count short)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2022B4"
+   },
+   "rebuilt": {
+    "symbol": "_variant_advance"
+   },
+   "fillBase": "f478",
+   "fill": {
+    "FFFEFD:1": "00",
+    "FFFEF8:1": "01",
+    "110D09:1": "00",
+    "110D04:1": "08",
+    "115D89:1": "01",
+    "110CFE:1": "00",
+    "110CFF:1": "02",
+    "110D00:1": "00",
+    "110D01:1": "20"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "variant_advance (counted, state one, the count out)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2022B4"
+   },
+   "rebuilt": {
+    "symbol": "_variant_advance"
+   },
+   "fillBase": "f478",
+   "fill": {
+    "FFFEFD:1": "00",
+    "FFFEF8:1": "01",
+    "110D09:1": "00",
+    "110D04:1": "08",
+    "115D89:1": "01",
+    "110CFE:1": "00",
+    "110CFF:1": "20",
+    "110D00:1": "00",
+    "110D01:1": "05"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "variant_advance (measured, the first pass, the position low)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2022B4"
+   },
+   "rebuilt": {
+    "symbol": "_variant_advance"
+   },
+   "fillBase": "f478",
+   "fill": {
+    "FFFEFD:1": "00",
+    "FFFEF8:1": "00",
+    "110D04:1": "00",
+    "110D09:1": "20",
+    "FFFEF2:1": "10",
+    "115D84:1": "00",
+    "115D86:1": "03"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "variant_advance (measured, the first pass, the position high)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2022B4"
+   },
+   "rebuilt": {
+    "symbol": "_variant_advance"
+   },
+   "fillBase": "f478",
+   "fill": {
+    "FFFEFD:1": "00",
+    "FFFEF8:1": "00",
+    "110D04:1": "00",
+    "110D09:1": "20",
+    "FFFEF2:1": "40",
+    "115D84:1": "00",
+    "115D86:1": "03",
+    "115D8A:1": "18"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "variant_advance (measured, state nought, under the floor)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2022B4"
+   },
+   "rebuilt": {
+    "symbol": "_variant_advance"
+   },
+   "fillBase": "f478",
+   "fill": {
+    "FFFEFD:1": "00",
+    "FFFEF8:1": "00",
+    "110D04:1": "08",
+    "115D89:1": "00",
+    "FFFEF2:1": "10",
+    "115D8A:1": "18"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "variant_advance (measured, state nought, over the top)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2022B4"
+   },
+   "rebuilt": {
+    "symbol": "_variant_advance"
+   },
+   "fillBase": "f478",
+   "fill": {
+    "FFFEFD:1": "00",
+    "FFFEF8:1": "00",
+    "110D04:1": "08",
+    "115D89:1": "00",
+    "FFFEF2:1": "FB",
+    "115D8A:1": "18"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "variant_advance (measured, state nought, in between)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2022B4"
+   },
+   "rebuilt": {
+    "symbol": "_variant_advance"
+   },
+   "fillBase": "f478",
+   "fill": {
+    "FFFEFD:1": "00",
+    "FFFEF8:1": "00",
+    "110D04:1": "08",
+    "115D89:1": "00",
+    "FFFEF2:1": "40",
+    "115D8A:1": "18"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "variant_advance (measured, state one, past the mark)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2022B4"
+   },
+   "rebuilt": {
+    "symbol": "_variant_advance"
+   },
+   "fillBase": "f478",
+   "fill": {
+    "FFFEFD:1": "00",
+    "FFFEF8:1": "00",
+    "110D04:1": "08",
+    "115D89:1": "01",
+    "FFFEF2:1": "40",
+    "115D8B:1": "20"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "variant_advance (measured, state one, short of the mark)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2022B4"
+   },
+   "rebuilt": {
+    "symbol": "_variant_advance"
+   },
+   "fillBase": "f478",
+   "fill": {
+    "FFFEFD:1": "00",
+    "FFFEF8:1": "00",
+    "110D04:1": "08",
+    "115D89:1": "01",
+    "FFFEF2:1": "10",
+    "115D8B:1": "20"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "variant_advance (measured, state two, under the mark)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2022B4"
+   },
+   "rebuilt": {
+    "symbol": "_variant_advance"
+   },
+   "fillBase": "f478",
+   "fill": {
+    "FFFEFD:1": "00",
+    "FFFEF8:1": "00",
+    "110D04:1": "08",
+    "115D89:1": "02",
+    "FFFEF2:1": "10",
+    "115D8C:1": "20"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "variant_advance (measured, state three, past the mark)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2022B4"
+   },
+   "rebuilt": {
+    "symbol": "_variant_advance"
+   },
+   "fillBase": "f478",
+   "fill": {
+    "FFFEFD:1": "00",
+    "FFFEF8:1": "00",
+    "110D04:1": "08",
+    "115D89:1": "03",
+    "FFFEF2:1": "40",
+    "115D8D:1": "20"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "variant_advance (measured, a state past the last)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2022B4"
+   },
+   "rebuilt": {
+    "symbol": "_variant_advance"
+   },
+   "fillBase": "f478",
+   "fill": {
+    "FFFEFD:1": "00",
+    "FFFEF8:1": "00",
+    "110D04:1": "08",
+    "115D89:1": "05",
+    "FFFEF2:1": "40"
+   },
+   "steps": 40000000,
+   "uncapped": true
   },
   {
    "name": "main_motor_speed_set (off)",
