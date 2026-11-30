@@ -665,6 +665,13 @@ void needle_position_set(u8 step)
  * one variant. Bit 7 of the descriptor's kind says it comes from a table in
  * flash; otherwise the variants are searched and the last one whose byte 7
  * has bit 6 set gives it up. */
+/* THE ADDRESS IS NOT AN ENTRY. Nothing in V1 reaches H'202348: no JSR or
+ * BSR names it, no jump lands on it, and no longword in the image points
+ * at it. A case entering the original there does not return, so there is
+ * nothing to compare the body against. It is kept as transcription, the
+ * same way module_fetch_step is; where V1 keeps this routine, if it keeps
+ * one at all, is open. */
+
 u8 pattern_variant_flag(u16 n)
 {
     u8 out = 0;
@@ -2159,6 +2166,13 @@ void needle_stop_service(void)
  * H'202F8E and H'202F7A next door; these are the readers, and they are
  * written out twice in the ROM -- H'202F62, H'202F6A and H'202F72 are the
  * same three again. */
+/* THE ADDRESS IS NOT AN ENTRY. Nothing in V1 reaches H'2028F4: no JSR or
+ * BSR names it, no jump lands on it, and no longword in the image points
+ * at it. A case entering the original there does not return, so there is
+ * nothing to compare the body against. It is kept as transcription, the
+ * same way module_fetch_step is; where V1 keeps this routine, if it keeps
+ * one at all, is open. */
+
 u8 sew_param_a_get(void)
 {
     return REG8(0x00115C84UL);
@@ -2253,6 +2267,13 @@ void stitch_width_default_restore(void)
  * has two copies of each -- and H'202F7A, H'202F82 and H'202F8E, the writers
  * that pair with them. The first two writers put the value through the knob
  * setters as well as the byte. */
+/* THE ADDRESS IS NOT AN ENTRY. Nothing in V1 reaches H'202F62: no JSR or
+ * BSR names it, no jump lands on it, and no longword in the image points
+ * at it. A case entering the original there does not return, so there is
+ * nothing to compare the body against. It is kept as transcription, the
+ * same way module_fetch_step is; where V1 keeps this routine, if it keeps
+ * one at all, is open. */
+
 u8 stitch_width_get2(void)
 {
     return REG8(0x00FFFEEAUL);

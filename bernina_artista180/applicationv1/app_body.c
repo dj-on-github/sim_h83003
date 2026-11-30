@@ -1466,6 +1466,13 @@ void version_text_draw(const char *s)
 /* H'218E42. A cursor that blinks: one pass in ten flips it, and H'11B11A
  * says which way it is. The line is H'1B tall and drawn in the visible
  * buffer, so nothing has to be flipped over for it to show. */
+/* THE ADDRESS IS NOT AN ENTRY. Nothing in V1 reaches H'218E42: no JSR or
+ * BSR names it, no jump lands on it, and no longword in the image points
+ * at it. A case entering the original there does not return, so there is
+ * nothing to compare the body against. It is kept as transcription, the
+ * same way module_fetch_step is; where V1 keeps this routine, if it keeps
+ * one at all, is open. */
+
 void cursor_blink(u16 x, u16 y)
 {
     const u16 n = (u16)(REG16(0x0011B118UL) + 1);
@@ -1601,6 +1608,13 @@ void hitbox_run_shift(u16 first, u16 last, u16 dest)
  * middle at H'51 and larger values go up. The bar itself is colour 2 and
  * whatever is left of the track is cleared, which takes two rectangles when
  * the bar is short and one when it fills its half. */
+/* THE ADDRESS IS NOT AN ENTRY. Nothing in V1 reaches H'21D1D8: no JSR or
+ * BSR names it, no jump lands on it, and no longword in the image points
+ * at it. A case entering the original there does not return, so there is
+ * nothing to compare the body against. It is kept as transcription, the
+ * same way module_fetch_step is; where V1 keeps this routine, if it keeps
+ * one at all, is open. */
+
 void balance_bar_draw(u16 value)
 {
     const u16 x0  = (u16)(HITBOX_X0 + 0x89);

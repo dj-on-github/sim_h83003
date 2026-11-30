@@ -140,6 +140,13 @@ void module_stop_sequence(u8 *step)
 }
 
 /* H'230466. Back to screen H'15 with the panel state set to eight. */
+/* THE ADDRESS IS NOT AN ENTRY. Nothing in V1 reaches H'230466: no JSR or
+ * BSR names it, no jump lands on it, and no longword in the image points
+ * at it. A case entering the original there does not return, so there is
+ * nothing to compare the body against. It is kept as transcription, the
+ * same way module_fetch_step is; where V1 keeps this routine, if it keeps
+ * one at all, is open. */
+
 void module_to_screen_15(void)
 {
     REG8(0x00110CC2UL) = 0x08;

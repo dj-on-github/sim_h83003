@@ -1,5 +1,3 @@
 panel_marks_screen
 panel_strips_drop_4e
 screen_body_2B
-screen_body_31
-screen_body_3E

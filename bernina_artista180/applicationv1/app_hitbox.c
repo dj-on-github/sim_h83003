@@ -1324,6 +1324,13 @@ void menu_repick(void)
 }
 
 /* H'21168A. The flag byte of a box, at H'0A of its entry. */
+/* THE ADDRESS IS NOT AN ENTRY. Nothing in V1 reaches H'21168A: no JSR or
+ * BSR names it, no jump lands on it, and no longword in the image points
+ * at it. A case entering the original there does not return, so there is
+ * nothing to compare the body against. It is kept as transcription, the
+ * same way module_fetch_step is; where V1 keeps this routine, if it keeps
+ * one at all, is open. */
+
 u8 hitbox_flag(u16 index)
 {
     return REG8(hitbox_at(index) + 0x0A);

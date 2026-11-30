@@ -340,6 +340,13 @@ u8 sew_param_b_set(u8 v)
  * H'17 marks a pattern as a continuation of the one before it, so this is
  * how the head of a run is found -- though what it returns is the marker,
  * not where it stopped. */
+/* THE ADDRESS IS NOT AN ENTRY. Nothing in V1 reaches H'200E46: no JSR or
+ * BSR names it, no jump lands on it, and no longword in the image points
+ * at it. A case entering the original there does not return, so there is
+ * nothing to compare the body against. It is kept as transcription, the
+ * same way module_fetch_step is; where V1 keeps this routine, if it keeps
+ * one at all, is open. */
+
 u16 stitch_run_head(u16 n)
 {
     u8 mark = REG8(stitch_record(n) + 0x17);
@@ -374,6 +381,13 @@ void sew_stop_flags_clear(void)
 }
 
 /* H'201BB0. */
+/* THE ADDRESS IS NOT AN ENTRY. Nothing in V1 reaches H'201BB0: no JSR or
+ * BSR names it, no jump lands on it, and no longword in the image points
+ * at it. A case entering the original there does not return, so there is
+ * nothing to compare the body against. It is kept as transcription, the
+ * same way module_fetch_step is; where V1 keeps this routine, if it keeps
+ * one at all, is open. */
+
 void sew_flag_copy_6(void)
 {
     if (REG8(0xFFFEF5UL) & 0x40) REG8(0x00FFFEF5UL) |= 0x40;
@@ -477,6 +491,13 @@ void sew_params_publish(void)
 
 /* H'2068DC, H'206A78. Eleven bytes put aside and put back. What is saved is
  * the live set; what is restored writes both halves of the two pairs. */
+/* THE ADDRESS IS NOT AN ENTRY. Nothing in V1 reaches H'2068DC: no JSR or
+ * BSR names it, no jump lands on it, and no longword in the image points
+ * at it. A case entering the original there does not return, so there is
+ * nothing to compare the body against. It is kept as transcription, the
+ * same way module_fetch_step is; where V1 keeps this routine, if it keeps
+ * one at all, is open. */
+
 void sew_params_save(void)
 {
     REG8(0x0011A3AEUL) = REG8(0xFFFEEAUL);
@@ -515,6 +536,13 @@ void sew_params_restore(void)
 
 /* H'201BCE. The live parameters copied the other way, into the pattern's
  * copy, with three of them unpacked out of the bytes they share. */
+/* THE ADDRESS IS NOT AN ENTRY. Nothing in V1 reaches H'201BCE: no JSR or
+ * BSR names it, no jump lands on it, and no longword in the image points
+ * at it. A case entering the original there does not return, so there is
+ * nothing to compare the body against. It is kept as transcription, the
+ * same way module_fetch_step is; where V1 keeps this routine, if it keeps
+ * one at all, is open. */
+
 void sew_params_capture(void)
 {
     u8 v;
@@ -909,6 +937,13 @@ void stitch_chunk_first(void)
 }
 
 /* H'20666E. The smaller of two bytes out of the loaded pattern. */
+/* THE ADDRESS IS NOT AN ENTRY. Nothing in V1 reaches H'20666E: no JSR or
+ * BSR names it, no jump lands on it, and no longword in the image points
+ * at it. A case entering the original there does not return, so there is
+ * nothing to compare the body against. It is kept as transcription, the
+ * same way module_fetch_step is; where V1 keeps this routine, if it keeps
+ * one at all, is open. */
+
 u8 stitch_length_limit(void)
 {
     u8 a = REG8(0x0E0013UL);
@@ -975,6 +1010,13 @@ void sew_mode_bit_service(void)
 }
 
 /* H'207E00. Both knob parameters clamped down to what the pattern allows. */
+/* THE ADDRESS IS NOT AN ENTRY. Nothing in V1 reaches H'207E00: no JSR or
+ * BSR names it, no jump lands on it, and no longword in the image points
+ * at it. A case entering the original there does not return, so there is
+ * nothing to compare the body against. It is kept as transcription, the
+ * same way module_fetch_step is; where V1 keeps this routine, if it keeps
+ * one at all, is open. */
+
 void sew_params_clamp(u8 max_a, u8 max_b)
 {
     u8 a = REG8(0x00115C84UL);

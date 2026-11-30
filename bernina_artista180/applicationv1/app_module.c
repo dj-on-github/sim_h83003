@@ -3117,6 +3117,13 @@ void module_box_outline(u16 x0, u16 y0, u16 x1, u16 y1)
 
 /* H'2388F6. A box put back to plain and then pressed again, which is what
  * repaints one that is already lit. */
+/* THE ADDRESS IS NOT AN ENTRY. Nothing in V1 reaches H'2388F6: no JSR or
+ * BSR names it, no jump lands on it, and no longword in the image points
+ * at it. A case entering the original there does not return, so there is
+ * nothing to compare the body against. It is kept as transcription, the
+ * same way module_fetch_step is; where V1 keeps this routine, if it keeps
+ * one at all, is open. */
+
 void hitbox_repress(u8 box)
 {
     hitbox_set_state((u16)box, (u16)box, 0x00, 0);
@@ -3125,6 +3132,13 @@ void hitbox_repress(u8 box)
 
 /* H'232394. The same, for a box whose number is inside the strip: boxes H'05
  * to H'13 only, and through the routine that moves the lit one. */
+/* THE ADDRESS IS NOT AN ENTRY. Nothing in V1 reaches H'232394: no JSR or
+ * BSR names it, no jump lands on it, and no longword in the image points
+ * at it. A case entering the original there does not return, so there is
+ * nothing to compare the body against. It is kept as transcription, the
+ * same way module_fetch_step is; where V1 keeps this routine, if it keeps
+ * one at all, is open. */
+
 void module_strip_press(u8 box)
 {
     if (box <= 0x04) return;
@@ -3238,6 +3252,13 @@ void module_lit_box(u16 box)
 /* H'2323AA and H'236DD8. Box three and box H'0A greyed and then blanked --
  * two calls, because the two states draw different things -- unless the bit
  * that says they are wanted is up. */
+/* THE ADDRESS IS NOT AN ENTRY. Nothing in V1 reaches H'2323AA: no JSR or
+ * BSR names it, no jump lands on it, and no longword in the image points
+ * at it. A case entering the original there does not return, so there is
+ * nothing to compare the body against. It is kept as transcription, the
+ * same way module_fetch_step is; where V1 keeps this routine, if it keeps
+ * one at all, is open. */
+
 void module_box3_grey(void)
 {
     if (REG8(0x00110C8FUL) & 0x02) return;

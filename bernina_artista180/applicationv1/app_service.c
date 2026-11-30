@@ -379,6 +379,13 @@ void module_park(void)
 
 /* H'21FBA2. Idle speed, and the settings pointer back to the top of the
  * block. */
+/* THE ADDRESS IS NOT AN ENTRY. Nothing in V1 reaches H'21FBA2: no JSR or
+ * BSR names it, no jump lands on it, and no longword in the image points
+ * at it. A case entering the original there does not return, so there is
+ * nothing to compare the body against. It is kept as transcription, the
+ * same way module_fetch_step is; where V1 keeps this routine, if it keeps
+ * one at all, is open. */
+
 void module_speed_idle(void)
 {
     REG16(0xFFFEE0UL) = 0x0001;
