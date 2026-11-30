@@ -483,18 +483,10 @@ void service_readings(void)
     REG8(0x00115CA1UL) = 0x6E;
     REG8(0x00115CA2UL) = 0x19;
     REG8(0x00115CA3UL) = 0x19;
-    REG8(0x00115CA4UL) = 0x15;
-
-    /* Only on the first pass, and only with no test selected, are the two
-     * foot-lift end stops put on the screen. */
-    if (REG8(0x00115CA4UL) == 0 && REG8(0xFFFEC5UL) == 0) {
-        number_draw(REG8(0xFFFEF3UL), 0x002C, 0x000C);
-        number_draw(REG8(0xFFFEF4UL), 0x0043, 0x000C);
-    }
-
-    module_link_once();
-
-    REG8(0x00115CA4UL) = (u8)(REG8(0x00115CA4UL) + 1);
+    /* H'208534 is H'14, and H'20853C returns. V2's H'20B332 is H'15 and
+     * goes on to draw the two foot-lift end stops, run module_link_once and
+     * count H'115CA4 on -- twenty-two instructions V1 has not got. */
+    REG8(0x00115CA4UL) = 0x14;
 }
 
 /* ---- the steppers on the bench ----------------------------------------
@@ -725,7 +717,8 @@ void motor_preset(u8 step)
         REG8(0x00115CA3UL) = 0x31; REG8(0xFFFEE7UL) = 0x64;
         break;
     case 0x07:
-        REG8(0xFFFED1UL) = 0x28; REG8(0x00115CA4UL) = 0x28;
+        /* H'208B6A is H'27; V2's H'20B996 is H'28. */
+        REG8(0xFFFED1UL) = 0x27; REG8(0x00115CA4UL) = 0x27;
         REG8(0xFFFEE7UL) = 0x64;
         break;
     default:

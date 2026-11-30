@@ -374,6 +374,7 @@ u8 needle_step_mirrored(void)
  */
 void needle_span_set(void)
 {
+    const u8 head = REG8(stitch_record(REG16(0x00115CB2UL)) + 0x17);
     u8 span = (u8)(REG8(0x00115D96UL) & 0x07);
     u8 trim = 0;
     u8 wide = REG8(0x00115C84UL);
@@ -383,7 +384,10 @@ void needle_span_set(void)
         if (wide > 0x38) wide = 0x38;
     }
 
-    if (!(REG8(0x00FFFEF5UL) & 0x04) && (REG8(0x00115D94UL) & 0x20)) {
+    /* H'20355C asks H'FFFEF5 and nothing else; V2's H'2052B2 also wants bit
+     * 5 of H'11A4C8 -- H'115D94 here -- and with that the scaling never
+     * happened, which left H'115CA5 three out at every pass. */
+    if (!(REG8(0x00FFFEF5UL) & 0x04)) {
         wide = (u8)((short)((short)(u16)((u16)0x43 * (u16)wide)
                             / (short)0x0064));
     }
@@ -451,17 +455,18 @@ void needle_span_set(void)
             else                          REG8(0x00115CA5UL) = needle_step();
         }
 
-        if (!(stitch_run_head(REG16(0x00115CB2UL)) == 0x0011 &&
-              (REG8(0x00115D94UL) & 0x04))) {
-            k = REG8(0x00119DB2UL);
-            if (k == 0x01 || k == 0x03) {
-                REG8(0x00115CA5UL) = (u8)(0x32 - REG8(0x00115CA5UL));
-            }
+        /* H'203798 asks H'119DB2 straight off: V2's H'205524 guards the
+         * flip with its run head and bit 2 of H'11A4C8. */
+        k = REG8(0x00119DB2UL);
+        if (k == 0x01 || k == 0x03) {
+            REG8(0x00115CA5UL) = (u8)(0x32 - REG8(0x00115CA5UL));
         }
 
+        /* H'2037CC compares the record's own byte H'17 -- read once at
+         * H'203526 -- with H'14, where V2 walks the run back for its head
+         * and compares with H'15, and it does not ask H'110D08 at all. */
         if ((REG8(0x00110D0CUL) & 0x80) && (REG8(0x00115D94UL) & 0x20) &&
-            stitch_run_head(REG16(0x00115CB2UL)) != 0x0015 &&
-            (REG8(0x00110D08UL) & 0x02)) {
+            head != 0x14) {
             trim = 0x16;
         }
 

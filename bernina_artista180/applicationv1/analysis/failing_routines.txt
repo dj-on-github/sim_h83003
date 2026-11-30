@@ -16,7 +16,6 @@ link_claim owner=07 held=00
 link_claim owner=07 held=03
 link_claim owner=07 held=07
 main_menu_screen
-menu_twelve_choice
 message_show
 module_box4_press
 module_busy
@@ -36,7 +35,6 @@ motor_preset step=7
 needle_demand_apply
 needle_position_apply
 number_keypad_screen
-panel_field_update
 panel_marks_screen
 panel_strips_drop_4e
 pattern_defaults_load
@@ -44,19 +42,11 @@ pattern_list_screen
 pattern_strip_restore
 picker_strip_screen
 picture_choice_screen
-queue_advance
 queue_delete_entry
 queue_edit_press
-queue_flags_group_end
-queue_flags_reset
-queue_group_restart
 queue_save_ranges
-queue_step_flags_first
-queue_step_next
 queue_strip_screen
-redraw_pattern
 scan_items
-screen_back_one
 screen_body_08
 screen_body_30
 screen_body_3A
@@ -66,15 +56,10 @@ screen_touch
 service_exit
 service_pass
 service_readings
-settings_menu_screen
-sew_lamp_service
 sew_picture_box
 sew_settings_screen
-stitch_advance
 stitch_begin
 stitch_length_screen
 stitch_variants_build
 thread_demand_apply
 tick_all
-touch_hit on screen 30
-touch_hit on screen 44

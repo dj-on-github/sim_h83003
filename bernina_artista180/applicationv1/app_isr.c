@@ -976,12 +976,17 @@ void isr_itu4_a_body(void)
  * only a change is written through to H'FFFED1/3/5/7. Each has a ceiling,
  * and the first time round each takes the motor out of its parked state.
  */
+/* Three things the port had wrong in all five of these. The waking arm
+ * RETURNS -- H'207C6A, H'207CCA, H'207D6C and H'207DCE all branch to the
+ * epilogue -- where V2 falls through to the clamp; none of them clears the
+ * "last sent" byte, which V2 does; and three of the five give up outright on
+ * bit 0 of H'FFFEC4, which V2 does not read at all. */
 void needle_demand_apply(void)
 {
     if (!(REG8(0x00110D04UL) & 0x01)) {
-        REG8(0x00110D04UL) |= 0x01;
         motor_1_wait_ready();
-        REG8(0x00119DD5UL) = 0x00;
+        REG8(0x00110D04UL) |= 0x01;
+        return;
     }
     if (REG8(0x00115CA0UL) > 0x34) REG8(0x00115CA0UL) = 0x34;
     if (REG8(0x00119DD5UL) != REG8(0x00115CA0UL)) {
@@ -992,10 +997,12 @@ void needle_demand_apply(void)
 
 void feed_demand_apply(void)
 {
+    if (REG8(0xFFFEC4UL) & 0x01) return;
+
     if (!(REG8(0x00110D04UL) & 0x02)) {
         motor_2_wait_ready();
         REG8(0x00110D04UL) |= 0x02;
-        REG8(0x00119DD6UL) = 0x00;
+        return;
     }
     if (REG8(0x00115CA1UL) > 0xDA) REG8(0x00115CA1UL) = 0xDA;
     if (REG8(0x00119DD6UL) != REG8(0x00115CA1UL)) {
@@ -1008,6 +1015,8 @@ void feed_demand_apply(void)
  * H'115CA2 -- H'207D44 is what puts one into the other. */
 void hook_width_apply(void)
 {
+    if (REG8(0xFFFEC4UL) & 0x01) return;
+
     if (REG8(0x00119DD4UL) > 0x31) REG8(0x00119DD4UL) = 0x31;
     if (REG8(0x00119DD7UL) != REG8(0x00119DD4UL)) {
         REG8(0x00119DD7UL) = REG8(0x00119DD4UL);
@@ -1017,10 +1026,12 @@ void hook_width_apply(void)
 
 void hook_pos_apply(void)
 {
+    if (REG8(0xFFFEC4UL) & 0x01) return;
+
     if (!(REG8(0x00110D04UL) & 0x20)) {
         motor_3_wait_ready();
         REG8(0x00110D04UL) |= 0x20;
-        REG8(0x00119DD7UL) = 0x00;
+        return;
     }
     if (REG8(0x00115CA3UL) > 0x31) REG8(0x00115CA3UL) = 0x31;
     if (REG8(0x00119DD7UL) != REG8(0x00115CA3UL)) {
@@ -1035,9 +1046,10 @@ void thread_demand_apply(void)
     if (!(REG8(0x00110D0BUL) & 0x02)) {
         motor_4_wait_ready();
         REG8(0x00110D0BUL) |= 0x02;
-        REG8(0x00119DD8UL) = 0x00;
+        return;
     }
-    if (REG8(0x00115CA4UL) > 0x29) REG8(0x00115CA4UL) = 0x29;
+    /* H'207DD6 is H'28; V2's H'20AB8A is H'29. */
+    if (REG8(0x00115CA4UL) > 0x28) REG8(0x00115CA4UL) = 0x28;
     if (REG8(0x00119DD8UL) != REG8(0x00115CA4UL)) {
         REG8(0x00119DD8UL) = REG8(0x00115CA4UL);
         REG8(0xFFFED1UL) = REG8(0x00115CA4UL);
