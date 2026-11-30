@@ -811,6 +811,33 @@ sixty-five screen bodies now run every byte they have from their own
 cases. The three that remain failing are screen_body_2B's, which are the
 tree's one real disagreement and nothing to do with this.
 
+### The same box, found seven more times
+
+The recipe is not only for screen bodies. Any case whose routine paints a
+box is at risk, because a box of (0,0,0,0) is what the boot leaves and
+hitbox_rect_inset turns it into draw_rect(2, 2, H'FFFE, H'FFFE).
+
+  * module_busy_message, module_lid_message, module_owner_message and
+    module_stop_message each had a "taken down on state 08" case that
+    neither side returned from. State H'08 lights box H'16 through
+    module_box4_press and state H'04 box six; box six's geometry happens
+    to be sane in the boot image and box H'16's is nought, which is the
+    whole difference between the twin that passed and the twin that did
+    not.
+  * module_redraw_service's two, through hitbox_paint.
+  * edit_panel_track's, through hitbox_face -- and with it returning, its
+    three "has this moved since the last pass" arms are reachable and it
+    runs 228 of 228.
+
+Seven cases, four bytes of fill each in principle -- the table pointer and
+a geometry for every box -- and seven routines go from a budget burnt to
+every byte run.
+
+The test to apply when a case does not return: profile it. A stack ending
+in draw_hline or mem_fill under hitbox_set_state, hitbox_face or
+hitbox_paint is this, and it is a case bug. A stack ending in
+rom_host_service is the link, and nothing in the harness can fix it.
+
 ### What the unlock then found
 
 Two real differences, both in code no case had ever reached:
