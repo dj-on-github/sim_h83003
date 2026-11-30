@@ -395,13 +395,46 @@ case at the time: module_turn_screen reading H'114D6E to choose between H'0A
 and H'01 where V1 writes H'01 flat, and config_block_check writing H'08 to
 H'57B0F3 where V1's arm goes straight from H'57FF8E to H'57FF90.
 
-With those fixed it reports three on the C's side and nineteen on V1's, and
-every one of the twenty-two is a limitation of reading code rather than
-running it: a store through an address V1 built up in a register, a store
-the C factored into a helper or V1 wrote out inline, a macro defined as a
-bare address rather than as a REG8 of one, or a walk that ran into a jump
-table. The tool's header lists all four. It is worth re-running after any
-change that moves a store, and worth reading line by line when it is.
+Re-run after this session's edits it found two more, both of them a line the
+port dropped rather than a line it carried:
+
+  * `queue_step_flags_clear` and `queue_step_flags_last` are FOUR bit
+    operations each in V1, not three -- bit 5 of H'FFFEC4 comes down between
+    the two H'110D0A bits, which is the third of the four BCLRs at
+    H'201908, H'201912, H'20191C and H'201926. The other two routines of
+    the family, queue_step_flags_first and queue_flags_group_end, already
+    had it. No case caught it because the boot leaves that bit down and a
+    BCLR on a bit already down changes no byte -- which is the general
+    shape of what this tool finds and the harness cannot.
+  * `pedal_scan`'s gate writes a flag either way: bit 6 of H'110D0A goes up
+    at H'206DC0 when the zone is held back and down at H'206DCC when it is
+    going to be published. The port had neither store. Reading the arm for
+    that also settled a second difference: the C turned a zone of 1 into 3
+    when bit 0 of H'FFFEC4 was up, and V1 has no such test -- H'206DEE is
+    the one store and nothing in front of it.
+
+Two improvements to the tool came out of reading its false reports, because
+twenty of twenty-six were the same two shapes:
+
+  * A **static helper** is nearly always a false report, and for one reason:
+    its header comment names the address, or the two addresses, it was
+    factored OUT of, so the walk compares V1's whole caller against the
+    piece of it the helper holds, and every store the caller makes outside
+    the helper reads as dropped. knob_track, picture_choice,
+    main_menu_goto, module_wait_reset, stitch_stop_ask, tick_settle_FA and
+    the five i2c routines were all this. They are now listed last and
+    marked rather than mixed in with the rest.
+  * A **macro that is a bare address**, used as REG16(PICK4_STATE), read as
+    no store at all: the name sits inside the REG16 parentheses rather than
+    on the left of the assignment. That alone accounted for six reports
+    across the three pickers. The tool now resolves that form too.
+
+What is left is six, of which the four that are not static are each a
+documented factoring -- module_slot_changed's five-times-called snapshot,
+panel_selection_check's selection_group_start, link_bridge_pass's
+link_line_release, and stitch_variants_build's register-built H'0E0014,
+which is the example in the tool's own header. It is worth re-running after
+any change that moves a store, and worth reading line by line when it is.
 
 ## The arm no case runs, and the figure that hid it
 

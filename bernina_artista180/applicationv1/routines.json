@@ -5153,6 +5153,50 @@
    "fillBase": "f473"
   },
   {
+   "name": "queue_step_flags_clear (H FFFEC4 bit 5 up)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2018FE"
+   },
+   "rebuilt": {
+    "symbol": "_queue_step_flags_clear"
+   },
+   "fillBase": "f473",
+   "fill": {
+    "FFFEC4:1": "20",
+    "110D08:1": "08",
+    "110D0A:1": "30"
+   }
+  },
+  {
+   "name": "queue_step_flags_last (H FFFEC4 bit 5 up)",
+   "boot": 1900000,
+   "fill": {
+    "110D08:1": "00",
+    "FFFEC4:1": "20",
+    "110D0A:1": "30"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "201930"
+   },
+   "rebuilt": {
+    "symbol": "_queue_step_flags_last"
+   },
+   "fillBase": "f473"
+  },
+  {
    "name": "queue_step_flags_first",
    "boot": 1900000,
    "seed": {
@@ -138090,6 +138134,139 @@
    }
   },
   {
+   "name": "pedal_scan (the gate taken, H110D0A clear)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "01",
+    "FFFEC4:1": "30",
+    "1158F7:1": "60",
+    "FFFEC6:1": "00",
+    "110D0A:1": "00"
+   }
+  },
+  {
+   "name": "pedal_scan (the gate taken, H110D0A already up)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "01",
+    "FFFEC4:1": "30",
+    "1158F7:1": "60",
+    "FFFEC6:1": "00",
+    "110D0A:1": "40"
+   }
+  },
+  {
+   "name": "pedal_scan (the gate not taken, H110D0A up)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "01",
+    "FFFEC4:1": "10",
+    "1158F7:1": "60",
+    "FFFEC6:1": "00",
+    "110D0A:1": "40"
+   }
+  },
+  {
+   "name": "pedal_scan (the gate let through by the motor mode)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "01",
+    "FFFEC4:1": "30",
+    "1158F7:1": "60",
+    "FFFEC6:1": "05",
+    "110D0A:1": "40"
+   }
+  },
+  {
+   "name": "pedal_scan (the gate let through by a zone of nought)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "01",
+    "FFFEC4:1": "30",
+    "1158F7:1": "10",
+    "FFFEC6:1": "00",
+    "110D0A:1": "40"
+   }
+  },
+  {
+   "name": "pedal_scan (a zone of one, H FFFEC4 bit 0 up)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "01",
+    "FFFEC4:1": "11",
+    "1158F7:1": "30",
+    "110D0A:1": "00",
+    "FFFEC6:1": "00"
+   }
+  },
+  {
+   "name": "pedal_scan (a zone of one, H FFFEC4 bit 0 down)",
+   "boot": 1900000,
+   "original": {
+    "addr": "206C20"
+   },
+   "rebuilt": {
+    "symbol": "_pedal_scan"
+   },
+   "fillBase": "f616",
+   "fill": {
+    "110D04:1": "00",
+    "110D23:1": "01",
+    "FFFEC4:1": "10",
+    "1158F7:1": "30",
+    "110D0A:1": "00",
+    "FFFEC6:1": "00"
+   }
+  },
+  {
    "name": "pedal_scan (the first step, busy, state 01, flags 00)",
    "boot": 1900000,
    "original": {
@@ -183673,6 +183850,71 @@
    },
    "fillBase": "f029",
    "uncapped": true
+  },
+  {
+   "name": "queue_step_flags_first (H FFFEC4 bit 5 up)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2018FE"
+   },
+   "rebuilt": {
+    "symbol": "_queue_step_flags_clear"
+   },
+   "fillBase": "f473",
+   "fill": {
+    "FFFEC4:1": "20",
+    "110D08:1": "08",
+    "110D0A:1": "30"
+   }
+  },
+  {
+   "name": "queue_flags_group_end (H FFFEC4 bit 5 up)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "201962"
+   },
+   "rebuilt": {
+    "symbol": "_queue_step_flags_first"
+   },
+   "fillBase": "f709",
+   "fill": {
+    "FFFEC4:1": "20",
+    "110D0A:1": "30"
+   }
+  },
+  {
+   "name": "queue_flag_clear_cc4 (H FFFEC4 bit 5 up)",
+   "boot": 1900000,
+   "fill": {
+    "110D08:1": "00",
+    "FFFEC4:1": "20",
+    "110D0A:1": "30"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "201930"
+   },
+   "rebuilt": {
+    "symbol": "_queue_step_flags_last"
+   },
+   "fillBase": "f473"
   }
  ],
  "fills": {

@@ -419,8 +419,22 @@ void pedal_scan(void)
      * the port had the whole block. */
     PEDAL_LAST = reading;
 
-    if ((PEDAL_FLAGS & 0x20) && mode != 0 && MOTOR_MODE != 0x05) return;
+    /* H'206DA2. The gate writes a flag either way: bit 6 of H'110D0A goes
+     * UP on the way out at H'206DC0 and DOWN at H'206DCC when the zone is
+     * going to be published. The port had neither store, and no case caught
+     * it because no case reached the gate with that bit in the other state.
+     * V1 reads only bit 7 of that byte, at H'205AE6, so nothing in the
+     * build acts on bit 6 -- but it is a byte the original writes. */
+    if ((PEDAL_FLAGS & 0x20) && mode != 0 && MOTOR_MODE != 0x05) {
+        REG8(0x00110D0AUL) |= 0x40;
+        return;
+    }
+    REG8(0x00110D0AUL) &= (u8)~0x40;
 
+    /* H'206DD0. Two arms, and the second is one store. The port had an
+     * H'FFFEC4 bit 0 test in front of it that turned a zone of 1 into 3;
+     * V1 has nothing between H'206DEE and the store, and no test of that
+     * bit anywhere in the routine. */
     v = SPEED_STATE;
     if (v & 0x02) {
         if (mode != 0) {
@@ -428,7 +442,6 @@ void pedal_scan(void)
             PEDAL_MODE = mode;
         }
     } else {
-        if ((PEDAL_FLAGS & 0x01) && mode == 1) mode = 3;
         PEDAL_MODE = mode;
     }
 }

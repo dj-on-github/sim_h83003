@@ -178,6 +178,7 @@ DEF = re.compile(r'^(?:static\s+)?(?:const\s+)?'
                  r'(?:void|u8|u16|u32|s8|s16|s32|int|long|short|float|char)'
                  r'\s*\**\s*(\w+)\s*\(')
 ADDR = re.compile(r"^(?:/\*+|\*)\s*H'([0-9A-F]{6})\b")
+ADDR_ALL = re.compile(r"H'([0-9A-F]{6})\b")
 
 
 def functions():
@@ -222,6 +223,8 @@ def functions():
                         am = None
                     out.append(dict(name=m.group(1), file=f, line=i + 1,
                                     addr=am.group(1) if am else None,
+                                    static=l.lstrip().startswith('static'),
+                                    many=len(set(ADDR_ALL.findall(first))) > 1,
                                     body='\n'.join(body)))
                     i = k
             i += 1
@@ -229,7 +232,13 @@ def functions():
 
 
 MACRO = re.compile(r"^#define\s+(\w+)\s+REG(?:8|16|32)\(\s*0x([0-9A-Fa-f]+)UL\s*\)")
+# The other form: a macro that is a BARE address, written REG16(PICK4_STATE)
+# at the use site. Those read as no store at all, because the name is inside
+# the REG16 parentheses rather than on the left of the assignment, and the
+# three pickers were reported as dropping six stores for that reason alone.
+BARE = re.compile(r"^#define\s+(\w+)\s+0x([0-9A-Fa-f]+)UL\s*(?:/\*.*)?$")
 MACROS = {}
+BARES = {}
 for h in (['app.h', 'app_keys.h', '../bootrom/h8_3003.h'] +
           [x for x in os.listdir(ROOT) if x.startswith('app_') and x.endswith('.c')]):
     try:
@@ -237,6 +246,9 @@ for h in (['app.h', 'app_keys.h', '../bootrom/h8_3003.h'] +
             m = MACRO.match(l)
             if m:
                 MACROS[m.group(1)] = page(int(m.group(2), 16))
+            m = BARE.match(l.rstrip())
+            if m:
+                BARES[m.group(1)] = page(int(m.group(2), 16))
     except OSError:
         pass
 
@@ -245,6 +257,8 @@ CSTORE = re.compile(r"REG(?:8|16|32)\(\s*0x([0-9A-Fa-f]+)UL\s*\)"
 
 
 MSTORE = re.compile(r"\b(\w+)\s*(?:=[^=]|\|=|&=|\^=|\+\+|--)")
+BSTORE = re.compile(r"REG(?:8|16|32)\(\s*(\w+)\s*\)"
+                    r"\s*(?:=[^=]|\|=|&=|\^=|\+\+|--)")
 
 
 def c_stores(body):
@@ -258,6 +272,9 @@ def c_stores(body):
     for m in MSTORE.finditer(body):
         if m.group(1) in MACROS:
             out.add(MACROS[m.group(1)])
+    for m in BSTORE.finditer(body):
+        if m.group(1) in BARES:
+            out.add(BARES[m.group(1)])
     return out
 
 
@@ -291,12 +308,29 @@ def main(argv):
             rows.append(('the C stores to', f, only_c))
         if which in ('v1', 'both') and only_v1 and len(only_v1) <= most:
             rows.append(('V1 stores to', f, only_v1))
-    print('%d routines with a difference in what they store' % len(rows))
+    # A static helper is almost always a false report, and for one reason:
+    # its header comment names the address (or two) it was factored OUT of,
+    # so the walk compares V1's whole caller against the piece of it the
+    # helper holds. Every store the caller makes outside the helper then
+    # reads as dropped. They are listed last and marked, not hidden, because
+    # a real difference can still be in one.
+    def helper(f):
+        return f['static'] or f['many']
+
+    real = [r for r in rows if not helper(r[1])]
+    held = [r for r in rows if helper(r[1])]
+    print('%d routines with a difference in what they store'
+          ' -- %d of them static helpers or addresses claimed twice'
+          % (len(rows), len(held)))
     print('(read every one: the header lists the four kinds of false report)\n')
-    for what, f, addrs in sorted(rows, key=lambda r: len(r[2])):
-        print("  %-28s %s:%-5d  %s %s"
-              % (f['name'], f['file'], f['line'], what,
-                 ' '.join("H'%06X" % x for x in addrs)))
+    for group, label in ((real, None),
+                         (held, 'factored out of their caller -- read last')):
+        if label and group:
+            print('\n  -- %s\n' % label)
+        for what, f, addrs in sorted(group, key=lambda r: len(r[2])):
+            print("  %-28s %s:%-5d  %s %s"
+                  % (f['name'], f['file'], f['line'], what,
+                     ' '.join("H'%06X" % x for x in addrs)))
 
 
 if __name__ == '__main__':

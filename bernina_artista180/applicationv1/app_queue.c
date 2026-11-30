@@ -970,19 +970,25 @@ void stitch_restart(void)
  * H'110D08 bit 3, H'110D0A bits 4 and 5 and H'110D07 bits 1 and 2 between
  * them say where in the queue the machine is -- first position of a group,
  * last one, or somewhere in between -- and these four set them. */
-/* H'2018FE. */
+/* H'2018FE. FOUR bits, not three: bit 5 of H'FFFEC4 goes down between the
+ * two H'110D0A bits, which is the third of the four BCLRs at H'201908,
+ * H'201912, H'20191C and H'201926. The port had only the three H'1xxxxx
+ * ones, and no case caught it because the boot leaves that bit down and a
+ * BCLR on a bit already down changes no byte. */
 void queue_step_flags_clear(void)
 {
     REG8(0x00110D08UL) &= (u8)~0x08;
     REG8(0x00110D0AUL) &= (u8)~0x10;
+    REG8(0xFFFEC4UL)   &= (u8)~0x20;
     REG8(0x00110D0AUL) &= (u8)~0x20;
 }
 
-/* H'201930. */
+/* H'201930. The same four, with H'110D08 bit 3 going up instead of down. */
 void queue_step_flags_last(void)
 {
     REG8(0x00110D08UL) |=        0x08;
     REG8(0x00110D0AUL) &= (u8)~0x10;
+    REG8(0xFFFEC4UL)   &= (u8)~0x20;
     REG8(0x00110D0AUL) &= (u8)~0x20;
 }
 
