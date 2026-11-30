@@ -56,7 +56,7 @@ A fifth, now handled: a routine that DELEGATES. app_panel.c writes
 module_hoop_up as one call to module_hoop_nudge, and it is the helper that
 calls link_wait_idle and link_send_start, so all seven hoop routines read
 as dropping two calls each. A call is therefore looked for two levels deep,
-through whatever the body calls. That can hide a real omission wherever the
+through whatever the body calls, three deep. That can hide a real omission wherever the
 helper happens to call the same routine for its own reasons -- it
 under-reports, which for a worklist is the right way to be wrong, and the
 module_sew_screen check below still passes with it on.
@@ -252,12 +252,17 @@ def bodies():
         for addrs, names in groups:
             if not names:
                 continue
-            if len(addrs) == len(names):
-                pairs = list(zip([[a] for a in addrs], names))
-            elif len(addrs) == 2 and len(names) == 1:
-                pairs = [(addrs, names[0])]
-            else:
-                pairs = [([addrs[0]], names[0])]
+            # Always in order, and an address with no routine left to
+            # take it stays unowned. The two-over-one special case --
+            # "both addresses to the one routine under them" -- was tried
+            # for the ROM-duplicate form and is wrong: "H'228478 and
+            # H'22829C. The two ways the hoop's own numbers are shown" has
+            # one routine under it and the second address belongs to
+            # module_scale_show further down. The duplicate form does not
+            # need it either, because embroidery_panel_save and its _b copy
+            # are BOTH under their comment, so in-order gives them one each
+            # and the twin check lets a call to either satisfy both.
+            pairs = list(zip([[a] for a in addrs], names))
             for aa, nn in pairs:
                 if nn in bodies_by_name:
                     out[nn] = ([int(a, 16) for a in aa], bodies_by_name[nn])
@@ -307,7 +312,7 @@ def all_bodies():
 _CALLED = re.compile(r'\b([A-Za-z_]\w{2,})\s*\(')
 
 
-def reaches(text, every, depth=2):
+def reaches(text, every, depth=3):
     """Every routine name the body names, following delegation `depth` deep."""
     seen = set(_CALLED.findall(text))
     frontier = set(seen)
