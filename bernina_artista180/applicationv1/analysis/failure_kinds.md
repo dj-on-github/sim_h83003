@@ -1531,3 +1531,59 @@ behind a timer flag, and 12 in four routines where two bytes here and four
 there have not been chased. Nothing in the list is a difference between the
 two builds; every one of them is either code that cannot run or code the
 harness cannot reach.
+
+screen_touch's scroll arms, and what the cases named for them were testing
+-------------------------------------------------------------------------
+
+V1 scrolls the pattern strip from twelve separate call sites inside
+screen_touch -- six to H'20F992 (`hitbox_list_scroll_on`) and six to
+H'20FA74 (`hitbox_list_scroll_back`) -- and they carry only THREE distinct
+argument triples, each used twice per direction:
+
+    (1, H'0F, 5)   (1, H'14, 5)   (1, H'08, 2)
+
+and two more sites outside screen_touch, at H'21596C and H'215A04, with
+(1, H'0C, 3) -- which is what app_panel.c calls with.
+
+The C collapses the twelve into ONE arm, `case 0x17: case 0x18:`, with
+`forward = (value == 0x18)` and a switch on the screen giving [last] and
+[step] plus five strip parameters:
+
+    02 18 30 44   H'0F  5
+    07 45         H'0F  5  + shift H'0B..H'0F to H'21, redraw H'21..H'25
+    03 04         H'14  5
+    33 35         H'08  2
+    34 36         H'08  2  + shift H'07..H'08 to H'13, redraw H'13..H'14
+
+Five rows standing for twelve V1 sites, and the only thing that can check
+them is a case per screen that actually reaches the arm. Two things were
+wrong with what was there.
+
+**Screen H'18 had no case at all.** Twelve screens had one and H'18 was not
+among them, though the C's first row names it; the twelve included H'42,
+which the C sends to `default: return 0` and V1 likewise does nothing for.
+Added, and it passes.
+
+**Five screens' cases never reached the arm.** The case drives the pending
+key to H'17 or H'18 and relies on `screen_leave_check` turning that into
+the value the arm switches on -- but that only happens when `touch_hit`
+MISSES, and on screens H'03, H'07, H'34, H'36 and H'45 the press was
+landing on a box, so the box's own value took the arm instead. They ran
+2,200 to 2,600 steps and wrote 8 bytes where screen H'02's wrote 2,849.
+H'FFFED9 and H'FFFEDA at nought put touch_hit back at its first guard, and
+then all five reach it: 3,802 bytes on H'03, H'07 and H'45, 1,899 on H'34
+and H'36.
+
+That matters because of what it was hiding. Inverting `forward` in the C --
+`value != 0x18` -- and running all 988 screen_touch cases failed only 14,
+on screens H'02, H'04, H'18, H'30, H'33, H'35 and H'44: rows one, three and
+four, and row three only through H'04. The two rows carrying the strip
+parameters, where a wrong constant does the most damage, had nothing
+holding them. With the ten new cases the same inversion fails all ten, so
+every row is now pinned by a case that can tell the two directions apart.
+
+The "list NN" family on screen H'02 is worth a note of its own: seven list
+values times two directions, all fourteen byte for byte identical at
+168,866 steps and 37 bytes. They vary box one's slot value, which the
+scroll's answer is read from, and on that screen's data it changes nothing.
+They are not wrong, but they are not testing what their names suggest.

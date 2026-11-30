@@ -243139,6 +243139,368 @@
    },
    "steps": 50000000,
    "uncapped": true
+  },
+  {
+   "name": "screen_touch (18, msg 17)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "0E214D:1": "17",
+    "115883:01": "18"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f000"
+  },
+  {
+   "name": "screen_touch (18, msg 18)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "0E214D:1": "18",
+    "115883:01": "18"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f000"
+  },
+  {
+   "name": "screen_touch (screen 03, the key H'17 with nothing under the finger)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "17",
+    "115883:1": "03",
+    "11A663:1": "01",
+    "11A664:1": "01",
+    "FFFED9:01": "00",
+    "FFFEDA:01": "00"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 03, the key H'18 with nothing under the finger)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "18",
+    "115883:1": "03",
+    "11A663:1": "01",
+    "11A664:1": "01",
+    "FFFED9:01": "00",
+    "FFFEDA:01": "00"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 07, the key H'17 with nothing under the finger)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "17",
+    "115883:1": "07",
+    "11A663:1": "01",
+    "11A664:1": "01",
+    "FFFED9:01": "00",
+    "FFFEDA:01": "00"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 07, the key H'18 with nothing under the finger)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "18",
+    "115883:1": "07",
+    "11A663:1": "01",
+    "11A664:1": "01",
+    "FFFED9:01": "00",
+    "FFFEDA:01": "00"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 34, the key H'17 with nothing under the finger)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "17",
+    "115883:1": "34",
+    "11A663:1": "01",
+    "11A664:1": "01",
+    "FFFED9:01": "00",
+    "FFFEDA:01": "00"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 34, the key H'18 with nothing under the finger)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "18",
+    "115883:1": "34",
+    "11A663:1": "01",
+    "11A664:1": "01",
+    "FFFED9:01": "00",
+    "FFFEDA:01": "00"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 36, the key H'17 with nothing under the finger)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "17",
+    "115883:1": "36",
+    "11A663:1": "01",
+    "11A664:1": "01",
+    "FFFED9:01": "00",
+    "FFFEDA:01": "00"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 36, the key H'18 with nothing under the finger)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "18",
+    "115883:1": "36",
+    "11A663:1": "01",
+    "11A664:1": "01",
+    "FFFED9:01": "00",
+    "FFFEDA:01": "00"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 45, the key H'17 with nothing under the finger)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "17",
+    "115883:1": "45",
+    "11A663:1": "01",
+    "11A664:1": "01",
+    "FFFED9:01": "00",
+    "FFFEDA:01": "00"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 45, the key H'18 with nothing under the finger)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "11A6C7:1": "18",
+    "115883:1": "45",
+    "11A663:1": "01",
+    "11A664:1": "01",
+    "FFFED9:01": "00",
+    "FFFEDA:01": "00"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f405",
+   "steps": 40000000
   }
  ],
  "fills": {
