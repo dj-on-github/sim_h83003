@@ -1582,6 +1582,21 @@ parameters, where a wrong constant does the most damage, had nothing
 holding them. With the ten new cases the same inversion fails all ten, so
 every row is now pinned by a case that can tell the two directions apart.
 
+Direction is one thing and the CONSTANTS are another, so both rows were
+perturbed to see whether anything would notice:
+
+    row 3's last    H'14 -> H'0F    4 cases fail: screens H'03 and H'04,
+                                    two of them the new ones. Before, only
+                                    H'04's two could have caught it.
+    row 5's sd      H'13 -> H'14    4 cases fail, and all four are new --
+                                    screens H'34 and H'36. Nothing in the
+                                    suite would have caught a wrong shift
+                                    destination on that row at all.
+
+994 of the 998 screen_touch cases pass in each run, so the failures are the
+rows' own and nothing else is disturbed. That is what pinning a constant
+looks like: change it and a named, small set of cases fails.
+
 The "list NN" family on screen H'02 is worth a note of its own: seven list
 values times two directions, all fourteen byte for byte identical at
 168,866 steps and 37 bytes. They vary box one's slot value, which the
