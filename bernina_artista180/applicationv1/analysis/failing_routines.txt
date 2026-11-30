@@ -15,8 +15,6 @@ foot_pressure_screen
 foot_ramp
 foot_test_step state=00
 foot_test_step state=08
-goto_number_screen
-help_page_draw
 hitbox_select_current preview numbers differ
 hitbox_select_current screen H'44 second half
 hitbox_select_current with the preview
@@ -81,35 +79,18 @@ module_edge_service H'FFFEF7=06
 module_edge_service H'FFFEF7=07
 module_edge_service H'FFFEF7=FF
 module_home_request asked, at five, latch set
-module_hoop_check
 module_hoop_home
 module_hoop_leave
 module_hoop_marks
-module_key
-module_lid_check
 module_link_lost
 module_measure_second
-module_pause_toggle
 module_pick_screen
 module_pick_screen_b
 module_ready
-module_reset_wait
-module_reset_walk
-module_running H'FFFEC0=00
-module_running H'FFFEC0=03
-module_running H'FFFEC0=04
-module_running H'FFFEC0=05
-module_running H'FFFEC0=06
-module_running H'FFFEC0=07
-module_running H'FFFEC0=FF
 module_scale_show
 module_send_step
 module_settings_screen
 module_sew_screen
-module_slot_changed
-module_state_clear slot=00
-module_state_clear slot=01
-module_state_clear slot=09
 module_stitch_marks_clear
 module_switches_show
 motor_a_init
@@ -119,7 +100,6 @@ motor_d_init
 motor_preset step=7
 motor_pwm_tick
 ms_counters_tick
-needle_choice_screen
 needle_demand_apply
 needle_position_apply
 needle_stop_service
@@ -135,7 +115,6 @@ pattern_flags_clear_all
 pattern_list_screen
 pattern_reset_current
 pattern_state_reset
-pattern_store_clear
 pattern_strip_restore
 picker_strip_screen
 picture_choice_screen
@@ -207,16 +186,6 @@ stitch_begin
 stitch_database_open
 stitch_length_screen
 stitch_length_shown
-stitch_reset_current slot=00 attr=00
-stitch_reset_current slot=00 attr=08
-stitch_reset_current slot=01 attr=00
-stitch_reset_current slot=01 attr=08
-stitch_reset_current slot=02 attr=00
-stitch_reset_current slot=02 attr=08
-stitch_reset_current slot=0A attr=00
-stitch_reset_current slot=0A attr=08
-stitch_reset_current slot=3F attr=00
-stitch_reset_current slot=3F attr=08
 stitch_size_screen
 stitch_state_init
 stitch_variants_build

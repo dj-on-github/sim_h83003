@@ -112,6 +112,12 @@ void message_state_set(void)
     REG8(0x00110CD4UL) = 0x01;
 }
 
+/* H'234F92. The same byte asked about: one or nought, never the byte. */
+u8 message_state_held(void)
+{
+    return (u8)(REG8(0x00110CD4UL) != 0 ? 0x01 : 0x00);
+}
+
 /* H'21A102. Remembers which screen is showing, in one of four slots, and
  * says a screen change has happened. */
 void screen_remember(u8 slot)

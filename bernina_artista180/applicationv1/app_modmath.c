@@ -235,7 +235,7 @@ u8 pattern_record_at(u8 *rec, u8 index)
 void pattern_half_extent(u16 *half_w, u16 *half_h, u8 slot)
 {
     u8 rec[0x18];
-    const u32 base = 0x001158FEUL + (u32)(long)(short)(u16)((u16)slot << 4);
+    const u32 base = 0x001158FEUL + (u32)(long)(short)(u16)(0x0C * (u16)slot);
     const float sx = (float)(u32)REG8(base - 0x10) * 2.0f / 100.0f;
     const float sy = (float)(u32)REG8(base - 0x0F) * 2.0f / 100.0f;
     float hw, hh, angle, theta = 0.0f, r;
@@ -402,7 +402,7 @@ void module_fetch_step(u8 *step)
 
             REG8(0x0011F375UL) = slot;
             REG8(0x00115C6EUL) = slot;
-            to   = 0x001158FEUL + (u32)(long)(short)(u16)((u16)slot << 4);
+            to   = 0x001158FEUL + (u32)(long)(short)(u16)(0x0C * (u16)slot);
             from = 0x0011F114UL + (u32)(long)(short)(u16)((u16)slot << 4);
             for (k = 0; k < 4; k++) REG32(to + (u32)k * 4) = REG32(from + (u32)k * 4);
 
@@ -577,7 +577,7 @@ void module_fetch_step(u8 *step)
 u8 module_hoop_fits(void)
 {
     const u32 a16 = 0x001158FEUL
-                  + (u32)(long)(short)(u16)((u16)REG8(0x00115C6EUL) << 4);
+                  + (u32)(long)(short)(u16)(0x0C * (u16)REG8(0x00115C6EUL));
     const u32 b18 = 0x00115A4EUL
                   + (u32)(long)(short)(u16)(0x12 * (u16)REG8(0x00115C6EUL));
     const u32 pat = (u32)(long)(short)(u16)((u16)REG8(b18) << 1);
@@ -1408,19 +1408,11 @@ void module_state_machine(void)
                 REG8(0x00110CCAUL) = 0x00;
             }
         }
-        if (REG8(0x0011F10CUL) != 0) {
-            REG8(0x00FFFEC4UL) |= 0x20;
-            REG8(0x00110C98UL) = 0x09;
-        }
-        if ((REG8(0x00FFFEC4UL) & 0x10) && (REG8(0x00FFFEC7UL) & 0x01)) {
-            REG8(0x00FFFEC4UL) |= 0x20;
-            REG8(0x00110C98UL) = 0x09;
-            link_claim(0x1A);
-        }
-        if ((REG8(0x00FFFEC4UL) & 0x10) && !(REG8(0x00FFFEC1UL) & 0x08)) {
-            REG8(0x00FFFEC4UL) |= 0x20;
-            REG8(0x00110C98UL) = 0x09;
-        }
+        /* H'22C510 is the whole arm: ten instructions. V2 follows it with
+         * three more tests -- H'11F10C, and bit 4 of H'FFFEC4 against bit 0
+         * of H'FFFEC7 and bit 3 of H'FFFEC1 -- each of which claims the
+         * link and drops the state back to H'09. None of that is here, and
+         * H'11F10C is an address this build never names. */
         return;
 
     case 0x0B:

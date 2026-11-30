@@ -289,21 +289,21 @@ static void tx_msg_01(void)
     }
 }
 
-/* Message 2. A pattern's H'10-byte block at H'119F66. */
+/* Message 2. The slot's H'0B bytes at H'1158FE. V2 sends H'10 of them. */
 static void tx_msg_02(void)
 {
     const u16 i = REG16(0x0011EEC8UL);
 
     if (i == 0x0000) {
         tx_head_byte();
-        REG16(0x0011EECAUL) = 0x0010;
+        REG16(0x0011EECAUL) = 0x000B;
         link_gap_100();
     } else if (i == 0x0001) {
         REG8(0x0011EEC5UL) = REG8(0x00115C6EUL);
         link_gap_100();
     } else {
         const u32 at = 0x001158FEUL
-                     + (u32)(long)(short)(u16)((u16)REG8(0x00115C6EUL) << 4)
+                     + (u32)(long)(short)(u16)(0x0C * (u16)REG8(0x00115C6EUL))
                      + (u32)(u16)(i - 2);
 
         REG32(0x0011EECCUL) = at;
@@ -358,11 +358,10 @@ static void tx_msg_07(void)
     const u16 i = REG16(0x0011EEC8UL);
 
     if (i == 0x0000) {
+        /* H'2294EA. Eight, flat: V2 adds four more while bit 5 of
+         * H'110C8F is up, and this build does not ask. */
         tx_head_byte();
         REG16(0x0011EECAUL) = 0x0008;
-        if (REG8(0x00110C8FUL) & 0x20) {
-            REG16(0x0011EECAUL) = (u16)(REG16(0x0011EECAUL) + 0x0004);
-        }
         link_gap_100();
     } else {
         REG32(0x0011EECCUL) = 0x00110C89UL + i;
@@ -398,7 +397,7 @@ static void tx_msg_0C(void)
 
     if (i == 0x0000) {
         tx_head_byte();
-        REG16(0x0011EECAUL) = 0x0015;
+        REG16(0x0011EECAUL) = 0x000F;   /* H'2295E2; V2 sends H'15 */
         link_gap_100();
     } else if (i == 0x0001) {
         REG8(0x0011EEC5UL) = REG8(0x000FFFF1UL);
@@ -407,8 +406,10 @@ static void tx_msg_0C(void)
         REG8(0x0011EEC5UL) = REG8(0x000FFFF2UL);
         link_gap_100();
     } else {
-        REG32(0x0011EECCUL) = 0x000FFFE1UL + i;
-        REG8(0x0011EEC5UL) = REG8(0x000FFFE1UL + i);
+        /* H'229626. The block starts at H'0FFFDF, two bytes below V2's
+         * H'0FFFE1. */
+        REG32(0x0011EECCUL) = 0x000FFFDFUL + i;
+        REG8(0x0011EEC5UL) = REG8(0x000FFFDFUL + i);
         if ((u16)(i - 2) == REG16(0x0011EECAUL)) REG8(0x0011EEC0UL) = 0x02;
         link_gap_100();
     }
@@ -442,9 +443,9 @@ static int tx_msg_0E(void)
         return 1;
     }
 
+    /* H'2296F6. V2 puts H'11EEC4 down here as well; this build does not. */
     REG16(0x0011EEC8UL) = 0x0000;
     REG8(0x0011EEC1UL) = 0x00;
-    REG8(0x0011EEC4UL) = 0x00;
     link_gap_100();
     link_send_stop();
     REG8(0x0011EEC0UL) = 0x00;
@@ -544,13 +545,23 @@ static void tx_blk_sub4(void)
 {
     const u16 i = REG16(0x0011EEC8UL);
 
+    /* H'229B0E. Seven indexed arms and a default, against V2's nine and a
+     * default: V2 sends H'11EEE2 and H'11F0CD where this build sends
+     * H'0FFFFC, H'0FFFFD and H'0FFFFE, and its length comes from H'11EEE2
+     * less the block offset where this one's is the product of the two
+     * bytes at H'0FFFFC and H'0FFFFD less the block times H'200.
+     *
+     * The address in the default arm is that product again, times the byte
+     * at H'11EED6, and the index is taken back by six, not by eight. */
     switch (i) {
     case 0x0000:
         tx_head_byte();
         link_gap_100();
         return;
     case 0x0001: {
-        u16 left = (u16)(REG16(0x0011EEE2UL) - tx_block_offset());
+        u16 left = (u16)((u16)((u16)REG8(0x000FFFFCUL)
+                               * (u16)REG8(0x000FFFFDUL))
+                         - (u16)((u16)REG8(0x0011EEC1UL) << 9));
 
         REG16(0x0011EECAUL) = left;
         if (left > 0x0200) {
@@ -561,42 +572,36 @@ static void tx_blk_sub4(void)
         link_gap_100();
         return;
     }
-    case 0x0002: REG8(0x0011EEC5UL) = REG8(0x0011EECBUL); link_gap_100(); return;
-    case 0x0003: REG8(0x0011EEC5UL) = REG8(0x0011EED6UL); link_gap_100(); return;
-    case 0x0004: REG8(0x0011EEC5UL) = REG8(0x0011EEE2UL); link_gap_100(); return;
-    case 0x0005: REG8(0x0011EEC5UL) = REG8(0x0011F0CDUL); link_gap_100(); return;
-    case 0x0006: REG8(0x0011EEC5UL) = REG8(0x000FFFFCUL); link_gap_100(); return;
-    case 0x0007: REG8(0x0011EEC5UL) = REG8(0x000FFFFDUL); link_gap_100(); return;
-    case 0x0008: REG8(0x0011EEC5UL) = REG8(0x000FFFFEUL); link_gap_100(); return;
-    default: break;
-    }
-
-    if (REG16(0x0011EECAUL) == 0) {
-        REG8(0x0011EEC0UL) = 0x02;
+    case 0x0002:
+        REG8(0x0011EEC5UL) = REG8(0x0011EECBUL);
+        if (REG16(0x0011EECAUL) == 0) REG8(0x0011EEC0UL) = 0x02;
         link_gap_100();
         return;
+    case 0x0003: REG8(0x0011EEC5UL) = REG8(0x0011EED6UL); link_gap_100(); return;
+    case 0x0004: REG8(0x0011EEC5UL) = REG8(0x000FFFFCUL); link_gap_100(); return;
+    case 0x0005: REG8(0x0011EEC5UL) = REG8(0x000FFFFDUL); link_gap_100(); return;
+    case 0x0006: REG8(0x0011EEC5UL) = REG8(0x000FFFFEUL); link_gap_100(); return;
+    default:     break;
     }
 
     {
-        u32 off = (u32)REG8(0x0011EEC1UL);
-        u32 at, end;
-        int n;
+        const u32 cells = (u32)REG8(0x000FFFFCUL)
+                        * (u32)REG8(0x000FFFFDUL)
+                        * (u32)REG8(0x0011EED6UL);
+        const u32 off = cells
+                      + ((u32)REG8(0x0011EEC1UL) << 9)
+                      + (u32)REG16(0x0011EEC8UL)
+                      - 7;
+        const u32 at  = REG32(0x0011EED0UL) + off;
+        const u32 end = REG32(0x0011EED0UL) + 0x00010000UL;
 
-        for (n = 0; n < 9; n++) off <<= 1;      /* the block, times H'200 */
-        off += (u32)(u16)i;
-        off -= 9;
-
-        at  = (u32)REG16(0x0011F0CAUL) + off;
         REG32(0x0011EEEEUL) = off;
-        end = REG32(0x0011EED0UL);
-        at += end;
-        end += 0x00010000UL;
         REG32(0x0011EECCUL) = at;
         if (end < at) REG16(0x00110C8AUL) = (u16)(REG16(0x00110C8AUL) | 0x0020);
 
         REG8(0x0011EEC5UL) = REG8(at);
-        if ((u16)(i - 8) == REG16(0x0011EECAUL)) REG8(0x0011EEC0UL) = 0x02;
-        link_gap_100b();
+        if ((u16)(i + 0xFFFA) == REG16(0x0011EECAUL)) REG8(0x0011EEC0UL) = 0x02;
+        link_gap_100();
     }
 }
 
@@ -831,7 +836,7 @@ static void tx_msg_05(void)
 {
     switch (REG8(0x0011EEC4UL)) {
     case 0x01: tx_blk_fixed(0x0400, 0x000FBDF0UL); break;
-    case 0x02: tx_blk_fixed(0x00AC, 0x00100BB8UL); break;
+    case 0x02: tx_blk_fixed(0x00AA, 0x00100BB8UL); break;   /* V2: H'AC */
     case 0x03: tx_blk_sub3();  break;
     case 0x04: tx_blk_sub4();  break;
     case 0x05: tx_blk_sub5();  break;
@@ -840,7 +845,7 @@ static void tx_msg_05(void)
     case 0x08: tx_blk_sub8();  break;
     case 0x09: tx_blk_short(0x000C, 0x00115C52UL, 1); break;
     case 0x0B: tx_blk_sub11(); break;
-    case 0x0C: tx_blk_short(0x0004, 0x000FFFF4UL, 1); break;
+    case 0x0C: tx_blk_short(0x0003, 0x000FFFF4UL, 1); break;   /* V2: 4 */
     case 0x0D: tx_blk_sub13(); break;
     default:   break;   /* including H'0A, which sends the header only */
     }
@@ -874,8 +879,11 @@ void isr_sci0_txi_body(void)
             REG8(0x0011EEC0UL) = 0x01;
             break;
         }
+        /* H'229004. Two stores, not three: V2 puts H'11EEC4 down here as
+         * well. And message seven's arm is FOUR bit-clears on H'110C8D and
+         * nothing else -- V2 follows them with a mask on H'110C8A, a second
+         * mask on H'110C8D and a bit of H'110C8F. */
         REG8(0x0011EEC1UL) = 0x00;
-        REG8(0x0011EEC4UL) = 0x00;
         link_send_stop();
         if (REG8(0x0011EEC3UL) == 0x03) {
             link_clear_11A612();
@@ -883,13 +891,9 @@ void isr_sci0_txi_body(void)
             REG8(0x00110C96UL) = 0xFD;
         } else if (REG8(0x0011EEC3UL) == 0x07) {
             REG8(0x00110C8DUL) &= (u8)~0x01;
-            REG8(0x00110C8DUL) &= (u8)~0x01;
             REG8(0x00110C8DUL) &= (u8)~0x02;
             REG8(0x00110C8DUL) &= (u8)~0x40;
             REG8(0x00110C8DUL) &= (u8)~0x80;
-            REG16(0x00110C8AUL) = (u16)(REG16(0x00110C8AUL) & ~0x0002);
-            REG8(0x00110C8DUL) = (u8)(REG8(0x00110C8DUL) & 0x03);
-            REG8(0x00110C8FUL) &= (u8)~0x20;
         }
         REG8(0x0011EEC0UL) = 0x00;
         return;
@@ -1348,7 +1352,7 @@ static void rx_msg_02(void)
         if (REG8(0x0011EEDDUL) >= 0x1C) REG8(0x00115C6EUL) = 0x1B;
     } else {
         const u32 at = 0x001158FEUL +
-            (u32)(long)(short)(u16)((u16)REG8(0x00115C6EUL) << 4) +
+            (u32)(long)(short)(u16)(0x0C * (u16)REG8(0x00115C6EUL)) +
             (u32)(u16)(i - 2);
 
         REG32(0x0011EEE4UL) = at;

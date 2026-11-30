@@ -247,25 +247,28 @@ u8 pattern_attr_bit3(void)
 /* H'228834. The current slot's stitch settings back to their defaults.
  * H'119F6F is the one field it leaves alone, and it writes H'119F71 before
  * H'119F70 -- both differences from the fuller version in H'23284A. */
+/* H'228834. The slot in hand put back to its defaults: eleven bytes, the
+ * two bytes above them cleared first, and the pair at H'11EF29 along with
+ * the last of them.
+ *
+ * Bytes H'09 and H'0A are cleared as BYTES, not as the two words V2 clears
+ * at H'0C and H'0E; byte H'04 is H'5C, not V2's H'5F; and the word at
+ * H'11EEB0 and the H'110CC7 answer that V2 finishes with are not here. */
 void stitch_reset_current(void)
 {
-    REG16(PAT_A(0x0C)) = 0x0000;
-    REG16(PAT_A(0x0E)) = 0x0000;
+    REG8(PAT_A(0x09)) = 0x00;
+    REG8(PAT_A(0x0A)) = 0x00;
     REG8(PAT_A(0x00)) = 0x32;
     REG8(PAT_A(0x01)) = 0x32;
     REG8(PAT_A(0x02)) = 0x32;
     REG8(PAT_A(0x03)) = 0x32;
-    REG8(PAT_A(0x04)) = 0x5F;
+    REG8(PAT_A(0x04)) = 0x5C;
     REG8(PAT_A(0x05)) = 0x00;
     REG8(PAT_A(0x06)) = 0x24;
     REG8(PAT_A(0x07)) = 0x32;
     REG8(PAT_A(0x08)) = 0x32;
-    /* H'230772. V3 puts bytes H'0A and H'0B of the slot down here as well;
-     * this build leaves them where they are. */
     REG8(0x0011EF29UL) = 0x32;
     REG8(0x0011EF2AUL) = 0x32;
-    REG16(0x0011EEB0UL) = 0x0000;
-    REG8(0x00110CC7UL) = pattern_attr_bit3() != 0 ? 0x01 : 0x00;
 }
 
 /* H'23C8E6. The slot number waiting in H'11A34C becomes the current one and
@@ -306,13 +309,15 @@ void link_counters_clear(void)
     REG16(0x0011EF12UL) = 0x0000;
 }
 
-/* H'232BE8. The pattern store, H'100C87 up to but not including H'1081B7,
- * zeroed a byte at a time. */
+/* H'232BE8. The pattern store zeroed a byte at a time: H'10000 bytes from
+ * H'100C87, which is H'100C87 up to but not including H'110C87. The index
+ * is the long that is compared, not the address, and V2's limit is H'75B0
+ * bytes where this one's is the whole H'10000. */
 void pattern_store_clear(void)
 {
-    u32 p;
+    u32 i;
 
-    for (p = 0x00100C87UL; p < 0x001081B7UL; p++) REG8(p) = 0x00;
+    for (i = 0; i < 0x00010000UL; i++) REG8(0x00100C87UL + i) = 0x00;
 }
 
 /* H'23284A. The module's own state. This writes the same stitch defaults as
@@ -322,7 +327,18 @@ void module_state_clear(void)
 {
     short i;
 
+    /* H'23285A. The whole of the second record block, all twenty-eight
+     * slots of it, and then the twelve bytes at H'115C46 and the six words
+     * above them. V2 clears only the six bytes of the slot in hand. */
+    for (i = 0; i < 0x01F8; i++) REG8(0x00115A4EUL + (u16)i) = 0x00;
     for (i = 0; i < 0x000C; i++) REG8(0x00115C46UL + (u16)i) = 0x00;
+
+    REG16(0x00115C52UL) = 0x0000;
+    REG16(0x00115C54UL) = 0x0000;
+    REG16(0x00115C56UL) = 0x0000;
+    REG16(0x00115C58UL) = 0x0000;
+    REG16(0x00115C5AUL) = 0x0000;
+    REG16(0x00115C5CUL) = 0x0000;
 
     REG8(0x000FFFFAUL) = 0x14;
     REG8(0x000FFFFBUL) = 0x96;
@@ -330,6 +346,7 @@ void module_state_clear(void)
     REG8(0x000FC1F3UL) = 0x3E;
     REG8(0x000FC1F0UL) = 0x00;
     REG8(0x000FC1F1UL) = 0x00;
+    REG8(0x00115C6EUL) = 0x00;      /* the slot in hand, which V2 keeps */
     REG16(0x0011EF20UL) = 0x0046;   /* H'2328EA; V3 writes H'7D */
     REG8(0x00110CCCUL) = 0x01;
     link_counters_clear();
@@ -337,28 +354,24 @@ void module_state_clear(void)
      * has neither the call nor the routine. */
     REG16(0x0011EF0AUL) = 0x0024;
 
-    REG16(PAT_A(0x0C)) = 0x0000;
-    REG16(PAT_A(0x0E)) = 0x0000;
-    REG8(PAT_A(0x00)) = 0x32;
-    REG8(PAT_A(0x01)) = 0x32;
-    REG8(PAT_A(0x02)) = 0x32;
-    REG8(PAT_A(0x03)) = 0x32;
-    REG8(PAT_A(0x04)) = 0x5F;
-    REG8(PAT_A(0x05)) = 0x00;
-    REG8(PAT_A(0x06)) = 0x24;
-    REG8(PAT_A(0x07)) = 0x32;
-    REG8(PAT_A(0x08)) = 0x32;
-    /* H'24278A, H'2427A6, H'2427C2. V3 leaves these three at nought. */
-    REG8(PAT_A(0x09)) = 0x01;
-    REG8(PAT_A(0x0A)) = 0x5A;
-    REG8(PAT_A(0x0B)) = 0x02;
+    /* H'23295E. EVERY slot put back to its defaults, not just the one in
+     * hand: twenty-eight of them, eleven bytes each, with the two above
+     * them cleared first. The same values stitch_reset_current writes. */
+    for (i = 0; i < 0x001C; i++) {
+        const u32 e = (u32)(u16)(0x000C * (u16)i);
 
-    REG8(PAT_B(0x00)) = 0x00;
-    REG8(PAT_B(0x01)) = 0x00;
-    REG8(PAT_B(0x02)) = 0x00;
-    REG8(PAT_B(0x03)) = 0x00;
-    REG8(PAT_B(0x04)) = 0x00;
-    REG8(PAT_B(0x05)) = 0x00;
+        REG8(0x00115907UL + e) = 0x00;
+        REG8(0x00115908UL + e) = 0x00;
+        REG8(0x001158FEUL + e) = 0x32;
+        REG8(0x001158FFUL + e) = 0x32;
+        REG8(0x00115900UL + e) = 0x32;
+        REG8(0x00115901UL + e) = 0x32;
+        REG8(0x00115902UL + e) = 0x5C;
+        REG8(0x00115903UL + e) = 0x00;
+        REG8(0x00115904UL + e) = 0x24;
+        REG8(0x00115905UL + e) = 0x32;
+        REG8(0x00115906UL + e) = 0x32;
+    }
 
     REG32(0x0011EEE8UL) = 0x00100C87UL;
     REG8(0x0011EF29UL) = 0x32;
@@ -369,16 +382,13 @@ void module_state_clear(void)
     REG16(0x0011EF2EUL) = 0x0000;
     REG8(0x00110CA9UL) = 0x00;
     REG8(0x0011EF36UL) = 0x00;
-    REG8(0x0011EF36UL) = 0x00;
     REG8(0x0011EF22UL) = 0x00;
     REG8(0x0011EF23UL) = 0x00;
     REG8(0x0011EF24UL) = 0x00;
     REG8(0x0011EF25UL) = 0x00;
     REG16(0x00115C5EUL) = 0x0000;
     REG16(0x00115C60UL) = 0x0000;
-    REG8(0x0011F10CUL) = 0x00;
-    REG8(0x00110CBCUL) = 0x00;
-    REG8(0x0011F102UL) = 0x00;
+    /* H'232A36. V2 puts H'110CBC and H'11F102 down here as well. */
     REG8(0x00110C9CUL) = 0x00;
     REG8(0x00110C98UL) = 0x00;
     REG8(0x00110CC9UL) = 0x00;
@@ -562,8 +572,13 @@ u8 module_edge_service(void)
     return 0x01;
 }
 
-/* H'248186. The pause button in box seven drawn lit or not. Lit is two
- * calls, the first only when the box was already in kind one. */
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * V2's H'248186, which is past the end of V1's image: the pause button in
+ * box seven drawn lit or not. Lit is two calls, the first only when the box
+ * was already in kind one. Its two callers are module_pause_toggle, which
+ * this build has not got, and screen tick's state H'04, whose V1 arm at
+ * H'23611E draws box five and nothing else. */
 void pause_button_draw(u8 lit)
 {
     if (lit != 0) {
@@ -574,9 +589,25 @@ void pause_button_draw(u8 lit)
     hitbox_set_state(0x0007, 0x0007, 0x00, 0);
 }
 
-/* H'20E4D8. The pause button pressed: the module told to hold or to carry on,
- * depending on H'11F10C, and the button redrawn to match. Nothing happens
- * unless the hardware is at rest and the link is quiet. */
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * V2's H'23C59C. The pause button pressed: the module told to hold or to
+ * carry on, depending on H'11F10C, and the button redrawn to match.
+ *
+ * Proof that V1 has no such routine: both arms end by putting H'20 or H'21
+ * into H'115C4E and starting the send. Every store of an immediate to
+ * H'115C4E anywhere in V1's image writes one of H'01, H'02, H'04, H'10,
+ * H'12, H'13 or H'14 -- never H'20 and never H'21 -- so V1 never sends the
+ * message, and nothing can reach this. H'11F10C, which chooses between the
+ * two arms, is an address V1 names nowhere at all.
+ *
+ * What V1 does at the sites that reach this in V2 is call module_reset_walk
+ * on H'110CCF or H'110CCD instead, which module_panel_start already does.
+ *
+ * The cases that named H'20E4D8 for this were pointing at
+ * message_show_held, which is the routine that really lives there, and
+ * have been dropped.
+ */
 void module_pause_toggle(void)
 {
     if (REG8(0x00FFFEC6UL) != 0) return;
@@ -607,7 +638,6 @@ void module_pause_toggle(void)
         if ((REG8(0x00110C8EUL) & 0x22) != 0) return;
         if (REG8(0x0011EEC0UL) != 0) return;
         if (REG8(0x0011EED8UL) != 0) return;
-        REG8(0x0011F10CUL) = 0x00;
         pause_button_draw(0x00);
         REG8(0x0011EEC3UL) = 0x03;
         REG8(0x00115C4EUL) = 0x21;
@@ -615,24 +645,105 @@ void module_pause_toggle(void)
         return;
     }
 
-    REG8(0x0011F10CUL) = 0x00;
 }
 
-/* H'232CC0. The lid: bit 4 of H'FFFEC4 open. Opening it either releases the
- * pause or claims the link, and closing it sets H'110CC9. H'110CBA holding
- * anything at all stops the lot. */
+/* H'232CC0. The lid: bit 4 of H'FFFEC4 open. Opening it starts the lid
+ * sequence, and closing it sets H'110CC9. H'110CBA holding anything at all
+ * stops the lot.
+ *
+ * Fourteen instructions. V2 asks H'11F10C first and releases the pause
+ * when it is up, and claims the link with owner one otherwise; V1 has
+ * neither -- it runs H'234CFA and answers with whatever that answers,
+ * which is always one. */
 u8 module_lid_check(void)
 {
     if (REG8(0x00110CBAUL) == 0) {
         if (REG8(0x00FFFEC4UL) & 0x10) {
             REG8(0x00110CC9UL) = 0x00;
-            if (REG8(0x0011F10CUL) != 0) { module_pause_toggle(); return 0x01; }
-            link_claim(0x01);
-            return 0x01;
+            return module_lid_sequence();
         }
         REG8(0x00110CC9UL) = 0x01;
     }
     return 0x00;
+}
+
+/* H'234CFA. The lid opened: five steps on H'110CBA, which is also the byte
+ * that stops module_lid_check from starting another one.
+ *
+ * Step nought puts the message state down and the lid flag H'110CD7 up and
+ * starts a H'46 countdown; step one waits the countdown out, restarting it
+ * while H'11A661 says a screen change is in hand, and then sets a longer
+ * one of H'7D; step two shows message one and beeps message six; step
+ * three waits for the message state to come back up; step four waits the
+ * second countdown out, the same way, and then puts everything back and
+ * redraws whichever box H'110CC2 says is showing.
+ *
+ * Always answers one. */
+u8 module_lid_sequence(void)
+{
+    const u8 n = REG8(0x00110CBAUL);
+
+    if (n == 0x00) {
+        message_state_clear();
+        REG8(0x00110CD7UL) = 0x01;
+        REG16(0x0011EF6AUL) = 0x0046;
+        REG8(0x00110CBAUL) = (u8)(REG8(0x00110CBAUL) + 1);
+        return 0x01;
+    }
+
+    if (n == 0x01) {
+        if (REG16(0x0011EF6AUL) != 0) {
+            REG16(0x0011EF6AUL) = (u16)(REG16(0x0011EF6AUL) - 1);
+            return 0x01;
+        }
+        if (REG8(0x0011A661UL) != 0) {
+            REG16(0x0011EF6AUL) = 0x0046;
+            return 0x01;
+        }
+        REG16(0x0011EF6AUL) = 0x007D;
+        REG8(0x00110CBAUL) = (u8)(REG8(0x00110CBAUL) + 1);
+        return 0x01;
+    }
+
+    if (n == 0x02) {
+        message_show(0x0001);
+        message_beep(0x0006);
+        REG8(0x00110CBAUL) = (u8)(REG8(0x00110CBAUL) + 1);
+        return 0x01;
+    }
+
+    if (n == 0x03) {
+        if (message_state_held() != 0) {
+            REG8(0x00110CBAUL) = (u8)(REG8(0x00110CBAUL) + 1);
+        }
+        return 0x01;
+    }
+
+    if (n == 0x04) {
+        if (REG16(0x0011EF6AUL) != 0) {
+            REG16(0x0011EF6AUL) = (u16)(REG16(0x0011EF6AUL) - 1);
+            return 0x01;
+        }
+        if (REG8(0x0011A661UL) != 0) {
+            REG16(0x0011EF6AUL) = 0x0046;
+            return 0x01;
+        }
+
+        message_state_clear();
+        REG8(0x00110CBAUL) = 0x00;
+        REG8(0x00110CD7UL) = 0x00;
+
+        if (REG8(0x00110CC2UL) == 0x04) {
+            box5_draw(REG8(0x00110CC7UL));
+        } else if (REG8(0x00110CC2UL) == 0x08) {
+            module_box4_press(
+                REG8(0x00115903UL + (u32)(long)(short)(u16)
+                     ((u16)(0x0C * (u16)REG8(0x00115C6EUL)))));
+        }
+        return 0x01;
+    }
+
+    return 0x01;
 }
 
 /* H'2482A0. The little picture box beside the module panel, in one of three
@@ -1213,6 +1324,11 @@ void module_hoop_check(u8 *step)
         return;
     }
 
+    /* H'2311B0. The last step, not the third of five: it puts H'11EF4F back
+     * to nought and moves the caller's step on itself. V2 answers two with
+     * another increment and then has a step three that compares the hoop
+     * against H'0FFFF1 and claims the link, and a fourth that waits for
+     * H'114D71 to come free; neither is in this build. */
     if (n == 0x02) {
         if ((REG8(0x00110C8EUL) & 0x21) != 0 ||
             REG8(0x0011EEC0UL) != 0 || REG8(0x0011EED8UL) != 0) {
@@ -1220,10 +1336,11 @@ void module_hoop_check(u8 *step)
             return;
         }
 
-        REG8(0x0011EF4FUL) = (u8)(REG8(0x0011EF4FUL) + 1);
+        REG8(0x0011EF4FUL) = 0x00;
         REG8(0x0011EF26UL) = REG8(PAT_A(0x00));
         REG8(0x0011EF27UL) = REG8(PAT_A(0x01));
         REG8(0x0011EF28UL) = REG8(PAT_A(0x06));
+        *step = (u8)(*step + 1);
         REG8(0x00110CC1UL) = REG8(0x000FFFF2UL);
 
         if (REG8(0x000FFFC1UL) != REG8(0x00110CC1UL)) {
@@ -1232,21 +1349,6 @@ void module_hoop_check(u8 *step)
         }
 
         if (REG8(0x00110CC2UL) != 0x07) module_panel_blink(0x00);
-        return;
-    }
-
-    if (n == 0x03) {
-        if (REG8(0x00110CC1UL) < REG8(0x000FFFF1UL)) {
-            module_panel_blink(0x00);
-            link_claim(0x19);
-        }
-        REG8(0x0011EF4FUL) = (u8)(REG8(0x0011EF4FUL) + 1);
-        return;
-    }
-
-    if (REG8(0x00114D71UL) == 0) {
-        REG8(0x0011EF4FUL) = 0x00;
-        *step = (u8)(*step + 1);
     }
 }
 
@@ -2782,7 +2884,7 @@ u8 module_hoop_sewable(void)
  * H'32, nought and H'24. */
 u8 module_slot_is_plain(void)
 {
-    const u32 e = (u32)(long)(short)(u16)((u16)((u16)REG8(0x00115C6EUL) << 4));
+    const u32 e = (u32)(long)(short)(u16)(0x000C * (u16)REG8(0x00115C6EUL));
 
     if (REG8(0x001158FEUL + e) != 0x32) return 0x00;
     if (REG8(0x001158FFUL + e) != 0x32) return 0x00;
@@ -3114,7 +3216,7 @@ void module_slots_clear(void)
     }
 
     for (s = 0; s < 0x1C; s++) {
-        const u32 e = (u32)(long)(short)(u16)((u16)((u16)s << 4));
+        const u32 e = (u32)(long)(short)(u16)(0x000C * (u16)s);
 
         REG16(0x00119F72UL + e) = 0x0000;
         REG16(0x00119F74UL + e) = 0x0000;
@@ -3371,7 +3473,7 @@ void module_measure_first(void)
  */
 void module_size_show(u16 across, u16 down)
 {
-    const u32 e = (u32)(long)(short)(u16)((u16)((u16)REG8(0x00115C6EUL) << 4));
+    const u32 e = (u32)(long)(short)(u16)(0x000C * (u16)REG8(0x00115C6EUL));
 
     int_to_decimal((short)(u16)((u16)REG8(0x001158FFUL + e) +
                                (u16)REG8(0x001158FEUL + e)),
@@ -3396,7 +3498,7 @@ void module_size_show(u16 across, u16 down)
 
 void module_scale_show(u16 across, u16 down)
 {
-    const u32 e = (u32)(long)(short)(u16)((u16)((u16)REG8(0x00115C6EUL) << 4));
+    const u32 e = (u32)(long)(short)(u16)(0x000C * (u16)REG8(0x00115C6EUL));
 
     int_to_decimal((short)(u16)((u16)REG8(0x001158FEUL + e) << 1),
                    (char *)0x0011EEF4UL);
@@ -3496,7 +3598,7 @@ void module_hoop_pictures(void)
         (u16)REG8(0x00115A4EUL + (u32)(long)(short)(u16)(
             0x0012 * (u16)REG8(0x00115C6EUL))) << 1));
     const u32 s16 = (u32)(long)(short)(u16)(
-        (u16)((u16)REG8(0x00115C6EUL) << 4));
+        0x000C * (u16)REG8(0x00115C6EUL));
 
     const float across = (float)(u32)REG16(0x00100BEEUL + i2) * 2.0f *
                          (float)(u32)REG8(0x001158FEUL + s16) / 100.0f;
@@ -3733,7 +3835,7 @@ static void module_turn_point(float px, float py, float cs, float sn,
 void module_design_corners(void)
 {
     const u32 s16 = (u32)(long)(short)(u16)(
-        (u16)((u16)REG8(0x00115C6EUL) << 4));
+        0x000C * (u16)REG8(0x00115C6EUL));
     const u32 idx = (u32)(long)(short)(u16)(
         (u16)((u16)REG8(0x00115A4EUL + (u32)(long)(short)(u16)(
             0x0012 * (u16)REG8(0x00115C6EUL))) << 1));
@@ -4054,7 +4156,7 @@ void module_stitches_draw(void)
 void module_screen_tick(void)
 {
     const u32 s16 = (u32)(long)(short)(u16)(
-        (u16)((u16)REG8(0x00115C6EUL) << 4));
+        0x000C * (u16)REG8(0x00115C6EUL));
 
     if (REG8(0x00114D71UL) != 0) {
         REG8(0x0011F102UL) = 0x00;
@@ -4092,10 +4194,11 @@ void module_screen_tick(void)
 
     case 0x04:
         if (REG8(0x00110CBAUL) != 0) return;
+        /* H'23611E. V2 draws the percentage and the pause button here;
+         * this build draws neither, and the call after box five is
+         * module_busy with its answer thrown away, not module_link_wake. */
         box5_draw(REG8(0x00110CC7UL));
-        /* V3 draws the percentage here too; this build does not. */
-        pause_button_draw(REG8(0x0011F10CUL));
-        module_link_wake();
+        (void)module_busy();
         REG8(0x00110C98UL) = 0x09;
         REG8(0x00110C9CUL) = 0x01;
         REG8(0x00110C8EUL) = (u8)(REG8(0x00110C8EUL) & (u8)~0x01);
@@ -4827,7 +4930,6 @@ static void module_panel_start(u16 index)
         REG8(0x00115A51UL + module_slot12()) = REG8(0x00110CD1UL);
         REG8(0x00115A53UL + module_slot12()) =
             (u8)((u16)REG8(0x00110CC0UL) / 0x1B);
-        REG8(0x0011F10CUL) = 0x00;
 
         if (REG8(0x00FFFEC6UL) == 0) {
             if (REG8(0x00110CD1UL) == 0x01) {
@@ -4889,7 +4991,6 @@ void module_panel_screen(void)
         (void)module_home_request();
         REG8(0x00110CC9UL) = 0x00;
         REG8(0x00110CC2UL) = 0x00;
-        REG8(0x0011F10CUL) = 0x00;
 
         if (REG8(0x00FFFEC6UL) != 0) { REG8(0x00110CBEUL) = 0x01; return; }
 
@@ -4918,7 +5019,6 @@ void module_panel_screen(void)
         if (module_machine_running() == 0) return;
         REG8(0x00110CB1UL) = 0x00;
         if (module_hoop_fits() == 0) return;
-        if (REG8(0x0011F10CUL) != 0) { module_pause_toggle(); return; }
 
         module_colour_step_service();
         REG8(0x00110CC5UL) = 0x01;
@@ -4939,7 +5039,6 @@ void module_panel_screen(void)
 
         if (module_machine_running() == 0) return;
         if (module_hoop_fits() == 0) return;
-        if (REG8(0x0011F10CUL) != 0) { module_pause_toggle(); return; }
 
         module_colour_step_service();
         REG8(0x00110CC5UL) = 0x01;
@@ -4959,7 +5058,6 @@ void module_panel_screen(void)
 
         REG8(0x00110CB1UL) = 0x00;
         if (module_hoop_fits() == 0) return;
-        if (REG8(0x0011F10CUL) != 0) { module_pause_toggle(); return; }
 
         REG8(0x00110CC5UL) = 0x00;
         (void)module_home_request();
@@ -5012,7 +5110,7 @@ void module_panel_screen(void)
  */
 void module_size_shrink(void)
 {
-    const u32 e = (u32)(long)(short)(u16)((u16)((u16)REG8(0x00115C6EUL) << 4));
+    const u32 e = (u32)(long)(short)(u16)(0x000C * (u16)REG8(0x00115C6EUL));
 
     if (REG8(0x001158FEUL + e) >= REG8(0x0011EF29UL) &&
         REG8(0x001158FFUL + e) >= REG8(0x0011EF2AUL)) {
@@ -5029,14 +5127,13 @@ void module_size_shrink(void)
 /* The five bytes H'233E56 keeps its copy of, taken from the slot in hand. */
 static void module_slot_snapshot(void)
 {
-    const u8  s = REG8(0x00115C6EUL);
-    const u32 e = (u32)(long)(short)(u16)((u16)((u16)s << 4));
+    const u32 e = (u32)(long)(short)(u16)
+        ((u16)(0x000C * (u16)REG8(0x00115C6EUL)));
 
-    REG8(0x0011EF36UL) = REG8(0x001158FEUL + e);
-    REG8(0x0011EF22UL) = REG8(0x001158FFUL + e);
-    REG8(0x0011EF23UL) = REG8(0x00115903UL + e);
-    REG8(0x0011EF24UL) = REG8(0x00115904UL + e);
-    REG8(0x0011EF25UL) = s;
+    REG8(0x0011EF22UL) = REG8(0x001158FEUL + e);
+    REG8(0x0011EF23UL) = REG8(0x001158FFUL + e);
+    REG8(0x0011EF24UL) = REG8(0x00115903UL + e);
+    REG8(0x0011EF25UL) = REG8(0x00115904UL + e);
 }
 
 
@@ -5071,9 +5168,12 @@ static void module_size_label(u8 which, short shown)
     }
 }
 
+/* H'0C, not H'10: see PAT_A in app.h. The name is kept because it is what
+ * every call site reads, and because module_slot12 beside it is the other
+ * record's H'12. */
 static u32 module_slot16(void)
 {
-    return (u32)(long)(short)(u16)((u16)((u16)REG8(0x00115C6EUL) << 4));
+    return (u32)(long)(short)(u16)(0x000C * (u16)REG8(0x00115C6EUL));
 }
 
 /* One percentage, shown as twice the byte it is kept in: down to H'0A, back
@@ -5324,22 +5424,26 @@ void module_sizes_screen(void)
  */
 
 /* H'233E56. Whether the slot in hand has moved since the last time anyone
- * asked: four of its bytes and the slot number itself, against the copy at
- * H'11EF36.
+ * asked: FOUR of its bytes against the four-byte copy at H'11EF22.
  *
  * H'110CA9 up is an answer of yes whatever the bytes say, and it is put down
- * on the way past. Bit 0 of H'110CDB goes up every time, answer or no.
+ * on the way past.
  *
- * The original writes the five-byte copy out six times over, once at the end
- * of each of the six ways to answer yes; here it is one helper called six
- * times, which is the same five stores in the same order.
+ * A slot is H'0C bytes long here, not H'10, and there are four tests, not
+ * five: V2 keeps the slot number itself in the copy as a fifth byte at
+ * H'11EF25 and compares that too, and its copy starts one byte earlier at
+ * H'11EF36, so every one of its comparisons was against the wrong byte of
+ * this build's. V2 also raises bit 0 of H'110CDB every time, answer or no;
+ * H'233E5E goes straight to the H'110CA9 test.
+ *
+ * The original writes the four-byte copy out five times over, once at the
+ * end of each of the five ways to answer yes; here it is one helper called
+ * five times, which is the same four stores in the same order.
  */
 u8 module_slot_changed(void)
 {
-    const u8  s = REG8(0x00115C6EUL);
-    const u32 e = (u32)(long)(short)(u16)((u16)((u16)s << 4));
-
-    REG8(0x00110CDBUL) |= 0x01;
+    const u32 e = (u32)(long)(short)(u16)
+        ((u16)(0x000C * (u16)REG8(0x00115C6EUL)));
 
     if (REG8(0x00110CA9UL) != 0) {
         REG8(0x00110CA9UL) = 0x00;
@@ -5347,23 +5451,19 @@ u8 module_slot_changed(void)
         return 0x01;
     }
 
-    if (REG8(0x001158FEUL + e) != REG8(0x0011EF36UL)) {
+    if (REG8(0x001158FEUL + e) != REG8(0x0011EF22UL)) {
         module_slot_snapshot();
         return 0x01;
     }
-    if (REG8(0x001158FFUL + e) != REG8(0x0011EF22UL)) {
+    if (REG8(0x001158FFUL + e) != REG8(0x0011EF23UL)) {
         module_slot_snapshot();
         return 0x01;
     }
-    if (REG8(0x00115903UL + e) != REG8(0x0011EF23UL)) {
+    if (REG8(0x00115903UL + e) != REG8(0x0011EF24UL)) {
         module_slot_snapshot();
         return 0x01;
     }
-    if (REG8(0x00115904UL + e) != REG8(0x0011EF24UL)) {
-        module_slot_snapshot();
-        return 0x01;
-    }
-    if (REG8(0x0011EF25UL) != s) {
+    if (REG8(0x00115904UL + e) != REG8(0x0011EF25UL)) {
         module_slot_snapshot();
         return 0x01;
     }
@@ -5752,7 +5852,7 @@ static u8 module_turn_clear(u32 pos, u32 lim, float reach)
 u8 module_turn_fits(u8 turn)
 {
     const u32 s16 = (u32)(long)(short)(u16)(
-        (u16)((u16)REG8(0x00115C6EUL) << 4));
+        0x000C * (u16)REG8(0x00115C6EUL));
     const u32 idx = (u32)(long)(short)(u16)(
         (u16)((u16)REG8(0x00115A4EUL + (u32)(long)(short)(u16)(
             0x0012 * (u16)REG8(0x00115C6EUL))) << 1));
@@ -6327,22 +6427,25 @@ void module_pedal_pass(void)
 /* H'215E06. Screen H'11's press: the two digits typed on the number pad
  * taken as a pattern number.
  *
- * Only boxes nine and ten are live. Box ten's value H'1A goes back one
- * screen; box nine's H'19 looks the number up: the two digits at H'11A6B6
- * and H'11A6B7 make a number, that indexes the word table H'11B0B8 points
- * at, and the word there is the pattern. A nought there, or a pattern the
- * machine will not go to, and it gives up to screen H'0F.
+ * Only boxes nine and ten are live. Box ten's value H'1A goes back to
+ * screen H'0E; box nine's H'19 looks the number up: the two digits at
+ * H'11A6B6 and H'11A6B7 make a number, that indexes the word table at
+ * H'3ED016, and the word there is the pattern. A nought there, or a pattern
+ * the machine will not go to, and it gives up to screen H'0E as well.
  *
- * The two calls to H'206732 write the same field of the pattern's queue
- * record and differ only in the value -- nought when the second digit is
- * four, five when the pattern is number one -- and nothing else in the
- * record is touched, all fourteen other flags being nought.
+ * Ninety-one instructions against V2's hundred and seventy-six, and almost
+ * everything V2 does besides the lookup is absent: no H'110D04 gate on
+ * either key, no screen_stack_clear, no screen_stack_pop, and neither of
+ * V2's two queue_record_set calls -- the pair that write one field of the
+ * pattern's record with nought when the second digit is four and five when
+ * the pattern is number one. The table is an immediate address here, not
+ * the pointer at H'11B0B8, and the screen switched to is H'0E in all three
+ * places where V2 uses H'0F and H'10.
  *
  * The test on H'57FF80 before the digits are read chooses between two arms
  * that are the same instructions, which is the compiler having duplicated
  * one; it is written once here.
- *
- * Both keys are refused outright while bit 7 of H'110D04 is up. */
+ */
 void goto_number_screen(void)
 {
     u16 value = 0, index = 0;
@@ -6352,36 +6455,20 @@ void goto_number_screen(void)
     message_show_held(index);
 
     if (value == 0x0019) {
-        short typed;
-        u16 pattern;
-
-        if (REG8(0x00110D04UL) & 0x80) return;
-
-        screen_stack_clear();
-
-        typed = (short)(u16)((u16)((u16)0x000A * (u16)REG8(0x0011A6B6UL))
-                             + (u16)REG8(0x0011A6B7UL));
-        pattern = REG16(REG32(0x0011B0B8UL)
-                        + (u32)(long)(short)(u16)((u16)typed << 1));
+        const short typed =
+            (short)(u16)((u16)((u16)0x000A * (u16)REG8(0x0011A6B6UL))
+                         + (u16)REG8(0x0011A6B7UL));
+        const u16 pattern =
+            REG16(0x003ED016UL + (u32)(long)(short)(u16)((u16)typed << 1));
 
         if (pattern == 0x0000) {
-            screen_switch(0x0F, 0x01, 0x00);
+            screen_switch(0x0E, 0x01, 0x00);
             return;
         }
 
         if (goto_pattern_number(pattern) == 0) {
-            screen_switch(0x0F, 0x01, 0x00);
+            screen_switch(0x0E, 0x01, 0x00);
             return;
-        }
-
-        if (REG8(0x0011A6B7UL) == 0x04) {
-            queue_record_set(0x01, REG16(0x00FFFEE0UL),
-                             0x00, 0xFF, 0x00, 0xFF, 0x01, 0x00, 0x00, 0xFF,
-                             0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF);
-        } else if (pattern == 0x0001) {
-            queue_record_set(0x01, REG16(0x00FFFEE0UL),
-                             0x00, 0xFF, 0x00, 0xFF, 0x01, 0x05, 0x00, 0xFF,
-                             0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF);
         }
 
         if (REG8(0x00FFFEC4UL) & 0x01) module_pedal_pass();
@@ -6389,10 +6476,7 @@ void goto_number_screen(void)
     }
 
     if (value == 0x001A) {
-        if (REG8(0x00110D04UL) & 0x80) return;
-
-        screen_stack_pop();
-        screen_switch(0x10, 0x01, 0x00);
+        screen_switch(0x0E, 0x01, 0x00);
         return;
     }
 }

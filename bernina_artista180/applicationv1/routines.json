@@ -29338,7 +29338,7 @@
    "name": "module_running H'FFFEC0=00",
    "boot": 1900000,
    "original": {
-    "addr": "234452",
+    "addr": "23443C",
     "result": "r6l"
    },
    "rebuilt": {
@@ -29354,7 +29354,7 @@
     "FFFEC0:1": "03"
    },
    "original": {
-    "addr": "234452",
+    "addr": "23443C",
     "result": "r6l"
    },
    "rebuilt": {
@@ -29370,7 +29370,7 @@
     "FFFEC0:1": "04"
    },
    "original": {
-    "addr": "234452",
+    "addr": "23443C",
     "result": "r6l"
    },
    "rebuilt": {
@@ -29386,7 +29386,7 @@
     "FFFEC0:1": "05"
    },
    "original": {
-    "addr": "234452",
+    "addr": "23443C",
     "result": "r6l"
    },
    "rebuilt": {
@@ -29402,7 +29402,7 @@
     "FFFEC0:1": "06"
    },
    "original": {
-    "addr": "234452",
+    "addr": "23443C",
     "result": "r6l"
    },
    "rebuilt": {
@@ -29418,7 +29418,7 @@
     "FFFEC0:1": "07"
    },
    "original": {
-    "addr": "234452",
+    "addr": "23443C",
     "result": "r6l"
    },
    "rebuilt": {
@@ -29434,7 +29434,7 @@
     "FFFEC0:1": "FF"
    },
    "original": {
-    "addr": "234452",
+    "addr": "23443C",
     "result": "r6l"
    },
    "rebuilt": {
@@ -29891,144 +29891,6 @@
     }
    },
    "fillBase": "f118"
-  },
-  {
-   "name": "module_pause_toggle (hardware busy)",
-   "boot": 1900000,
-   "fill": {
-    "FFFEC6:1": "01"
-   },
-   "original": {
-    "addr": "20E4D8"
-   },
-   "rebuilt": {
-    "symbol": "_module_pause_toggle"
-   },
-   "fillBase": "f091"
-  },
-  {
-   "name": "module_pause_toggle (not running)",
-   "boot": 1900000,
-   "fill": {
-    "FFFEC0:1": "00"
-   },
-   "original": {
-    "addr": "20E4D8"
-   },
-   "rebuilt": {
-    "symbol": "_module_pause_toggle"
-   },
-   "fillBase": "f091"
-  },
-  {
-   "name": "module_pause_toggle (held off)",
-   "boot": 1900000,
-   "fill": {},
-   "original": {
-    "addr": "20E4D8"
-   },
-   "rebuilt": {
-    "symbol": "_module_pause_toggle"
-   },
-   "fillBase": "f091"
-  },
-  {
-   "name": "module_pause_toggle (hold it)",
-   "boot": 1900000,
-   "original": {
-    "addr": "20E4D8"
-   },
-   "rebuilt": {
-    "symbol": "_module_pause_toggle"
-   },
-   "fillBase": "f091"
-  },
-  {
-   "name": "module_pause_toggle (let it go)",
-   "boot": 1900000,
-   "fill": {
-    "FFFEC0:1": "06"
-   },
-   "original": {
-    "addr": "20E4D8"
-   },
-   "rebuilt": {
-    "symbol": "_module_pause_toggle"
-   },
-   "fillBase": "f091"
-  },
-  {
-   "name": "module_pause_toggle (odd state)",
-   "boot": 1900000,
-   "fill": {},
-   "original": {
-    "addr": "20E4D8"
-   },
-   "rebuilt": {
-    "symbol": "_module_pause_toggle"
-   },
-   "fillBase": "f091"
-  },
-  {
-   "name": "module_pause_toggle (link busy bit 0)",
-   "boot": 1900000,
-   "fill": {
-    "110C8E:1": "01"
-   },
-   "original": {
-    "addr": "20E4D8"
-   },
-   "rebuilt": {
-    "symbol": "_module_pause_toggle"
-   },
-   "fillBase": "f091"
-  },
-  {
-   "name": "module_pause_toggle (link busy bit 5)",
-   "boot": 1900000,
-   "fill": {
-    "110C8E:1": "20"
-   },
-   "original": {
-    "addr": "20E4D8"
-   },
-   "rebuilt": {
-    "symbol": "_module_pause_toggle"
-   },
-   "fillBase": "f091"
-  },
-  {
-   "name": "module_pause_toggle (hold it, state 4)",
-   "boot": 1900000,
-   "original": {
-    "addr": "20E4D8"
-   },
-   "rebuilt": {
-    "symbol": "_module_pause_toggle"
-   },
-   "fillBase": "f091"
-  },
-  {
-   "name": "module_pause_toggle (sending)",
-   "boot": 1900000,
-   "original": {
-    "addr": "20E4D8"
-   },
-   "rebuilt": {
-    "symbol": "_module_pause_toggle"
-   },
-   "fillBase": "f856"
-  },
-  {
-   "name": "module_pause_toggle (receiving)",
-   "boot": 1900000,
-   "original": {
-    "addr": "20E4D8"
-   },
-   "rebuilt": {
-    "symbol": "_module_pause_toggle"
-   },
-   "fillBase": "f857"
   },
   {
    "name": "module_lid_check (lid shut)",

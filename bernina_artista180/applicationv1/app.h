@@ -537,12 +537,18 @@ typedef struct {
  *
  * Two records describe the pattern in the slot named by H'115C6E. The
  * first is sixteen bytes at H'119F66 -- the stitch settings, indexed by
- * slot << 4 -- and the second is eighteen bytes at H'115A4E, indexed by
+ * slot * H'0C -- and the second is eighteen bytes at H'115A4E, indexed by
  * slot * H'12. Both indices are worked out afresh for every single field
  * in the original, which is written out here as it stands.
+ *
+ * TWELVE bytes, not sixteen: V2's slot is H'10 long and the C had its
+ * stride. Of the 218 indexed accesses into H'1158FE..H'1159FF in V1's
+ * image, 181 are preceded by MOV.B #H'0C / MULXU.B and not one by a shift
+ * or by any other multiplier; the remaining 37 reuse an index already in a
+ * register.
  */
 #define PAT_A(off) (0x001158FEUL \
-    + (u32)(long)(short)(u16)((u16)REG8(0x00115C6EUL) << 4) + (u32)(off))
+    + (u32)(long)(short)(u16)(0x0C * (u16)REG8(0x00115C6EUL)) + (u32)(off))
 #define PAT_B(off) (0x00115A4EUL \
     + (u32)(long)(short)(u16)(0x12 * (u16)REG8(0x00115C6EUL)) + (u32)(off))
 
@@ -971,6 +977,8 @@ void screen_leave(u8 screen, u8 force);
 void dialog_backdrop_save(u8 force);
 void screen_switch(u8 screen, u8 slot, u8 remember);
 void message_show(u16 msg);
+u8 message_state_held(void);
+u8 module_lid_sequence(void);
 void scroll_rect(u16 x_from, u16 y0, u16 x_end, u16 y1, u16 x_to);
 void dialog_scroll_left(u16 n);
 void dialog_scroll_right(u16 n);

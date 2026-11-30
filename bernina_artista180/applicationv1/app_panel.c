@@ -239,35 +239,36 @@ u8 pattern_list_screen(void)
 /* H'215C0A. The help page for whatever H'11A6B6 and H'11A6B7 name, drawn
  * out of one of the two picture tables.
  *
- * Which table, and how long a record is, both follow the configuration
- * byte: the machine with the module has nine parts to a record and the one
- * without has ten, even though both tables are laid out the same way. The
- * record number is the page times that stride plus the part, added as a
- * byte with the carry taken into the top half.
+ * Which table, and how long a page is, both follow the configuration byte:
+ * the machine with the module reads H'3EB516 with nine parts to a page and
+ * the one without reads H'3E9716 with ten, even though the records in both
+ * are H'20 bytes of eight longwords. The record number is the page times
+ * that stride plus the part, added as a byte with the carry taken into the
+ * top half, and then shifted by five to make the offset.
  *
- * A record whose first part is there and whose second is not is one picture
- * for the whole page: it goes into the scratch buffer and is copied across
- * from there, which is what stops it appearing a strip at a time. Otherwise
- * the nine parts go into the nine boxes -- the first eight through
- * H'20F48E, and the ninth placed by its own width and height so that its
- * bottom right corner lands at H'0112, H'00EA.
+ * A page whose first part is the particular picture at H'35EF9A is one
+ * picture for the whole page: it goes into the scratch buffer and is copied
+ * across from there, which is what stops it appearing a strip at a time.
+ * Otherwise the EIGHT parts go into the eight boxes through H'20F48E.
  *
- * The two halves are written out in full in the original, one per table. */
-static u32 help_page_part(u8 module, u16 rec, u16 part)
-{
-    return module ? help_picture_module(rec, part) : help_picture(rec, part);
-}
-
+ * V2 reaches the tables through a lookup routine rather than indexing them,
+ * asks whether part one is absent rather than comparing part nought against
+ * one picture, and has a ninth part placed by its own width and height so
+ * that its bottom right corner lands at H'0112, H'00EA. None of that is in
+ * this build. The two halves are written out in full in the original, one
+ * per table.
+ */
 void help_page_draw(void)
 {
     const u8  module = (u8)(CONFIG_BLOCK == 0xAA);
-    const u16 rec = (u16)((u16)((module ? 9 : 10) * (u16)REG8(0x0011A6B6UL))
+    const u32 table  = module ? 0x003EB516UL : 0x003E9716UL;
+    const u16 rec = (u16)((u16)((u16)(module ? 9 : 10) * (u16)REG8(0x0011A6B6UL))
                           + (u16)REG8(0x0011A6B7UL));
+    const u16 off = (u16)((u16)rec << 5);
     short i;
 
-    if (help_page_part(module, rec, 0) != 0 &&
-        help_page_part(module, rec, 1) == 0) {
-        const u32 p = help_page_part(module, rec, 0);
+    if (REG32(table + (u32)(long)(short)off) == 0x0035EF9AUL) {
+        const u32 p = REG32(table + (u32)(long)(short)off);
 
         bitmap_draw(0x0004, 0x0027, 0x0114, 0x00EC,
                     (const u8 *)p, LCD_SCRATCH);
@@ -276,19 +277,12 @@ void help_page_draw(void)
         return;
     }
 
-    for (i = 0; i <= 0x0008; i++) {
-        const u32 p = help_page_part(module, rec, (u16)i);
+    for (i = 0; i <= 0x0007; i++) {
+        const u32 p =
+            REG32(table + (u32)(long)(short)(u16)(off + (u16)(i << 2)));
 
         if (p == 0) continue;
-
-        if (i < 0x0008) {
-            hitbox_blit((u16)(i + 1), LCD_FRAME_A, p);
-        } else {
-            const u16 y0 = (u16)(0x00EA - header_word_1((const u8 *)p));
-            const u16 x0 = (u16)(0x0112 - header_word_0((const u8 *)p));
-
-            bitmap_draw(x0, y0, 0x0112, 0x00EA, (const u8 *)p, LCD_FRAME_A);
-        }
+        hitbox_blit((u16)(i + 1), LCD_FRAME_A, p);
     }
 }
 
@@ -2035,52 +2029,53 @@ u8 picture_choice_screen(void)
 
 /* H'214F38. The needle-position screen's press, H'0C.
  *
- * Nine boxes, and if none of them was pressed the screen change the panel
+ * Eight boxes, and if none of them was pressed the screen change the panel
  * is asking for is taken instead -- both answers land in the same pair of
  * locals, which is why the two are tested against the same H'03.
  *
- * H'83 to H'87 are the five positions: each blits its own picture into the
- * same rectangle and writes its number into the bottom three bits of
- * H'FFFEFA. H'1A goes back to the screen H'11ADB5 remembers, H'0B remembers
- * this one and goes to H'3F, and H'08 and H'0C are handed to the panel.
+ * H'25 to H'29 are the five positions, where V2's are H'83 to H'87, and
+ * each draws TWO bitmaps rather than one -- its own into the box on the
+ * left and a second into a box on the right -- before writing its number
+ * into the bottom three bits of H'FFFEFA. H'1A makes slot one current
+ * again; V2 asks H'110D04 first, pops the stack and switches to the screen
+ * H'11ADB5 remembers. H'08 and H'0C are handed to the panel, and V2's H'0B
+ * -- which remembers this screen and goes to H'3F -- is not here.
  */
 u8 needle_choice_screen(void)
 {
     u16 index = 0, value = 0;
     u8 answer;
 
-    answer = touch_hit(0x0001, 0x0009, &value, &index);
+    answer = touch_hit(0x0001, 0x0008, &value, &index);
 
     if (answer != 0x03) answer = screen_leave_check(&value, 0x00);
     if (answer != 0x03) return 0x00;
 
     if (value == 0x001A) {
         message_show_held(index);
-        if (REG8(0x00110D04UL) & 0x80) return 0x00;
-        screen_stack_pop();
-        screen_switch(REG8(0x0011ADB5UL), 0x01, 0x00);
+        screen_from_slot(0x01);
         REG8(0x0011A662UL) = 0x01;
         return 0x00;
     }
 
-    if (value >= 0x0083 && value <= 0x0087) {
-        static const u32 picture[5] = {
+    if (value >= 0x0025 && value <= 0x0029) {
+        static const u32 left[5] = {
             0x003B0FA5UL, 0x003B10D9UL, 0x003B11FFUL,
             0x003B1326UL, 0x003B144DUL
         };
+        static const u32 right[5] = {
+            0x003B1573UL, 0x003B16A4UL, 0x003B17CEUL,
+            0x003B18F8UL, 0x003B1A22UL
+        };
+        const u16 i = (u16)(value - 0x0025);
 
         message_show_held(index);
         bitmap_draw(0x0046, 0x0057, 0x0087, 0x0098,
-                    (const u8 *)picture[value - 0x0083], LCD_FRAME_A);
+                    (const u8 *)left[i], LCD_FRAME_A);
+        bitmap_draw(0x00DF, 0x004D, 0x00FB, 0x009D,
+                    (const u8 *)right[i], LCD_FRAME_A);
         REG8(0x00FFFEFAUL) =
-            (u8)((u8)(REG8(0x00FFFEFAUL) & 0xF8) | (u8)(value - 0x0083));
-        return 0x00;
-    }
-
-    if (value == 0x000B) {
-        message_show_held(index);
-        screen_remember(0x01);
-        screen_switch(0x3F, 0x01, 0x00);
+            (u8)((u8)(REG8(0x00FFFEFAUL) & 0xF8) | (u8)i);
         return 0x00;
     }
 

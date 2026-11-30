@@ -491,3 +491,60 @@ In each case the mechanical port produced something that compiles, runs, and
 is wrong in a way that reads as correct. The useful habit is to distrust
 anything that came across unchanged -- a constant, an address, a case, an
 exclude -- rather than to read the logic again.
+
+## 7. A stride, and two addresses that are not in this build
+
+### The slot record is H'0C bytes, not H'10
+
+PAT_A in app.h indexed the first pattern record at H'1158FE by `slot << 4`,
+which is V2's stride. V1's is H'0C. The count settles it: of the 218 indexed
+accesses into H'1158FE..H'1159FF in V1's image, 181 are preceded by
+`MOV.B #H'0C` / `MULXU.B` and not one by a shift or by any other multiplier;
+the remaining 37 reuse an index a register already holds.
+
+It follows from the record itself. V1's slot is eleven bytes of data --
+H'1158FE to H'115908 -- and nothing in the build reads a twelfth. V2's has
+sixteen, with two words at H'0C and H'0E that V1 has no room for, which is
+why stitch_reset_current cleared two words where V1 clears two bytes, and
+why module_slot_changed compared four bytes against a copy that began one
+byte too low.
+
+The same H'10 had been written out by hand in nine more places (a local
+`e`, a local `s16`, `module_slot16`, two in app_modmath and one in app_sci's
+message 2), so the macro alone was not the whole of it. Message 2's length
+goes with it: H'0B bytes, not H'10.
+
+### H'11F10C and module_pause_toggle
+
+H'11F10C chooses between the two arms of V2's pause toggle. V1 names the
+address nowhere: it has no map entry and it does not appear once in the
+disassembly. That is enough to doubt the routine, and H'115C4E settles it --
+both arms of the toggle end by putting H'20 or H'21 there and starting the
+send, and every store of an immediate to H'115C4E anywhere in V1's image
+writes one of H'01, H'02, H'04, H'10, H'12, H'13 or H'14. V1 never sends the
+message, so nothing reaches the routine.
+
+Its cases named H'20E4D8, which is message_show_held -- another of the
+sixteen collisions, and the reason eleven cases were calling a routine they
+are not named after. They are dropped.
+
+What V1 does at the sites that reach the toggle in V2 is call
+module_reset_walk on H'110CCF or H'110CCD, which module_panel_start already
+did. The three remaining tests in module_panel_screen, the H'11F10C stores,
+pause_button_draw (V2's H'248186, past the end of V1's image) and the tail
+of module_state_machine's state H'0A all went with it.
+
+### H'119F72, still open
+
+H'119F72 and H'119F74, the hoop centre offsets, are in the same position:
+no map entry, and not one appearance in V1's image. They are read in
+module_design_corners, module_hoop_fits and pattern_bounds, all three with
+V2's `slot << 4` on top. V1 keeps the offsets somewhere else and the
+addresses are unfound; the three routines cannot be right until they are.
+
+### module_running is module_machine_running
+
+Two C functions, one V1 routine: both are `H'FFFEC0 is H'04 or H'06`, and
+V1 has it once, at H'23443C. module_running's seven cases named H'234452,
+which is the instruction after that routine's RTS and the start of a
+H'110CBA state machine that has no name yet. Repointed.
