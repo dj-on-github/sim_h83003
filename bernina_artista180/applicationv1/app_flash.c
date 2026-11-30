@@ -103,7 +103,13 @@ static u16 build_item_list(u32 slot, int which)
         } else if (category == ITEM_CAT_UNLISTED ||
                    previous == ITEM_CAT_UNLISTED) {
             /* A change involving category 1 starts nothing; only a run that
-             * was already category 1 continues into the new one. */
+             * was already category 1 continues into the new one.
+             *
+             * Two bytes of the rebuild are dead here and cannot be
+             * otherwise: gcc asks the two questions separately, so
+             * H'200CE8 is the path where the category and the previous
+             * category are BOTH H'01 -- which the `category == previous'
+             * test above has already taken. */
             if (previous == ITEM_CAT_UNLISTED) {
                 count++;
                 REG16(list_base(slot) + 2 * count) = (u16)i;
