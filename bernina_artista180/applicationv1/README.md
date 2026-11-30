@@ -24,7 +24,7 @@ The figures that say how far that has got:
 
 | | |
 | --- | --- |
-| comparison cases | 7,973 |
+| comparison cases | 7,975 |
 | of those, passing | see `tools/check.sh`; the last full run was 7,934 of 7,973 |
 | cases that disagree | 3, all of them screen_body_2B, and explained below |
 | cases whose ORIGINAL never returns | 36. Twenty-six of them now have a twin that uses `held` to satisfy the wait and passes; the originals are kept because what they record is true -- the machine really does sit there until an interrupt it is not getting |
