@@ -62,6 +62,13 @@
 // between the two answers is where nothing is AIMED: an arm reached only
 // through some caller's case is compared, but no case asserts it, and
 // that is where a V2 leftover can sit through a clean run.
+//
+// One kind of false report comes out of --own and nothing else: a THUNK.
+// _isr_sci0_eri and _isr_sci0_txi read as nought of 38 bytes with 8 and
+// 129 cases, because every one of those cases is named after the thunk and
+// enters the _body directly, which is what a case should do. The thunk is
+// a wrapper no case is meant to enter. A routine at nought of its span
+// with cases to its name is this, not a finding.
 
 import 'dart:convert';
 import 'dart:io';
