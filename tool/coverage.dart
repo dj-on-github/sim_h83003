@@ -23,7 +23,7 @@
 // the question is which of the C's routines are unverified.
 //
 //   dart run tool/coverage.dart <spec.json> [--steps N] [--every N]
-//        [--out FILE] [--partial FILE]
+//        [--out FILE] [--partial FILE] [--map NAME[,NAME...]]
 //
 // --every N runs one case in N, for a quick read. --steps caps each case.
 // --out writes the never-entered list to a file as well as summarising.
@@ -37,11 +37,17 @@
 // span read as partly dead when gcc put the body at the call site instead,
 // so a high figure is a question, not a finding -- the same caveat the
 // never-entered list carries.
+//
+// --map NAME goes one level further in: for a single routine it lists the
+// runs of addresses inside its span that no case executed, longest first.
+// That is the list a new case can be aimed at -- disassemble a run to see
+// which arm it is.
 
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:sim_h83003/h8300h.dart';
+import 'package:sim_h83003/h8disasm.dart';
 import 'package:sim_h83003/hex_files.dart';
 import 'package:sim_h83003/routine_compare.dart';
 
@@ -85,6 +91,12 @@ RoutineSide buildSide(Map<String, dynamic> spec, Map<String, int> symbols) {
       : hex(spec['addr']);
   return RoutineSide(address: address, args: args);
 }
+
+/// How many bytes the instruction at [pc] occupies. Cached, because the
+/// same addresses are stepped over millions of times.
+final _width = <int, int>{};
+int widthAt(H8Cpu cpu, int pc) =>
+    _width[pc] ??= disassembleH8(cpu.mem.peek, pc).length;
 
 bool isCall(H8Cpu cpu, int pc) {
   final b = cpu.mem.peek(pc);
@@ -136,6 +148,7 @@ void main(List<String> argv) {
   var steps = 4000000, every = 1;
   String? out;
   String? partial;
+  final map = <String>[];
   final rest = <String>[];
   for (var i = 0; i < argv.length; i++) {
     switch (argv[i]) {
@@ -147,6 +160,8 @@ void main(List<String> argv) {
         out = argv[++i];
       case '--partial':
         partial = argv[++i];
+      case '--map':
+        map.addAll(argv[++i].split(',').map((n) => n.trim()));
       default:
         rest.add(argv[i]);
     }
@@ -211,7 +226,18 @@ void main(List<String> argv) {
     var n = 0;
     while (cpu.pc != sentinel && n < steps) {
       final pc = cpu.pc;
-      if (pc >= codeFrom && pc < codeTo) ran_[pc - codeFrom] = true;
+      if (pc >= codeFrom && pc < codeTo) {
+        // Mark the whole instruction, not just its first byte. Marking the
+        // byte at the PC made every multi-byte instruction read as four
+        // fifths dead, so "309 of 1728 bytes" was really 309 instructions
+        // in a 1728-byte span -- a figure that looks like 18% coverage of
+        // a routine whose arms are nearly all exercised. The length comes
+        // from the disassembler, which is the only thing that knows it.
+        final n = widthAt(cpu, pc);
+        for (var a = pc; a < pc + n && a < codeTo; a++) {
+          ran_[a - codeFrom] = true;
+        }
+      }
       cpu.step();
       n++;
     }
@@ -289,6 +315,48 @@ void main(List<String> argv) {
     File(partial).writeAsStringSync(b.toString());
     print('${partialRows.length} routines ran in part;'
         ' the list is in $partial');
+  }
+
+  // --map: the unexecuted runs inside one routine's span, so a case can be
+  // aimed at the arm that has never run rather than at the routine. The
+  // address of a run is the first byte of it, which is an instruction
+  // boundary only when the run starts where a branch went; feed it to
+  // tool/disasm.dart to see the arm itself.
+  for (final want in map) {
+    final name = want.startsWith('_') ? want : '_$want';
+    final at = symbols[name];
+    if (at == null) {
+      print('$name: no such symbol');
+      continue;
+    }
+    var to = at + 2;
+    for (final e in sorted) {
+      if (e.value > at) {
+        to = e.value;
+        break;
+      }
+    }
+    final runs = <({int from, int len})>[];
+    var start = -1;
+    for (var a = at; a <= to; a++) {
+      final dead = a < to && a >= codeFrom && a < codeTo && !ran_[a - codeFrom];
+      if (dead && start < 0) start = a;
+      if (!dead && start >= 0) {
+        runs.add((from: start, len: a - start));
+        start = -1;
+      }
+    }
+    var hit = 0;
+    for (var a = at; a < to && a < codeTo; a++) {
+      if (a >= codeFrom && ran_[a - codeFrom]) hit++;
+    }
+    print('$name  ${h6(at)}..${h6(to)}  $hit of ${to - at} bytes ran,'
+        ' ${runs.length} runs never did');
+    runs.sort((a, b) => b.len.compareTo(a.len));
+    for (final r in runs) {
+      print('  ${r.len.toString().padLeft(5)}  ${h6(r.from)}'
+          '..${h6(r.from + r.len)}');
+    }
   }
 
   final total = symbols.keys.where((n) => n.startsWith('_')).length;

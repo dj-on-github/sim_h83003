@@ -626,17 +626,16 @@ u8 screen_leave_check(u16 *out, u8 forced)
  *
  * UNREACHABLE in this build, and kept only as transcription.
  *
- * Reached from nowhere as of this pass: the two sites in module_state_0D
- * went when that arm was read against V1's state H'0B at H'22C538, and
- * the four that are left are in module_can_talk and
- * module_pause_toggle, both of which are unreachable themselves.
+ * Reached from nowhere. Three calls are left in the build -- two in
+ * module_can_talk and one in module_pause_toggle -- and both of those
+ * routines are unreachable themselves, so no live path gets here. The two
+ * sites in module_state_0D went when that arm was read against V1's state
+ * H'0B at H'22C538; module_state_machine's state H'04 and
+ * module_sizes_flag's successor lost theirs the same way.
  *
- * NO V1 ADDRESS either. The port gave this H'2448D0, which is V2's; there is no
- * V1 routine for it, and H'114D71 -- the byte it holds the owner in --
- * does not occur once in V1's image. Three of its six call sites went in
- * this pass with module_can_talk and module_pause_toggle; the three that
- * are left are in module_state_0D, module_state_machine's state H'04 and
- * module_sizes_flag's successor, and each wants its own V1 arm read.
+ * NO V1 ADDRESS either. The port gave this H'2448D0, which is V2's; there
+ * is no V1 routine for it, and H'114D71 -- the byte it holds the owner in
+ * -- does not occur once in V1's image.
  *
  * Kept as transcription of V2: one owner at a time for the module link,
  * the first caller gets it, and anyone else is refused and left in

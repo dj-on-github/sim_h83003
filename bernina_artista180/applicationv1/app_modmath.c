@@ -919,6 +919,18 @@ static void module_state_0D(u8 *wait)
 
     if (REG16(0x00115C70UL) == 0x1FFF) { module_lost_home(); return; }
 
+    /* NO CASE CAN GET PAST THE LINE ABOVE, so everything from here to the
+     * end of the arm -- 458 bytes of the rebuild, by tools/armgaps.py -- is
+     * verified by reading V1 and by nothing else. H'115C70 is written only
+     * by the H'11EEDD reply handler in app_sci.c, which runs from the SCI
+     * interrupt; a case runs with interrupts masked and no module on the
+     * other end, so the sentinel is still H'1FFF when the delay ends and
+     * every case turns back here. Read against H'22C5EE..H'22C7FA it
+     * matches instruction for instruction: the H'110C92 ladder H'02, H'04,
+     * H'05, H'01 and the fall-through, the picture label at H'22E2BA, and
+     * the float tail with H'41200000 ten, H'447A0000 a thousand,
+     * H'40800000 four, H'42700000 sixty and H'C0A00000 minus five. */
+
     /* H'22C5EE. Four stores, and the last is bit 0 of H'110C8E. The port
      * had module_home_request and a link_claim(H'10) instead. */
     if (REG8(0x00110C92UL) == 0x02) {
