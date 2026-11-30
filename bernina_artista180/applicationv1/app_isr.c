@@ -23,6 +23,8 @@ void main_loop_normal(void)
     service_tick();          /* H'206000 */
 }
 
+/* NOT ENTERED BY ANY CASE. One of the three entry points; nothing in
+ * the C calls it. */
 void app_init(void)
 {
     machine_init();
@@ -40,6 +42,8 @@ void app_init(void)
 /* H'200790. Not the main loop -- that is app_init, which never returns.
  * This is the trap the entry jumps to if it ever does, and in the original
  * it is a single instruction branching to itself. Reproduced exactly. */
+/* NOT ENTERED BY ANY CASE. Its one caller is alt_entry, which is an
+ * entry point and is never entered either. */
 void app_main(void)
 {
     for (;;) {
@@ -49,6 +53,9 @@ void app_main(void)
 /* The 'G' command's target, H'200384. The original sends an 'O' and carries
  * on, which is how the download protocol's caller knows the handover
  * happened. Kept, because the boot ROM's tests check for it. */
+/* NOT ENTERED BY ANY CASE. This is where the program starts, not a
+ * routine a case calls: nothing in the C names it, and app_main below is
+ * reached only from here. */
 void alt_entry(void)
 {
     while (!(SSR1 & SSR_TDRE)) { }
@@ -1533,6 +1540,12 @@ void isr_36(void) __attribute__((interrupt_handler));
 void isr_36(void) { isr_tacho_capture_body(); }
 
 void isr_38(void) __attribute__((interrupt_handler));
+/* NOT ENTERED BY ANY CASE, and no case can enter it. The harness turns
+ * interrupts off before a routine runs -- the two images are never at the
+ * same point in the boot, so one would have its timers going while the
+ * other did not -- so no handler is ever taken. The body this hands to is
+ * compared directly instead, which is what the _body split is for.
+ * The three SCI handlers in app_panel.c carry the same note. */
 void isr_38(void) { isr_tacho_overflow_body(); }
 
 void isr_40(void) __attribute__((interrupt_handler));

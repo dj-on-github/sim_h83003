@@ -27,6 +27,8 @@ void rom_host_service(void)
 }
 
 /* Slot 2: the boot ROM's delay loop. */
+/* NOT ENTERED BY ANY CASE. Nothing in the C calls it -- the boot ROM
+ * does, which is why it is here at all. */
 void rom_delay(u16 units)
 {
     __asm__ volatile("mov.w %0,r6\n\t"

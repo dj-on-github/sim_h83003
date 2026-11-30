@@ -160,6 +160,8 @@ void link_clear_0FFC16(void)
  * EXTU.L.
  *
  * It answers H'0001, and only ever that. */
+/* NOT ENTERED BY ANY CASE. Its one caller is link_bridge_run,
+ * which is never entered either. */
 u16 link_bridge_pass(void)
 {
     u16 sent1 = 0;          /* R3  -- the run of expected bytes out of SCI1 */
@@ -255,6 +257,11 @@ u16 link_bridge_pass(void)
  * flags cleared by hand after the read that arms them, the three low bits
  * of H'FFFF71 taken down, the whole word at H'110C8A cleared, and bit 4 of
  * H'110C8D left up to say the screen wants laying out again. */
+/* NOT ENTERED BY ANY CASE, and this one IS reached. Its single
+ * caller, module_bridge_sequence, does run -- so what happened is
+ * the inlining the coverage tool warns about: gcc puts the body at
+ * the one call site and emits the out-of-line copy as well, and it
+ * is that dead copy the list is naming. The code does run. */
 void link_bridge_run(void)
 {
     interrupts_off();

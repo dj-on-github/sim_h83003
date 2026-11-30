@@ -10,12 +10,19 @@
 
 /* ---- all ten interrupt slots are now real ------------------------------ */
 void isr_sci0_eri(void) __attribute__((interrupt_handler));
+/* NOT ENTERED BY ANY CASE, and no case can enter it. The harness turns
+ * interrupts off before a routine runs -- the two images are never at the
+ * same point in the boot, so one would have its timers going while the
+ * other did not -- so no handler is ever taken. The body this hands to is
+ * compared directly instead, which is what the _body split is for. */
 void isr_sci0_eri(void) { isr_sci0_eri_body(); }
 
 void isr_sci0_txi(void) __attribute__((interrupt_handler));
+/* NOT ENTERED BY ANY CASE: interrupts are off, as above. */
 void isr_sci0_txi(void) { isr_sci0_txi_body(); }
 
 void isr_sci0_rxi(void) __attribute__((interrupt_handler));
+/* NOT ENTERED BY ANY CASE: interrupts are off, as above. */
 void isr_sci0_rxi(void) { isr_sci0_rxi_body(); }
 
 /* H'216734. One box, and it goes to screen H'39.

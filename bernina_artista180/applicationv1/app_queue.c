@@ -2215,11 +2215,13 @@ u8 sew_param_a_get(void)
     return REG8(0x00115C84UL);
 }
 
+/* NOT ENTERED BY ANY CASE. Nothing in the C calls it. */
 u8 sew_param_b_get(void)
 {
     return REG8(0x00FFFEE7UL);
 }
 
+/* NOT ENTERED BY ANY CASE. Nothing in the C calls it. */
 u8 stitch_width_get(void)
 {
     return REG8(0x00FFFEEAUL);
@@ -2316,27 +2318,32 @@ u8 stitch_width_get2(void)
     return REG8(0x00FFFEEAUL);
 }
 
+/* NOT ENTERED BY ANY CASE. Nothing in the C calls it. */
 u8 sew_param_a_get2(void)
 {
     return REG8(0x00115C84UL);
 }
 
+/* NOT ENTERED BY ANY CASE. Nothing in the C calls it. */
 u8 sew_param_b_get2(void)
 {
     return REG8(0x00FFFEE7UL);
 }
 
+/* NOT ENTERED BY ANY CASE. Nothing in the C calls it. */
 void stitch_width_put(u8 v)
 {
     REG8(0x00FFFEEAUL) = v;
 }
 
+/* NOT ENTERED BY ANY CASE. Nothing in the C calls it. */
 void sew_param_a_put(u8 v)
 {
     REG8(0x00115C84UL) = v;
     (void)sew_param_a_set(v);
 }
 
+/* NOT ENTERED BY ANY CASE. Nothing in the C calls it. */
 void sew_param_b_put(u8 v)
 {
     REG8(0x00FFFEE7UL) = v;

@@ -856,7 +856,11 @@ static void module_dots(u16 x0, u16 y0, short n)
                    LCD_FRAME_A, 0x03);
 }
 
+/* NOT ENTERED BY ANY CASE. Nothing in the C calls it, the
+ * same way module_dots has nothing calling it. */
 void module_dots_small(u16 x0, u16 y0) { module_dots(x0, y0, 0x0034); }
+/* NOT ENTERED BY ANY CASE. Its callers are both in
+ * module_count_label, which is never entered. */
 void module_dots_large(u16 x0, u16 y0) { module_dots(x0, y0, 0x0056); }
 
 /* H'236DD8, H'236E24, H'236E70, H'236EBC. Four arrows, each a box and a
@@ -7071,6 +7075,7 @@ void goto_number_screen(void)
  * shorter number cannot leave a digit of the last one behind it. Fourteen
  * places call this, which is more than call any other routine still without
  * a case. */
+/* NOT ENTERED BY ANY CASE. Nothing in the C calls it. */
 void module_number_centred(short n, u16 x0, u16 y0, u16 x1, u16 y1)
 {
     REG8(0x0011EEF9UL) = 0x00;

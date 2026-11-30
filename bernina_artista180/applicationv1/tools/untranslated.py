@@ -15,7 +15,10 @@ images agree on almost nothing.
             eleven below have exactly one, so a default of 2 hides them.
 
 A routine listed here either has not been looked at, or is one of the few
-whose RAM genuinely did not move. The way to tell is the same as always:
+whose RAM genuinely did not move. H'0E0000 and the bytes just above it are
+the block on the external bus, which is the same hardware in both machines,
+so bus_byte_10 and bus_byte_11 reading H'0E0010 and H'0E0011 in both trees
+is right rather than untranslated. The way to tell is the same as always:
 read the original at the address its comment claims.
 
 False reports: a routine whose body is only hardware registers and
@@ -48,7 +51,10 @@ def bodies(root):
         for line in lines:
             if name is None:
                 m = FUNC.match(line)
-                if m and line.rstrip().endswith(('{', ')')):
+                # Ends with '}' too: a one-line definition is still a
+                # definition. See tools/unentered.py for what leaving it
+                # out costs.
+                if m and line.rstrip().endswith(('{', ')', '}')):
                     name = m.group(1)
                     acc = [line]
                     depth = line.count('{') - line.count('}')

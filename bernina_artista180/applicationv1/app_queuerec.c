@@ -110,6 +110,7 @@ void queue_put_byte6(u16 rec, u8 v) { REG8(QREC(rec) + 6) = v; }  /* H'222A44 */
  * not return. The SETTERS two lines up were translated and have cases;
  * where V1 keeps the readers, if it keeps them at all, is open. */
 u8 queue_get_byte5(u16 rec) { return REG8(QREC(rec) + 5); }
+/* NOT ENTERED BY ANY CASE. Nothing in the C calls it. */
 u8 queue_get_byte6(u16 rec) { return REG8(QREC(rec) + 6); }
 void queue_put_byte10(u16 rec, u8 v) { REG8(QREC(rec) + 10) = v; } /* H'222B40 */
 
@@ -129,7 +130,12 @@ u8 queue_get_bit7(u16 rec)  { return (u8)(REG8(QREC(rec) + 1) & 0x80); }
 /* NOT PLACED, all three: H'229214, H'2290AE and H'229114 are V2's, and in
  * V1 every one of them is inside the transmit handler. */
 u8 queue_get_top3(u16 rec)  { return (u8)(REG8(QREC(rec) + 4) & 0x80); }
+/* NOT ENTERED BY ANY CASE. Its one caller is queue_panel_draw,
+ * which is never entered. */
 u8 queue_get_low2(u16 rec)  { return (u8)(REG8(QREC(rec) + 7) & 0x03); }
+/* NOT ENTERED BY ANY CASE. Its one caller is queue_panel_draw,
+ * which is never entered -- the same reason the other queue getters
+ * above are out of reach. */
 u8 queue_get_bit3(u16 rec)  { return (u8)(REG8(QREC(rec) + 7) & 0x08); }
 /* NOT PLACED -- H'222B40 is queue_put_byte10, and V1 has no read-only
  * high-nibble getter: every read of H'11B7BD in the image is part of a

@@ -331,6 +331,9 @@ u8 sew_param_a_set(u8 v)
     return v;
 }
 
+/* NOT ENTERED BY ANY CASE. It has four callers and every one of
+ * them is never entered: pattern_params_publish, pattern_take_up,
+ * stitch_working_load and sew_params_clamp. */
 u8 sew_param_b_set(u8 v)
 {
     /* H'11A3E2 is V2's; V1's image never names it. Only H'119DB4 is
@@ -399,7 +402,15 @@ void sew_flag_copy_6(void)
 }
 
 /* H'206646, H'206662. Two bytes of a block on the bus at H'0E0000. */
+/* NOT ENTERED BY ANY CASE. Nothing in V1 calls it: V2 works the
+ * stitch time from stitch_length_limit() less bus_byte_10(), and V1
+ * reads one byte at H'0E0013 instead. H'0E0010 is in the bus block at
+ * H'0E0000, which is the same in both machines, so the address being
+ * shared with V2 is right rather than untranslated. */
 u8 bus_byte_10(void) { return REG8(0x0E0010UL); }
+/* NOT ENTERED BY ANY CASE. Its one caller is stitch_length_limit,
+ * which is never entered either. H'0E0011 is in the shared bus block,
+ * the same way H'0E0010 above is. */
 u8 bus_byte_11(void) { return REG8(0x0E0011UL); }
 
 /* H'204800 and H'204824. The stitch length as the operator sees it.

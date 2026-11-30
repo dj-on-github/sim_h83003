@@ -1453,11 +1453,16 @@ static u32 help_picture_at(u32 table, u16 entry, u16 part)
                      ((u16)(entry * 0x24) + (u16)(part << 2)));
 }
 
+/* NOT ENTERED BY ANY CASE. Nothing in the C calls it; the one call
+ * site the port had was in V2's foot-calibration screen, which V1 has
+ * no number drawing in at all. */
 u32 help_picture(u16 entry, u16 part)
 {
     return help_picture_at(0x003CBE7AUL, entry, part);
 }
 
+/* NOT ENTERED BY ANY CASE. Nothing in the C calls it, the same
+ * way help_picture above has nothing calling it. */
 u32 help_picture_module(u16 entry, u16 part)
 {
     return help_picture_at(0x003CE472UL, entry, part);
