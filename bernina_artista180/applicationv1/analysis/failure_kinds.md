@@ -711,3 +711,56 @@ The general shape: a case that names a device register may be setting
 nothing, and it will not fail. Run tool/deadseed.dart over a spec before
 believing a figure that came out of a case family which drives a
 peripheral.
+
+## The nine "just arrived" screen bodies, and what they are really doing
+
+Nine screen bodies have their whole lay-out block -- the arm behind
+`H'11A661 != 0`, which is the pass that draws the screen from scratch --
+reading as never run, and their cases fail as "the original did not return"
+on both sides. screen_body_30 is the biggest at a hundred and ninety-four
+bytes, screen_body_18 a hundred and forty-eight, screen_body_03 and
+screen_body_02 eighty-four and sixty-four.
+
+They do NOT hang. tool/hang_profile.dart on screen_body_30's case, with
+--side both and a budget of four hundred million steps, has both images
+still running and both of them in the drawing primitives:
+
+    rebuilt   96.3%  _service_hook    2.7% _mem_fill   0.6% _plot_pixel
+    original  94.4%  H'20C500..       4.9% H'20D900..
+
+with the stack
+
+    _screen_body_30 _hitbox_fill_from_list _hitbox_set_state
+    _hitbox_face _draw_rect _draw_hline _mem_fill _service_hook
+
+and on screen_body_18's, with the three box lists zeroed,
+
+    70.1% _bitmap_draw   24.4% _rle_step   3.2% _service_hook
+
+under _hitbox_fill_from_list. So the cost is a run-length picture being
+unpacked over an area far larger than any box, which is what a bitmap
+pointer that has not been set up looks like: the case leaves whichever
+longword the drawing reaches as whatever the boot left, and both sides
+then unpack the same rubbish for as long as the budget lasts.
+
+Two attempts at making the lay-out cheap did not work, and both are worth
+knowing about:
+
+  * zeroing the three box lists (H'119E48, H'111734, H'11171A) and the
+    icon table at H'1115CE. An empty list ought to put every box into the
+    grey arm and draw nothing, and the figures came down -- service_hook
+    stopped dominating -- but bitmap_draw still ran away.
+  * putting every box into style H'04, which is the one
+    hitbox_fill_from_list does not draw a bitmap for. hitbox_reset_all
+    runs first and puts the styles back, so this sets nothing.
+
+What has NOT been tried is pinning H'11A666, the four longwords the block
+copies the picture descriptor into, and whatever the pattern branch reaches
+through ITEM_TABLE + H'18 * pattern + 8. Both are candidates; the stack
+says the draw is the direct call from hitbox_fill_from_list rather than
+the one under hitbox_set_state, which points at the second.
+
+Until then these nine are a known population and their lay-out arms are
+unverified. Do NOT raise their budgets: four hundred million steps on both
+sides is twenty minutes of a full run for one case, and it does not
+finish.

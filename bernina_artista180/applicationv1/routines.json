@@ -201009,6 +201009,356 @@
    "fill": {
     "57B0F2:1": "01"
    }
+  },
+  {
+   "name": "screen_only_77 (the clear key)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "217478",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_only_77",
+    "result": "r0l"
+   },
+   "fillBase": "f394",
+   "fill": {
+    "11A6C7:1": "7C"
+   }
+  },
+  {
+   "name": "redraw_running (a redraw after an edit)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "20581C"
+   },
+   "rebuilt": {
+    "symbol": "_redraw_running"
+   },
+   "fillBase": "f740",
+   "fill": {
+    "110D08:1": "10"
+   }
+  },
+  {
+   "name": "redraw_running (the second stop step)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "20581C"
+   },
+   "rebuilt": {
+    "symbol": "_redraw_running"
+   },
+   "fillBase": "f740",
+   "fill": {
+    "110D08:1": "00",
+    "110D07:1": "10"
+   }
+  },
+  {
+   "name": "redraw_running (the count nearly out)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "20581C"
+   },
+   "rebuilt": {
+    "symbol": "_redraw_running"
+   },
+   "fillBase": "f740",
+   "fill": {
+    "115DAC:1": "04"
+   }
+  },
+  {
+   "name": "queue_entry_unpack (both top flags up)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203C52"
+   },
+   "rebuilt": {
+    "symbol": "_queue_entry_unpack"
+   },
+   "fillBase": "f674",
+   "fill": {
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "00",
+    "11B7B7:1": "C0"
+   }
+  },
+  {
+   "name": "queue_entry_unpack (both top flags down)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203C52"
+   },
+   "rebuilt": {
+    "symbol": "_queue_entry_unpack"
+   },
+   "fillBase": "f674",
+   "fill": {
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "00",
+    "11B7B7:1": "00"
+   }
+  },
+  {
+   "name": "queue_entry_unpack (the first flag only)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203C52"
+   },
+   "rebuilt": {
+    "symbol": "_queue_entry_unpack"
+   },
+   "fillBase": "f674",
+   "fill": {
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "00",
+    "11B7B7:1": "40"
+   }
+  },
+  {
+   "name": "queue_entry_unpack (the second flag only)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203C52"
+   },
+   "rebuilt": {
+    "symbol": "_queue_entry_unpack"
+   },
+   "fillBase": "f674",
+   "fill": {
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "00",
+    "11B7B7:1": "80"
+   }
+  },
+  {
+   "name": "queue_entry_unpack (the fourth byte's top bit)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203C52"
+   },
+   "rebuilt": {
+    "symbol": "_queue_entry_unpack"
+   },
+   "fillBase": "f674",
+   "fill": {
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "00",
+    "11B7BA:1": "80"
+   }
+  },
+  {
+   "name": "queue_entry_unpack (the fourth byte's top bit down)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203C52"
+   },
+   "rebuilt": {
+    "symbol": "_queue_entry_unpack"
+   },
+   "fillBase": "f674",
+   "fill": {
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "00",
+    "11B7BA:1": "00"
+   }
+  },
+  {
+   "name": "module_thumb_page_on (a long design, the first page)",
+   "boot": 1900000,
+   "steps": 60000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "230010"
+   },
+   "rebuilt": {
+    "symbol": "_module_thumb_page_on"
+   },
+   "fillBase": "f005",
+   "fill": {
+    "0FBE0C:1": "40",
+    "110CE2:1": "00"
+   }
+  },
+  {
+   "name": "module_thumb_page_on (a long design, the last page)",
+   "boot": 1900000,
+   "steps": 60000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "230010"
+   },
+   "rebuilt": {
+    "symbol": "_module_thumb_page_on"
+   },
+   "fillBase": "f005",
+   "fill": {
+    "0FBE0C:1": "40",
+    "110CE2:1": "30"
+   }
+  },
+  {
+   "name": "module_thumb_page_on (a long design, a middle page)",
+   "boot": 1900000,
+   "steps": 60000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "230010"
+   },
+   "rebuilt": {
+    "symbol": "_module_thumb_page_on"
+   },
+   "fillBase": "f005",
+   "fill": {
+    "0FBE0C:1": "40",
+    "110CE2:1": "14"
+   }
+  },
+  {
+   "name": "module_thumb_page_back (a long design, the first page)",
+   "boot": 1900000,
+   "steps": 60000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "22FF12"
+   },
+   "rebuilt": {
+    "symbol": "_module_thumb_page_back"
+   },
+   "fillBase": "f005",
+   "fill": {
+    "0FBE0C:1": "40",
+    "110CE2:1": "00"
+   }
+  },
+  {
+   "name": "module_thumb_page_back (a long design, the last page)",
+   "boot": 1900000,
+   "steps": 60000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "22FF12"
+   },
+   "rebuilt": {
+    "symbol": "_module_thumb_page_back"
+   },
+   "fillBase": "f005",
+   "fill": {
+    "0FBE0C:1": "40",
+    "110CE2:1": "30"
+   }
+  },
+  {
+   "name": "module_thumb_page_back (a long design, a middle page)",
+   "boot": 1900000,
+   "steps": 60000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "22FF12"
+   },
+   "rebuilt": {
+    "symbol": "_module_thumb_page_back"
+   },
+   "fillBase": "f005",
+   "fill": {
+    "0FBE0C:1": "40",
+    "110CE2:1": "14"
+   }
   }
  ],
  "fills": {

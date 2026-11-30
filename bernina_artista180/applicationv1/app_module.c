@@ -2592,6 +2592,13 @@ void module_thumb_page_on(void)
     left = (u16)((u16)module_thumb_total() - (u16)((u16)MOD_PAGE + 0x0009));
     room = (short)left;
     if (room > 0x0005) room = 0x0005;
+    /* H'2300CE's BLT and H'2300E6's BEQ are both dead, in the original as
+     * well as here, and the arithmetic above says why. The test at the top
+     * only lets a page through when (total - page) + 1 is over H'0F, so the
+     * page is at least fifteen short of the total; five is then added to it,
+     * which leaves `left' at least one and the page at least five. So `room'
+     * is never negative and the page is never nought by the time it is
+     * asked about. Both arms are kept because the original keeps them. */
     if (room >= 0) {
         module_thumb_row_draw(0x02, (u16)((u16)MOD_PAGE + 0x000A), (u8)room);
     }
