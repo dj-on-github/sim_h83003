@@ -48797,7 +48797,7 @@
    },
    "fill": {
     "11AFCE:1": "01",
-    "57EFC6:1": "01"
+    "57B0F2:1": "01"
    },
    "exclude": [
     "FFFF95:3"
@@ -48830,7 +48830,7 @@
    "fill": {
     "0E2034:1": "01",
     "11AFCE:1": "01",
-    "57EFC6:1": "01"
+    "57B0F2:1": "01"
    },
    "exclude": [
     "FFFF95:3"
@@ -48894,7 +48894,7 @@
    "fill": {
     "0E201B:1": "42",
     "11AFCE:1": "01",
-    "57EFC6:1": "01"
+    "57B0F2:1": "01"
    },
    "exclude": [
     "FFFF95:3"
@@ -48927,7 +48927,7 @@
    "fill": {
     "0E201B:1": "43",
     "11AFCE:1": "01",
-    "57EFC6:1": "01"
+    "57B0F2:1": "01"
    },
    "exclude": [
     "FFFF95:3"
@@ -48991,7 +48991,7 @@
    "fill": {
     "0E201B:1": "19",
     "11AFCE:1": "01",
-    "57EFC6:1": "01"
+    "57B0F2:1": "01"
    },
    "exclude": [
     "FFFF95:3"
@@ -49055,7 +49055,7 @@
    "fill": {
     "0E201B:1": "1A",
     "11AFCE:1": "01",
-    "57EFC6:1": "01"
+    "57B0F2:1": "01"
    },
    "exclude": [
     "FFFF95:3"
@@ -49146,7 +49146,7 @@
    },
    "fill": {
     "11AF7E:1": "01",
-    "57EFC7:1": "01"
+    "57B0F3:1": "01"
    },
    "exclude": [
     "FFFF95:3"
@@ -49179,7 +49179,7 @@
    "fill": {
     "0E2034:1": "01",
     "11AF7E:1": "01",
-    "57EFC7:1": "01"
+    "57B0F3:1": "01"
    },
    "exclude": [
     "FFFF95:3"
@@ -49243,7 +49243,7 @@
    "fill": {
     "0E201B:1": "42",
     "11AF7E:1": "01",
-    "57EFC7:1": "01"
+    "57B0F3:1": "01"
    },
    "exclude": [
     "FFFF95:3"
@@ -49276,7 +49276,7 @@
    "fill": {
     "0E201B:1": "43",
     "11AF7E:1": "01",
-    "57EFC7:1": "01"
+    "57B0F3:1": "01"
    },
    "exclude": [
     "FFFF95:3"
@@ -49340,7 +49340,7 @@
    "fill": {
     "0E201B:1": "19",
     "11AF7E:1": "01",
-    "57EFC7:1": "01"
+    "57B0F3:1": "01"
    },
    "exclude": [
     "FFFF95:3"
@@ -49404,7 +49404,7 @@
    "fill": {
     "0E201B:1": "1A",
     "11AF7E:1": "01",
-    "57EFC7:1": "01"
+    "57B0F3:1": "01"
    },
    "exclude": [
     "FFFF95:3"
@@ -196082,6 +196082,385 @@
     "symbol": "_module_sizes_screen"
    },
    "fillBase": "f017"
+  },
+  {
+   "name": "queue_group_restart (on the first, a live group)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "201B00"
+   },
+   "rebuilt": {
+    "symbol": "_queue_group_restart"
+   },
+   "fillBase": "f798",
+   "fill": {
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "01",
+    "1158D0:1": "00",
+    "1158D1:1": "01",
+    "1158D2:1": "00",
+    "1158D3:1": "05",
+    "115CBA:1": "00",
+    "115CBB:1": "02"
+   }
+  },
+  {
+   "name": "queue_group_restart (on the first, a group of one)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "201B00"
+   },
+   "rebuilt": {
+    "symbol": "_queue_group_restart"
+   },
+   "fillBase": "f798",
+   "fill": {
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "01",
+    "1158D0:1": "00",
+    "1158D1:1": "01",
+    "1158D2:1": "00",
+    "1158D3:1": "01"
+   }
+  },
+  {
+   "name": "queue_group_restart (not on the first)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "201B00"
+   },
+   "rebuilt": {
+    "symbol": "_queue_group_restart"
+   },
+   "fillBase": "f798",
+   "fill": {
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "03",
+    "1158D0:1": "00",
+    "1158D1:1": "01",
+    "1158D2:1": "00",
+    "1158D3:1": "05"
+   }
+  },
+  {
+   "name": "sew_lamp_service (the slow blink, the count out)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "20426C"
+   },
+   "rebuilt": {
+    "symbol": "_sew_lamp_service"
+   },
+   "fillBase": "f682",
+   "fill": {
+    "115DA0:1": "00",
+    "115D96:1": "00",
+    "FFFEF5:1": "20",
+    "FFFEC1:1": "20",
+    "110CED:1": "00",
+    "115CC1:1": "05"
+   }
+  },
+  {
+   "name": "sew_lamp_service (the slow blink, the count short)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "20426C"
+   },
+   "rebuilt": {
+    "symbol": "_sew_lamp_service"
+   },
+   "fillBase": "f682",
+   "fill": {
+    "115DA0:1": "00",
+    "115D96:1": "00",
+    "FFFEF5:1": "20",
+    "FFFEC1:1": "20",
+    "110CED:1": "00",
+    "115CC1:1": "00"
+   }
+  },
+  {
+   "name": "sew_lamp_service (the slow blink, the lamp off)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "20426C"
+   },
+   "rebuilt": {
+    "symbol": "_sew_lamp_service"
+   },
+   "fillBase": "f682",
+   "fill": {
+    "115DA0:1": "00",
+    "115D96:1": "00",
+    "FFFEF5:1": "20",
+    "FFFEC1:1": "00",
+    "110CED:1": "00",
+    "115CC1:1": "00"
+   }
+  },
+  {
+   "name": "sew_lamp_service (neither bit)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "20426C"
+   },
+   "rebuilt": {
+    "symbol": "_sew_lamp_service"
+   },
+   "fillBase": "f682",
+   "fill": {
+    "115DA0:1": "00",
+    "115D96:1": "00",
+    "FFFEF5:1": "00",
+    "FFFEC1:1": "20",
+    "110CED:1": "00"
+   }
+  },
+  {
+   "name": "stitch_state_init (a sensor reported, sewing)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "205E70"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_state_init"
+   },
+   "fillBase": "f481",
+   "fill": {
+    "FFFEC4:1": "00",
+    "FFFEF7:1": "02",
+    "110D04:1": "80"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "stitch_state_init (a sensor reported, not sewing)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "205E70"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_state_init"
+   },
+   "fillBase": "f481",
+   "fill": {
+    "FFFEC4:1": "00",
+    "FFFEF7:1": "02",
+    "110D04:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "stitch_state_init (the other sensor reported, not sewing)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "205E70"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_state_init"
+   },
+   "fillBase": "f481",
+   "fill": {
+    "FFFEC4:1": "00",
+    "FFFEF7:1": "04",
+    "110D04:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "setting_toggle_C7 (the accept, the setting on)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E201B:1": "19",
+    "11AF7E:1": "01",
+    "57B0F3:1": "01"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "217DB6",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_setting_toggle_C7",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f049"
+  },
+  {
+   "name": "setting_toggle_C7 (the accept, the setting off)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E201B:1": "19",
+    "11AF7E:1": "00",
+    "57B0F3:1": "01"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "217DB6",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_setting_toggle_C7",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f049"
+  },
+  {
+   "name": "setting_toggle_C7 (fresh, the setting really off)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "217DB6",
+    "regs": {
+     "er6": "01"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_setting_toggle_C7",
+    "regs": {
+     "er0": "01"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f049",
+   "fill": {
+    "57B0F3:1": "00"
+   }
+  },
+  {
+   "name": "setting_toggle_C7 (fresh, the setting really on)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "217DB6",
+    "regs": {
+     "er6": "01"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_setting_toggle_C7",
+    "regs": {
+     "er0": "01"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f049",
+   "fill": {
+    "57B0F3:1": "01"
+   }
   }
  ],
  "fills": {

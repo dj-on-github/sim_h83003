@@ -123,6 +123,8 @@ def main():
             want = args[i + 1]
         elif a == '--top':
             top = int(args[i + 1])
+        elif a == '--cases':
+            want = 'cases'
         elif a == '--addr':
             # Ask about named addresses rather than the worst of a class:
             # settling one routine means asking about the dozen bytes it
@@ -201,6 +203,35 @@ def main():
                     if klass[a] == 'v2only' and live[a] == 0)
     print(f'  of the V2-only, {dead_only} occur ONLY in routines the build'
           ' cannot reach')
+
+    if want == 'cases':
+        # The SPEC can carry stale addresses too, and a fill that names one
+        # sets a byte nothing in this build reads -- so the case is weaker
+        # than its name says and nothing will ever say so. setting_toggle_C7
+        # had six cases filling H'57EFC7 where the routine reads H'57B0F3.
+        import json as _json
+        spec = _json.load(open(os.path.join(SRC, 'routines.json')))
+        places = collections.Counter()
+        where = collections.defaultdict(list)
+        for case in spec['cases']:
+            keys = list((case.get('fill') or {}).keys())
+            keys += list((case.get('seed') or {}).keys())
+            for k in keys:
+                a = k.split(':')[0].upper().zfill(6)
+                if a.startswith('FF') or a < '0E0000':
+                    continue
+                if r1[a] == 0 and r2[a] > 0:
+                    places[a] += 1
+                    if len(where[a]) < 3:
+                        where[a].append(case['name'])
+        print(f'\n{sum(places.values())} fill or seed keys in'
+              f' {len(places)} V2-only addresses, worst first:')
+        for a, n in sorted(places.items(), key=lambda x: -x[1])[:top]:
+            print(f"  H'{a}  {n:4} cases   V1 refs {r1[a]:3}"
+                  f"  V2 refs {r2[a]:3}")
+            for nm in where[a]:
+                print(f'          {nm}')
+        return
 
     print(f'\n{want}, worst first (L = places in LIVE routines):')
     rows = [(a, live[a], occ[a]) for a in occ if klass[a] == want]
