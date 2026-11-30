@@ -449,11 +449,14 @@ void lcd_buffer_fill(u32 buffer, u8 value)
     mem_fill(buffer, value, 0x4B00);
 }
 
-/* H'20B5A6. One display buffer's worth. */
-void buffer_fill(u32 dest, u8 value)
-{
-    mem_fill(dest, value, LCD_BUFFER_BYTES);
-}
+/* buffer_fill was a SECOND name for H'20B5A6, byte for byte the same
+ * mem_fill as lcd_buffer_fill above -- LCD_BUFFER_BYTES is 0x4B00. The ROM
+ * has one routine there, so the duplication was the port's own and not the
+ * kind this tree keeps on purpose; its only three callers were
+ * display_init's and they call lcd_buffer_fill now. Found by
+ * tools/missedcall.py, which read V1's three calls to H'20B5A6 in
+ * display_init and could not find them in the C because the C was naming
+ * the other copy. */
 
 /* H'206298. The machine's input and state block, H'FFFEC0 to H'FFFF0F.
  *

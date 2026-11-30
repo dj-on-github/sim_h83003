@@ -720,7 +720,6 @@ void lcd_controller_init(void);
 void service_hook(void);
 void mem_fill(u32 dest, u8 value, u32 count);
 void lcd_buffer_fill(u32 buffer, u8 value);
-void buffer_fill(u32 dest, u8 value);
 void input_state_init(void);
 void sci0_module_init(void);
 void config_to_eeprom(void);

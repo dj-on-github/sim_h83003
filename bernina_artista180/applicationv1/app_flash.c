@@ -192,9 +192,9 @@ void display_init(void)
     lcd_controller_init();
     REG8(0x0011A661UL) = 0x01;
 
-    buffer_fill(LCD_FRAME_A, 0x00);
-    buffer_fill(LCD_FRAME_B, 0x00);
-    buffer_fill(LCD_FRAME_C, 0x00);
+    lcd_buffer_fill(LCD_FRAME_A, 0x00);
+    lcd_buffer_fill(LCD_FRAME_B, 0x00);
+    lcd_buffer_fill(LCD_FRAME_C, 0x00);
 
     TOUCH_CAL_X_SCALE = FLASH_CAL_X_SCALE;
     TOUCH_CAL_Y_SCALE = FLASH_CAL_Y_SCALE;
