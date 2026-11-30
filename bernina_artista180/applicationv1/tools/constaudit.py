@@ -34,6 +34,11 @@ WHAT IT CANNOT SEE, and all of these show up as a false report:
   * a constant that is part of an address. Both sides are filtered to
     bytes, so H'115C84 does not contribute H'84, but a V1 ADD.W #H'FF8B
     does contribute H'8B.
+  * a constant V1 builds by ADDITION from another one. module_strip_scroll
+    is the clearest: the C has the strip's bounds as H'2F, H'EA, H'9E and
+    H'C1, and H'230578 writes H'2F and H'9E and then ADDs H'BB and H'23 to
+    reach the other two, so the two deltas read as missing. Any pair of
+    bounds the original keeps as base-and-span does this.
   * a stride or a count the C never spells out at all: the H'12 slot
     stride reaches the C through PAT_B, which this does follow, but
     module_name_digits and module_stop_send build the same index by hand
