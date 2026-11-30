@@ -568,7 +568,7 @@ void sci0_module_init(void)
      * the two routines that load it as a pointer use it for. */
 }
 
-/* H'209FB0. Copies two configuration bytes out of flash and puts them where
+/* H'207278. Copies two configuration bytes out of flash and puts them where
  * everything else expects to find them.
  *
  * Each goes three places: a working copy in the input block, the serial
@@ -579,7 +579,13 @@ void sci0_module_init(void)
  *
  * Whether the write verified is not looked at.
  *
- * H'207278, not V2's H'209FB0: machine_init's own call settles it.
+ * The address above read H'209FB0 -- V2's -- for a long time, with this
+ * line underneath it saying H'207278 was the right one and machine_init's
+ * own call settled it. The two never agreed and the opening is what every
+ * tool reads, so tools/missedcall.py reported the six motor calls that
+ * live in V1's H'209FB0 as calls this routine had dropped. V1 at H'207278
+ * is this routine, instruction for instruction: H'57FF90 to H'FFFEF3, the
+ * EEPROM at H'A9, a copy to H'119DC6, then the same again from H'57FF91.
  */
 void config_to_eeprom(void)
 {
