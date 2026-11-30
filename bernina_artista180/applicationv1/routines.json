@@ -133078,6 +133078,521 @@
    "steps": 4000000
   },
   {
+   "name": "embroidery_service (a screen asked for over the link)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110C93:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the hoop pictures asked for)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110CAA:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (a plain send asked for)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110C94:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the reset wait)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110CCD:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the fetch sequence)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110C9F:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the colours sequence)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110CAF:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the cursor blink)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110CC9:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the grid service)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110CB2:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the sew sequence)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110CB8:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the colour sequence)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110CBB:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the screen step, code 6)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110CBE:1": "06"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the screen step, code A)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110CBE:1": "0A"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the screen step not asked for, code 5)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110CBE:1": "05"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the running gate)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110CD5:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the ready gate)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110CD6:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the lid message)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110CD9:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the lid check)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110CD7:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the busy message)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110CDA:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the owner message)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110CDB:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the stop message, bit 5 of H'110C8B)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110C8B:1": "20"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the load sequence, bit 3 of H'110C8D)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110C8D:1": "08"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the load sequence, H'110CB4)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110CB4:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the blink service)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110CE0:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the settings jump, bit 4 of H'110C8D)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110C8D:1": "10"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (bit 4 of H'110C8D with H'110CC2 at 1)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110C8D:1": "10",
+    "110CC2:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the pick sequence)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110CB3:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the send step)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "FFFE0:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the cursor line, row 7)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "FFFC0:1": "07"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the design shown, H'110C9D at 1)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110C9D:1": "01"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the design shown, H'110C9D at 2)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110C9D:1": "02"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the design redrawn, bit 2 of H'110C8E)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110C9D:1": "02",
+    "110C8E:1": "04"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
+   "name": "embroidery_service (the design held, bit 3 of H'110C8E)",
+   "boot": 1900000,
+   "fill": {
+    "110CAC:1": "04",
+    "FFFEC4:1": "01",
+    "110C9D:1": "02",
+    "110C8E:1": "08"
+   },
+   "original": {
+    "addr": "22B8C0"
+   },
+   "rebuilt": {
+    "symbol": "_embroidery_service"
+   },
+   "steps": 4000000
+  },
+  {
    "name": "module_redraw_service (state 00)",
    "boot": 1900000,
    "fill": {

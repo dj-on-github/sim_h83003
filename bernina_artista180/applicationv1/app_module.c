@@ -3272,19 +3272,19 @@ void link_line_release(void)
  * dropped; embroidery_panel_save keeps five on the address.
  */
 
-/* H'22867A. The way out to the settings menu. The module is told the screen
- * is going -- message H'07 -- but only while the link is quiet and only when
- * H'110C8F bit 6 says there is something to tell it, and then it waits for
- * the message to go out before it leaves. */
+/* H'22867A. The way out to the settings menu: eleven instructions, the
+ * screen switch and the box number, and nothing else.
+ *
+ * V2 tells the module the screen is going first -- message H'07 while the
+ * link is quiet and H'110C8F bit 6 is up, then a wait for the send to
+ * finish -- and the port carried that preamble over. V1 has none of it.
+ * H'22867A is the first of three like it: H'228698 asks for screen H'14
+ * with box 3 and H'2286B6 for screen H'13 with box 2, all three bare.
+ *
+ * Six callers, which are the six in this file: H'22BA18, H'22BC76,
+ * H'23166C, H'231682, H'231698 and H'234344. */
 void module_go_settings(void)
 {
-    if (module_link_quiet() != 0 && (REG8(0x00110C8FUL) & 0x40)) {
-        REG8(0x0011EEC3UL) = 0x07;
-        REG8(0x00110C8FUL) = (u8)(REG8(0x00110C8FUL) & (u8)~0x40);
-        link_send_start();
-        while (module_link_quiet() == 0) rom_host_service();
-    }
-
     screen_switch(0x12, 0x01, 0x00);
     REG8(0x00110CC2UL) = 0x01;
 }
@@ -9488,7 +9488,11 @@ static void module_requests_service(void)
     if (REG8(0x00110CD5UL) != 0) (void)module_running_gate();
     if (REG8(0x00110CD6UL) != 0) (void)module_ready_gate();
     if (REG8(0x00110CD9UL) != 0) (void)module_lid_message();
-    if (REG8(0x00110CD7UL) != 0) (void)module_lid_check();
+    /* H'22BBFC calls H'234CFA, which is module_lid_sequence, NOT the lid
+     * check at H'232CC0: the flag H'110CD7 is the sequence's own "in
+     * hand" byte, which the sequence's step nought puts up, so the
+     * service drives the sequence straight on once it has started. */
+    if (REG8(0x00110CD7UL) != 0) (void)module_lid_sequence();
     if (REG8(0x00110CDAUL) != 0) module_busy_message();
     if (REG8(0x00110CDBUL) != 0) module_owner_message();
 
