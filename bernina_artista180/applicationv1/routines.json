@@ -5456,7 +5456,7 @@
    "fillBase": "f759"
   },
   {
-   "name": "sew_params_writeback (no change)",
+   "name": "sew_pass (no change)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -5471,7 +5471,7 @@
     }
    },
    "rebuilt": {
-    "symbol": "_sew_params_writeback",
+    "symbol": "_sew_pass",
     "regs": {
      "er0": "3FE"
     }
@@ -5479,7 +5479,7 @@
    "fillBase": "f763"
   },
   {
-   "name": "sew_params_writeback (changed)",
+   "name": "sew_pass (changed)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -5494,7 +5494,7 @@
     }
    },
    "rebuilt": {
-    "symbol": "_sew_params_writeback",
+    "symbol": "_sew_pass",
     "regs": {
      "er0": "3FE"
     }

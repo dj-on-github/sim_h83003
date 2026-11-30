@@ -474,23 +474,54 @@ void needle_span_set(void)
     REG8(0x00115CA0UL) = (u8)(REG8(0x00115CA5UL) + 2);
 }
 
-/* H'207A18. A whole pass of the sewing side: the panel, the once-a-pass
- * service, the stop check, the interpolation offset, and then -- only when
- * nothing is mid-rebuild -- the geometry that turns the current stitch into
- * the two motor positions. The other data set has no geometry of its own and
- * parks everything at H'FF. */
+/* H'205A7E. H'119DB2 made up out of the two top bits of H'FFFEF6, with
+ * which bit means which decided by bit 1 of H'110D08: normally bit 6 of the
+ * mode byte means H'01 and bit 7 means H'02, and with that bit up the two
+ * swap over. Both bits up gives H'03 either way.
+ *
+ * V2's H'2079C4 is the same routine and nothing in V2 calls it; in V1 it is
+ * sew_pass's fifth call, and H'119DB2 is what the interpolation, the feed
+ * and sew_watch_7E1 read to know the pattern is mirrored. */
+void sew_mirror_set(void)
+{
+    u8 first = 0x01;
+    u8 second = 0x02;
+
+    REG8(0x00119DB2UL) = 0x00;
+
+    if (REG8(0x00110D08UL) & 0x02) {
+        first = 0x02;
+        second = 0x01;
+    }
+
+    if (REG8(0xFFFEF6UL) & 0x40) REG8(0x00119DB2UL) |= first;
+    if (REG8(0xFFFEF6UL) & 0x80) REG8(0x00119DB2UL) |= second;
+}
+
+/* H'205AD2. A whole pass of the sewing side: the panel, the stop check, the
+ * interpolation offset, the refresh tick, the mirror flags, and then -- only
+ * when nothing is mid-rebuild -- the geometry that turns the current stitch
+ * into the two motor positions. The other data set has no geometry of its
+ * own and parks everything at H'FF.
+ *
+ * V2's H'207A18 calls sew_service second; V1 does not call it here at all,
+ * stitch_state_init runs it instead, and has display_refresh_tick and
+ * sew_mirror_set after sew_offset_set, which V2 has not got.
+ *
+ * The gate is bit 7 of H'110D0A, not the whole byte: H'205AEC is BTST #7
+ * where V2 tests H'11A376 for non-zero.
+ *
+ * H'205AD2 is the address sew_params_writeback's two cases named, which is
+ * why they were running this; V2's sew_params_writeback is H'2082BE and
+ * nothing in V1 has been found at its address.
+ */
 void sew_pass(void)
 {
-    /* H'205AD2. V2 calls sew_service second; V1 does not call it here at
-     * all -- stitch_state_init runs it instead -- and puts two routines
-     * after sew_offset_set that V2 has not got, at H'204FBE and H'205A7E.
-     * Neither is placed, so neither is written.
-     *
-     * The gate is bit 7 of H'110D0A, not the whole byte: H'205AEC is
-     * BTST #7 where V2 tests H'11A376 for non-zero. */
     panel_service();
     needle_stop_service();
     sew_offset_set();
+    display_refresh_tick();
+    sew_mirror_set();
 
     if (REG8(0x00110D0AUL) & 0x80) return;
 
@@ -509,7 +540,12 @@ void sew_pass(void)
     }
 }
 
-/* H'205AD2. The live parameters written back into the working copies.
+/* NOT PLACED. V2's is H'2082BE; the H'205AD2 this carried is sew_pass, and
+ * nothing in this build calls it. Left as it stands, with V2's addresses,
+ * until its V1 address is found -- H'11A4FC and the eight bytes above it
+ * are V2's RAM and are not in analysis/unplaced_ram.md's placed set.
+ *
+ * The live parameters written back into the working copies.
  *
  * Eight of them are watched against the copy at H'11A4FC, and only a real
  * change is written through -- every write is a flash-backed setting for

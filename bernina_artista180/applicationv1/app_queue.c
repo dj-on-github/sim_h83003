@@ -74,22 +74,21 @@ void queue_flags_reset(void)
 }
 
 /* H'201ABC. Walks back from the current position to the start of its group
- * and records it. A position whose entry is the group marker, or which is
- * the very first, is itself the start. */
+ * and records it. The entry that stops the walk is the group marker, or the
+ * very first position, and what is recorded is the position AFTER it --
+ * H'201AEC is an INC.W before the store. The C recorded the position itself
+ * and asked the question twice, once before the loop and again inside it,
+ * which is one queue_entry_ref more than the original makes. */
 void queue_group_start(void)
 {
     u16 i = QUEUE_POS;
 
-    if ((queue_entry_ref(i) & 0x03FF) == QUEUE_END || i == QUEUE_FIRST) {
-        QUEUE_GROUP = i;
-        return;
-    }
-
-    for (i = QUEUE_POS; i >= QUEUE_FIRST; i--) {
+    while (i >= QUEUE_FIRST) {
         if ((queue_entry_ref(i) & 0x03FF) == QUEUE_END || i == QUEUE_FIRST) {
-            QUEUE_GROUP = i;
+            QUEUE_GROUP = (u16)(i + 1);
             return;
         }
+        i = (u16)(i - 1);
     }
 }
 
@@ -1614,15 +1613,46 @@ void pattern_make_current(void)
     REG16(0x00115CBCUL) = REG16(0x001158D2UL);
 }
 
+/* H'2055EC and H'20579A, the same six instructions twice over: the group
+ * start is the position after the first when the position is the first or
+ * the one after it, and otherwise queue_group_start walks back for it. */
+static void selection_group_start(void)
+{
+    if (QUEUE_POS == QUEUE_FIRST || (u16)(QUEUE_FIRST + 1) == QUEUE_POS) {
+        REG16(0x00115CBAUL) = (u16)(QUEUE_FIRST + 1);
+    } else {
+        queue_group_start();
+    }
+}
+
+/* H'20563A and H'2056EA, also twice over: the current pattern taken from
+ * the entry at the position -- its first word masked with H'03FF plus its
+ * byte H'0A -- with the panel told and bit 7 of H'110D08 raised to say so. */
+static void selection_take_position(void)
+{
+    const u8 off = REG8(queue_entry(QUEUE_POS) + 0x0A);
+
+    REG16(0x00115CB2UL) =
+        (u16)((u16)(queue_entry_ref(QUEUE_POS) & 0x03FF) + (u16)off);
+    REG8(0x00115C82UL) |= 0x01;
+    REG8(0x00110D0BUL) &= (u8)~0x08;
+    REG8(0x00110D08UL) |= 0x80;
+}
+
 /* H'205542. Has the operator changed what is selected?
  *
  * Three cases. H'FFFEFE of H'FFFF means there is no queue at all and the
  * pattern comes from H'FFFEE0 plus H'FFFEFD, the number keyed in. A queue
- * that has just appeared has to be taken up: its bounds noted, the group
- * start found, and the first pattern loaded. And a queue already running
- * only needs looking at when the position, the variant or the pattern has
- * moved -- H'114D7A is the flag that says a step was taken deliberately
- * rather than by the sewing running on.
+ * that has just appeared is taken up: bit 1 of H'110D08 up, the group start
+ * noted and the pattern at the position loaded. And a queue already running
+ * is looked at three times over -- the variant, the position, and the
+ * keyed-in number against the end of the queue -- with the group start
+ * found again whatever the answer.
+ *
+ * The queue half was two stores before this, against V1's eighty-odd
+ * instructions. V2's H'207494 arm has an H'110D08 bit-1 branch, H'11A3D2,
+ * H'110D07, H'114D7A and a second store to H'115CB2 that V1 has not got;
+ * H'110D07 bit 1 was the one the stub raised, and V1 raises it nowhere here.
  */
 void panel_selection_check(void)
 {
@@ -1630,9 +1660,7 @@ void panel_selection_check(void)
      * two bits of H'110D08 come down, and then either the variant has moved
      * -- H'115D84 against H'115D85 -- and the panel is told, or the pattern
      * has, and H'115CB6 and H'115CB2 take the new number. The routine
-     * returns there; V2 falls through to the queue test below, and its arm
-     * has an H'110D08 bit-1 branch, H'11A3D2, H'110D07, H'114D7A and a
-     * second store to H'115CB2 that this build has not got. */
+     * returns there. */
     if (QUEUE_POS == 0xFFFF) {
         const u16 t = (u16)(REG16(0xFFFEE0UL) + (u16)REG8(0xFFFEFDUL));
 
@@ -1654,11 +1682,56 @@ void panel_selection_check(void)
         return;
     }
 
-    if (QUEUE_LAST != REG16(0x00115CB6UL) ||
-        (queue_entry_ref(QUEUE_POS) & 0x03FF) == QUEUE_END) {
-        REG8(0x00110D07UL) |= 0x02;
-        REG16(0x00115CB6UL) = QUEUE_LAST;
+    /* H'2055D8. A queue that has just appeared -- bit 1 of H'110D08 still
+     * down -- is taken up: the bit goes up, the group start is noted, and
+     * the pattern at the position becomes the current one. The routine ends
+     * there; the tail below is only for a queue already running. */
+    if (!(REG8(0x00110D08UL) & 0x02)) {
+        REG8(0x00110D08UL) |= 0x02;
+        selection_group_start();
+
+        if ((queue_entry_ref(QUEUE_POS) & 0x03FF) != QUEUE_END &&
+            QUEUE_FIRST != QUEUE_LAST) {
+            selection_take_position();
+        }
+        return;
     }
+
+    /* H'20568A. The variant moving is the panel's business and nothing
+     * else's: it is told, and bit 7 of H'110D08 comes down to say the
+     * position is no longer what H'115CB2 was taken from. */
+    if (REG8(0x00115D84UL) != REG8(0x00115D85UL)) {
+        REG8(0x00110D0BUL) |= 0x08;
+        REG8(0x00115C82UL) |= 0x01;
+        REG8(0x00110D08UL) &= (u8)~0x80;
+        return;
+    }
+
+    /* H'2056BC. The position having moved since H'115CB8 was filed takes
+     * the pattern from the queue. */
+    if (QUEUE_POS != REG16(0x00115CB8UL) &&
+        (queue_entry_ref(QUEUE_POS) & 0x03FF) != QUEUE_END &&
+        QUEUE_FIRST != QUEUE_LAST) {
+        selection_take_position();
+    }
+
+    /* H'205736. And the keyed-in number having moved, or the end of the
+     * queue having moved, takes it from the number instead -- which is the
+     * one arm that puts bit 7 of H'110D08 down rather than up. */
+    {
+        const u16 t = (u16)(REG16(0xFFFEE0UL) + (u16)REG8(0xFFFEFDUL));
+
+        if (t != REG16(0x00115CB6UL) || QUEUE_LAST != REG16(0x00115CBCUL)) {
+            REG16(0x00115CB6UL) = t;
+            REG16(0x00115CB2UL) = t;
+            REG8(0x00115C82UL) |= 0x01;
+            REG8(0x00110D0BUL) &= (u8)~0x08;
+            REG8(0x00110D08UL) &= (u8)~0x80;
+        }
+    }
+
+    /* H'20579A, reached either way. */
+    selection_group_start();
 }
 
 /* H'2057FC, H'20581C. The other two of the four things the panel can be

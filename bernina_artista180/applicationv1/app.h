@@ -933,6 +933,7 @@ u8 needle_step_mirrored(void);
 void needle_span_set(void);
 void sew_pass(void);
 void sew_params_writeback(u16 n);
+void sew_mirror_set(void);
 void display_refresh_tick(void);
 void display_params_publish(void);
 void sew_width_limit_set(u8 fresh);
