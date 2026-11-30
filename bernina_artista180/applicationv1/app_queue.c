@@ -21,33 +21,68 @@ u16 queue_entry_ref(u16 i)
     return (u16)((u16)REG8(e) | (u16)((u16)REG8(e + 1) << 8));
 }
 
-/* H'203C56. The packed parameters of the entry at the current position,
- * unpacked into the pattern's copy. */
+/* H'203C52. The queue entry at the current position unpacked into the live
+ * parameters.
+ *
+ * EIGHTY-FOUR instructions, and not one of them touches H'110CEA, H'110CF0
+ * or H'110CF4 -- those belong to stitch_begin, which is the other half of
+ * the pairing functions.txt had the wrong way round. V1 reads the
+ * thirteen-byte entry:
+ *
+ *   +1  bits 6 and 7 go to H'FFFEF6; bits 2..5 to H'FFFEEA
+ *   +2  H'115C86, and twice it to H'119DB4
+ *   +3  H'115C84, and twice it to H'119DB3
+ *   +4  bit 7 to H'FFFEF5 bit 2; H'FFFEEC is masked with H'3F on the way
+ *   +5  H'FFFEFB        +6  H'FFFEFC
+ *   +7  bits 0..1 and bit 3 to H'FFFEF5, bits 4..7 to H'FFFEF9
+ *
+ * and ends with H'FFFEEB at H'01. The port had V2's H'205B68 here -- which
+ * is V2's stitch_begin, the routine that works out the two ends the stitch
+ * fetch walks between -- and wrote H'119DB2, H'115DA1, H'11A4E8, H'11A4EC
+ * and H'110CFA, none of which V1 touches.
+ *
+ * The entry is H'203C52, not the H'203C56 the cases named: V1 opens with a
+ * PUSH.L ER3 that V2 has not got, so entering four bytes in left a
+ * longword on the stack and the original never returned.
+ */
 void queue_entry_unpack(void)
 {
-    u32 e = queue_entry(QUEUE_POS);
+    const u32 e = queue_entry(QUEUE_POS);
     u8 b;
 
-    b = REG8(e + 1);
-    REG8(0x00119DB2UL) = (u8)((b >> 6) & 0x03);
-    REG8(0x00FFFEEAUL) = (u8)((b & 0x3C) >> 2);
+    b = REG8(e + 0x01);
+    if (b & 0x40) REG8(0xFFFEF6UL) |=        0x40;
+    else          REG8(0xFFFEF6UL) &= (u8)~0x40;
+    if (b & 0x80) REG8(0xFFFEF6UL) |=        0x80;
+    else          REG8(0xFFFEF6UL) &= (u8)~0x80;
+    REG8(0xFFFEEAUL) = (u8)((u8)(b & 0x3C) >> 2);
 
-    REG8(0x00115DA1UL) = REG8(queue_entry(QUEUE_POS) + 2);
-    REG8(0x00115C84UL) = REG8(queue_entry(QUEUE_POS) + 3);
+    REG8(0x00115C86UL) = REG8(e + 0x02);
+    REG8(0x00119DB4UL) = (u8)(REG8(e + 0x02) << 1);
+    REG8(0x00115C84UL) = REG8(e + 0x03);
+    REG8(0x00119DB3UL) = (u8)(REG8(e + 0x03) << 1);
 
-    b = REG8(queue_entry(QUEUE_POS) + 4);
-    REG8(0x00FFFEECUL) = (u8)(b & 0x3F);
-    if (b & 0x80) REG8(0x00FFFEF5UL) |=        0x04;
-    else          REG8(0x00FFFEF5UL) &= (u8)~0x04;
+    b = REG8(e + 0x04);
+    REG8(0xFFFEECUL) = (u8)(REG8(0xFFFEECUL) & 0x3F);
+    if (b & 0x80) REG8(0xFFFEF5UL) |=        0x04;
+    else          REG8(0xFFFEF5UL) &= (u8)~0x04;
 
-    REG8(0x0011A4E8UL) = REG8(queue_entry(QUEUE_POS) + 5);
-    REG8(0x00FFFEFCUL) = REG8(queue_entry(QUEUE_POS) + 6);
+    REG8(0xFFFEFBUL) = REG8(e + 0x05);
+    REG8(0xFFFEFCUL) = REG8(e + 0x06);
 
-    b = REG8(queue_entry(QUEUE_POS) + 7);
-    REG8(0x0011A4ECUL) = (u8)(b & 0x03);
-    REG8(0x00110CFAUL) = (u8)((b & 0xF0) >> 4);
-    if (b & 0x08) REG8(0x00FFFEF5UL) |=        0x10;
-    else          REG8(0x00FFFEF5UL) &= (u8)~0x10;
+    b = REG8(e + 0x07);
+    {
+        u8 v = (u8)((u8)(REG8(0xFFFEF5UL) & 0xFC) | (u8)(b & 0x03));
+
+        REG8(0xFFFEF5UL) = v;
+        if (b & 0x08) v = (u8)(v | 0x10);
+        else          v = (u8)(v & ~0x10);
+        REG8(0xFFFEF5UL) = v;
+    }
+
+    REG8(0xFFFEF9UL) =
+        (u8)((u8)(REG8(0xFFFEF9UL) & 0x0F) | (u8)(b & 0xF0));
+    REG8(0xFFFEEBUL) = 0x01;
 }
 
 /* The pattern an entry names, with the per-entry offset at byte H'0A added.
@@ -826,65 +861,63 @@ void stitch_fetch_next(void)
     }
 }
 
-/* H'203C52. The queue entry at the current position unpacked into the live
- * parameters.
+/* H'2046D2. The stitch window set up for the variant that is current, and
+ * the first stitch fetched.
  *
- * EIGHTY-FOUR instructions, and not one of them touches H'110CEA, H'110CF0
- * or H'110CF4. V2's H'205B68 is the routine the name fits -- it works out
- * the two ends the stitch fetch walks between -- and the port was that one
- * throughout. V1 reads the thirteen-byte entry instead:
+ * Reached from one place only, pattern_make_current's H'204EE6, and it is
+ * the routine functions.txt had paired with V1's H'203C52 -- the two were
+ * the wrong way round, and the port's stitch_begin was the queue unpack
+ * that belongs in queue_entry_unpack.
  *
- *   +1  bits 6 and 7 go to H'FFFEF6; bits 2..5 to H'FFFEEA
- *   +2  H'115C86, and twice it to H'119DB4
- *   +3  H'115C84, and twice it to H'119DB3
- *   +4  bit 7 to H'FFFEF5 bit 2; H'FFFEEC is masked with H'3F on the way
- *   +5  H'FFFEFB        +6  H'FFFEFC
- *   +7  bits 0..1 and bit 3 to H'FFFEF5, bits 4..7 to H'FFFEF9
+ * The three bytes the motor handlers are reading are published first, then
+ * the variant's parameters are loaded, and H'115CC0 becomes the bytes a
+ * stitch takes: three when bit 2 of H'115D94 is up, two otherwise.
+ * H'115D9E and H'115D9F are the stitch count as a big-endian pair.
  *
- * and ends with H'FFFEEB at H'01.
- *
- * Its two cases still differ on H'119DB3 alone, and not over the value:
- * both sides write H'00 there, and the two images' H'119DB3 differs before
- * the call, so one side counts as changed and the other does not.
+ * H'110CF0 and H'110CF4 are the two ends the fetch walks between, and
+ * which way round they go is the mirror: H'119DB2 of 2 or 3 walks
+ * backwards, so the near end is the far one. The data itself starts H'12
+ * into the row. The bytes at the two ends go to H'115C9E and H'115C9F,
+ * which are the fixed stitches a stop sequence puts in.
  */
 void stitch_begin(void)
 {
-    const u32 e = QUEUE + (u32)(u16)((u16)0x000D * QUEUE_POS);
-    u8 b;
+    u32 row;
+    u16 step;
 
-    b = REG8(e + 0x01);
-    if (b & 0x40) REG8(0xFFFEF6UL) |=        0x40;
-    else          REG8(0xFFFEF6UL) &= (u8)~0x40;
-    if (b & 0x80) REG8(0xFFFEF6UL) |=        0x80;
-    else          REG8(0xFFFEF6UL) &= (u8)~0x80;
-    REG8(0xFFFEEAUL) = (u8)((u8)(b & 0x3C) >> 2);
+    REG8(0x00115C9BUL) = REG8(0x00115DA0UL);
+    REG8(0x00115C9CUL) = REG8(0x00115DA1UL);
+    REG8(0x00115C9DUL) = REG8(0x00115DA2UL);
 
-    REG8(0x00115C86UL) = REG8(e + 0x02);
-    REG8(0x00119DB4UL) = (u8)(REG8(e + 0x02) << 1);
-    REG8(0x00115C84UL) = REG8(e + 0x03);
-    REG8(0x00119DB3UL) = (u8)(REG8(e + 0x03) << 1);
+    sew_variant_load();
 
-    b = REG8(e + 0x04);
-    REG8(0xFFFEECUL) = (u8)(REG8(0xFFFEECUL) & 0x3F);
-    if (b & 0x80) REG8(0xFFFEF5UL) |=        0x04;
-    else          REG8(0xFFFEF5UL) &= (u8)~0x04;
+    REG8(0x00115CC0UL) = (u8)((REG8(0x00115D94UL) & 0x04) ? 0x03 : 0x02);
 
-    REG8(0xFFFEFBUL) = REG8(e + 0x05);
-    REG8(0xFFFEFCUL) = REG8(e + 0x06);
+    REG16(0x00110CEAUL) = (u16)((u16)((u16)REG8(0x00115D9EUL) << 8) +
+                                (u16)REG8(0x00115D9FUL));
 
-    b = REG8(e + 0x07);
-    {
-        u8 v = (u8)((u8)(REG8(0xFFFEF5UL) & 0xFC) | (u8)(b & 0x03));
+    step = (u16)REG8(0x00115CC0UL);
+    if (REG8(0x00119DB2UL) == 0x02 || REG8(0x00119DB2UL) == 0x03) {
+        const u16 far = (u16)(step + 0x0012);
 
-        REG8(0xFFFEF5UL) = v;
-        if (b & 0x08) v = (u8)(v | 0x10);
-        else          v = (u8)(v & ~0x10);
-        REG8(0xFFFEF5UL) = v;
+        REG16(0x00110CF4UL) = far;
+        REG16(0x00110CF0UL) =
+            (u16)((u16)((u16)(REG16(0x00110CEAUL) - 1) * step) + far);
+    } else {
+        REG16(0x00110CF0UL) = 0x0012;
+        REG16(0x00110CF4UL) =
+            (u16)((u16)((u16)(REG16(0x00110CEAUL) - 1) * step) + 0x0012);
     }
 
-    REG8(0xFFFEF9UL) =
-        (u8)((u8)(REG8(0xFFFEF9UL) & 0x0F) | (u8)(b & 0xF0));
-    REG8(0xFFFEEBUL) = 0x01;
+    row = REG32(0x00115CC4UL +
+                (u32)(long)(short)(u16)(REG8(0x00115D84UL) << 2));
+    REG8(0x00115C9EUL) = REG8(row + (u32)REG16(0x00110CF0UL));
+    REG8(0x00115C9FUL) = REG8(row + (u32)REG16(0x00110CF4UL));
+
+    needle_position_set(0x00);
+    REG16(0x00110CECUL) = 0x0000;
+    stitch_fetch_next();
+    sew_params_publish();
 }
 
 /* H'20507C. Back to the first stitch and fetch. */
@@ -1557,9 +1590,12 @@ void sew_params_for_pattern(u16 n)
  * Two callees had to be identified before this could be written, because
  * functions.txt had them wrong and said so -- it scored both pairings at
  * 1%. V1's H'2046D2 is stitch_begin: it has the same four pushes as V2's
- * H'205B68, in the same order, then N byte copies and a BSR, three copies
- * where V2 has four. V1's H'203C52 is queue_entry_unpack: V1 carries one
- * extra PUSH.L ER3, which is why the alignment reported H'203C56.
+ * H'205B68, in the same order, then three byte copies and a BSR, where V2
+ * has four copies. V1's H'203C52 is queue_entry_unpack: V1 carries one
+ * extra PUSH.L ER3, which is why the alignment reported H'203C56. Both
+ * bodies are now where they belong; the port had them swapped, which left
+ * H'110CEA, H'110CF0 and H'110CF4 unwritten for the whole of boot and
+ * every case that read a stitch after it.
  *
  * And the test before the group bookkeeping is NOT V2's. V2 calls
  * queue_group_count at H'200ECC; V1 calls H'201846, which strides 13 bytes

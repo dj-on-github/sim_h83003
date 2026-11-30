@@ -3361,7 +3361,7 @@
     "110D21": "00"
    },
    "original": {
-    "addr": "203C56"
+    "addr": "203C52"
    },
    "rebuilt": {
     "symbol": "_queue_entry_unpack"
@@ -4156,7 +4156,7 @@
     "110D21": "00"
    },
    "original": {
-    "addr": "203C52"
+    "addr": "2046D2"
    },
    "rebuilt": {
     "symbol": "_stitch_begin"
@@ -4178,7 +4178,7 @@
     "110D21": "00"
    },
    "original": {
-    "addr": "203C52"
+    "addr": "2046D2"
    },
    "rebuilt": {
     "symbol": "_stitch_begin"
