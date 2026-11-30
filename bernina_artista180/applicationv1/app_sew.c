@@ -722,6 +722,19 @@ static const u8 sew_width_setA[8] = { 0x3A, 0x3C, 0x28, 0x14,
 static const u8 sew_width_setB[8] = { 0x23, 0x24, 0x18, 0x0C,
                                       0x00, 0x00, 0x00, 0x00 };
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Nothing in the C calls it. The note on sew_service at H'205E70 names it
+ * as one of the four routines V2 calls from nowhere but its own 243
+ * instructions, so with those gone V1 reaches none of them.
+ *
+ * AND THE ADDRESS IS WRONG. H'207AEA in V1 is the tail of a sensor
+ * routine -- it writes H'FFFD30, H'0A0000, H'119DDA, H'57FF92 and
+ * H'FFFEDF and returns -- not this. H'11A37C and H'11A37D, the two limits
+ * it works through, are addresses V1's image never names, and the three
+ * tables below hold the same eight caps as sew_mode_arbitrate's, which is
+ * the routine V1 does the job in.
+ */
 void sew_width_limit_set(u8 fresh)
 {
     u8 foot = REG8(0x00FFFEEAUL);

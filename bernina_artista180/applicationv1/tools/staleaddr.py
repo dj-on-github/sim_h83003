@@ -64,6 +64,55 @@ def refs(text):
     return c
 
 
+# A site in a routine the build cannot reach is not work: module_slots_clear
+# alone holds a dozen of the worst addresses, and it is marked UNREACHABLE
+# with its V2 address in the comment. Splitting live from unreachable is what
+# makes the list actionable -- without it the top of the list is all
+# transcription.
+DEF = re.compile(r'^(?:static\s+)?(?:const\s+)?'
+                 r'(?:void|u8|u16|u32|s8|s16|s32|int|long|short|float|char)'
+                 r'\s*\**\s*(\w+)\s*\(')
+DEAD = ('NO V1 ADDRESS', 'UNREACHABLE', 'NOT PLACED', 'DELETED',
+        'THE ADDRESS IS NOT AN ENTRY', 'NOT A CALLABLE ENTRY')
+
+
+def live_spans(path):
+    """[(first_line, last_line, live)] for each function in one file."""
+    lines = open(path).read().split('\n')
+    out, i = [], 0
+    while i < len(lines):
+        if DEF.match(lines[i]) and (lines[i].rstrip().endswith(')')
+                                    or lines[i].rstrip().endswith('{')):
+            j = i
+            while j + 1 < len(lines) and not lines[j].rstrip().endswith('{') \
+                    and not lines[j].rstrip().endswith(';'):
+                j += 1
+            if lines[j].rstrip().endswith('{'):
+                k = j + 1
+                while k < len(lines) and not lines[k].startswith('}'):
+                    k += 1
+                p, blk = i - 1, []
+                while p >= 0 and (lines[p].strip() == '' or
+                                  lines[p].lstrip().startswith('*') or
+                                  lines[p].lstrip().startswith('/*') or
+                                  lines[p].strip().endswith('*/')):
+                    blk.append(lines[p])
+                    p -= 1
+                txt = '\n'.join(blk)
+                out.append((i + 1, k + 1,
+                            not any(d in txt for d in DEAD)))
+                i = k
+        i += 1
+    return out
+
+
+def site_is_live(spans, line):
+    for a, b, live in spans:
+        if a <= line <= b:
+            return live
+    return True      # a table or a macro outside any function
+
+
 def main():
     want = 'v2only'
     top = 20
@@ -85,9 +134,22 @@ def main():
     r2 = refs(disasm(V2_IMAGE, V2_END, f'{CACHE}/v2.asm'))
 
     occ = collections.Counter()
+    live = collections.Counter()
     files = collections.defaultdict(set)
     for f in glob.glob(f'{SRC}/*.c') + glob.glob(f'{SRC}/*.h'):
-        for a in re.findall(r'0x00([0-9A-F]{6})UL', open(f).read()):
+        spans = live_spans(f) if f.endswith('.c') else []
+        text = open(f).read()
+        starts = [0]
+        for ch in text.split('\n'):
+            starts.append(starts[-1] + len(ch) + 1)
+        for m in re.finditer(r'0x00([0-9A-F]{6})UL', text):
+            a = m.group(1)
+            if a.startswith('FF') or a < '0E0000':
+                continue
+            n = text.count('\n', 0, m.start()) + 1
+            if site_is_live(spans, n):
+                live[a] += 1
+        for a in re.findall(r'0x00([0-9A-F]{6})UL', text):
             # Hardware registers and ROM are the same in both builds.
             #
             # The lower bound used to be H'100000, which threw away the
@@ -135,10 +197,17 @@ def main():
                       f"   {' '.join(sorted(files[a])[:3])}")
         return
 
-    print(f'\n{want}, worst first:')
-    rows = [(a, occ[a]) for a in occ if klass[a] == want]
-    for a, n in sorted(rows, key=lambda x: -x[1])[:top]:
-        print(f"  H'{a}  {n:3} places   V1 refs {r1[a]:3}  V2 refs {r2[a]:3}"
+    dead_only = sum(1 for a in occ
+                    if klass[a] == 'v2only' and live[a] == 0)
+    print(f'  of the V2-only, {dead_only} occur ONLY in routines the build'
+          ' cannot reach')
+
+    print(f'\n{want}, worst first (L = places in LIVE routines):')
+    rows = [(a, live[a], occ[a]) for a in occ if klass[a] == want]
+    rows = [r for r in rows if r[1] > 0] + [r for r in rows if r[1] == 0]
+    for a, nlive, n in sorted(rows, key=lambda x: (-x[1], -x[2]))[:top]:
+        print(f"  H'{a}  {n:3} places  L{nlive:3}   V1 refs {r1[a]:3}"
+              f"  V2 refs {r2[a]:3}"
               f"   {' '.join(sorted(files[a])[:3])}")
 
 

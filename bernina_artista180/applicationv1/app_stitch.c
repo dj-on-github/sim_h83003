@@ -513,6 +513,12 @@ void sew_params_save(void)
     REG8(0x0011A3B8UL) = REG8(0xFFFEEDUL);
 }
 
+/* THE ADDRESS IS NOT AN ENTRY either. H'206A78 is the other half of the
+ * pair above and nothing in V1 reaches it: no JSR or BSR names it, no jump
+ * lands on it, and no longword in the image points at it. Nothing in the C
+ * calls it, and the eleven bytes it works through -- H'11A3AD to H'11A3B8,
+ * and H'11A3E2 -- are addresses V1's image never names. It is kept as
+ * transcription with its twin. */
 void sew_params_restore(void)
 {
     u8 v;

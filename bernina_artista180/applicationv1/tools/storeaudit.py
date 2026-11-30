@@ -203,7 +203,8 @@ def functions():
                         body.append(lines[k])
                         k += 1
                     p, blk, near = i - 1, [], None
-                    while p >= 0 and (lines[p].lstrip().startswith('*') or
+                    while p >= 0 and (lines[p].strip() == '' or
+                                      lines[p].lstrip().startswith('*') or
                                       lines[p].lstrip().startswith('/*') or
                                       lines[p].strip().endswith('*/')):
                         blk.append(lines[p])
