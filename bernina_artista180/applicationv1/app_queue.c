@@ -2130,21 +2130,28 @@ void needle_stop_service(void)
     if (REG16(0x00110CECUL) < limit) return;
     if (REG8(0x00115DACUL) != 0) return;
 
+    /* H'201F86. The two arms are reached straight from the H'110D08 bit 1
+     * test: neither has a half-way test in front of it, and the port had
+     * one at the top of both -- which returned, so most of each arm was
+     * unreachable whenever the half-way point counted. */
     if (!(REG8(0x00110D08UL) & 0x02)) {
-        if (at_half != 0) {
-            stop_countdown_set(at_half);
-            return;
+        /* H'201F8A. Three bits, any one of which is enough, and then the
+         * gate on H'110D04 bit 6. The port asked H'110D04 bit 3 as a
+         * second way to turn the call off; V1 asks it nowhere here. */
+        if ((REG8(0x00115D94UL) & 0x10) || (REG8(0x00115D95UL) & 0x20) ||
+            (REG8(0xFFFEF8UL) & 0x20)) {
+            if (!(REG8(0x00110D04UL) & 0x40)) stop_countdown_set(at_half);
         }
 
-        v = 1;
-        if (!(REG8(0x00115D94UL) & 0x10) && !(REG8(0x00115D95UL) & 0x20)) {
-            if (!(REG8(0xFFFEF8UL) & 0x20))    v = 0;
-            else if (REG8(0x00110D04UL) & 0x08)  v = 0;
-        }
-        if (v && !(REG8(0x00110D04UL) & 0x40)) stop_countdown_set(at_half);
+        /* H'201FB6. The half-way test comes HERE, after that block, and it
+         * falls through to the H'110D04 bit 6 block rather than leaving. */
+        if (at_half != 0) stop_countdown_set(at_half);
 
+        /* H'201FE0 compares H'110CF8 with H'110CFB. The port compared
+         * H'110CF8 with ITSELF, which is always true, so the gate let
+         * everything through. */
         if (REG8(0x00110D04UL) & 0x40) {
-            if (REG8(0x00110CF8UL) >= REG8(0x00110CF8UL)) {
+            if (REG8(0x00110CF8UL) >= REG8(0x00110CFBUL)) {
                 if (REG8(0x00115D86UL) > 0x01) {
                     if (REG8(0x00115D94UL) & 0x10) stop_countdown_set(at_half);
                 } else {
@@ -2155,18 +2162,15 @@ void needle_stop_service(void)
         return;
     }
 
-    if (at_half != 0) {
-        stop_countdown_set(at_half);
-        return;
+    /* H'202010. The queue: bit 5 of H'FFFEF8 is enough on its own, and
+     * failing that all three of H'110D08 bit 3, H'110D04 bit 6 and
+     * H'110CF8 at or past H'110CFB. H'115D95 is not read here, and the
+     * same self-comparison was in this arm too. */
+    if (!(REG8(0xFFFEF8UL) & 0x20)) {
+        if (!(REG8(0x00110D08UL) & 0x08)) return;
+        if (!(REG8(0x00110D04UL) & 0x40)) return;
+        if (REG8(0x00110CF8UL) < REG8(0x00110CFBUL)) return;
     }
-
-    v = 0;
-    if (!(REG8(0xFFFEF8UL) & 0x20) && !(REG8(0x00115D95UL) & 0x20)) {
-        if (!(REG8(0x00110D08UL) & 0x08))         v = 1;
-        else if (!(REG8(0x00110D04UL) & 0x40))    v = 1;
-        else if (REG8(0x00110CF8UL) < REG8(0x00110CF8UL)) v = 1;
-    }
-    if (v) return;
 
     if (REG8(0x00115D86UL) > 0x01) {
         if (REG8(0x00115D94UL) & 0x10) stop_countdown_set(at_half);
