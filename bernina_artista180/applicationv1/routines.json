@@ -211237,25 +211237,25 @@
    }
   },
   {
-   "name": "module_machine_running",
+   "name": "module_running (the bare question)",
    "boot": 1900000,
    "original": {
     "addr": "23443C"
    },
    "rebuilt": {
-    "symbol": "_module_machine_running"
+    "symbol": "_module_running"
    },
    "steps": 4000000,
    "fillBase": "f017"
   },
   {
-   "name": "module_machine_running (the module idle)",
+   "name": "module_running (the bare question) (the module idle)",
    "boot": 1900000,
    "original": {
     "addr": "23443C"
    },
    "rebuilt": {
-    "symbol": "_module_machine_running"
+    "symbol": "_module_running"
    },
    "steps": 4000000,
    "fillBase": "f017",

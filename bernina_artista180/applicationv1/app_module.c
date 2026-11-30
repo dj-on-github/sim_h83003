@@ -5246,17 +5246,15 @@ void module_sew_screen(void)
 }
 
 
-/* H'23443C. The bare half of H'242D46's question: whether the hardware state
- * at H'FFFEC0 is one of the two that will take a message. No claim on the
- * link and nothing else looked at -- the screens that only want to know
- * whether the machine is running call this one. */
-u8 module_machine_running(void)
-{
-    const u8 state = REG8(0x00FFFEC0UL);
-
-    if (state == 0x04 || state == 0x06) return 0x01;
-    return 0x00;
-}
+/* DELETED: module_running.
+ *
+ * It was the same ten bytes as module_running above -- H'FFFEC0 against
+ * H'04 and H'06 -- under a second name, and BOTH claimed H'23443C, which
+ * tools/dupaddr.py reports as two symbols' cases calling one address. Its
+ * four call sites call module_running now, and its two cases went with
+ * them. The bare half of H'242D46's question it described is what
+ * module_running is.
+ */
 
 /* H'2278FE. Screen H'24's press: the design turned and mirrored.
  *
@@ -5286,7 +5284,7 @@ void module_turn_screen(void)
     if (module_busy() != 0) return;
 
     if (value == 0x0001) {
-        if (module_machine_running() == 0) return;
+        if (module_running() == 0) return;
         if (module_link_quiet() == 0) return;
 
         REG8(0x0011EEC3UL) = 0x03;
@@ -5300,7 +5298,7 @@ void module_turn_screen(void)
     }
 
     if (value == 0x0002) {
-        if (module_machine_running() == 0) return;
+        if (module_running() == 0) return;
         if (module_link_quiet() == 0) return;
 
         REG8(0x0011EEC3UL) = 0x03;
@@ -5525,7 +5523,7 @@ void module_panel_screen(void)
     }
 
     if (value == 0x0003) {                  /* H'2276F8, V3's box two */
-        if (module_machine_running() == 0) return;
+        if (module_running() == 0) return;
         REG8(0x00110CB1UL) = 0x00;
         if (module_hoop_fits() == 0) return;
 
@@ -5546,7 +5544,7 @@ void module_panel_screen(void)
     }
 
     if (value == 0x0004) {                  /* H'2277A0, V3's box three */
-        if (module_machine_running() == 0) return;
+        if (module_running() == 0) return;
         if (module_hoop_fits() == 0) return;
 
         module_colour_step_service();

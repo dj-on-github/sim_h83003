@@ -1405,7 +1405,6 @@ void embroidery_panel_save_b(void);
 void module_colours_dither(void);
 void module_colour_step_service(void);
 void module_reset_walk(void);
-u8 module_machine_running(void);
 void module_measure_second(void);
 void module_measure_first(void);
 void module_size_show(u16 across, u16 down);
