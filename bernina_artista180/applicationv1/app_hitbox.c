@@ -607,10 +607,15 @@ u8 screen_leave_check(u16 *out, u8 forced)
  *
  *   H'110CDB   the owner. Seven stores -- H'224CB2 and H'224D2C in
  *              module_kind_screen, H'22870E and H'228754 in
- *              module_link_lost, H'234A06, H'234A1C and H'234B5C in the
- *              link's own state machine -- and three reads: H'234116 and
+ *              module_link_lost, H'234A06, H'234A1C and H'234B5C in
+ *              module_owner_message -- and three reads: H'234116 and
  *              H'234144 in module_busy's states H'02 and H'03, and
  *              H'22BC0C, which turns H'2349EC over while it is up.
+ *
+ *              All ten are in the build now and each is at the address
+ *              above: module_kind_screen's two, module_link_lost's two,
+ *              module_owner_message's three, module_busy's read and
+ *              embroidery_service's. Nothing here is outstanding.
  *   H'110CBA   where a refused owner goes. module_busy's states H'04,
  *              H'05, H'08 and H'09 read this one, not the latch.
  *   H'110CD5   the latch of module_running_gate (H'234452), raised by the
@@ -622,12 +627,17 @@ u8 screen_leave_check(u16 *out, u8 forced)
  *              H'225CEE by the one key that calls it inline.
  *
  * So there is no one mechanism to find: each site does its own thing, and
- * each of the twenty-odd the port carried has to be read against its V1
- * routine. Five are settled -- module_busy's five states, module_sizes_job
- * and module_hoop_step, which between them are the ten sites that raise
- * H'110CD5 when module_running_gate says no. The rest are listed in
- * analysis/unplaced_routines.md, because fifteen of them sit in routines
- * whose own address is not V1 code.
+ * each of the twenty-odd the port carried had to be read against its V1
+ * routine. That is finished. module_busy's five states, module_sizes_job
+ * and module_hoop_step are the ten sites that raise H'110CD5 when
+ * module_running_gate says no; H'225CEE's one raises H'110CD6; and the
+ * rest went with the routines they sat in as those were read.
+ *
+ * The three V1 routines this was waiting on are placed too -- H'234CFA is
+ * module_lid_sequence, H'234E36 is the message H'07 walk and H'2289BE is
+ * module_reset_walk -- so the shape of V1's stopping sequence is in the
+ * build rather than open. Section 8 of analysis/inherited_from_v2.md was
+ * written before any of that and says otherwise; it is corrected there.
  *
  * UNREACHABLE in this build, and kept only as transcription.
  *
@@ -644,7 +654,9 @@ u8 screen_leave_check(u16 *out, u8 forced)
  *
  * Kept as transcription of V2: one owner at a time for the module link,
  * the first caller gets it, and anyone else is refused and left in
- * H'11F334. */
+ * H'110CBA -- which is what the body writes. The address this line gave
+ * was H'11F334, V2's for the same byte, left behind when the body was
+ * translated and the prose was not. */
 u8 link_claim(u8 owner)
 {
     if (REG8(0x00114D71UL) != 0 && REG8(0x00114D71UL) != owner) {

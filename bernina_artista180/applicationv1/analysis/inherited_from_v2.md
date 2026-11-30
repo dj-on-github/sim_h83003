@@ -569,6 +569,29 @@ a time: the shape of V1's stopping sequence has to be read first, out of
 H'234CFA, H'234E36 and H'2289BE together. Left as it stands, with this
 note, rather than guessed at.
 
+### Which it no longer is
+
+All three of those are placed. H'234CFA is module_lid_sequence, H'234E36 is
+the message H'07 walk and H'2289BE is module_reset_walk, and each was read
+against its listing as its own cluster came up. The twenty call sites went
+with them, one arm at a time, and three are left: two in module_can_talk
+and one in module_pause_toggle.
+
+Both of those routines are unreachable, and that is not a claim in prose --
+the call graph says so. module_can_talk lost its five sites when
+module_run_step was written against H'231F46, and module_pause_toggle has
+no caller at all, for the reason in section 7: every store of an immediate
+to H'115C4E in V1's image is one of seven values and neither of the two the
+toggle sends is among them. So link_claim is reached from nowhere, and the
+fourteen places that read H'114D71 are all inside routines in the same
+position: link_owner_waiting, module_panel_box, module_speed_show,
+module_screen_tick and the two above.
+
+What V1 has instead is in link_claim's own comment in app_hitbox.c, and all
+ten of its sites -- seven stores of H'110CDB and three reads -- are in the
+build at the addresses listed there. The latch V1 does not have is the only
+part of this that stays as transcription.
+
 ## V1 has no screen stack
 
 The port had six routines for it -- screen_stack_push, screen_stack_pop,

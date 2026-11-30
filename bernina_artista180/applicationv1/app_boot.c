@@ -294,6 +294,10 @@ static void copy32(u32 src, u32 end, u32 dest)
  * start is a cold start. Reproduced as it stands rather than "improved",
  * because whatever retained state the clear below destroys, the machine has
  * always destroyed it. */
+/* NO C CALLER, and that is right. One JSR in V1 names H'20078C and it is in
+ * the reset path, which this build enters at cold_start rather than
+ * modelling as a call -- so nothing in the C calls this and tools/reach.py
+ * reports it. Its own case covers it. */
 u8 memory_check(void)
 {
     return 1;
@@ -642,6 +646,13 @@ u8 adc_get_result(u8 index)
  * cleared once before the loop, so a slow first reading leaves less room
  * for the rest.
  */
+/* ADDRESS IS RIGHT, and NO C CALLER -- in V1 either. H'2007CC is a clean
+ * entry: five pushes straight after the RTS at H'2007CA, and the
+ * @(H'0013,ER7) read at H'2007DA is the `samples' argument off the frame.
+ * No JSR, BSR or table entry in V1 names it, so it is a routine the ROM
+ * carries and never uses, and nothing in the C calls it either. Three cases
+ * cover it. tools/claimedaddr.py has it in the "unreached" class for the
+ * only reason it can: there is nothing to be reached from. */
 u8 adc_convert_polled(u8 channel, u8 samples)
 {
     u16 spins = 0;
@@ -780,6 +791,10 @@ void mem_set(u32 dest, u8 value, u16 count)
 /* H'20074C. The same byte fill as H'200742 above, entered with a longword
  * count rather than a word one. The two share a loop in the original: the
  * word entry widens its count and falls into this one. */
+/* NO C CALLER. The fall-through is what V1 does and the C cannot: mem_set
+ * above is a routine of its own here, so the one JSR that names H'20074C is
+ * the only way in, and in this build nothing calls it. Four cases cover
+ * it. */
 void mem_set_long(u32 dest, u8 value, u32 count)
 {
     volatile u8 *p = (volatile u8 *)dest;
