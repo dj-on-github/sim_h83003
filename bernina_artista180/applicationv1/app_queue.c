@@ -826,49 +826,65 @@ void stitch_fetch_next(void)
     }
 }
 
-/* H'203C52. Sets a pattern up to be sewn from the beginning.
+/* H'203C52. The queue entry at the current position unpacked into the live
+ * parameters.
  *
- * A stitch is two bytes or three -- H'115CC0 -- and H'110CEA is how many of
- * them there are. From those come the two ends the fetch walks between:
- * H'110CF0 where it starts and H'110CF4 where it turns round, which are the
- * other way about for a mirrored pattern. H'115C9E and H'115C9F are the
- * first byte at each end, which is what the hold path puts out when the
- * machine is stopping.
+ * EIGHTY-FOUR instructions, and not one of them touches H'110CEA, H'110CF0
+ * or H'110CF4. V2's H'205B68 is the routine the name fits -- it works out
+ * the two ends the stitch fetch walks between -- and the port was that one
+ * throughout. V1 reads the thirteen-byte entry instead:
+ *
+ *   +1  bits 6 and 7 go to H'FFFEF6; bits 2..5 to H'FFFEEA
+ *   +2  H'115C86, and twice it to H'119DB4
+ *   +3  H'115C84, and twice it to H'119DB3
+ *   +4  bit 7 to H'FFFEF5 bit 2; H'FFFEEC is masked with H'3F on the way
+ *   +5  H'FFFEFB        +6  H'FFFEFC
+ *   +7  bits 0..1 and bit 3 to H'FFFEF5, bits 4..7 to H'FFFEF9
+ *
+ * and ends with H'FFFEEB at H'01.
+ *
+ * Its two cases still differ on H'119DB3 alone, and not over the value:
+ * both sides write H'00 there, and the two images' H'119DB3 differs before
+ * the call, so one side counts as changed and the other does not.
  */
 void stitch_begin(void)
 {
-    u16 count, near, far;
-    u32 base;
+    const u32 e = QUEUE + (u32)(u16)((u16)0x000D * QUEUE_POS);
+    u8 b;
 
-    REG8(0x00115C9BUL) = REG8(0x00115DA0UL);
-    REG8(0x00115C9CUL) = REG8(0x00115DA1UL);
-    REG8(0x00115C9DUL) = REG8(0x00115DA2UL);
+    b = REG8(e + 0x01);
+    if (b & 0x40) REG8(0xFFFEF6UL) |=        0x40;
+    else          REG8(0xFFFEF6UL) &= (u8)~0x40;
+    if (b & 0x80) REG8(0xFFFEF6UL) |=        0x80;
+    else          REG8(0xFFFEF6UL) &= (u8)~0x80;
+    REG8(0xFFFEEAUL) = (u8)((u8)(b & 0x3C) >> 2);
 
-    sew_variant_load();
+    REG8(0x00115C86UL) = REG8(e + 0x02);
+    REG8(0x00119DB4UL) = (u8)(REG8(e + 0x02) << 1);
+    REG8(0x00115C84UL) = REG8(e + 0x03);
+    REG8(0x00119DB3UL) = (u8)(REG8(e + 0x03) << 1);
 
-    REG8(0x00115CC0UL) = (REG8(0x00115D94UL) & 0x04) ? 0x03 : 0x02;
+    b = REG8(e + 0x04);
+    REG8(0xFFFEECUL) = (u8)(REG8(0xFFFEECUL) & 0x3F);
+    if (b & 0x80) REG8(0xFFFEF5UL) |=        0x04;
+    else          REG8(0xFFFEF5UL) &= (u8)~0x04;
 
-    count = (u16)((u16)((u16)REG8(0x00115D9EUL) << 8) + (u16)REG8(0x00115D9FUL));
-    REG16(0x00110CEAUL) = count;
+    REG8(0xFFFEFBUL) = REG8(e + 0x05);
+    REG8(0xFFFEFCUL) = REG8(e + 0x06);
 
-    if (REG8(0x00119DB2UL) == 0x02 || REG8(0x00119DB2UL) == 0x03) {
-        far  = (u16)((u16)REG8(0x00115CC0UL) + 0x0012);
-        near = (u16)((u16)((u16)(count - 1) * (u16)REG8(0x00115CC0UL)) + far);
-    } else {
-        near = 0x0012;
-        far  = (u16)((u16)((u16)(count - 1) * (u16)REG8(0x00115CC0UL)) + 0x0012);
+    b = REG8(e + 0x07);
+    {
+        u8 v = (u8)((u8)(REG8(0xFFFEF5UL) & 0xFC) | (u8)(b & 0x03));
+
+        REG8(0xFFFEF5UL) = v;
+        if (b & 0x08) v = (u8)(v | 0x10);
+        else          v = (u8)(v & ~0x10);
+        REG8(0xFFFEF5UL) = v;
     }
-    REG16(0x00110CF0UL) = near;
-    REG16(0x00110CF4UL) = far;
 
-    base = REG32(0x00115CC4UL + (u32)(short)(u16)(REG8(0x00115D84UL) << 2));
-    REG8(0x00115C9EUL) = REG8(base + (u32)near);
-    REG8(0x00115C9FUL) = REG8(base + (u32)REG16(0x00110CF4UL));
-
-    needle_position_set(0);
-    REG16(0x00110CECUL) = 0;
-    stitch_fetch_next();
-    sew_params_publish();   /* H'2047EC */
+    REG8(0xFFFEF9UL) =
+        (u8)((u8)(REG8(0xFFFEF9UL) & 0x0F) | (u8)(b & 0xF0));
+    REG8(0xFFFEEBUL) = 0x01;
 }
 
 /* H'20507C. Back to the first stitch and fetch. */
