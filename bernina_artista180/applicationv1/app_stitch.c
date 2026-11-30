@@ -199,7 +199,11 @@ static void stitch_params_reload_one(u16 n)
     stitch_params_set(0, n, 1, p1, 1, p2, 1, p4, 1, p5, 1, p7, 1, p6, 1, 0);
 }
 
-/* H'208A46. The two reserved patterns, H'03FE and H'03FF. */
+/* NOT PLACED. H'208A46 is the tail RTS of the routine before it, nothing in
+ * V1 calls that address, and nothing in this build calls this routine
+ * either. See analysis/unplaced_routines.md.
+ *
+ * The two reserved patterns, H'03FE and H'03FF. */
 void stitch_params_reload(void)
 {
     stitch_params_reload_one(0x03FE);

@@ -153,10 +153,21 @@ H'333 and reads them back. That found `read_pixel` truncating its row offset
 where `plot_pixel` did not. A degenerate fixture is not by itself a reason
 to stop reading.
 
-### Stack frames that do not line up -- not work
+### A buffer the original overruns -- not work
 
-`panel_marks_screen (accepted, H'45 dropped)` and `panel_strips_drop_4e`'s
-two cases differ only in where a local buffer sits: the addresses reported
-are H'FFF65A..H'FFF665 and H'11FF9A..H'11FFAF, six bytes apart, and the
-values written are the same. gcc's frame layout is not the original's and
-nothing in the C decides it.
+`panel_strips_drop_4e`'s two cases and `panel_marks_screen (accepted, H'45
+dropped)` report six-byte-shifted pairs of zero writes: H'FFF66E..H'FFF679
+against the rebuild's H'FFF674..H'FFF679, and H'FFF65A against H'FFF660.
+
+The buffer is the `u8 buf[0x22]` both routines copy a strip list into. The
+original puts it at H'FFF5D4 and writes H'FFF66E -- H'9A past the start of
+a H'22-byte buffer. `list_delete` walks the list by its own count word, and
+on these inputs the count runs past the end, so the routine writes outside
+its frame; `trace_stack` shows the write coming out of H'218D4E with
+ER6 = H'FFF5D4.
+
+Both builds overrun by the same amount. Where it lands is where the
+compiler put the frame, and gcc's is not the original's. Nothing in the C
+decides that, so these three cases cannot pass. The `exclude` mechanism
+could hide them, but an exclude over live stack would hide real differences
+too, so they are left failing and counted here instead.
