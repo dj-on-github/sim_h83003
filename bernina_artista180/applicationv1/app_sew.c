@@ -536,10 +536,16 @@ void sew_pass(void)
     display_refresh_tick();
     sew_mirror_set();
 
-    if (REG8(0x00110D0AUL) & 0x80) return;
-
-    needle_span_set();
-    feed_position_set();
+    /* H'205AEC. The gate skips the two geometry calls and NOTHING ELSE:
+     * H'205AEE branches to H'205AF8, which is the data-set test, so the
+     * other set still parks its five bytes at H'FF while a rebuild is
+     * under way. The port had a return here, and with it V1's three
+     * stores to H'115CA2, H'115CA3 and H'115CA4 went missing on that
+     * path. */
+    if (!(REG8(0x00110D0AUL) & 0x80)) {
+        needle_span_set();
+        feed_position_set();
+    }
 
     if (STITCH_SET == 0xB4) {
         needle_position_apply();

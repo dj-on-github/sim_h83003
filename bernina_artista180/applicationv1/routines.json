@@ -6758,6 +6758,116 @@
    "fillBase": "f726"
   },
   {
+   "name": "stitch_tick (the doubled count, still short)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2054BA"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_tick"
+   },
+   "fillBase": "f726",
+   "fill": {
+    "110D0B:1": "10",
+    "110CFA:1": "04",
+    "110CF9:1": "02"
+   }
+  },
+  {
+   "name": "stitch_tick (the doubled count, the first of them)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2054BA"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_tick"
+   },
+   "fillBase": "f726",
+   "fill": {
+    "110D0B:1": "10",
+    "110CFA:1": "04",
+    "110CF9:1": "00"
+   }
+  },
+  {
+   "name": "stitch_tick (the doubled count, reached)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2054BA"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_tick"
+   },
+   "fillBase": "f726",
+   "fill": {
+    "110D0B:1": "10",
+    "110CFA:1": "02",
+    "110CF9:1": "04"
+   }
+  },
+  {
+   "name": "stitch_tick (the plain count, reached)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2054BA"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_tick"
+   },
+   "fillBase": "f726",
+   "fill": {
+    "110D0B:1": "00",
+    "110CFA:1": "02",
+    "110CF9:1": "01"
+   }
+  },
+  {
+   "name": "stitch_tick (the plain count, still short)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2054BA"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_tick"
+   },
+   "fillBase": "f726",
+   "fill": {
+    "110D0B:1": "00",
+    "110CFA:1": "08",
+    "110CF9:1": "01"
+   }
+  },
+  {
    "name": "stitch_tick (repeat, done)",
    "boot": 1900000,
    "seed": {
@@ -10411,6 +10521,140 @@
     }
    },
    "fillBase": "f763"
+  },
+  {
+   "name": "sew_pass (the pass held off, the B4 set)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205AD2",
+    "regs": {
+     "er6": "3FE"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_sew_pass",
+    "regs": {
+     "er0": "3FE"
+    }
+   },
+   "fillBase": "f763",
+   "fill": {
+    "110D0A:1": "80",
+    "57FF80:1": "B4"
+   }
+  },
+  {
+   "name": "sew_pass (the pass held off, the AA set)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205AD2",
+    "regs": {
+     "er6": "3FE"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_sew_pass",
+    "regs": {
+     "er0": "3FE"
+    }
+   },
+   "fillBase": "f763",
+   "fill": {
+    "110D0A:1": "80",
+    "57FF80:1": "AA"
+   }
+  },
+  {
+   "name": "sew_pass (the pass held off)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205AD2",
+    "regs": {
+     "er6": "3FE"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_sew_pass",
+    "regs": {
+     "er0": "3FE"
+    }
+   },
+   "fillBase": "f763",
+   "fill": {
+    "110D0A:1": "80"
+   }
+  },
+  {
+   "name": "sew_pass (the B4 data set)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205AD2",
+    "regs": {
+     "er6": "3FE"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_sew_pass",
+    "regs": {
+     "er0": "3FE"
+    }
+   },
+   "fillBase": "f763",
+   "fill": {
+    "110D0A:1": "00",
+    "57FF80:1": "B4"
+   }
+  },
+  {
+   "name": "sew_pass (the AA data set)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205AD2",
+    "regs": {
+     "er6": "3FE"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_sew_pass",
+    "regs": {
+     "er0": "3FE"
+    }
+   },
+   "fillBase": "f763",
+   "fill": {
+    "110D0A:1": "00",
+    "57FF80:1": "AA"
+   }
   },
   {
    "name": "sew_pass (changed)",
@@ -168880,6 +169124,70 @@
    },
    "steps": 40000000,
    "uncapped": true
+  },
+  {
+   "name": "stitch_working_refresh (a category of fifteen at 217)",
+   "boot": 1900000,
+   "original": {
+    "addr": "205DFA"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_working_refresh"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "115CB2:1": "00",
+    "115CB3:1": "D9"
+   }
+  },
+  {
+   "name": "stitch_working_refresh (a category of one at 23, walked back)",
+   "boot": 1900000,
+   "original": {
+    "addr": "205DFA"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_working_refresh"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "115CB2:1": "00",
+    "115CB3:1": "17"
+   }
+  },
+  {
+   "name": "stitch_working_refresh (a category of two at 1)",
+   "boot": 1900000,
+   "original": {
+    "addr": "205DFA"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_working_refresh"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "115CB2:1": "00",
+    "115CB3:1": "01"
+   }
+  },
+  {
+   "name": "stitch_working_refresh (a category of four at 58)",
+   "boot": 1900000,
+   "original": {
+    "addr": "205DFA"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_working_refresh"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "115CB2:1": "00",
+    "115CB3:1": "3A"
+   }
   },
   {
    "name": "pattern_settings_store (as the boot leaves it)",
