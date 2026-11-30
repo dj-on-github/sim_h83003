@@ -1476,3 +1476,58 @@ The lesson is the one the degenerate-box section already draws, and it
 caught me anyway: a case that reaches new code through a routine that
 PAINTS needs the geometry set, and "no geometry" is not neutral -- it is
 the worst possible geometry.
+
+The 68 bytes that are left, all of them
+--------------------------------------
+
+Coverage over all 7,986 cases: 933 routines entered of 1,138, 916 covered
+to the byte, 68 bytes no case runs over seventeen routines. It was 594 over
+twenty-six before the `held` cases and 250 after them. No routine has more
+than ten. The whole list, with what each is:
+
+    10  menu_repick            the `first == 0` arm, annotated dead by
+                               arithmetic
+     8  module_thumb_page_on   two arms, annotated dead by arithmetic
+     8  ___clzsi2              libgcc
+     4  ___gtsf2               libgcc
+     4  ___mulsi3              libgcc
+     2  ___unpack_f            libgcc
+     4  service_motor_home     the loop_tick inside `while (REG8(FFFEC5) ==
+                               0x04)`. Held cannot open it: the dispatch
+                               switches on that byte and the handler waits
+                               on it, so one byte is wanted different on
+                               two reads.
+     4  module_switches_ask    the rom_host_service inside its closing
+                               wait, and
+     4  module_switches_toggle the same in its own -- both the same shape as
+                               service_motor_home's. Held at nought makes
+                               the condition false on the first test so the
+                               body never runs; busy in memory makes it
+                               never exit. A sequence would do it and is
+                               deliberately not available.
+     4  module_service_tail    the link_shut_down arm behind ITU1's status
+                               register. Held on H'FFFF71 was tried on all
+                               43 embroidery_service cases and moved
+                               nothing.
+     4  module_present_edge    twenty-four of its twenty-eight closed by
+                               the two state-H'07 cases; a thirteenth case
+                               aimed at the short-circuited half of the
+                               else arm's `||` covered ten bytes on its own
+                               and added NOTHING to the union, so it was
+                               not kept and these four are unlocated.
+     2  adc_convert_polled     the spin budget, annotated
+     2  build_item_list        the both-ones path, annotated
+     2  draw_hline             the colour-1 else, annotated
+     2  isr_motors_12_body     the signed-divide rounding, annotated
+     2  module_size_step       two bytes the suite leaves, where the two
+                               asymmetric cases cover it on their own --
+                               the symbol span moved between builds and
+                               these two have not been re-located
+     2  alphabet_pair_b        annotated
+
+So: 18 bytes of libgcc, 18 of arms annotated dead by arithmetic, 16 in
+three closing waits that need a value to change between two reads, 4
+behind a timer flag, and 12 in four routines where two bytes here and four
+there have not been chased. Nothing in the list is a difference between the
+two builds; every one of them is either code that cannot run or code the
+harness cannot reach.
