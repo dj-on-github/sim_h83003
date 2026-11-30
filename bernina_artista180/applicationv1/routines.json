@@ -180520,6 +180520,473 @@
    },
    "steps": 40000000,
    "uncapped": true
+  },
+  {
+   "name": "queue_strip_arrows (at the last, the arrow lit)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "11AFDD:1": "10",
+    "11AFE0:1": "00",
+    "11AFE1:1": "05",
+    "1158D0:1": "00",
+    "1158D1:1": "01",
+    "1158D2:1": "00",
+    "1158D3:1": "05",
+    "1158E1:1": "01",
+    "1158E0:1": "01"
+   },
+   "original": {
+    "addr": "22468C"
+   },
+   "rebuilt": {
+    "symbol": "_queue_strip_arrows"
+   },
+   "fillBase": "f036",
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "queue_strip_arrows (at the last, the arrow out)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "11AFDD:1": "10",
+    "11AFE0:1": "00",
+    "11AFE1:1": "05",
+    "1158D0:1": "00",
+    "1158D1:1": "01",
+    "1158D2:1": "00",
+    "1158D3:1": "05",
+    "1158E1:1": "00",
+    "1158E0:1": "01"
+   },
+   "original": {
+    "addr": "22468C"
+   },
+   "rebuilt": {
+    "symbol": "_queue_strip_arrows"
+   },
+   "fillBase": "f036",
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "queue_strip_arrows (short of the last, the arrow out)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "11AFDD:1": "10",
+    "11AFE0:1": "00",
+    "11AFE1:1": "03",
+    "1158D0:1": "00",
+    "1158D1:1": "01",
+    "1158D2:1": "00",
+    "1158D3:1": "05",
+    "1158E1:1": "00",
+    "1158E0:1": "01"
+   },
+   "original": {
+    "addr": "22468C"
+   },
+   "rebuilt": {
+    "symbol": "_queue_strip_arrows"
+   },
+   "fillBase": "f036",
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "queue_strip_arrows (short of the last, the arrow lit)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "11AFDD:1": "10",
+    "11AFE0:1": "00",
+    "11AFE1:1": "03",
+    "1158D0:1": "00",
+    "1158D1:1": "01",
+    "1158D2:1": "00",
+    "1158D3:1": "05",
+    "1158E1:1": "01",
+    "1158E0:1": "01"
+   },
+   "original": {
+    "addr": "22468C"
+   },
+   "rebuilt": {
+    "symbol": "_queue_strip_arrows"
+   },
+   "fillBase": "f036",
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "queue_strip_arrows (past the last)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "11AFDD:1": "10",
+    "11AFE0:1": "00",
+    "11AFE1:1": "09",
+    "1158D0:1": "00",
+    "1158D1:1": "01",
+    "1158D2:1": "00",
+    "1158D3:1": "05",
+    "1158E1:1": "01"
+   },
+   "original": {
+    "addr": "22468C"
+   },
+   "rebuilt": {
+    "symbol": "_queue_strip_arrows"
+   },
+   "fillBase": "f036",
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "queue_strip_arrows (at the first, the arrow lit)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "11AFDD:1": "10",
+    "11AFE0:1": "00",
+    "11AFE1:1": "01",
+    "1158D0:1": "00",
+    "1158D1:1": "01",
+    "1158D2:1": "00",
+    "1158D3:1": "05",
+    "1158E0:1": "01"
+   },
+   "original": {
+    "addr": "22468C"
+   },
+   "rebuilt": {
+    "symbol": "_queue_strip_arrows"
+   },
+   "fillBase": "f036",
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "queue_strip_arrows (at the first, the arrow out)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "11AFDD:1": "10",
+    "11AFE0:1": "00",
+    "11AFE1:1": "01",
+    "1158D0:1": "00",
+    "1158D1:1": "01",
+    "1158D2:1": "00",
+    "1158D3:1": "05",
+    "1158E0:1": "00"
+   },
+   "original": {
+    "addr": "22468C"
+   },
+   "rebuilt": {
+    "symbol": "_queue_strip_arrows"
+   },
+   "fillBase": "f036",
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "queue_strip_arrows (past the first, the arrow out)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "11AFDD:1": "10",
+    "11AFE0:1": "00",
+    "11AFE1:1": "03",
+    "1158D0:1": "00",
+    "1158D1:1": "01",
+    "1158D2:1": "00",
+    "1158D3:1": "05",
+    "1158E0:1": "00"
+   },
+   "original": {
+    "addr": "22468C"
+   },
+   "rebuilt": {
+    "symbol": "_queue_strip_arrows"
+   },
+   "fillBase": "f036",
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "queue_strip_arrows (before the first)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "11AFDD:1": "10",
+    "11AFE0:1": "00",
+    "11AFE1:1": "00",
+    "1158D0:1": "00",
+    "1158D1:1": "01",
+    "1158D2:1": "00",
+    "1158D3:1": "05",
+    "1158E0:1": "01"
+   },
+   "original": {
+    "addr": "22468C"
+   },
+   "rebuilt": {
+    "symbol": "_queue_strip_arrows"
+   },
+   "fillBase": "f036",
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_list_forward (the cursor at the count)",
+   "boot": 1900000,
+   "steps": 60000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "23084A"
+   },
+   "rebuilt": {
+    "symbol": "_module_list_forward"
+   },
+   "fillBase": "f005",
+   "fill": {
+    "FFFB8:1": "05",
+    "FFFF1:1": "05"
+   },
+   "uncapped": true
+  },
+  {
+   "name": "module_list_forward (the cursor past the count)",
+   "boot": 1900000,
+   "steps": 60000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "23084A"
+   },
+   "rebuilt": {
+    "symbol": "_module_list_forward"
+   },
+   "fillBase": "f005",
+   "fill": {
+    "FFFB8:1": "06",
+    "FFFF1:1": "05"
+   },
+   "uncapped": true
+  },
+  {
+   "name": "module_list_forward (room on the strip)",
+   "boot": 1900000,
+   "steps": 60000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "23084A"
+   },
+   "rebuilt": {
+    "symbol": "_module_list_forward"
+   },
+   "fillBase": "f005",
+   "fill": {
+    "FFFB8:1": "01",
+    "FFFF1:1": "05",
+    "FFFA6:1": "10",
+    "FFFB7:1": "10"
+   },
+   "uncapped": true
+  },
+  {
+   "name": "module_list_forward (the strip full)",
+   "boot": 1900000,
+   "steps": 60000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "23084A"
+   },
+   "rebuilt": {
+    "symbol": "_module_list_forward"
+   },
+   "fillBase": "f005",
+   "fill": {
+    "FFFB8:1": "01",
+    "FFFF1:1": "05",
+    "FFFA6:1": "60",
+    "FFFB7:1": "B0"
+   },
+   "uncapped": true
+  },
+  {
+   "name": "module_list_forward (the overshoot past the width)",
+   "boot": 1900000,
+   "steps": 60000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "23084A"
+   },
+   "rebuilt": {
+    "symbol": "_module_list_forward"
+   },
+   "fillBase": "f005",
+   "fill": {
+    "FFFB8:1": "01",
+    "FFFF1:1": "05",
+    "FFFA6:1": "08",
+    "FFFB7:1": "BA"
+   },
+   "uncapped": true
+  },
+  {
+   "name": "adc_read_sensor_b (sewing, the reading inside the window)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2073E0"
+   },
+   "rebuilt": {
+    "symbol": "_adc_read_sensor_b"
+   },
+   "analog": {
+    "0": "11",
+    "1": "22",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "fillBase": "f626",
+   "fill": {
+    "110D04:1": "80",
+    "119DCA:1": "10"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "adc_read_sensor_b (sewing, the count at its top)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2073E0"
+   },
+   "rebuilt": {
+    "symbol": "_adc_read_sensor_b"
+   },
+   "analog": {
+    "0": "11",
+    "1": "22",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "fillBase": "f626",
+   "fill": {
+    "110D04:1": "80",
+    "119DCA:1": "C8"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "adc_read_sensor_b (not sewing)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2073E0"
+   },
+   "rebuilt": {
+    "symbol": "_adc_read_sensor_b"
+   },
+   "analog": {
+    "0": "11",
+    "1": "22",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "fillBase": "f626",
+   "fill": {
+    "110D04:1": "00",
+    "119DCA:1": "10"
+   },
+   "steps": 40000000,
+   "uncapped": true
   }
  ],
  "fills": {
