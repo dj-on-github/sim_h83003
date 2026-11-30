@@ -3131,6 +3131,10 @@ static u8 alphabet_pair_a(void)
     return (u8)(REG8(0x00115883UL) >= 0x35 && REG8(0x00115883UL) <= 0x36);
 }
 
+/* Two bytes of this one are dead and must be: it is only ever asked after
+ * alphabet_pair_a has answered no, and the four screens that reach
+ * screen_body_33 are H'33 to H'36, so by the time it is called the byte is
+ * H'33 or H'34 and the "no" path cannot run. */
 static u8 alphabet_pair_b(void)
 {
     return (u8)(REG8(0x00115883UL) >= 0x33 && REG8(0x00115883UL) <= 0x34);

@@ -235750,6 +235750,92 @@
     "symbol": "_service_hall_trim"
    },
    "steps": 4000000
+  },
+  {
+   "name": "sew_phase_settle phase=08",
+   "boot": 1900000,
+   "fill": {
+    "FFFEC0:1": "08"
+   },
+   "original": {
+    "addr": "207E06"
+   },
+   "rebuilt": {
+    "symbol": "_sew_phase_settle"
+   },
+   "fillBase": "f030"
+  },
+  {
+   "name": "sew_phase_settle phase=0A",
+   "boot": 1900000,
+   "fill": {
+    "FFFEC0:1": "0A"
+   },
+   "original": {
+    "addr": "207E06"
+   },
+   "rebuilt": {
+    "symbol": "_sew_phase_settle"
+   },
+   "fillBase": "f030"
+  },
+  {
+   "name": "sew_phase_settle phase=FF",
+   "boot": 1900000,
+   "fill": {
+    "FFFEC0:1": "FF"
+   },
+   "original": {
+    "addr": "207E06"
+   },
+   "rebuilt": {
+    "symbol": "_sew_phase_settle"
+   },
+   "fillBase": "f030"
+  },
+  {
+   "name": "screen_dispatch (an entry waiting to be committed)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "11A661:1": "00",
+    "115892:1": "01",
+    "1158DE:1": "01"
+   },
+   "original": {
+    "addr": "21DD14"
+   },
+   "rebuilt": {
+    "symbol": "_screen_dispatch"
+   },
+   "fillBase": "f108"
+  },
+  {
+   "name": "screen_dispatch (nothing waiting to be committed)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "11A661:1": "00",
+    "115892:1": "01",
+    "1158DE:1": "00"
+   },
+   "original": {
+    "addr": "21DD14"
+   },
+   "rebuilt": {
+    "symbol": "_screen_dispatch"
+   },
+   "fillBase": "f108"
   }
  ],
  "fills": {
