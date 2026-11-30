@@ -385,16 +385,13 @@ void isr_motors_12_body(void)
             break;
 
         case 0x05:
+            /* H'209FBE. Three instructions and a call: V1 reaches
+             * motor_a_init for the clearing rather than repeating it, and
+             * motor_a_init puts H'FFFED2 at H'01, which this then takes to
+             * nought. The port had the body inlined, and inlined without
+             * motor_a_init's H'FFFED3 store. */
             REG16(0xFFFF6AUL) = 0x2AF8;
-            REG8(0x00119DEEUL) = 0x00;
-            REG8(0x00119DEDUL) = 0x00;
-            REG8(0x00119DECUL) = 0x00;
-            REG8(0x00119DE7UL) = 0x00;
-            REG8(0x00119DEBUL) = 0x00;
-            REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) & 0x0F);
-            REG8(0x00119DEAUL) = 0x00;
-            REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) | REG8(0x0023C68CUL));
-            latch_a_on(0x20, 0x40);
+            motor_a_init();
             REG8(0xFFFED2UL) = 0x00;
             break;
 
@@ -441,12 +438,11 @@ void isr_motors_12_body(void)
         return;
     }
 
-    /* ---- the feed motor ---- */
-    if (REG8(0xFFFED4UL) > 0x09) {
-        REG8(0xFFFED4UL) = 0x01;
-        return;
-    }
-
+    /* ---- the feed motor ----
+     * H'20A0CE goes straight to the first test: V2's H'20CF9E asks for more
+     * than H'09 first and parks the state at H'01, which is what the
+     * default arm below does anyway. V1 has no states H'08 or H'09 either,
+     * so both of those fall to the default too. */
     switch (REG8(0xFFFED4UL)) {
     case 0x01:
         pos = REG8(0x00119DF2UL);
@@ -560,25 +556,13 @@ void isr_motors_12_body(void)
             if (!(REG8(0x00119DE7UL) & 0x10)) {
                 REG8(0x00119DF1UL) = (u8)(REG8(0x00119DF1UL) - 1);
             }
-        } else if (REG8(0xFFFED5UL) > 0x04) {
-            REG8(0xFFFED4UL) = 0x08;
         } else {
+            /* H'20A456. V2 asks whether H'FFFED5 is over H'04 and goes to
+             * state H'08 if it is, which is a two-step detour through
+             * H'23C7BA and a flip of bit 3 of H'119DE7 before it reaches
+             * H'04. V1 goes straight to H'04 and has neither state. */
             REG8(0xFFFED4UL) = 0x04;
         }
-        break;
-
-    case 0x08:
-        REG16(0xFFFF6AUL) = REG16(0x0023C7BAUL);
-        motor_2_step();
-        REG8(0xFFFED4UL) = 0x09;
-        break;
-
-    case 0x09:
-        REG16(0xFFFF6AUL) = REG16(0x0023C7BAUL);
-        if (REG8(0x00119DE7UL) & 0x08) REG8(0x00119DE7UL) &= (u8)~0x08;
-        else                         REG8(0x00119DE7UL) |=        0x08;
-        motor_2_step();
-        REG8(0xFFFED4UL) = 0x04;
         break;
 
     case 0x04:
@@ -618,6 +602,9 @@ void isr_motors_12_body(void)
         break;
 
     case 0x05:
+        /* H'20A576. Seven stores, and unlike the needle's arm this one does
+         * the clearing itself rather than calling motor_b_init -- so there
+         * is no port write and no latch here, which the port had. */
         REG16(0xFFFF6AUL) = 0x2AF8;
         REG8(0x00119DF4UL) = 0x00;
         REG8(0x00119DF3UL) = 0x00;
@@ -625,9 +612,6 @@ void isr_motors_12_body(void)
         REG8(0x00119DE7UL) = 0x00;
         REG8(0x00119DF0UL) = 0x00;
         REG8(0x00119DF1UL) = 0x00;
-        REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) & 0xF0);
-        REG8(0xFFFFA5UL) = (u8)(REG8(0xFFFFA5UL) | REG8(0x0023C7A4UL));
-        latch_a_on(0x08, 0x10);
         REG8(0xFFFED4UL) = 0x00;
         break;
 
@@ -754,15 +738,16 @@ void isr_motor_3_body(void)
         break;
 
     case 0x05:
+        /* H'20A8EE. Eight stores and no more: the port write and the latch
+         * the port had here are V2's, the same difference as the feed
+         * motor's own state H'05. */
         REG16(0xFFFF74UL) = 0x2AF8;
         REG8(0x00119DFAUL) = 0x00;
         REG8(0x00119DF9UL) = 0x00;
         REG8(0x00119DF8UL) = 0x00;
         REG8(0x00119DE8UL) = 0x00;
-        REG8(0x00119DF7UL) = 0x00;
         REG8(0x00119DF6UL) = 0x00;
-        REG8(0xFFFFA4UL) = REG8(0x0023C8A6UL);
-        latch_b_on(0x40, 0x80);
+        REG8(0x00119DF7UL) = 0x00;
         REG8(0xFFFED6UL) = 0x00;
         break;
 
@@ -887,20 +872,14 @@ void isr_motor_4_body(void)
         break;
 
     case 0x05:
+        /* H'20AC48. Eight stores, like the other three: no latch work. */
         REG16(0xFFFF7EUL) = 0xEA60;
         REG8(0x00119DFFUL) = 0x00;
         REG8(0x00119DFEUL) = 0x00;
         REG8(0x00119DFDUL) = 0x00;
         REG8(0x00119DE8UL) = 0x00;
-        REG8(0x00119DFCUL) = 0x00;
         REG8(0x00119DFBUL) = 0x00;
-        v = (u8)(REG8(0xFFFD39UL) | REG8(0x0023C912UL));
-        REG8(0x0C0000UL) = v;
-        v = (u8)(v | 0x10);
-        REG8(0x0C0000UL) = v;
-        v = (u8)(v | 0x20);
-        REG8(0x0C0000UL) = v;
-        REG8(0xFFFD39UL) = v;
+        REG8(0x00119DFCUL) = 0x00;
         REG8(0xFFFED0UL) = 0x00;
         break;
 

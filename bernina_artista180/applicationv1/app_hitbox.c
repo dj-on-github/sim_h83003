@@ -441,8 +441,9 @@ u8 touch_holdoff_done(void)
  *
  * With the motor stopped, anything goes. With it running, the first touch
  * after H'115889 went up is swallowed, and after that only the twelve codes
- * from H'83 to H'8E -- the ones on the sewing screen itself -- are let
- * through. */
+ * from H'25 to H'30 -- the ones on the sewing screen itself -- are let
+ * through. V2's pair is H'83 and H'8E; these two are the same twelve keys
+ * under V1's numbering. */
 u8 touch_allowed(u16 code)
 {
     if (!(REG8(0x00110D04UL) & 0x80)) return 0x01;
@@ -452,7 +453,7 @@ u8 touch_allowed(u16 code)
         return 0x00;
     }
 
-    if ((short)code >= 0x0083 && (short)code <= 0x008E) return 0x00;
+    if ((short)code >= 0x0025 && (short)code <= 0x0030) return 0x00;
     return 0x01;
 }
 

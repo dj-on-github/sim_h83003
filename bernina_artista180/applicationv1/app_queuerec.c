@@ -105,7 +105,12 @@ void queue_put_byte10(u16 rec, u8 v) { REG8(QREC(rec) + 10) = v; } /* H'222B40 *
  * field still in place rather than shifted down to zero -- except H'222B40,
  * which is the one field wide enough to need shifting. */
 /* H'228EC8 */ u8 queue_get_bit6(u16 rec)  { return (u8)(REG8(QREC(rec) + 1) & 0x40); }
-/* H'22299C */ u8 queue_get_bit7(u16 rec)  { return (u8)(REG8(QREC(rec) + 1) & 0x80); }
+/* NOT PLACED. H'22299C is a SETTER -- it writes the byte at H'11B7B8 of the
+ * record from a stack argument -- and so is the H'222A24 queue_get_low6
+ * carried; both are members of a run of thirteen one-byte setters at
+ * H'22299C, H'2229BC, ... two apart in the record. The three cases each had
+ * were running those and reading back H'FF. V1's getters are elsewhere. */
+u8 queue_get_bit7(u16 rec)  { return (u8)(REG8(QREC(rec) + 1) & 0x80); }
 /* H'229214 */ u8 queue_get_top3(u16 rec)  { return (u8)(REG8(QREC(rec) + 4) & 0x80); }
 /* H'2290AE */ u8 queue_get_low2(u16 rec)  { return (u8)(REG8(QREC(rec) + 7) & 0x03); }
 /* H'229114 */ u8 queue_get_bit3(u16 rec)  { return (u8)(REG8(QREC(rec) + 7) & 0x08); }

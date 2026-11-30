@@ -567,11 +567,17 @@ void sew_mode_arbitrate(void)
 
 /* H'203E34, H'203E6C, H'203EC2, H'203FF8. Four small watchers: each notices
  * that something has moved and raises a bit in H'115C82, or drives a pin. */
+/* H'203E34. The TOP nibble of H'FFFEF9 watched, kept at H'110CFA, and the
+ * panel told when it moves. V2's H'205E78 compares two bytes whole and the
+ * port copied the remembered byte over the live one -- the wrong way round
+ * -- so H'FFFEF9 was being overwritten and H'110CFA never written at all. */
 void sew_watch_7DE(void)
 {
-    if (REG8(0x00FFFEF9UL) != REG8(0x00110CFAUL)) {
+    const u8 v = (u8)((REG8(0x00FFFEF9UL) & 0xF0) >> 4);
+
+    if (v != REG8(0x00110CFAUL)) {
         REG8(0x00115C82UL) |= 0x02;
-        REG8(0x00FFFEF9UL) = REG8(0x00110CFAUL);
+        REG8(0x00110CFAUL) = v;
     }
 }
 

@@ -85,6 +85,7 @@ void tpc_ports_init(void)
  * and 6 of the latch at H'0A0000. */
 void motor_a_init(void)
 {
+    REG8(0xFFFED3UL) = 0;
     REG8(0x00119DEEUL) = 0;
     REG8(0x00119DEDUL) = 0;
     REG8(0x00119DECUL) = 0;
@@ -107,6 +108,7 @@ void motor_a_init(void)
  * and 4 of the same latch. */
 void motor_b_init(void)
 {
+    REG8(0xFFFED5UL) = 0;
     REG8(0x00119DF4UL) = 0;
     REG8(0x00119DF3UL) = 0;
     REG8(0x00119DF2UL) = 0;
@@ -130,6 +132,7 @@ void motor_b_init(void)
  * bits the controller does not own are masked off by NDERB. */
 void motor_c_init(void)
 {
+    REG8(0xFFFED7UL) = 0;
     REG8(0x00119DFAUL) = 0;
     REG8(0x00119DF9UL) = 0;
     REG8(0x00119DF8UL) = 0;
@@ -154,6 +157,7 @@ void motor_d_init(void)
 {
     u8 v;
 
+    REG8(0xFFFED1UL) = 0;
     REG8(0x00119DFFUL) = 0;
     REG8(0x00119DFEUL) = 0;
     REG8(0x00119DFDUL) = 0;
