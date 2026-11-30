@@ -48,3 +48,6 @@ app.*.map.json
 # firmware puts things in it. Session state, not source.
 eeprom.json
 bernina_artista180/artista180_v1_flat.bin
+
+# cached disassemblies made by applicationv1/tools
+bernina_artista180/applicationv1/.asmcache/

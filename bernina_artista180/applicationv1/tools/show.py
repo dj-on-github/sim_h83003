@@ -28,26 +28,23 @@ ANALYSIS = f'{ROOT}/applicationv1/analysis'
 def _cache_dir():
     """Where the cached disassemblies live.
 
-    The path below was one session's scratchpad, written in by hand, and it
-    will not exist in the next one -- the directory carries a session id.
-    APPV1_CACHE or the first scratchpad that is actually there wins, and
-    failing both it falls back to the system temp directory. Nothing here is
-    precious: every file in it is regenerated from the images on demand.
+    Deterministic on purpose. An earlier version globbed
+    /private/tmp/claude-*/.../scratchpad and took the highest by name, which
+    picked a DIFFERENT session's cache -- one holding a v1_full.asm of
+    another 4 MB shape -- and every call in it read as no calls at all. A
+    cache that silently answers with somebody else's data is worse than no
+    cache, so there is no guessing here: APPV1_CACHE if it is set, else a
+    gitignored directory beside the tree, which is regenerated on demand.
     """
-    import glob as _glob
-    import tempfile as _tempfile
     named = os.environ.get('APPV1_CACHE')
     if named:
+        os.makedirs(named, exist_ok=True)
         return named
-    for cand in sorted(_glob.glob(
-            '/private/tmp/claude-*/-Users-*-sim-h83003/*/scratchpad'),
-            reverse=True):
-        if os.path.isdir(cand):
-            return cand
-    out = os.path.join(_tempfile.gettempdir(), 'appv1-asm-cache')
+    out = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        '.asmcache')
     os.makedirs(out, exist_ok=True)
     return out
-
 SCRATCH = _cache_dir()
 CASES = f'{ROOT}/applicationv2/routines.json'
 
