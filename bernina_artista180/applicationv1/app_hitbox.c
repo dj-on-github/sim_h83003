@@ -932,8 +932,12 @@ void message_show_held(u16 msg)
  */
 static u32 hitbox_list_is_patterns(u32 list)
 {
+    /* H'20E612 to H'20E644: five comparisons, and the fourth is
+     * H'11A654, not H'11A650 again. The port repeated the second one, so a
+     * list whose address is the word at H'11A654 read as "not patterns" and
+     * took the other branch of hitbox_fill_from_list entirely. */
     return (list == 0x00119E48UL || list == REG32(0x0011A650UL) ||
-            list == 0x0011A6D2UL || list == REG32(0x0011A650UL) ||
+            list == 0x0011A6D2UL || list == REG32(0x0011A654UL) ||
             list == REG32(0x0011A658UL));
 }
 
