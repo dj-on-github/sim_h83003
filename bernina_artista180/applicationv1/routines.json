@@ -4266,6 +4266,46 @@
    "fillBase": "f660"
   },
   {
+   "name": "sew_variant_select (bit 7 of H'115C80 up)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203F8A"
+   },
+   "rebuilt": {
+    "symbol": "_sew_variant_select"
+   },
+   "fillBase": "f660",
+   "fill": {
+    "115C80:1": "80"
+   }
+  },
+  {
+   "name": "sew_variant_select (bit 0 of H'110D0B down -- the clearing arm)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "203F8A"
+   },
+   "rebuilt": {
+    "symbol": "_sew_variant_select"
+   },
+   "fillBase": "f660",
+   "fill": {
+    "110D0B:1": "00"
+   }
+  },
+  {
    "name": "sew_variant_service",
    "boot": 1900000,
    "seed": {
@@ -4315,6 +4355,26 @@
     "symbol": "_sew_mode_bit_service"
    },
    "fillBase": "f663"
+  },
+  {
+   "name": "sew_mode_bit_service (bit 7 of H'FFFEF8 down)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "204070"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mode_bit_service"
+   },
+   "fillBase": "f663",
+   "fill": {
+    "FFFEF8:1": "00"
+   }
   },
   {
    "name": "sew_edge_off_b",
@@ -4383,6 +4443,26 @@
     "symbol": "_sew_latch_7D4_7"
    },
    "fillBase": "f668"
+  },
+  {
+   "name": "sew_latch_7D4_7 (a non-zero nibble -- sew_edge_off_b)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "200D1E"
+   },
+   "rebuilt": {
+    "symbol": "_sew_latch_7D4_7"
+   },
+   "fillBase": "f667",
+   "fill": {
+    "FFFEF9:1": "05"
+   }
   },
   {
    "name": "sew_busy_release",
@@ -15810,6 +15890,38 @@
    "fillBase": "f274"
   },
   {
+   "name": "queue_entry_facing (the switch up -- the live bits, not the entry's)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "22317E",
+    "regs": {
+     "er6": "0001"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_queue_entry_facing",
+    "regs": {
+     "er0": "1"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f274",
+   "fill": {
+    "1158DE:1": "01",
+    "FFFEF6:1": "C0"
+   }
+  },
+  {
    "name": "text_draw (left)",
    "boot": 1900000,
    "seed": {},
@@ -16933,6 +17045,31 @@
     }
    },
    "fillBase": "f797"
+  },
+  {
+   "name": "message_beep (it makes one -- twice)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20DBF0",
+    "regs": {
+     "er6": "0000"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_message_beep",
+    "regs": {
+     "er0": "0"
+    }
+   },
+   "fillBase": "f796",
+   "fill": {
+    "57B0F4:1": "01",
+    "57B0F5:1": "02"
+   }
   },
   {
    "name": "queue_group_restart",
@@ -50631,6 +50768,23 @@
     "result": "r0l"
    },
    "fillBase": "f123"
+  },
+  {
+   "name": "menu_six_categories (no press)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "213CAC",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_menu_six_categories",
+    "result": "r0l"
+   },
+   "fillBase": "f242"
   },
   {
    "name": "menu_twelve_choice (nothing chosen, box 11)",
