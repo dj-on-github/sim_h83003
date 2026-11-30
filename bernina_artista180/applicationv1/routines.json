@@ -46201,6 +46201,340 @@
    "fillBase": "f204"
   },
   {
+   "name": "hitbox_fill_boxed_from_list (the item table by its own address)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "20E842",
+    "regs": {
+     "er6": "1"
+    },
+    "stack": {
+     "4": "2:04",
+     "6": "2:01",
+     "8": "4:00119E48"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_hitbox_fill_boxed_from_list",
+    "regs": {
+     "er0": "1",
+     "er1": "4",
+     "er2": "1"
+    },
+    "stack": {
+     "4": "4:00119E48"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f204",
+   "fill": {
+    "119E48:1": "00",
+    "119E49:1": "06",
+    "119E4A:1": "00",
+    "119E4B:1": "03",
+    "119E4C:1": "00",
+    "119E4D:1": "04",
+    "119E4E:1": "00",
+    "119E4F:1": "05"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "hitbox_fill_boxed_from_list (the item table by the pointer)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "20E842",
+    "regs": {
+     "er6": "1"
+    },
+    "stack": {
+     "4": "2:04",
+     "6": "2:01",
+     "8": "4:00116000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_hitbox_fill_boxed_from_list",
+    "regs": {
+     "er0": "1",
+     "er1": "4",
+     "er2": "1"
+    },
+    "stack": {
+     "4": "4:00116000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f204",
+   "fill": {
+    "11A650:1": "00",
+    "11A651:1": "11",
+    "11A652:1": "60",
+    "11A653:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "hitbox_fill_boxed_from_list (the picture table)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "20E842",
+    "regs": {
+     "er6": "1"
+    },
+    "stack": {
+     "4": "2:04",
+     "6": "2:01",
+     "8": "4:00116000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_hitbox_fill_boxed_from_list",
+    "regs": {
+     "er0": "1",
+     "er1": "4",
+     "er2": "1"
+    },
+    "stack": {
+     "4": "4:00116000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f204",
+   "fill": {
+    "11A650:4": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "hitbox_fill_boxed_from_list (a slot of nought)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "20E842",
+    "regs": {
+     "er6": "1"
+    },
+    "stack": {
+     "4": "2:04",
+     "6": "2:01",
+     "8": "4:00116000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_hitbox_fill_boxed_from_list",
+    "regs": {
+     "er0": "1",
+     "er1": "4",
+     "er2": "1"
+    },
+    "stack": {
+     "4": "4:00116000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f204",
+   "fill": {
+    "11A650:4": "00",
+    "116002:1": "00",
+    "116003:1": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "hitbox_fill_boxed_from_list (the value past the length)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "20E842",
+    "regs": {
+     "er6": "1"
+    },
+    "stack": {
+     "4": "2:04",
+     "6": "2:06",
+     "8": "4:00116000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_hitbox_fill_boxed_from_list",
+    "regs": {
+     "er0": "1",
+     "er1": "4",
+     "er2": "6"
+    },
+    "stack": {
+     "4": "4:00116000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f204",
+   "fill": {
+    "11A650:4": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "hitbox_fill_boxed_from_list (one box only)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "20E842",
+    "regs": {
+     "er6": "2"
+    },
+    "stack": {
+     "4": "2:02",
+     "6": "2:01",
+     "8": "4:00116000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_hitbox_fill_boxed_from_list",
+    "regs": {
+     "er0": "2",
+     "er1": "2",
+     "er2": "1"
+    },
+    "stack": {
+     "4": "4:00116000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f204",
+   "fill": {
+    "11A650:4": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "hitbox_fill_boxed_from_list (the first past the last)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "20E842",
+    "regs": {
+     "er6": "4"
+    },
+    "stack": {
+     "4": "2:02",
+     "6": "2:01",
+     "8": "4:00116000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_hitbox_fill_boxed_from_list",
+    "regs": {
+     "er0": "4",
+     "er1": "2",
+     "er2": "1"
+    },
+    "stack": {
+     "4": "4:00116000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f204",
+   "fill": {
+    "11A650:4": "00"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "hitbox_fill_boxed_from_list (a box handed over, style four)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "20E842",
+    "regs": {
+     "er6": "1"
+    },
+    "stack": {
+     "4": "2:04",
+     "6": "2:01",
+     "8": "4:00116000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_hitbox_fill_boxed_from_list",
+    "regs": {
+     "er0": "1",
+     "er1": "4",
+     "er2": "1"
+    },
+    "stack": {
+     "4": "4:00116000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f204",
+   "fill": {
+    "11A650:4": "00",
+    "0E2023:1": "04",
+    "0E2035:1": "04"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
    "name": "max_speed_screen (first pass)",
    "boot": 1900000,
    "seed": {},
