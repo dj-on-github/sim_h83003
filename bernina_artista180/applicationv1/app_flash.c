@@ -436,6 +436,14 @@ void item_list_reset(void)
  *
  * Nothing in this build calls it: V2's only caller is settings_save, and
  * V1's calls item_list_reset there. */
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere, and the record base is V2's: V1's pattern records
+ * are the TEN-byte block at H'57D000 -- pattern_defaults_load,
+ * pattern_settings_write and the four default-restores are its only users
+ * -- and H'57C6D6 is named nowhere in V1's image. H'201A16 is V2's address
+ * as well.
+ */
 void stitch_records_clear(void)
 {
     u8  zero = 0x00;

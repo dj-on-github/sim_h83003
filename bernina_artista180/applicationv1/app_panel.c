@@ -1519,6 +1519,11 @@ done:
  * block settings_save copies out to flash. The index is worked out in
  * sixteen bits and then zero-extended, so a record number past H'1999 wraps
  * rather than running off the end. */
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere, and H'57C6D6 is V2's record base: V1 keeps the
+ * pattern records at H'57D000, ten bytes each.
+ */
 u8 stitch_record_kind(u16 n)
 {
     return REG8(0x0057C6D6UL + (u32)(u16)(10 * n));

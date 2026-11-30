@@ -719,6 +719,13 @@ void pattern_state_reset(void)
  * of record +2/+3 and +4/+5 is used depends on bit 6 of H'115D95, the
  * alternate-mode flag: the record carries both sets and the mode picks one.
  */
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere, and both ends are V2's: the record base H'57C6D6
+ * and the working copy H'0E4010. V1's records are the ten-byte block at
+ * H'57D000 and its working copies are the H'10-byte records at H'115DAE,
+ * which sew_params_from_working and sew_params_to_working move.
+ */
 void stitch_working_load(u16 n, u8 announce)
 {
     const u32 src  = 0x0057C6D6UL + (u32)(u16)(10 * n);
@@ -767,6 +774,11 @@ void stitch_working_load(u16 n, u8 announce)
 /* H'201F2E. The same nine the other way, a byte at a time through the boot
  * rom's flash writer, with bit 5 of H'110D05 held up for the length of it.
  * Byte 0 of the record goes to 1, which is what marks the slot as used. */
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere; the mirror of stitch_working_load above, and V2's
+ * for the same two reasons.
+ */
 void stitch_working_save(u16 n)
 {
     const u32 dst  = 0x0057C6D6UL + (u32)(u16)(10 * n);
