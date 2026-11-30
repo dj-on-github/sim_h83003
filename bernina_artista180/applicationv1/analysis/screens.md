@@ -67,3 +67,35 @@ percent. V1 is a different program and 59.7% is close to the true figure.
 pairs instructions that really do differ, and the data map draws its votes
 from the operands of paired instructions. The measurement above was run
 standalone, not through `align.py`.)
+
+## The table itself
+
+Read out of the image at H'21DDB4, 72 longwords, index = screen number.
+Every one of these is the inline block `screen_dispatch` jumps to, which is
+what each `screen_body_XX` in `app_body.c` is a transcription of. The port
+carried V2's addresses on thirteen of them -- H'2245A8, H'224670, H'22483C,
+H'226C08, H'224738, H'225D82, H'225A44, H'225AEA, H'225B90, H'225C36,
+H'225CDC, H'2256CA and H'224944 -- all of which sit above V1's dispatch and
+none of which V1 reaches.
+
+    00 H'21DED4   10 H'21F314   20 H'220674   30 H'21E40E   40 H'2217E6
+    01 H'221172   11 H'21F3F6   21 H'22071A   31 H'221740   41 H'2219BC
+    02 H'21DF34   12 H'21F85C   22 H'22078E   32 H'221274   42 H'221AA0
+    03 H'21E1AE   13 H'21F93C   23 H'21FC98   33 H'221362   43 H'221CC6
+    04 H'21E1AE   14 H'21FA36   24 H'21FD3E   34 H'221362   44 H'21E40E
+    05 H'21E6DE   15 H'21FB30   25 H'21E86E   35 H'221362   45 H'21E40E
+    06 H'21E7A6   16 H'21FBF2   26 H'21E936   36 H'221362   46 H'221DC8
+    07 H'21DF34   17 H'21FF30   27 H'2207CE   37 H'21FDE4   47 H'221DC8
+    08 H'21E9FE   18 H'2200C6   28 H'2208CE   38 H'21FE8A
+    09 H'21EBFA   19 H'2202FA   29 H'2209B2   39 H'21F4A0
+    0A H'21ECF4   1A H'2203C0   2A H'220A70   3A H'21F590
+    0B H'21F0F6   1B H'22041A   2B H'220B7A   3B H'21F652
+    0C H'21EDA2   1C H'220474   2C H'220D1A   3C H'21F700
+    0D H'21EF4C   1D H'22051A   2D H'220E68   3D H'21F7AE
+    0E H'21F140   1E H'220562   2E H'220FAA   3E H'21EAFE
+    0F H'21F208   1F H'2205CE   2F H'221058   3F H'221EE2
+
+H'221EE2 is the dispatch's own epilogue, so screen H'3F has no body -- which
+is the swap the section above describes. Screens H'03 and H'04 share one
+block, as do H'33 to H'36, H'30 with H'44 and H'45, H'02 with H'07, and
+H'46 with H'47.

@@ -1935,19 +1935,21 @@ static void menu_screen_lay_out(u32 block)
     }
 }
 
+/* H'21E6DE, screen H'05. */
 void screen_body_05(void)
 {
     menu_screen_lay_out(0x00112C66UL);
     (void)menu_six_categories();
 }
 
+/* H'21E7A6, screen H'06. */
 void screen_body_06(void)
 {
     menu_screen_lay_out(0x001170EEUL);
     (void)menu_ten_categories();
 }
 
-/* H'2245A8 and H'224670, screens H'25 and H'26: the same again with their
+/* H'21E86E and H'21E936, screens H'25 and H'26: the same again with their
  * own backgrounds and their own press handlers. */
 void screen_body_25(void)
 {
@@ -1955,13 +1957,14 @@ void screen_body_25(void)
     menu_category();
 }
 
+/* H'21E936, screen H'26. */
 void screen_body_26(void)
 {
     menu_screen_lay_out(0x001171C2UL);
     (void)menu_five_categories();
 }
 
-/* H'22483C, screen H'3E: a message put up and waited on.
+/* H'21EAFE, screen H'3E: a message put up and waited on.
  *
  * The picture is blitted into the scratch buffer, the same rectangle is
  * blacked out in the back one, and the piece is copied into the front. It
@@ -2190,6 +2193,7 @@ static void pick_screen_lay_out(u32 block, u16 offset)
                 REG16(0x0011A66CUL), LCD_SCRATCH, LCD_FRAME_A);
 }
 
+/* H'21F4A0, screen H'39. */
 void screen_body_39(void)
 {
     if (REG8(0x0011A661UL) != 0) {
@@ -2202,6 +2206,7 @@ void screen_body_39(void)
     (void)pick_screen_1(0x00);
 }
 
+/* H'21F652, screen H'3B. */
 void screen_body_3B(void)
 {
     if (REG8(0x0011A661UL) != 0) {
@@ -2212,6 +2217,7 @@ void screen_body_3B(void)
     (void)pick_screen_2(0x00);
 }
 
+/* H'21F700, screen H'3C. */
 void screen_body_3C(void)
 {
     if (REG8(0x0011A661UL) != 0) {
@@ -2222,6 +2228,7 @@ void screen_body_3C(void)
     (void)pick_screen_3(0x00);
 }
 
+/* H'21F7AE, screen H'3D. */
 void screen_body_3D(void)
 {
     if (REG8(0x0011A661UL) != 0) {
@@ -2287,6 +2294,7 @@ static void plain_picture_lay_out(u32 picture)
     speed_number_draw(0x01);
 }
 
+/* H'2203C0, screen H'1A. */
 void screen_body_1A(void)
 {
     if (REG8(0x0011A661UL) != 0) {
@@ -2298,6 +2306,7 @@ void screen_body_1A(void)
     (void)pedal_test_screen();
 }
 
+/* H'22041A, screen H'1B. */
 void screen_body_1B(void)
 {
     if (REG8(0x0011A661UL) != 0) {
@@ -2444,7 +2453,7 @@ void screen_body_10(void)
 
 
 
-/* H'226C08 and H'2209B2, screens H'28 and H'29: two settings screens.
+/* H'2208CE and H'2209B2, screens H'28 and H'29: two settings screens.
  *
  * Both wipe the two buffers *after* the picture has gone into the scratch
  * one rather than before, which is only visible if something else was
@@ -2482,6 +2491,7 @@ void screen_body_28(void)
     (void)setting_toggle_C7(0x00);
 }
 
+/* H'2209B2, screen H'29. */
 void screen_body_29(void)
 {
     if (REG8(0x0011A661UL) != 0) {
@@ -2542,6 +2552,7 @@ static void setting_screen_lay_out(u32 block)
                 REG16(0x0011A66CUL), LCD_SCRATCH, LCD_FRAME_A);
 }
 
+/* H'220A70, screen H'2A. */
 void screen_body_2A(void)
 {
     if (REG8(0x0011A661UL) != 0) {
@@ -2570,7 +2581,7 @@ void screen_body_2C(void)
     bar_needle((u16)REG8(0x00FFFEECUL), 0x00, LCD_FRAME_A, 0x02);
 }
 
-/* H'224738, screen H'08: the big packed picture.
+/* H'21E9FE, screen H'08: the big packed picture.
  *
  * The only screen that both remembers where it came from on the way in and
  * draws its background with the LZW decoder. The picture goes into the
@@ -2677,7 +2688,7 @@ void screen_body_2E(void)
     (void)panel_marks_screen(0x00);
 }
 
-/* H'225D82 and H'2200C6, screens H'17 and H'18: the service screens.
+/* H'21FF30 and H'2200C6, screens H'17 and H'18: the service screens.
  *
  * Both have the ordinary block-and-picture lay-out, both fill their boxes
  * from the same two lists, and both draw the two bars, the width strip, the
@@ -2727,6 +2738,7 @@ void screen_body_17(void)
     (void)main_menu_screen();
 }
 
+/* H'2200C6, screen H'18. */
 void screen_body_18(void)
 {
     if (REG8(0x0011A661UL) != 0) {
@@ -3055,6 +3067,7 @@ static u8 alphabet_pair_b(void)
     return (u8)(REG8(0x00115883UL) >= 0x33 && REG8(0x00115883UL) <= 0x34);
 }
 
+/* H'221362, screens H'33 and H'34 and H'35 and H'36. */
 void screen_body_33(void)
 {
     if (REG8(0x0011A661UL) != 0) {
@@ -3675,7 +3688,7 @@ void screen_body_1F(void)
     (void)module_settings_screen();
 }
 
-/* H'226EC0, screen H'2B: the three sewing settings with both bars and the
+/* H'220B7A, screen H'2B: the three sewing settings with both bars and the
  * width strip beside them.
  *
  * The background comes out of the block as a bitmap, not a run-length
@@ -4539,7 +4552,7 @@ void service_marks_draw(u8 fresh)
     }
 }
 
-/* H'225CDC, screen H'38: the module's pattern list.
+/* H'21FE8A, screen H'38: the module's pattern list.
  *
  * The same plain lay-out as H'1F -- the picture unpacked before the back
  * buffer is wiped -- and then the whole of the screen is H'227CD4.
@@ -4569,7 +4582,7 @@ void screen_body_38(void)
     module_pattern_screen();
 }
 
-/* H'225C36, screen H'37: the module sewing screen.
+/* H'21FDE4, screen H'37: the module sewing screen.
  *
  * The same plain lay-out as H'1F and H'38, with the block at H'117B64, and
  * then the whole of the screen is H'227AE0.
@@ -4600,7 +4613,7 @@ void screen_body_37(void)
 }
 
 
-/* H'225B90, screen H'24: the design turned and mirrored.
+/* H'21FD3E, screen H'24: the design turned and mirrored.
  *
  * The same plain lay-out as H'1F, H'37 and H'38, with the block at
  * H'1179C8, and then the whole of the screen is H'2278FE.
@@ -4630,7 +4643,7 @@ void screen_body_24(void)
     module_turn_screen();
 }
 
-/* H'225AEA, screen H'23: the module's sewing panel.
+/* H'21FC98, screen H'23: the module's sewing panel.
  *
  * The same plain lay-out as H'1F, H'24, H'37 and H'38, with the block at
  * H'117970, and then the whole of the screen is H'22EBCC.
@@ -4667,10 +4680,10 @@ void screen_body_23(void)
  */
 
 
-/* H'225A44, screen H'16: the module's size and speed settings.
+/* H'21FBF2, screen H'16: the module's size and speed settings.
  *
  * The same plain lay-out as the rest of the cluster, with the block at
- * H'1178D0, and then the whole of the screen is H'226568.
+ * H'1178D0, and then the whole of the screen is H'226562.
  */
 void screen_body_16(void)
 {
@@ -4796,7 +4809,7 @@ void screen_body_13(void)
     module_pick_screen_b();
 }
 
-/* H'2256CA, screen H'12: which kind of pattern to pick.
+/* H'21F85C, screen H'12: which kind of pattern to pick.
  *
  * The plain lay-out with the block at H'11749E, and then two things the rest
  * of the cluster does not do: box three is put into state H'02 as the screen
@@ -4968,7 +4981,7 @@ void stitch_number_screen(u8 arrived)
               0x0002, 0x00, (const u8 *)0x00114A88UL);
 }
 
-/* H'224944, screen H'09: the stitch length typed as a number.
+/* H'21EBFA, screen H'09: the stitch length typed as a number.
  *
  * Its block is at H'115DE2, and unlike the rest of the cluster it clears the
  * back buffer with a filled rectangle rather than a whole-buffer fill before
