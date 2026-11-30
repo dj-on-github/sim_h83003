@@ -1858,3 +1858,47 @@ Nothing is left to chase in the port's own code.
 The point of writing this down is that the two claims that were WRONG
 looked exactly as convincing as these seven, and the only thing that told
 them apart was `--map` and a disassembly.
+
+A merged pair of arms: module_size_step
+---------------------------------------
+
+`module_size_step(u8 up)` was one function with a flag, and V1's two arms
+are not mirror images. The down arm, H'22572A, sets bit 4 of H'110C8E
+before it moves the two bytes and asks nothing afterwards. The up arm,
+H'2259DA, moves them first, then calls module_hoop_fits -- JSR H'232E20 --
+and on a nought branches to H'225B16, which puts both bytes back and
+returns, skipping the label, H'110C94, H'11EEC3 and the BSET alike. The
+BSET is last there, at H'225B10, not first.
+
+Four differences on one key, and all four only on the path where the design
+would not fit the hoop. The merged version set bit 4 on the way in, kept
+the larger bytes, drew the label and asked for the message.
+
+The case that catches it puts the hoop at one in both dimensions -- a fill
+of H'0001 at H'115C5A and H'115C5C -- so module_hoop_fits cannot answer
+anything but nought, and its twin uses H'0FA0 for the path that does fit.
+Against the merged version the first fails on 91 addresses; with the two
+arms written out, 86 of 86 module_hoop_screen cases pass.
+
+**The sister arms were already right, which is what made this findable.**
+module_size_middle, H'225860, has the same shape -- save both bytes, set
+both to H'32, ask module_hoop_fits, put them back on a nought -- and the C
+had it, undo and all, with the BSET at the end. So did module_pct_up, which
+is the single-byte version on the other screen. One arm of a family of four
+behaving differently from the other three is worth a listing read on its
+own.
+
+What sent me there was not a failing case, because there was none: it was
+tools/claimedaddr.py. The comment claimed H'22C86C and H'22CBF6, and both
+are in its "unreached" class -- real V1 code that nothing calls. Reading
+them showed why: H'22C86C is a BNE inside a H'FFFEC0 wait loop and H'22CBF6
+is a BRA. Neither is a routine, so the comment had never been checked
+against V1 at all, and the body had not either.
+
+The general lesson is the one the dead-byte work kept teaching from the
+other direction. A class of report that is "probably fine" gets a blanket
+explanation in a tool's header -- here, "these are static helpers V1 writes
+out inline" -- and the blanket then stands in for reading the entries. Nine
+module routines were in that class. Eight were the blanket; one was this.
+Every entry now carries its own note with the enclosing V1 routine and the
+byte offset into it, so a new entry is visibly new.

@@ -24,13 +24,14 @@ The figures that say how far that has got:
 
 | | |
 | --- | --- |
-| comparison cases | 8,007 |
-| of those, passing | see `tools/check.sh`; the last full run was **8,007 of 8,007** |
+| comparison cases | 8,009 |
+| of those, passing | see `tools/check.sh`; the last full run was **8,009 of 8,009** |
 | cases whose difference is PINNED | 3, all of them screen_body_2B's, and explained below. `"expectDiffer"` names the four addresses that must differ and the value the ORIGINAL leaves at each, so the case passes only on exactly that difference and fails on a fifth address or a changed value |
 | cases that wait for ever and say so | 36, marked `"neitherReturns": true`. Both sides hang in them, which is agreement rather than disagreement, so they PASS now and fail if either side ever returns. Most also have a twin that uses `held` to satisfy the wait and compare the code beyond it |
-| routines a case enters | 933 of the 1,138 in the symbol file |
-| of those, covered to the byte | 922 of the 933 |
-| bytes no case runs, in the 11 that are short | 46. Eighteen are inside libgcc; the other twenty-eight are seven arms, and every one has a checked argument for why nothing can reach it |
+| routines a case enters | 932 of the 1,137 in the symbol file |
+| of those, covered to the byte | 921 of the 932 |
+| bytes no case runs, in the 11 that are short | 46. Eighteen are inside libgcc; the other twenty-eight are seven arms, and every one has a checked argument for why nothing can reach it. Re-measure with `--rebuilt` and watch the step cap -- see the coverage note below, because the figure used to move with the flag |
+| addresses the comments claim, checked | `claimedaddr.py`, `v2addr.py`, `notplaced.py`, `reach.py` and `unentered.py` all report nothing outstanding |
 
 No case enters 205 of the symbols at all. Thirty-six of those are not
 routines -- switch tables, constant pools, gcc clones, libgcc -- and all
@@ -44,12 +45,25 @@ the section header above that. Their doc comments were naming a V2
 address: H'242C44 for module_is_idle, H'242CD8 for stop_key_down, and
 twenty-seven more, all of them past H'23C940 where V1's code ends.
 
-The 68 bytes are spread over seventeen routines and no routine has more
-than ten: menu_repick 10 and module_thumb_page_on 8 are arms already
-annotated as dead by arithmetic, 18 are inside libgcc's own helpers, and
-the rest are fours and twos each with a note of its own --
-service_motor_home's loop_tick, module_service_tail's timer arm,
-module_switches_ask, module_switches_toggle, module_present_edge.
+The 46 bytes are spread over eleven routines and no routine has more than
+ten. The whole list, which `coverage.dart --partial` prints:
+
+    10  menu_repick              the `first == 0' arm, dead by arithmetic
+     8  module_thumb_page_on     two arms, likewise
+     8  __clzsi2                 libgcc
+     4  __mulsi3                 libgcc
+     4  __gtsf2                  libgcc
+     2  __unpack_f               libgcc
+     2  adc_convert_polled       the spin that runs out of budget
+     2  build_item_list          both categories H'01 at once
+     2  draw_hline               colour 1, which the original leaves to
+                                 whatever the caller's register held
+     2  isr_motors_12_body       gcc's signed divide, the INC that cannot
+                                 fire
+     2  alphabet_pair_b          only asked after pair_a has said no
+
+Not one of them is a module or a link routine: that family is covered to
+the byte.
 
 It was 464 bytes over nine routines in the module link family when this
 section was written, then 250 over twenty-one. What shrank it is the `held`
@@ -68,6 +82,31 @@ the four cases that mark where it stops being honest.
 
 The rest is still read instruction by instruction in the original instead,
 which is how module_hoop_home's one real difference was found.
+
+### The module link family, as it stands
+
+Everything above is measurement, and for this family the measurement is now
+complete:
+
+  * 337 routines match `^(module_|link_|rx_|tx_|itu1_|rom_host)`, 290 of
+    them reachable from the firmware's entries, and `tools/reach.py`
+    confirms every one of the other 47 against the call graph rather than
+    against its comment.
+  * not one of them is in `coverage.dart --partial`'s list, so each
+    reachable one is covered to the byte.
+  * all nine that `claimedaddr.py` had in its "unreached" class now name
+    the V1 routine they are inside and the offset into it.
+  * `link_claim` and the fourteen places that read H'114D71 are the last of
+    V2's link-owner machinery, and all of them sit in routines nothing
+    reaches. What V1 has instead -- H'110CDB, H'110CBA, H'110CD5 and
+    H'110CD6, written and read in the open -- is in the build at every one
+    of the ten addresses `link_claim`'s comment lists.
+
+The one real difference the family still had was `module_size_step`, which
+the port had written as a single function with an `up` flag where V1 has
+two arms that are not mirror images: the up arm asks `module_hoop_fits`
+after it moves the bytes and puts them back when the answer is no.
+`analysis/failure_kinds.md` has it.
 
 ### Three calls the C was getting wrong
 
