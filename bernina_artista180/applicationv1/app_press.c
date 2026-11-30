@@ -1009,6 +1009,9 @@ static void help_screen_37(u16 v)
  * rather than from the value itself. Field H'14 of the descriptor is the
  * kind and field H'17 the category, and the category is the fallback.
  */
+/* ADDRESS IS RIGHT, and not an entry: H'2126CC is 24 bytes into H'2126B4
+ * and is reached by the branch out of the kind test, the arm before it
+ * ending in BRA H'212D5A. Nothing calls it. */
 static void help_by_pattern(u16 v)
 {
     const u32 rec = ITEM_TABLE +

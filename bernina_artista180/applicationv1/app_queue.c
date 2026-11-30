@@ -1796,6 +1796,9 @@ void pattern_make_current(void)
 /* H'2055EC and H'20579A, the same six instructions twice over: the group
  * start is the position after the first when the position is the first or
  * the one after it, and otherwise queue_group_start walks back for it. */
+/* ADDRESS IS RIGHT, and neither of the two is an entry: H'2055EC is 170
+ * bytes into H'205542 and H'20579A is the second copy. "The same six
+ * instructions twice over" is what the C factored into one routine. */
 static void selection_group_start(void)
 {
     if (QUEUE_POS == QUEUE_FIRST || (u16)(QUEUE_FIRST + 1) == QUEUE_POS) {
@@ -1808,6 +1811,8 @@ static void selection_group_start(void)
 /* H'20563A and H'2056EA, also twice over: the current pattern taken from
  * the entry at the position -- its first word masked with H'03FF plus its
  * byte H'0A -- with the panel told and bit 7 of H'110D08 raised to say so. */
+/* ADDRESS IS RIGHT, and not an entry either: H'20563A is 30 bytes into
+ * H'20561C, with H'2056EA the second copy. */
 static void selection_take_position(void)
 {
     const u8 off = REG8(queue_entry(QUEUE_POS) + 0x0A);

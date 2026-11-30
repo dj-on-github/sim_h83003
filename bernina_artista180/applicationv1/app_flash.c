@@ -38,6 +38,12 @@
 /* H'20EA98, H'20EBBC, H'20ECFA and H'20EE38 hold H'0F, H'11, H'10 and H'0F:
  * all four categories run one lower than V2's H'10, H'12, H'11 and H'10,
  * the same shift the category numbering carries everywhere else here. */
+/* ADDRESS IS RIGHT, and none of the four is an entry: they are the four CMP
+ * constants inside scan_items, H'20EA48, which is where V1 asks this
+ * question -- 80, 372, 690 and 1008 bytes in. The C has one routine because
+ * the four tests are the same shape; V1 writes the test out at each of the
+ * four walks. tools/claimedaddr.py reports the first of them "unreached"
+ * for that reason, and there is nothing to reach. */
 static int category_wanted(u8 category, int list)
 {
     switch (list) {
@@ -74,6 +80,9 @@ static int item_wanted(u32 table, int i, u8 category, int list)
  * landed H'460000 away from the original's. Two hundred and eighty-six
  * bytes of difference, and scan_items was being written off as a
  * representation difference in the pointers. */
+/* ADDRESS IS RIGHT, and not an entry: 204 bytes into scan_items, H'20EA48.
+ * V1 has no routine here either -- the four MOV.L sites the paragraph above
+ * names are the whole of it, one at each list. */
 static u32 list_base(u32 slot)
 {
     return slot == 0 ? MENU_LIST : REG32(slot);

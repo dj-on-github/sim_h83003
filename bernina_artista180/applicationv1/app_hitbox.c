@@ -37,6 +37,9 @@ static void item_preview_clear(void)
  * H'20EFC4 goes straight from the unpack to the loops: the panel is NOT
  * cleared first, where the whole-pattern arm does clear it. V2 clears on
  * both. */
+/* ADDRESS IS RIGHT, and not an entry: 96 bytes into item_preview, H'20EF36,
+ * which is what "inlined in item_preview" above means. Nothing calls
+ * H'20EF96; the arm is reached by a branch from the kind test. */
 void item_preview_stitch(u16 item)
 {
     short sy, dx, sx, dy;

@@ -44,6 +44,11 @@ void app_init(void)
  * it is a single instruction branching to itself. Reproduced exactly. */
 /* NOT ENTERED BY ANY CASE. Its one caller is alt_entry, which is an
  * entry point and is never entered either. */
+/* ADDRESS IS RIGHT. V1 at H'200790 is `BRA H'200790', the one instruction
+ * the comment above describes, and it sits immediately after memory_check's
+ * RTS at H'20078E. alt_entry JUMPS here rather than calling, so no JSR, BSR
+ * or table entry names it and tools/claimedaddr.py can only report it
+ * "unreached". */
 void app_main(void)
 {
     for (;;) {
@@ -994,7 +999,13 @@ void isr_itu4_a_body(void)
  * only a change is written through to H'FFFED1/3/5/7. Each has a ceiling,
  * and the first time round each takes the motor out of its parked state.
  */
-/* Three things the port had wrong in all five of these. The waking arm
+/* H'207C4C. ADDRESS IS RIGHT, and the H'207C6A below is a citation rather
+ * than a claim: H'207C4C is the entry -- PUSH.W R5, PUSH.L ER6, then the
+ * BTST #0 of H'110D04 that is this routine's first line -- and H'207C6A is
+ * the BRA H'207C9A inside the waking arm. tools/claimedaddr.py reads the
+ * first code address out of the block and so had H'207C6A, 30 bytes in.
+ *
+ * Three things the port had wrong in all five of these. The waking arm
  * RETURNS -- H'207C6A, H'207CCA, H'207D6C and H'207DCE all branch to the
  * epilogue -- where V2 falls through to the clamp; none of them clears the
  * "last sent" byte, which V2 does; and three of the five give up outright on

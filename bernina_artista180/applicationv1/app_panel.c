@@ -1293,6 +1293,13 @@ void panel_field_update(u16 which, u8 fresh)
  * H'47, H'49 became H'4D, H'50, H'52. H'7B is in both lists and means
  * different things. analysis/panel_switch.md has the tables.
  */
+/* H'211202. ADDRESS IS RIGHT now; the comment carried H'211212, which is
+ * sixteen bytes in -- the first instruction AFTER the six pushes, reading
+ * `mask' off the frame at @(H'0014,ER7). The entry is the prologue, and a
+ * case naming an address past it pops too much and reads as "the original
+ * did not return", which is what tools/entrycheck.py exists to catch. This
+ * one is static and has no case, so nothing was mis-entered -- but the
+ * address was wrong all the same. */
 static u16 panel_bit(u32 port, u8 mask, u8 step)
 {
     if (step != 0) {
