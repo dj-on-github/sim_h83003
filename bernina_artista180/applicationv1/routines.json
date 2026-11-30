@@ -175268,6 +175268,50 @@
    "uncapped": true
   },
   {
+   "name": "screen 3F, the slot that does nothing (just arrived)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "11A661:1": "00",
+    "115883:1": "3F",
+    "115892:1": "01"
+   },
+   "original": {
+    "addr": "21DD14"
+   },
+   "rebuilt": {
+    "symbol": "_screen_dispatch"
+   },
+   "fillBase": "f257"
+  },
+  {
+   "name": "screen 3F, the slot that does nothing (a plain pass)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "11A661:1": "00",
+    "115883:1": "3F",
+    "115892:1": "01"
+   },
+   "original": {
+    "addr": "21DD14"
+   },
+   "rebuilt": {
+    "symbol": "_screen_dispatch"
+   },
+   "fillBase": "f257"
+  },
+  {
    "name": "module_busy_screen (the way out) [the key H'7C]",
    "boot": 1900000,
    "seed": {
