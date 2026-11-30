@@ -4074,8 +4074,13 @@ void module_design_corners(void)
     w = (short)(long)(sx * (float)(u32)REG16(0x00100BEEUL + idx));
     h = (short)(long)(sy * (float)(u32)REG16(0x00100C26UL + idx));
 
-    ox = (float)(long)(short)REG16(0x00119F72UL + s16) * (5.0f * 0.0759999976f);
-    oy = (float)(long)(short)REG16(0x00119F74UL + s16) * (5.0f * 0.0759999976f);
+    /* H'235342 and H'235362. The centre offsets are the SIGNED BYTE pair in
+     * the H'0C-byte slot record, not V2's words at H'119F72 on a 16-byte
+     * stride, and they carry TEN times the scale of V2's. */
+    ox = (float)(long)(short)(signed char)REG8(0x00115907UL + s16)
+         * (10.0f * 0.0759999976f);
+    oy = (float)(long)(short)(signed char)REG8(0x00115908UL + s16)
+         * (10.0f * 0.0759999976f);
 
     w2 = (short)((short)((short)-w / (short)2) + w);
     h2 = (short)((short)((short)-h / (short)2) + h);
@@ -5369,11 +5374,14 @@ void module_panel_screen(void)
  * own when the slot is the smaller.
  *
  * H'11EF29 and H'11EF2A are the width and the height in hand, and the slot's
- * pair at H'119F66 sits beside them. Either of the slot's being under the one
- * in hand is enough; a slot whose word at H'119F72 is nought is not one that
- * can be measured and is left alone. What it sets is the module's own action
- * code H'0A, and it puts bit 3 of H'11EEC4 down -- the bit a hoop nudge puts
- * up, so this is the other half of that pair.
+ * pair at H'1158FE sits beside them. Either of the slot's being under the one
+ * in hand is enough; a slot whose centre offset is nought is not one that can
+ * be measured and is left alone. What it sets is the module's own action code
+ * H'0A, and it CLEARS H'11EEC4 outright.
+ *
+ * H'22F842: the gate is the SIGNED BYTE at H'115907 in the H'0C-byte slot
+ * record, not V2's word at H'119F72; and H'22F856 is SUB.B R6L,R6L followed
+ * by a store, so the whole byte goes down, not just V2's bit 3.
  */
 void module_size_shrink(void)
 {
@@ -5383,10 +5391,10 @@ void module_size_shrink(void)
         REG8(0x001158FFUL + e) >= REG8(0x0011EF2AUL)) {
         return;
     }
-    if (REG16(0x00119F72UL + e) == 0x0000) return;
+    if (REG8(0x00115907UL + e) == 0x00) return;
 
     REG8(0x00115C49UL) = 0x0A;
-    REG8(0x0011EEC4UL) &= (u8)~0x08;
+    REG8(0x0011EEC4UL) = 0x00;
     REG8(0x0011EF29UL) = REG8(0x001158FEUL + e);
     REG8(0x0011EF2AUL) = REG8(0x001158FFUL + e);
 }
@@ -6087,13 +6095,19 @@ void module_hoop_screen(void)
 }
 
 /* One axis of the fit test at H'2336E8. The corner reaches `reach' from the
- * design's own centre, that centre sits `pos' off the middle of the hoop in
- * tenths, and `lim' is how far the hoop goes. Two millimetres are kept in
- * hand at the edge. */
+ * design's own centre, that centre sits `pos' off the middle of the hoop,
+ * and `lim' is how far the hoop goes. Two millimetres are kept in hand at
+ * the edge.
+ *
+ * H'233944 and H'23398A. `pos' is a SIGNED BYTE in the H'0C-byte slot record
+ * -- H'115907 and H'115908 -- not V2's word at H'119F72 on a 16-byte stride,
+ * and the whole breadth it stands for is TWENTY times it, since the offset
+ * is counted from the centre and the design reaches both ways. */
 static u8 module_turn_clear(u32 pos, u32 lim, float reach)
 {
-    const short off  = (short)(u16)((u16)abs_short((short)REG16(pos))
-                                    * (u16)0x000A);
+    const short off  = (short)(u16)((u16)abs_short(
+                                        (short)(signed char)REG8(pos))
+                                    * (u16)0x0014);
     const short room = (short)(u16)((u16)((u16)REG16(lim)
                                           - (u16)(int)reach) - (u16)0x0016);
 
@@ -6162,8 +6176,8 @@ u8 module_turn_fits(u8 turn)
     y = float_sin(t) * diag;
     if ((long)f2u(y) < 0) y = float_flip(y);
 
-    if (module_turn_clear(0x00119F72UL + s16, 0x00115C5AUL, x) == 0) return 0x00;
-    if (module_turn_clear(0x00119F74UL + s16, 0x00115C5CUL, y) == 0) return 0x00;
+    if (module_turn_clear(0x00115907UL + s16, 0x00115C5AUL, x) == 0) return 0x00;
+    if (module_turn_clear(0x00115908UL + s16, 0x00115C5CUL, y) == 0) return 0x00;
 
     t = ang - corner;
     x = float_cos(t) * diag;
@@ -6171,8 +6185,8 @@ u8 module_turn_fits(u8 turn)
     y = float_sin(t) * diag;
     if ((long)f2u(y) < 0) y = float_flip(y);
 
-    if (module_turn_clear(0x00119F72UL + s16, 0x00115C5AUL, x) == 0) return 0x00;
-    if (module_turn_clear(0x00119F74UL + s16, 0x00115C5CUL, y) == 0) return 0x00;
+    if (module_turn_clear(0x00115907UL + s16, 0x00115C5AUL, x) == 0) return 0x00;
+    if (module_turn_clear(0x00115908UL + s16, 0x00115C5CUL, y) == 0) return 0x00;
 
     return 0x01;
 }

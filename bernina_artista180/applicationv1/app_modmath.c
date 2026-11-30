@@ -611,14 +611,17 @@ u8 module_hoop_fits(void)
     const u8 flip = REG8(a16 + 5);
     const float hoopx = (float)(u32)REG16(0x00115C5AUL);
     const float hoopy = (float)(u32)REG16(0x00115C5CUL);
+    /* H'232F72 and H'232F94. The hoop's centre offset is the SIGNED BYTE
+     * pair at a16 + 9 and a16 + 10 -- bytes H'09 and H'0A of the H'0C byte
+     * record, which is H'115907 and H'115908 -- taken through the signed
+     * long-to-float at H'2006E0 and scaled by TEN. The port had two WORDS
+     * at H'119F72 and H'119F74 on a stride of sixteen, scaled by five, and
+     * neither address occurs once in V1's image. The pair is the same one
+     * module_design_draw plots the design at. */
     const float ox = hoopx / 2.0f
-                   + (float)(long)(short)REG16(0x00119F72UL
-                       + (u32)(long)(short)(u16)((u16)REG8(0x00115C6EUL) << 4))
-                     * 5.0f;
+                   + (float)(long)(short)(signed char)REG8(a16 + 9) * 10.0f;
     const float oy = hoopy / 2.0f
-                   + (float)(long)(short)REG16(0x00119F74UL
-                       + (u32)(long)(short)(u16)((u16)REG8(0x00115C6EUL) << 4))
-                     * 5.0f;
+                   + (float)(long)(short)(signed char)REG8(a16 + 10) * 10.0f;
     float theta = 0.0f, r;
     float cx[4], cy[4];
     short i;
