@@ -534,13 +534,28 @@ did. The three remaining tests in module_panel_screen, the H'11F10C stores,
 pause_button_draw (V2's H'248186, past the end of V1's image) and the tail
 of module_state_machine's state H'0A all went with it.
 
-### H'119F72, still open
+### H'119F72, and where V1 really keeps the hoop centre
 
 H'119F72 and H'119F74, the hoop centre offsets, are in the same position:
 no map entry, and not one appearance in V1's image. They are read in
 module_design_corners, module_hoop_fits and pattern_bounds, all three with
 V2's `slot << 4` on top. V1 keeps the offsets somewhere else and the
 addresses are unfound; the three routines cannot be right until they are.
+
+**Found, and the section is closed.** V1 keeps the pair as the two SIGNED
+BYTES at offsets H'09 and H'0A of the H'0C-byte slot record -- H'115907 and
+H'115908 -- taken through the signed long-to-float at H'2006E0 and scaled by
+TEN, not five. H'232F72 and H'232F94 inside module_hoop_fits are where that
+is written out, and module_design_draw plots the design at the same pair,
+which is what settled it: two routines wanting the same offsets had to be
+reading the same bytes.
+
+All three of the routines named above have moved on. module_hoop_fits reads
+the byte pair. module_design_corners reads the H'0C record. pattern_bounds
+is not in the build at all. The five sites left on H'119F72 are in
+pattern_run_extent and module_slots_clear, and tools/reach.py says both are
+unreachable -- which is the only reason those two keep V2's addresses: they
+are transcription with no V1 entry to translate against.
 
 ### module_running is module_machine_running
 
