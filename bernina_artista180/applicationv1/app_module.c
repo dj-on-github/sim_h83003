@@ -2127,6 +2127,14 @@ u8 module_settings_screen(void)
         screen_switch(0x20, 0x01, 0x00);
         return 0x00;
     }
+    /* NO CASE REACHES THE THREE ARMS BELOW, nor the screen switch in the
+     * H'02 arm above. module_hoop_home answers 1 only if the link stays
+     * quiet through four sends, and module_switches_ask ends in a wait
+     * that only an arriving frame clears, so with nothing on the other end
+     * of the link the first of them never answers and the other two never
+     * come back. The H'05 arm is reachable with the link busy, which is
+     * what the case for it does; with the link quiet its toggle stops in
+     * the same wait and neither side returns, so that case is dropped. */
     if (value == 0x0003) {
         module_switches_ask_12();
         return 0x01;

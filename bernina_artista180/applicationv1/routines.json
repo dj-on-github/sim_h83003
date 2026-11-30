@@ -55236,6 +55236,102 @@
    "fillBase": "f323"
   },
   {
+   "name": "beep_settings_screen (step the pattern, from one)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "1158B6:1": "00",
+    "1158B7:1": "11",
+    "1158B8:1": "AF",
+    "1158B9:1": "82",
+    "FFFED9:1": "3C",
+    "FFFEDA:1": "60",
+    "11AF83:1": "01"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "217F5C",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_beep_settings_screen",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f323"
+  },
+  {
+   "name": "beep_settings_screen (step the pattern, from two)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "1158B6:1": "00",
+    "1158B7:1": "11",
+    "1158B8:1": "AF",
+    "1158B9:1": "82",
+    "FFFED9:1": "3C",
+    "FFFEDA:1": "60",
+    "11AF83:1": "02"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "217F5C",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_beep_settings_screen",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f323"
+  },
+  {
+   "name": "beep_settings_screen (step the pattern, wrapping)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "1158B6:1": "00",
+    "1158B7:1": "11",
+    "1158B8:1": "AF",
+    "1158B9:1": "82",
+    "FFFED9:1": "3C",
+    "FFFEDA:1": "60",
+    "11AF83:1": "03"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "217F5C",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_beep_settings_screen",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f323"
+  },
+  {
    "name": "beep_settings_screen (accept)",
    "boot": 1900000,
    "seed": {},
@@ -55311,6 +55407,157 @@
     "result": "r0l"
    },
    "fillBase": "f137"
+  },
+  {
+   "name": "beep_settings_screen (pick box 3, the setting on)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "5C",
+    "FFFEDA:1": "30",
+    "11AF82:1": "01",
+    "11AF88:1": "01"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "217F5C",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_beep_settings_screen",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f137"
+  },
+  {
+   "name": "beep_settings_screen (pick box 4, the setting on)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "7C",
+    "FFFEDA:1": "30",
+    "11AF82:1": "01",
+    "11AF88:1": "01"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "217F5C",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_beep_settings_screen",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f137"
+  },
+  {
+   "name": "beep_settings_screen (turn off, with a pointer)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "1158B6:1": "00",
+    "1158B7:1": "11",
+    "1158B8:1": "AF",
+    "1158B9:1": "82",
+    "FFFED9:1": "1C",
+    "FFFEDA:1": "60"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "217F5C",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_beep_settings_screen",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f323"
+  },
+  {
+   "name": "beep_settings_screen (turn off, no pointer)",
+   "boot": 1900000,
+   "seed": {},
+   "fill": {
+    "FFFED9:1": "1C",
+    "FFFEDA:1": "60",
+    "1158B6:1": "00",
+    "1158B7:1": "00",
+    "1158B8:1": "00",
+    "1158B9:1": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "217F5C",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_beep_settings_screen",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f323"
+  },
+  {
+   "name": "beep_settings_screen (turn on, with a pointer)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "217F5C",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_beep_settings_screen",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "fillBase": "f323",
+   "fill": {
+    "1158B6:1": "00",
+    "1158B7:1": "11",
+    "1158B8:1": "AF",
+    "1158B9:1": "82",
+    "FFFED9:1": "FC",
+    "FFFEDA:1": "30"
+   }
   },
   {
    "name": "beep_settings_screen (first pass, boxes lit)",
@@ -133280,6 +133527,31 @@
     "result": "r0l"
    },
    "fillBase": "f110"
+  },
+  {
+   "name": "module_settings_screen (the reporting turned over, the link busy)",
+   "boot": 1900000,
+   "steps": 40000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "fill": {
+    "0E501B:1": "05",
+    "110C8E:1": "01"
+   },
+   "original": {
+    "addr": "227EF8",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_settings_screen",
+    "result": "r0l"
+   },
+   "fillBase": "f110",
+   "uncapped": true
   },
   {
    "name": "module_settings_screen (nothing pressed)",
