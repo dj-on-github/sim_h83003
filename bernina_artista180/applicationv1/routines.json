@@ -54899,6 +54899,990 @@
    "fillBase": "f004"
   },
   {
+   "name": "panel_switch (key 4D read)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "4D"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0000",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "4D",
+     "er1": "3",
+     "er2": "0"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004"
+  },
+  {
+   "name": "panel_switch (key 4D read, the bit set)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "4D"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0000",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "4D",
+     "er1": "3",
+     "er2": "0"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004",
+   "fill": {
+    "FFFEF5:1": "04"
+   }
+  },
+  {
+   "name": "panel_switch (key 4D step)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "4D"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0001",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "4D",
+     "er1": "3",
+     "er2": "1"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004"
+  },
+  {
+   "name": "panel_switch (key 4D step, the bit set)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "4D"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0001",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "4D",
+     "er1": "3",
+     "er2": "1"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004",
+   "fill": {
+    "FFFEF5:1": "04"
+   }
+  },
+  {
+   "name": "panel_switch (key 50 read)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "50"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0000",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "50",
+     "er1": "3",
+     "er2": "0"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004"
+  },
+  {
+   "name": "panel_switch (key 50 read, the bit set)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "50"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0000",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "50",
+     "er1": "3",
+     "er2": "0"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004",
+   "fill": {
+    "FFFEF8:1": "01"
+   }
+  },
+  {
+   "name": "panel_switch (key 50 step)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "50"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0001",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "50",
+     "er1": "3",
+     "er2": "1"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004"
+  },
+  {
+   "name": "panel_switch (key 50 step, the bit set)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "50"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0001",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "50",
+     "er1": "3",
+     "er2": "1"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004",
+   "fill": {
+    "FFFEF8:1": "01"
+   }
+  },
+  {
+   "name": "panel_switch (key 50 step, the box greyed)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "50"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0001",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "50",
+     "er1": "3",
+     "er2": "1"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004",
+   "fill": {
+    "0E2022:1": "05",
+    "0E2034:1": "05",
+    "0E2046:1": "05"
+   }
+  },
+  {
+   "name": "panel_switch (key 52 read)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "52"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0000",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "52",
+     "er1": "3",
+     "er2": "0"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004"
+  },
+  {
+   "name": "panel_switch (key 52 read, the nibble at one)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "52"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0000",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "52",
+     "er1": "3",
+     "er2": "0"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004",
+   "fill": {
+    "FFFEF6:1": "01"
+   }
+  },
+  {
+   "name": "panel_switch (key 52 step)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "52"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0001",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "52",
+     "er1": "3",
+     "er2": "1"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004"
+  },
+  {
+   "name": "panel_switch (key 52 step, the nibble at one)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "52"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0001",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "52",
+     "er1": "3",
+     "er2": "1"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004",
+   "fill": {
+    "FFFEF6:1": "01"
+   }
+  },
+  {
+   "name": "panel_switch (key 52 step, the nibble at three)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "52"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0001",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "52",
+     "er1": "3",
+     "er2": "1"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004",
+   "fill": {
+    "FFFEF6:1": "03"
+   }
+  },
+  {
+   "name": "panel_switch (key 73 read)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "73"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0000",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "73",
+     "er1": "3",
+     "er2": "0"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004",
+   "fill": {
+    "FFFEEA:1": "05"
+   }
+  },
+  {
+   "name": "panel_switch (key 73 step from five)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "73"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0001",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "73",
+     "er1": "3",
+     "er2": "1"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004",
+   "fill": {
+    "FFFEEA:1": "05"
+   }
+  },
+  {
+   "name": "panel_switch (key 73 step from nought)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "73"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0001",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "73",
+     "er1": "3",
+     "er2": "1"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004",
+   "fill": {
+    "FFFEEA:1": "00"
+   }
+  },
+  {
+   "name": "panel_switch (key 74 read)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "74"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0000",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "74",
+     "er1": "3",
+     "er2": "0"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004",
+   "fill": {
+    "FFFEEA:1": "05"
+   }
+  },
+  {
+   "name": "panel_switch (key 74 step from five)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "74"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0001",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "74",
+     "er1": "3",
+     "er2": "1"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004",
+   "fill": {
+    "FFFEEA:1": "05"
+   }
+  },
+  {
+   "name": "panel_switch (key 74 step at the cap)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "74"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0001",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "74",
+     "er1": "3",
+     "er2": "1"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004",
+   "fill": {
+    "FFFEEA:1": "0A"
+   }
+  },
+  {
+   "name": "panel_switch (key 74 step past the cap)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "74"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0001",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "74",
+     "er1": "3",
+     "er2": "1"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004",
+   "fill": {
+    "FFFEEA:1": "0B"
+   }
+  },
+  {
+   "name": "panel_switch (key 80 read)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "80"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0000",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "80",
+     "er1": "3",
+     "er2": "0"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004"
+  },
+  {
+   "name": "panel_switch (key 80 step)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "80"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0001",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "80",
+     "er1": "3",
+     "er2": "1"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004"
+  },
+  {
+   "name": "panel_switch (key 80 step, the bit already up)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "80"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0001",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "80",
+     "er1": "3",
+     "er2": "1"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004",
+   "fill": {
+    "FFFEF8:1": "80"
+   }
+  },
+  {
+   "name": "panel_switch (key 7B read)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "7B"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0000",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "7B",
+     "er1": "3",
+     "er2": "0"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004"
+  },
+  {
+   "name": "panel_switch (key 7B read, the bit set)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "7B"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0000",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "7B",
+     "er1": "3",
+     "er2": "0"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004",
+   "fill": {
+    "FFFEF6:1": "20"
+   }
+  },
+  {
+   "name": "panel_switch (key 7B step on screen 18)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "7B"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0001",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "7B",
+     "er1": "3",
+     "er2": "1"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004",
+   "fill": {
+    "115883:1": "18"
+   }
+  },
+  {
+   "name": "panel_switch (key 7B step, the bit set, screen 18)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "211202",
+    "regs": {
+     "er6": "7B"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0001",
+     "8": "2:0000"
+    },
+    "result": "r6"
+   },
+   "rebuilt": {
+    "symbol": "_panel_switch",
+    "regs": {
+     "er0": "7B",
+     "er1": "3",
+     "er2": "1"
+    },
+    "stack": {
+     "4": "4:00000000"
+    },
+    "result": "r0"
+   },
+   "fillBase": "f004",
+   "fill": {
+    "115883:1": "18",
+    "FFFEF6:1": "20"
+   }
+  },
+  {
    "name": "panel_strip_box (fresh)",
    "boot": 1900000,
    "seed": {},
