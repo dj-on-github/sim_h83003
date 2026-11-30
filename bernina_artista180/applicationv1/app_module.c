@@ -9662,7 +9662,14 @@ static void module_service_tail(void)
      * can only CLEAR them, so a fill naming that byte sets nothing at all
      * -- tool/deadseed.dart lists it. The arm needs a real compare-match on
      * channel one, which the comparison harness masks the timers to avoid.
-     * Verified by reading H'219DC2 instead. */
+     * Verified by reading H'219DC2 instead.
+     *
+     * "held" would seem to answer this -- it overrides READS, so H'FFFF71
+     * reading H'01 is exactly what a write cannot do -- and it was tried on
+     * all 43 embroidery_service cases and bought nothing. The figure stays
+     * at six of ten with the hold and without it, and link_shut_down is
+     * entered either way from another caller, so whatever those four bytes
+     * are, this arm is not them. */
     if (REG8(0xFFFF71UL) & 0x01) link_shut_down();
     if (rom_host_confirmed() == 0x0001) module_bridge_sequence();
     if (REG8(0x00110C8EUL) & 0x10) module_design_outline();
