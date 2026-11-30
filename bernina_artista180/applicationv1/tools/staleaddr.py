@@ -18,7 +18,10 @@ Four classes come out, and only the first is actionable in bulk:
                                                  settle these
   V1 only      V1 refs it, V2 does not          fine
   neither      neither refs it directly         a computed base or an offset
-                                                 into a block; fine
+                                                 into a block; fine -- and
+                                                 that line was an assertion
+                                                 until the class was read,
+                                                 so see below
 
 The "both" class is the trap. H'115CBA is referenced 150 times by V2 and 11
 by V1, and H'115C86 19 times by V1 and once by V2 -- the same H'115Cxx page
@@ -37,15 +40,46 @@ word for key 2.
 So the right order is: this tool to sort the classes, bothsites.py to clear
 the "both" one, and a reading only for what is left.
 
-The L column counts the places in routines the build can reach, and all
-six it currently reports are false. It knows nothing about a routine kept
-deliberately as transcription, so sew_params_restore's store to H'11A3E2
-counts as live even though the comment above it says in as many words that
-H'11A3AD..H'11A3B8 and H'11A3E2 are addresses V1's image never names;
-H'11AE2A, H'11B08A and H'11AE2C are app.h macros for queue code nothing
-reaches; and H'3CBE7A and H'3CE472 are help_picture's two data pointers,
-in routines nothing calls. Read the routine before changing anything: a
-non-zero L is a question.
+The "neither" class was read the same way and is 31 places in 22 addresses,
+four of them live. All four are what the class says they are, and each is
+now recorded where it lives:
+
+  H'0E0006, H'0E0007, H'0E0013   pattern_make_current, and V1 builds all
+        three in a register -- SUB.L ER6,ER6; MOV.B #H'13,R6L; MOV.L
+        #H'000E0000,ER5; ADD.L ER5,ER6 at H'204D4A, and the same shape at
+        H'204CA2 and H'204CB6 -- so the listing never spells the address.
+  H'115C69   tx_msg_0B, and it is a base MINUS ONE that neither build
+        reads: V1 writes the four cases out one at a time from H'115C6A
+        (H'2291F0, H'229208 and the two after them) where the C folds them
+        into one index.
+
+The other 27 are in routines nothing reaches. One of them was reported as
+live until today for a reason worth knowing: picker_pos_low is written on
+ONE line, live_spans wanted a definition line ending in ')' or '{', so the
+site fell outside every span and site_is_live answered True by its own
+default. A one-line routine always counted as live however its comment
+described it.
+
+The L column counts the places in routines the build can reach. Five are
+left and all five are false, which is now checkable rather than asserted:
+
+  H'11AE2A, H'11B08A, H'11AE2C   app.h macros. A site at FILE SCOPE is in
+        no routine at all, so site_is_live answers True by its own default
+        -- it is not a finding, it is the absence of one. All four ITEM_*
+        macros carry V2's addresses and every routine that reads them is
+        unreachable; tools/reach.py says so, and app.h records it beside
+        the macros, collision with panel_strip_box's key-2 memo word
+        included.
+  H'3CBE7A, H'3CE472   help_picture and help_picture_module's data
+        pointers, and tools/reach.py confirms neither routine has a caller.
+
+H'11A3E2 was the sixth until today and was never a site: sew_params_clamp's
+comment QUOTES the two lines the C used to have, H'11A3E2 among them, and
+the scan was reading prose. Comments are blanked now -- see strip_comments
+-- and a quoted sample is the one thing in a file that is certainly not a
+use.
+
+A non-zero L is still a question, not a finding. Read the routine.
 
   python3 tools/staleaddr.py [--class v2only|both|v1only|neither] [--top N]
   python3 tools/staleaddr.py --class both --sites
@@ -129,13 +163,53 @@ DEAD = ('NO V1 ADDRESS', 'UNREACHABLE', 'NOT PLACED', 'DELETED',
         'THE ADDRESS IS NOT AN ENTRY', 'NOT A CALLABLE ENTRY')
 
 
+def strip_comments(text):
+    """Comments blanked, line numbering kept.
+
+    A doc comment that QUOTES the code it is correcting used to count as a
+    site: app_queue.c's note on sew_params_clamp shows the two lines the C
+    had, H'11A3E2 among them, and staleaddr reported that prose as a live
+    use of a V2-only address. The quoted sample is the one thing in the file
+    that is certainly NOT a use. Blank the comments and keep the newlines,
+    so every line number still points where it did.
+    """
+    def blank(m):
+        return re.sub(r'[^\n]', ' ', m.group(0))
+    text = re.sub(r'/\*.*?\*/', blank, text, flags=re.S)
+    return re.sub(r'//[^\n]*', blank, text)
+
+
 def live_spans(path):
-    """[(first_line, last_line, live, name)] for each function in a file."""
+    """[(first_line, last_line, live, name)] for each function in a file.
+
+    A definition written on ONE line -- "u8 picker_pos_low(void) { return
+    REG8(0x001158CDUL); }" -- used to be missed here, because the test
+    wanted the line to end with ')' or '{'. The site then fell outside every
+    span and site_is_live answered True by its own default, so a one-line
+    routine always counted as live however its comment described it.
+    picker_pos_low is NOT PLACED and its H'1158CD was being reported as work
+    for that reason alone.
+    """
     lines = open(path).read().split('\n')
     out, i = [], 0
     while i < len(lines):
         if DEF.match(lines[i]) and (lines[i].rstrip().endswith(')')
-                                    or lines[i].rstrip().endswith('{')):
+                                    or lines[i].rstrip().endswith('{')
+                                    or lines[i].rstrip().endswith('}')):
+            if '{' in lines[i] and lines[i].rstrip().endswith('}'):
+                p, blk = i - 1, []
+                while p >= 0 and (lines[p].strip() == '' or
+                                  lines[p].lstrip().startswith('*') or
+                                  lines[p].lstrip().startswith('/*') or
+                                  lines[p].strip().endswith('*/')):
+                    blk.append(lines[p])
+                    p -= 1
+                txt = '\n'.join(blk)
+                out.append((i + 1, i + 1,
+                            not any(d in txt for d in DEAD),
+                            DEF.match(lines[i]).group(1)))
+                i += 1
+                continue
             j = i
             while j + 1 < len(lines) and not lines[j].rstrip().endswith('{') \
                     and not lines[j].rstrip().endswith(';'):
@@ -217,7 +291,7 @@ def main():
                      '..', '..', '..')), os.getcwd()))
     for f in sources:
         spans = live_spans(f) if f.endswith('.c') else []
-        text = open(f).read()
+        text = strip_comments(open(f).read())
         starts = [0]
         for ch in text.split('\n'):
             starts.append(starts[-1] + len(ch) + 1)

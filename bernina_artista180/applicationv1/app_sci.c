@@ -411,7 +411,16 @@ static void tx_msg_09(void)
     }
 }
 
-/* Message 11. Four bytes from H'115C6A. */
+/* Message 11. Four bytes from H'115C6A.
+ *
+ * H'115C69 below is a base MINUS ONE and neither build ever reads it: V1
+ * writes the four cases out one at a time -- H'2291F0 reads H'115C6A for
+ * i == 1, H'229208 reads H'115C6B for i == 2, and so on to H'115C6D -- and
+ * the C folds the four arms into one index. tools/staleaddr.py has it in
+ * the "neither" class for that reason, which is the class's own
+ * explanation: an offset into a block rather than an address. Said here
+ * because a reader who went looking for H'115C69 in V1's listing would not
+ * find it and would be right not to. */
 static void tx_msg_0B(void)
 {
     const u16 i = REG16(0x0011EEC8UL);

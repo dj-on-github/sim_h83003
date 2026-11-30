@@ -103,7 +103,13 @@ KEYWORDS = {'if', 'while', 'for', 'switch', 'return', 'sizeof', 'do', 'else',
             'break', 'continue', 'case', 'default', 'goto', 'defined'}
 # A routine in one of these is transcription, not work -- the same list
 # tools/staleaddr.py splits its L column on.
-DEAD = ('NO V1 ADDRESS', 'UNREACHABLE', 'NOT PLACED', 'DELETED', 'NO C CALLER',
+#
+# NO C CALLER is deliberately NOT here, though it is also a routine nothing
+# reaches. It says the routine IS V1's, at the address claimed, WITH CASES
+# OF ITS OWN -- memory_check, mem_set_long and adc_convert_polled -- so a
+# wrong address in one of them is caught by its own case and reading it is
+# work like any other. Unreachable and unverified are not the same thing.
+DEAD = ('NO V1 ADDRESS', 'UNREACHABLE', 'NOT PLACED', 'DELETED',
         'THE ADDRESS IS NOT AN ENTRY', 'NOT A CALLABLE ENTRY')
 
 
@@ -175,12 +181,28 @@ def sources():
     return files
 
 
+def strip_comments(text):
+    """Comments blanked, line numbering kept.
+
+    The same rule tools/staleaddr.py applies, and for the same reason: a
+    doc comment that QUOTES the code it is correcting is the one thing in
+    the file that is certainly not a use of the address in it. The two tools
+    must agree on what a site is or this one is working on a different list
+    from the one it says it is.
+    """
+    def blank(m):
+        return re.sub(r'[^\n]', ' ', m.group(0))
+    text = re.sub(r'/\*.*?\*/', blank, text, flags=re.S)
+    return re.sub(r'//[^\n]*', blank, text)
+
+
 def parse():
     """(routines, sites). routines: name -> {file,first,last,claim}."""
     routines, sites = {}, []
     for path in sources():
         base = os.path.basename(path)
-        lines = open(path).read().split('\n')
+        raw = open(path).read()
+        lines = raw.split('\n')
         spans = []
         i = 0
         while i < len(lines):
@@ -269,7 +291,7 @@ def parse():
             else:
                 last_dead = info['dead']
 
-        for n, line in enumerate(lines, 1):
+        for n, line in enumerate(strip_comments(raw).split('\n'), 1):
             for a in USED.findall(line):
                 if a.startswith('FF') or a < '0E0000':
                     continue

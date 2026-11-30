@@ -1706,7 +1706,15 @@ void pattern_make_current(void)
 
         /* H'204D4A. One byte off the bus, kept raw and then turned into the
          * time a stitch takes. The raw value is stored first and read back
-         * by nothing -- the second store lands on top of it. */
+         * by nothing -- the second store lands on top of it.
+         *
+         * This and the H'0E0006 and H'0E0007 reads above are the reason
+         * tools/staleaddr.py has a "neither" class: V1 builds the address
+         * in a register -- SUB.L ER6,ER6; MOV.B #H'13,R6L; MOV.L
+         * #H'000E0000,ER5; ADD.L ER5,ER6; MOV.B @ER6 at H'204D4A, and the
+         * same shape at H'204CA2 and H'204CB6 -- so the listing never
+         * spells the address and a reference count of nought says nothing
+         * about it. All three are V1's, read off those three sites. */
         v = REG8(0x000E0013UL);
         REG8(0x00115D88UL) = v;
         REG8(0x00115D88UL) =
