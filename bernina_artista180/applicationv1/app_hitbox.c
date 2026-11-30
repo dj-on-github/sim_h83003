@@ -253,6 +253,15 @@ u8 hitbox_kind(u16 index)
     return REG8(hitbox_at(index) + 0x10);
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its only caller is queue_panel_draw, which is
+ * itself unreachable.
+ *
+ * H'2116B0 is V2's: V1 does not call that address.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'2116B0 and H'2116E8. Two questions about a pattern's category.
  *
  * The first is true for categories H'12 to H'19 with H'16 left out; the
@@ -270,6 +279,13 @@ u8 pattern_category_12_to_19(u16 n)
     return 0x01;
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its only caller is queue_panel_draw, which is
+ * itself unreachable.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 u8 pattern_is_16(u16 n)
 {
     const u8 cat = REG8(ITEM_TABLE +
@@ -278,6 +294,15 @@ u8 pattern_is_16(u16 n)
     return (u8)((cat == 0x16) ? 0x01 : 0x00);
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its only caller is panel_any_set, which is itself
+ * unreachable.
+ *
+ * H'211D00 is V2's: V1 does not call that address.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'211D00. How a box is drawn. */
 u8 hitbox_style(u16 index)
 {
@@ -1060,6 +1085,15 @@ void hitbox_redraw_run(u16 first, u16 last)
 
 void screen_store(u8 slot, u8 out);
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its only caller is queue_entry_reset, which is
+ * itself unreachable.
+ *
+ * H'22A7B8 is V2's: V1 does not call that address.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'22A7B8. The six controls of the queue's editing panel, drawn from the
  * entry the cursor is on.
  *

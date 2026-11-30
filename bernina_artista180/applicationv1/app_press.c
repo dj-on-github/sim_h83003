@@ -231,7 +231,14 @@ void link_send_start(void);
 void link_delay(u16 units);
 void link_send_start(void);
 
-/* H'23C690. Where the module's replies land. Two instructions. */
+/* NO V1 ADDRESS: inlined. V1 has no accessor for this -- H'100C80 is
+ * written out as a constant where it is wanted, which in V1 is H'236A78
+ * inside module_version_text and the two places the C calls this from. The
+ * H'23C690 it carried is V2's, and in V1 it is in the middle of the ROM's
+ * own tail. It is kept as a helper of the port's because two places want
+ * it, and it keeps no address rather than a wrong one.
+ *
+ * Where the module's replies land. */
 u32 module_reply_buffer(void)
 {
     return 0x00100C80UL;

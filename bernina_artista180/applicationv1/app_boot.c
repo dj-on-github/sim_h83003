@@ -767,6 +767,15 @@ void mem_set_long(u32 dest, u8 value, u32 count)
     }
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its only caller is build_consecutive_lists, which
+ * is itself unreachable.
+ *
+ * H'210BB0 is V2's: V1 does not call that address.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'210BB0. The table index of the first entry with [category], or H'FFFF
  * when there is none.
  *

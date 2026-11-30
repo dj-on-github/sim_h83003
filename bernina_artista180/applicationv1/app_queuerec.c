@@ -338,12 +338,30 @@ u8 queue_add_entry(u16 number, u16 offset)
 /* H'22B38C. The low byte of the picker position. */
 u8 picker_pos_low(void) { return REG8(0x001158CDUL); }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its only caller is picker_may_leave, which is
+ * itself unreachable.
+ *
+ * H'22B354 is V2's: V1 does not call that address.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'22B354. Whether the picker's first and last are the same position. */
 u8 picker_one_only(void)
 {
     return (u8)(REG16(0x001158D0UL) == REG16(0x001158D2UL) ? 1 : 0);
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its only caller is picker_may_leave, which is
+ * itself unreachable.
+ *
+ * H'22B370 is V2's: V1 does not call that address.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'22B370. Whether the picker is at or before its first position. */
 u8 picker_at_start(void)
 {
@@ -391,6 +409,15 @@ void queue_remove_record(u16 at)
     queue_number_drop();
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its only caller is queue_entry_reset, which is
+ * itself unreachable.
+ *
+ * H'2031D0 is V2's: V1 does not call that address.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'2031D0. Four of a pattern's parameters read out of the catalogue and
  * put where the panel and the motors read them. The two that the knobs
  * drive go through their own setters, which double them on the way in; the
@@ -407,6 +434,15 @@ void pattern_params_publish(u16 n)
     REG8(0x00FFFEECUL) = stitch_param_5(n, 0x00);
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its only caller is pattern_reset_current, which is
+ * itself unreachable.
+ *
+ * H'2030DC is V2's: V1 does not call that address.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'2030DC. A pattern taken up: its cached flags cleared down to bit 7, its
  * four parameters copied into the live registers, and a handful of state
  * bits put back.
@@ -878,6 +914,15 @@ static u8 queue_screen(u8 screen)
                 screen == 0x36 || screen == 0x45 || screen == 0x47);
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its callers are pattern_reset_current and
+ * queue_panel_draw, and every one of them is itself unreachable.
+ *
+ * H'FFFEE2 is V2's: V1 does not call that address.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* Whether the picker will let the screen go. Asked only while H'FFFEE2 is
  * up -- that is, while the queue dialog is the thing showing. The first
  * test is on the low byte of the position alone, which is what the original
@@ -1461,6 +1506,15 @@ u8 screen_touch(void)
     }
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its only caller is pattern_reset_current, which is
+ * itself unreachable.
+ *
+ * H'22B218 is V2's: V1 does not call that address.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'22B218. The entry under the cursor put back to its plain settings.
  *
  * Everything the panel can change goes back to nothing -- both mirror
@@ -1575,6 +1629,15 @@ u16 queue_run_extra(u16 first, u16 last)
     return total;
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its only caller is queue_items_renumber, which is
+ * itself unreachable.
+ *
+ * H'210E94 is V2's: V1 does not call that address.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'210E94. One pattern's descriptor written over another's.
  *
  * The H'18 bytes are read into a frame first and the frame is what the boot

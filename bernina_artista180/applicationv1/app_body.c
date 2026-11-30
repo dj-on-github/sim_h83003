@@ -1409,16 +1409,30 @@ u8 screen_stack_at(u16 n)
     return REG8(0x00119E9BUL + (u32)(long)(short)n);
 }
 
-/* H'2222D8. The drawing areas cleared and the queue position taken away. */
+/* NO V1 ADDRESS: inlined. V1 writes the pair out where it wants them --
+ * H'21C9F0 is finish_22950C followed by H'11588E and H'FFFEFE in one run --
+ * and has no routine for it. The H'2222D8 it carried is V2's, and in V1 it
+ * is in the middle of a draw_rect's arguments. Kept as a helper of the
+ * port's because three places want it.
+ *
+ * The drawing areas cleared and the queue position taken away. */
 void drawing_reset(void)
 {
     finish_22950C();
     QUEUE_POS = 0xFFFF;
 }
 
-/* H'2109B6 and H'2109DE. The help pictures: two tables of H'24-byte records,
- * nine longwords each, one table per machine. H'215C0A picks the second when
- * the configuration byte says H'AA -- the machine with the module -- so the
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: nothing in the C calls help_picture or
+ * help_picture_module, and the two tables they index are V2's -- V1 names
+ * neither H'3CBE7A nor H'3CE472 anywhere, where it does name every other
+ * picture it draws. H'2109B6 is V2's as well and lands in the middle of
+ * the routine at H'2109A0.
+ *
+ * The help pictures: two tables of H'24-byte records, nine longwords each,
+ * one table per machine. V2's H'215C0A picks the second when the
+ * configuration byte says H'AA -- the machine with the module -- so the
  * first is the one without.
  *
  * The record number is multiplied out as a longword and the field number
@@ -1897,9 +1911,15 @@ void screen_body_00(void)
     touch_cal_screen();
 }
 
-/* H'21E6DE and H'2244E0. The two category menus, H'05 and H'06.
+/* NO V1 ADDRESS: inlined. V1 writes this out inside each of the four
+ * screen bodies that want it -- H'05, H'06, H'25 and H'26 -- and has no
+ * routine for it; the H'21E6DE it carried is screen H'05's own block and
+ * the H'2244E0 beside it is V2's. Kept as a helper of the port's because
+ * four places want it, and it keeps no address rather than a wrong one.
  *
- * Both are the same shape: the background is unpacked into the scratch
+ * The two category menus, H'05 and H'06, and the two beside them.
+ *
+ * All four are the same shape: the background is unpacked into the scratch
  * buffer and the piece of it the four words at H'11A66A describe is copied
  * into the front one, so that a picture larger than its place on the screen
  * can be cut down to it. The lay-out pass is one call -- the item preview --
@@ -2163,8 +2183,12 @@ void screen_body_0F(void)
 }
 
 /* ---- the four "pick one" screens ---------------------------------------
- * H'21F4A0, H'21F652, H'225562 and H'225616 -- screens H'39, H'3B, H'3C and
- * H'3D. One shape between them: the block, the picture taken from the table
+ * Screens H'39, H'3B, H'3C and H'3D, whose blocks are H'21F4A0, H'21F652,
+ * H'21F700 and H'21F7AE. The H'225562 and H'225616 named here were V2's.
+ * The routine below is NO V1 ADDRESS: inlined -- V1 writes the shape out
+ * four times, once in each body.
+ *
+ * One shape between them: the block, the picture taken from the table
  * at H'11A666 at an offset of its own, and a press handler of its own that
  * is called once with H'01 on the way in and once with H'00 every pass.
  *
@@ -2280,8 +2304,9 @@ void screen_body_19(void)
     (void)needle_pos_screen();
 }
 
-/* H'2203C0 and H'22041A, screens H'1A and H'1B: the pedal test and the one
- * that only leaves for H'77.
+/* Screens H'1A and H'1B, whose blocks are H'2203C0 and H'22041A: the pedal
+ * test and the one that only leaves for H'77. The routine below is NO V1
+ * ADDRESS: inlined, written out once in each body.
  *
  * Neither has a block at all: the picture is a constant and goes straight
  * into the front buffer, with no rectangle copied out of the scratch one.
@@ -2520,8 +2545,12 @@ void screen_body_29(void)
     (void)beep_settings_screen(0x00);
 }
 
-/* H'226DB6 and H'220D1A, screens H'2A and H'2C: the top speed and the foot
- * pressure.
+/* NO V1 ADDRESS: inlined. Four screens want it -- H'2A, H'2B, H'2C and
+ * H'32, whose blocks are H'220A70, H'220B7A, H'220D1A and H'221274 -- and
+ * V1 writes it out in each. The H'226DB6 it carried is V2's.
+ *
+ * The top speed and the foot pressure are the two that can be reached from
+ * more than one place.
  *
  * Both take their bitmap out of the block itself and both stow the screen
  * they came from in store H'03 on the way in -- these are the two settings
@@ -3281,80 +3310,69 @@ void screen_body_0C(void)
 
 
 
-/* H'2217E6, screen H'3F: the length and width of one stitch.
+/* H'2217E6, screen H'40: the length and width of one stitch.
  *
- * Two shapes. A group pattern has both numbers and a picture H'BB wide
- * beside them; anything else has one number and a picture that runs the
- * whole width. Which it is goes into H'1158BA, and H'2189D6 reads it again
- * for the number of boxes to hit-test.
+ * Two shapes, and bit 2 of H'FFFEE2 picks between them: with it up the
+ * screen has both numbers and a picture H'BB wide beside them, and with it
+ * down one number and a picture that runs the whole width. H'2189D6 asks
+ * the same bit again for the number of boxes to hit-test.
  *
- * Where the pattern comes from depends on H'FFFEE2: with the queue being
- * edited it is the record at H'FFFEFE, otherwise the machine's own
- * H'FFFEE0. The two run their index through the multiply differently -- the
- * queue's is sign-extended and the machine's is not -- which is faithful
- * rather than meaningful, since neither can be negative.
+ * H'221800 is BTST #2 on H'FFFEE2 and nothing else. The port had V2's head
+ * here: a pattern_is_group call, the answer kept in H'1158BA, and then four
+ * arms chosen by H'1158BA and H'FFFEE2 between them. V1 writes H'1158BA
+ * nowhere but inside stitch_size_screen -- H'2189F0 and H'218A32 are its
+ * only two stores in the whole image -- and it has two arms, not four:
+ *
+ *   bit 2 up    block H'114554, the picture out of H'11A666, the item
+ *               index H'FFFEE0 + H'FFFEFD, drawn H'04..H'BB
+ *   bit 2 down  block H'1145BE, the picture the CONSTANT H'384E18, the
+ *               item index H'FFFEE0 alone, drawn H'04..H'114
+ *
+ * Both multiplies are MULXU.W followed by EXTU.L, so the index is taken
+ * modulo H'10000 and unsigned on both arms; V2's queue arm sign-extended
+ * its own.
+ *
+ * pattern_is_group was this routine's only caller, and pattern_byte's only
+ * caller through it; both are unreachable now and say so.
  */
 void screen_body_3F(void)
 {
     if (REG8(0x0011A661UL) != 0) {
         u32 src;
-        u32 dst;
+        u32 dst = 0x0011A666UL;
         u8 n;
 
         lcd_buffer_fill(LCD_FRAME_B, 0x00);
 
-        if (REG8(0x00FFFEE2UL) != 0) {
-            const u16 at = (u16)queue_entry_offset(REG16(0x00FFFEFEUL));
-            const u16 no = queue_entry_number(REG16(0x00FFFEFEUL));
+        if (REG8(0x00FFFEE2UL) & 0x04) {
+            src = 0x00114554UL;
+            for (n = 4; n != 0; n--) {
+                REG32(dst) = REG32(src);
+                src += 4;
+                dst += 4;
+            }
 
-            REG8(0x001158BAUL) = pattern_is_group((u16)(at + no));
-        } else {
-            REG8(0x001158BAUL) = (u8)(REG8(0x00FFFEE2UL) & 0x04);
-        }
-
-        src = (REG8(0x001158BAUL) != 0) ? 0x00114554UL : 0x001145BEUL;
-        dst = 0x0011A666UL;
-        for (n = 4; n != 0; n--) {
-            REG32(dst) = REG32(src);
-            src += 4;
-            dst += 4;
-        }
-
-        if (REG8(0x001158BAUL) != 0) {
             image_load(REG32(0x0011A666UL), LCD_SCRATCH);
-
-            if (REG8(0x00FFFEE2UL) != 0) {
-                const u16 at = (u16)queue_entry_offset(REG16(0x00FFFEFEUL));
-                const u16 no = queue_entry_number(REG16(0x00FFFEFEUL));
-
-                bitmap_draw(0x0004, 0x0028, 0x00BB, 0x00C7,
-                            (const u8 *)REG32(ITEM_TABLE +
-                                (u32)(long)(short)(u16)(ITEM_STRIDE * (u16)(at + no)) + 0x10),
-                            LCD_SCRATCH);
-            } else {
-                const u16 k = (u16)(REG16(0x00FFFEE0UL) +
-                                    (u16)REG8(0x00FFFEFDUL));
-
-                bitmap_draw(0x0004, 0x0028, 0x00BB, 0x00C7,
-                            (const u8 *)REG32(ITEM_TABLE +
-                                (u32)(u16)(ITEM_STRIDE * k) + 0x10),
-                            LCD_SCRATCH);
-            }
+            bitmap_draw(0x0004, 0x0028, 0x00BB, 0x00C7,
+                        (const u8 *)REG32(ITEM_TABLE +
+                            (u32)(u16)(ITEM_STRIDE *
+                                (u16)((u16)REG16(0x00FFFEE0UL) +
+                                      (u16)REG8(0x00FFFEFDUL))) + 0x10),
+                        LCD_SCRATCH);
         } else {
-            image_load(0x00384E18UL, LCD_SCRATCH);
-
-            if (REG8(0x00FFFEE2UL) != 0) {
-                bitmap_draw(0x0004, 0x0028, 0x0114, 0x00C7,
-                            (const u8 *)REG32(ITEM_TABLE +
-                                (u32)(long)(short)(u16)(ITEM_STRIDE *
-                                    queue_entry_number(REG16(0x00FFFEFEUL))) + 0x10),
-                            LCD_SCRATCH);
-            } else {
-                bitmap_draw(0x0004, 0x0028, 0x0114, 0x00C7,
-                            (const u8 *)REG32(ITEM_TABLE +
-                                (u32)(u16)(ITEM_STRIDE * REG16(0x00FFFEE0UL)) + 0x10),
-                            LCD_SCRATCH);
+            src = 0x001145BEUL;
+            for (n = 4; n != 0; n--) {
+                REG32(dst) = REG32(src);
+                src += 4;
+                dst += 4;
             }
+
+            image_load(0x00384E18UL, LCD_SCRATCH);
+            bitmap_draw(0x0004, 0x0028, 0x0114, 0x00C7,
+                        (const u8 *)REG32(ITEM_TABLE +
+                            (u32)(u16)(ITEM_STRIDE *
+                                REG16(0x00FFFEE0UL)) + 0x10),
+                        LCD_SCRATCH);
         }
 
         region_copy(REG16(0x0011A66AUL), REG16(0x0011A66CUL),

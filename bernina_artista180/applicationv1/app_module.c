@@ -273,6 +273,15 @@ void stitch_reset_current(void)
     REG8(0x0011EF2AUL) = 0x32;
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its only caller is module_menu_screen, which is
+ * itself unreachable.
+ *
+ * H'23C8E6 is V2's: V1 does not call that address.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'23C8E6. The slot number waiting in H'11A34C becomes the current one and
  * its second record is started off: the slot itself, whatever H'110CD1
  * holds, and H'110CC0 divided down by H'1B. Slot zero means nothing to
@@ -3062,6 +3071,13 @@ void module_area_clear_front(void)
     draw_rect(0x0026, 0x0053, 0x00C1, 0x00EA, LCD_FRAME_A, 0x00, 0x01);
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its callers are module_stitches_draw and
+ * module_stitches_walk, and every one of them is itself unreachable.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 void module_area_clear_back(void)
 {
     draw_rect(0x0026, 0x0053, 0x00C1, 0x00EA, LCD_FRAME_B, 0x00, 0x01);
@@ -3080,6 +3096,13 @@ void module_box_clear_back(u16 x0, u16 y0, u16 x1, u16 y1)
     draw_rect(x0, y0, x1, y1, LCD_FRAME_B, 0x00, 0x01);
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its only caller is module_colour_swatch, which is
+ * itself unreachable.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 void module_box_outline(u16 x0, u16 y0, u16 x1, u16 y1)
 {
     draw_rect(x0, y0, x1, y1, LCD_FRAME_A, 0x03, 0x00);
@@ -3102,6 +3125,15 @@ void module_strip_press(u8 box)
     module_lit_box((u16)box);
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its only caller is module_fault_report, which is
+ * itself unreachable.
+ *
+ * H'230484 is V2's: V1 does not call that address.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'230484 and H'2304A2. Two more ways out of the module's screens. */
 void module_go_check(void)
 {
@@ -3109,6 +3141,13 @@ void module_go_check(void)
     screen_switch(0x4C, 0x01, 0x00);
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its only caller is module_fault_report, which is
+ * itself unreachable.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 void module_go_report(void)
 {
     REG8(0x00110CC2UL) = 0x0E;
@@ -3460,6 +3499,13 @@ void module_frame_front(u8 colour)
               REG16(0x0011EF02UL), REG16(0x0011EF06UL), LCD_FRAME_A, colour);
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its only caller is module_block_draw, which is
+ * itself unreachable.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 void module_frame_back(u8 colour)
 {
     draw_line(REG16(0x0011EF02UL), REG16(0x0011EF06UL),

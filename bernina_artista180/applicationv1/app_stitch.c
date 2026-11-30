@@ -18,6 +18,15 @@ u32 stitch_work(u16 n)
     return STITCH_WORKING + (u32)(u16)(n << 4);
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its callers are the six stitch_param readers and
+ * pattern_is_group, and every one of them is itself unreachable.
+ *
+ * H'2027FC is V2's: V1 does not call that address.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'2027FC. One byte out of a pattern's data, by index. */
 u8 pattern_byte(u16 n, u16 index)
 {
@@ -31,6 +40,13 @@ u8 pattern_byte(u16 n, u16 index)
     return REG8(p + index);
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its callers are the six stitch_param readers, and
+ * every one of them is itself unreachable.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* Which kind to answer by. The working copy's own kind wins, but only when
  * it has one and only when the caller asked for it; otherwise the
  * catalogue's. This is the head of all six readers. */
@@ -42,6 +58,16 @@ static u8 stitch_kind(u16 n, u8 use_working)
     return kind;
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its callers are pattern_params_publish,
+ * pattern_take_up, queue_put_params, sew_params_from_pattern and
+ * stitch_params_reload_one, and every one of them is itself unreachable.
+ *
+ * H'202B7A is V2's: V1 does not call that address.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'202B7A. */
 u8 stitch_param_1(u16 n, u8 use_working)
 {
@@ -54,6 +80,16 @@ u8 stitch_param_1(u16 n, u8 use_working)
     }
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its callers are pattern_params_publish,
+ * pattern_take_up, queue_put_params, sew_params_from_pattern and
+ * stitch_params_reload_one, and every one of them is itself unreachable.
+ *
+ * H'202A06 is V2's: V1 does not call that address.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'202A06. */
 u8 stitch_param_2(u16 n, u8 use_working)
 {
@@ -77,6 +113,16 @@ u8 stitch_param_2(u16 n, u8 use_working)
     }
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its callers are pattern_params_publish,
+ * pattern_take_up, queue_put_params and stitch_params_reload_one, and
+ * every one of them is itself unreachable.
+ *
+ * H'20290C is V2's: V1 does not call that address.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'20290C. The only one whose data byte holds two things: the low nibble
  * is this parameter and the high nibble is something else. */
 u8 stitch_param_4(u16 n, u8 use_working)
@@ -90,6 +136,17 @@ u8 stitch_param_4(u16 n, u8 use_working)
     }
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its callers are pattern_params_publish,
+ * pattern_take_up, queue_entry_reset, queue_put_params,
+ * sew_params_from_pattern and stitch_params_reload_one, and every one of
+ * them is itself unreachable.
+ *
+ * H'202C70 is V2's: V1 does not call that address.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* V2's H'202C70 leaves the pattern number behind at H'11A37E whether or not
  * it goes on to use it. V1 does not: the routine has no counterpart in the
  * code map at all, V1 never names H'11A37E anywhere -- V2 names it twice --
@@ -114,6 +171,15 @@ u8 stitch_param_5(u16 n, u8 use_working)
     }
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its callers are queue_put_params and
+ * stitch_params_reload_one, and every one of them is itself unreachable.
+ *
+ * H'202D6E is V2's: V1 does not call that address.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'202D6E. No catalogue value and no default: outside the working copy
  * this parameter simply does not exist. */
 u8 stitch_param_6(u16 n, u8 use_working)
@@ -126,6 +192,15 @@ u8 stitch_param_6(u16 n, u8 use_working)
     }
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its callers are queue_put_params and
+ * stitch_params_reload_one, and every one of them is itself unreachable.
+ *
+ * H'202E38 is V2's: V1 does not call that address.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'202E38. */
 u8 stitch_param_7(u16 n, u8 use_working)
 {
@@ -184,6 +259,13 @@ void stitch_params_set(u8 mark, u16 n,
     REG8(w) = (u8)(REG8(w) | kind);
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its only caller is stitch_params_reload, which is
+ * itself unreachable.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* One pattern's six parameters read out of the catalogue and written into
  * its working copy. Reading with use_working clear is what makes this a
  * reload of the defaults rather than a copy of what is already there. */

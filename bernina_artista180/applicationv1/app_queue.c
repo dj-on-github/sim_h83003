@@ -93,7 +93,13 @@ static u16 queue_pattern(u16 i)
                  (u16)REG8(queue_entry(i) + 0x0A));
 }
 
-/* H'203564. Bit 2 of the pattern's byte 6. */
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere, and H'203564 is V2's: V1 does not call that
+ * address and the byte it would read comes through pattern_byte, which is
+ * V2's as well.
+ *
+ * Bit 2 of the pattern's byte 6. */
 u8 pattern_is_group(u16 n)
 {
     return (u8)(pattern_byte(n, 0x0006) & 0x04);
@@ -185,8 +191,21 @@ void queue_scan_service(void)
     }
 }
 
-/* H'206966. The pattern's parameters into the live set, three of them
- * fetched from the catalogue rather than the queue. */
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: nothing in the C calls it, H'206966 is V2's and
+ * lands mid-routine in V1, and the job itself is V2's. V1 sets H'115D97 in
+ * exactly one place -- H'200DE4, inside pattern_defaults_load -- and takes
+ * it out of the pattern's ten-byte FLASH record, not out of the catalogue.
+ * The three `x = x' self-assignments below are halftrans.py's signature for
+ * a store the port could not place, and H'11A3AD is V2's RAM: V1 names it
+ * nowhere.
+ *
+ * It is the last live caller the stitch_param readers had; with it gone the
+ * whole family below pattern_byte is unreachable too.
+ *
+ * The pattern's parameters into the live set, three of them fetched from
+ * the catalogue rather than the queue. */
 void sew_params_from_pattern(void)
 {
     u16 n;
@@ -1530,6 +1549,15 @@ void stitch_working_refresh(void)
     }
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its only caller is pattern_take_up, which is
+ * itself unreachable.
+ *
+ * H'2027B8 is V2's: V1 does not call that address.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'2027B8. */
 void sew_params_for_pattern(u16 n)
 {

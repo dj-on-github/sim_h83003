@@ -973,6 +973,15 @@ u8 queue_entry_offset(u16 i)
     return REG8(QUEUE + (u32)(long)(short)((short)0x000D * (short)i) + 0x0A);
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its only caller is queue_panel_draw, which is
+ * itself unreachable.
+ *
+ * H'22ABAE is V2's: V1 does not call that address.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'22ABAE. Whether a pattern is one of the ones marked H'16 in the
  * catalogue -- those are the ones that are not turned round. */
 u8 pattern_not_16(u16 n)

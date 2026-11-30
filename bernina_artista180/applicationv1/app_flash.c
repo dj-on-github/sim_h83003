@@ -582,6 +582,15 @@ void port_b_init(void)
     if (INPUT_TRIM <= 0x0A || INPUT_TRIM >= 0xF5) INPUT_TRIM = 0x32;
 }
 
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Reached from nowhere: its only caller is queue_items_renumber, which is
+ * itself unreachable.
+ *
+ * H'200D44 is V2's: V1 does not call that address.
+ *
+ * Left in place rather than deleted, the same way module_fetch_step is.
+ */
 /* H'200D44. One pattern's three side records copied onto another's slot.
  *
  * A pattern carries three things besides its descriptor: a four-byte record
