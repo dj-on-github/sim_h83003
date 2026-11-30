@@ -310,7 +310,8 @@ void queue_advance(void)
 /* H'204138. The speed ceiling, scaled by the pattern's own class: full,
  * three quarters, a half or a quarter. Below H'19 nothing is written -- the
  * ceiling is already as low as it goes. */
-/* H'20413E. The class is the low two bits of H'FFFEF5, not the byte at
+/* H'204138, whose first instruction past the three pushes is H'20413E.
+ * The class is the low two bits of H'FFFEF5, not the byte at
  * H'11A4EC -- which is V2's RAM, named nowhere in V1 -- and the scaling is
  * BYTE arithmetic, not floating point: three quarters is (v / 4) * 3 with
  * the divide first, and the halves and quarters are plain divides. V2 does
@@ -356,11 +357,15 @@ void sew_service(void)
         REG8(0x00110D09UL) &= (u8)~0x04;
     }
 
+    /* H'20420C. Three tests and TWO ways out: bit 3 down, bit 2 up or bit 1
+     * up all branch to the same BCLR at H'204224, and only bit 3 alone sets
+     * the bit. The port had no else on the second test, so bit 3 with bit 2
+     * or bit 1 left H'FFFEFA as it stood instead of clearing it. */
     v = REG8(0x00115D95UL);
-    if (!(v & 0x08)) {
-        REG8(0xFFFEFAUL) &= (u8)~0x08;
-    } else if (!(v & 0x04) && !(v & 0x02)) {
+    if ((v & 0x08) && !(v & 0x04) && !(v & 0x02)) {
         REG8(0xFFFEFAUL) |= 0x08;
+    } else {
+        REG8(0xFFFEFAUL) &= (u8)~0x08;
     }
 
     /* H'204236 and H'204240 both go to the same clear at H'20424E: the bit

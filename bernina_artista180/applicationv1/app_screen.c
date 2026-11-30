@@ -1461,10 +1461,12 @@ void speed_target_service(void)
                           ((u16)((u16)((u16)r + 0xFF9C) * (u16)0x00E1))
                           / (short)0x006E)) + 0x1E);
 
-    if (!(REG8(0x00110D0DUL) & 0x10) && !(REG8(0xFFFEC4UL) & 0x01)) {
-        REG8(0x00110D0DUL) |= 0x10;
+    /* H'206E62. One test and one call: bit 4 of H'110D0D down means beep
+     * H'07 and put the bit up, in that order. V2 asks bit 0 of H'FFFEC4 as
+     * well and shows message H'1A after the beep, and the port had both. */
+    if (!(REG8(0x00110D0DUL) & 0x10)) {
         message_beep(0x0007);
-        message_show(0x001A);
+        REG8(0x00110D0DUL) |= 0x10;
     }
 }
 

@@ -134596,7 +134596,14 @@
    "rebuilt": {
     "symbol": "_module_size_shrink"
    },
-   "fillBase": "f224"
+   "fillBase": "f224",
+   "fill": {
+    "115916:1": "40",
+    "115917:1": "40",
+    "11EF29:1": "20",
+    "11EF2A:1": "20",
+    "11591F:1": "05"
+   }
   },
   {
    "name": "module_size_shrink (the slot narrower)",
@@ -134607,7 +134614,13 @@
     "110D20": "90",
     "110D21": "00"
    },
-   "fill": {},
+   "fill": {
+    "115916:1": "20",
+    "115917:1": "40",
+    "11EF29:1": "30",
+    "11EF2A:1": "20",
+    "11591F:1": "05"
+   },
    "original": {
     "addr": "22F7F0"
    },
@@ -134625,7 +134638,13 @@
     "110D20": "90",
     "110D21": "00"
    },
-   "fill": {},
+   "fill": {
+    "115916:1": "40",
+    "115917:1": "20",
+    "11EF29:1": "20",
+    "11EF2A:1": "30",
+    "11591F:1": "05"
+   },
    "original": {
     "addr": "22F7F0"
    },
@@ -134643,7 +134662,13 @@
     "110D20": "90",
     "110D21": "00"
    },
-   "fill": {},
+   "fill": {
+    "115916:1": "20",
+    "115917:1": "20",
+    "11EF29:1": "30",
+    "11EF2A:1": "30",
+    "11591F:1": "05"
+   },
    "original": {
     "addr": "22F7F0"
    },
@@ -134661,7 +134686,13 @@
     "110D20": "90",
     "110D21": "00"
    },
-   "fill": {},
+   "fill": {
+    "115916:1": "20",
+    "115917:1": "40",
+    "11EF29:1": "30",
+    "11EF2A:1": "20",
+    "11591F:1": "00"
+   },
    "original": {
     "addr": "22F7F0"
    },
@@ -134679,7 +134710,13 @@
     "110D20": "90",
     "110D21": "00"
    },
-   "fill": {},
+   "fill": {
+    "115916:1": "1F",
+    "115917:1": "40",
+    "11EF29:1": "20",
+    "11EF2A:1": "20",
+    "11591F:1": "05"
+   },
    "original": {
     "addr": "22F7F0"
    },
@@ -134697,7 +134734,13 @@
     "110D20": "90",
     "110D21": "00"
    },
-   "fill": {},
+   "fill": {
+    "115916:1": "21",
+    "115917:1": "40",
+    "11EF29:1": "20",
+    "11EF2A:1": "20",
+    "11591F:1": "05"
+   },
    "original": {
     "addr": "22F7F0"
    },
@@ -167424,6 +167467,348 @@
     }
    },
    "fillBase": "f166"
+  },
+  {
+   "name": "sew_service (H'115D95 bit 3 down)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2041C0"
+   },
+   "rebuilt": {
+    "symbol": "_sew_service"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "115D95:1": "00",
+    "FFFEFA:1": "08"
+   }
+  },
+  {
+   "name": "sew_service (H'115D95 bit 3 alone)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2041C0"
+   },
+   "rebuilt": {
+    "symbol": "_sew_service"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "115D95:1": "08",
+    "FFFEFA:1": "00"
+   }
+  },
+  {
+   "name": "sew_service (H'115D95 bits 3 and 2)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2041C0"
+   },
+   "rebuilt": {
+    "symbol": "_sew_service"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "115D95:1": "0C",
+    "FFFEFA:1": "08"
+   }
+  },
+  {
+   "name": "sew_service (H'115D95 bits 3 and 1)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2041C0"
+   },
+   "rebuilt": {
+    "symbol": "_sew_service"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "115D95:1": "0A",
+    "FFFEFA:1": "08"
+   }
+  },
+  {
+   "name": "sew_service (H'115D95 bits 3, 2 and 1)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2041C0"
+   },
+   "rebuilt": {
+    "symbol": "_sew_service"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "115D95:1": "0E",
+    "FFFEFA:1": "08"
+   }
+  },
+  {
+   "name": "sew_service (the pedal bit down)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2041C0"
+   },
+   "rebuilt": {
+    "symbol": "_sew_service"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "FFFEE3:1": "00",
+    "110D0B:1": "04"
+   }
+  },
+  {
+   "name": "sew_service (the pedal bit up, not sewing)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2041C0"
+   },
+   "rebuilt": {
+    "symbol": "_sew_service"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "FFFEE3:1": "02",
+    "110D04:1": "00",
+    "110D0B:1": "04"
+   }
+  },
+  {
+   "name": "sew_service (the pedal bit up while sewing)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2041C0"
+   },
+   "rebuilt": {
+    "symbol": "_sew_service"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "FFFEE3:1": "02",
+    "110D04:1": "80",
+    "110D0B:1": "00"
+   }
+  },
+  {
+   "name": "sew_service (H'110D09 bit 2 up, not sewing)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2041C0"
+   },
+   "rebuilt": {
+    "symbol": "_sew_service"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "110D09:1": "04",
+    "110D04:1": "00"
+   }
+  },
+  {
+   "name": "sew_service (H'110D09 bit 2 up while sewing)",
+   "boot": 1900000,
+   "original": {
+    "addr": "2041C0"
+   },
+   "rebuilt": {
+    "symbol": "_sew_service"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "110D09:1": "04",
+    "110D04:1": "80"
+   }
+  },
+  {
+   "name": "speed_target_service (the beep, the link open)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "206DFE"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_service"
+   },
+   "fillBase": "f803",
+   "fill": {
+    "FFFEC4:1": "01"
+   }
+  },
+  {
+   "name": "speed_target_service (the beep already made)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "206DFE"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_service"
+   },
+   "fillBase": "f803",
+   "fill": {
+    "110D0D:1": "10"
+   }
+  },
+  {
+   "name": "speed_target_service (the reading exactly H'64)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "206DFE"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_service"
+   },
+   "fillBase": "f803",
+   "fill": {
+    "FFFEC2:1": "64"
+   }
+  },
+  {
+   "name": "speed_target_service (the reading exactly H'D2)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "206DFE"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_service"
+   },
+   "fillBase": "f803",
+   "fill": {
+    "FFFEC2:1": "D2"
+   }
+  },
+  {
+   "name": "speed_target_service (the reading one under H'64)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "206DFE"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_service"
+   },
+   "fillBase": "f803",
+   "fill": {
+    "FFFEC2:1": "63"
+   }
+  },
+  {
+   "name": "speed_target_service (the reading one over H'D2)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "206DFE"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_service"
+   },
+   "fillBase": "f803",
+   "fill": {
+    "FFFEC2:1": "D3"
+   }
+  },
+  {
+   "name": "speed_target_service (the state at H'03)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "206DFE"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_service"
+   },
+   "fillBase": "f803",
+   "fill": {
+    "FFFEC3:1": "03"
+   }
+  },
+  {
+   "name": "speed_target_service (the state at H'05)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "206DFE"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_service"
+   },
+   "fillBase": "f803",
+   "fill": {
+    "FFFEC3:1": "05"
+   }
+  },
+  {
+   "name": "speed_target_service (the state at H'06)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "206DFE"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_service"
+   },
+   "fillBase": "f803",
+   "fill": {
+    "FFFEC3:1": "06"
+   }
+  },
+  {
+   "name": "speed_target_service (the state at H'02)",
+   "boot": 1900000,
+   "seed": {},
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "206DFE"
+   },
+   "rebuilt": {
+    "symbol": "_speed_target_service"
+   },
+   "fillBase": "f803",
+   "fill": {
+    "FFFEC3:1": "02"
+   }
   }
  ],
  "fills": {
