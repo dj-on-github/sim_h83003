@@ -658,7 +658,10 @@ void needle_position_set(u8 step)
         if (!(REG8(0x00110D08UL) & 0x40)) {
             if (!(REG8(0x00110D04UL) & 0x10)) return;
             if (!(REG8(0x00110D08UL) & 0x02)) return;
-            if ((u16)(REG16(0x00115CBAUL) + 1) != REG16(0xFFFEFEUL)) return;
+            /* H'2046A4. The two are compared as they stand: MOV.W of
+             * H'FFFEFE and H'115CBA and a CMP.W. V2's H'206652 takes the
+             * group start plus one, and the port had that. */
+            if (REG16(0x00115CBAUL) != REG16(0xFFFEFEUL)) return;
         }
     }
 

@@ -6177,6 +6177,461 @@
    "fillBase": "f475"
   },
   {
+   "name": "needle_position_set (step nought)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "204618",
+    "regs": {
+     "er6": "00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_needle_position_set",
+    "regs": {
+     "er0": "00"
+    }
+   },
+   "fillBase": "f470",
+   "fill": {}
+  },
+  {
+   "name": "needle_position_set (step one)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "204618",
+    "regs": {
+     "er6": "01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_needle_position_set",
+    "regs": {
+     "er0": "01"
+    }
+   },
+   "fillBase": "f470",
+   "fill": {}
+  },
+  {
+   "name": "needle_position_set (the kind at two)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "204618",
+    "regs": {
+     "er6": "05"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_needle_position_set",
+    "regs": {
+     "er0": "05"
+    }
+   },
+   "fillBase": "f470",
+   "fill": {
+    "119DB2:1": "02"
+   }
+  },
+  {
+   "name": "needle_position_set (the kind at three)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "204618",
+    "regs": {
+     "er6": "05"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_needle_position_set",
+    "regs": {
+     "er0": "05"
+    }
+   },
+   "fillBase": "f470",
+   "fill": {
+    "119DB2:1": "03"
+   }
+  },
+  {
+   "name": "needle_position_set (the kind at one)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "204618",
+    "regs": {
+     "er6": "05"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_needle_position_set",
+    "regs": {
+     "er0": "05"
+    }
+   },
+   "fillBase": "f470",
+   "fill": {
+    "119DB2:1": "01"
+   }
+  },
+  {
+   "name": "needle_position_set (the mark with no queue)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "204618",
+    "regs": {
+     "er6": "05"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_needle_position_set",
+    "regs": {
+     "er0": "05"
+    }
+   },
+   "fillBase": "f470",
+   "fill": {
+    "110D04:1": "10",
+    "110D08:1": "00"
+   }
+  },
+  {
+   "name": "needle_position_set (the mark with the queue)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "204618",
+    "regs": {
+     "er6": "05"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_needle_position_set",
+    "regs": {
+     "er0": "05"
+    }
+   },
+   "fillBase": "f470",
+   "fill": {
+    "110D04:1": "10",
+    "110D08:1": "02",
+    "115CBA:1": "00",
+    "115CBB:1": "02",
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "03"
+   }
+  },
+  {
+   "name": "needle_position_set (the mark with the queue, off the group)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "204618",
+    "regs": {
+     "er6": "05"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_needle_position_set",
+    "regs": {
+     "er0": "05"
+    }
+   },
+   "fillBase": "f470",
+   "fill": {
+    "110D04:1": "10",
+    "110D08:1": "02",
+    "115CBA:1": "00",
+    "115CBB:1": "02",
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "05"
+   }
+  },
+  {
+   "name": "needle_position_set (bit 6 of H'110D08)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "204618",
+    "regs": {
+     "er6": "05"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_needle_position_set",
+    "regs": {
+     "er0": "05"
+    }
+   },
+   "fillBase": "f470",
+   "fill": {
+    "110D04:1": "00",
+    "110D08:1": "40"
+   }
+  },
+  {
+   "name": "needle_position_set (no mark and no bits)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "204618",
+    "regs": {
+     "er6": "05"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_needle_position_set",
+    "regs": {
+     "er0": "05"
+    }
+   },
+   "fillBase": "f470",
+   "fill": {
+    "110D04:1": "00",
+    "110D08:1": "00"
+   }
+  },
+  {
+   "name": "stitch_spans_build (the two top bits up)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2020D0"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_spans_build"
+   },
+   "fillBase": "f475",
+   "fill": {
+    "115DA0:1": "80",
+    "115DA3:1": "80",
+    "110CFA:1": "02"
+   }
+  },
+  {
+   "name": "stitch_spans_build (the first top bit only)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2020D0"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_spans_build"
+   },
+   "fillBase": "f475",
+   "fill": {
+    "115DA0:1": "80",
+    "115DA3:1": "00",
+    "110CFA:1": "02"
+   }
+  },
+  {
+   "name": "stitch_spans_build (neither top bit)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2020D0"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_spans_build"
+   },
+   "fillBase": "f475",
+   "fill": {
+    "115DA0:1": "00",
+    "115DA3:1": "00",
+    "110CFA:1": "02"
+   }
+  },
+  {
+   "name": "stitch_spans_build (the spans rising)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2020D0"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_spans_build"
+   },
+   "fillBase": "f475",
+   "fill": {
+    "115DA0:1": "10",
+    "115DA3:1": "10",
+    "115DA6:1": "20",
+    "115DA9:1": "20",
+    "110CFA:1": "04"
+   }
+  },
+  {
+   "name": "stitch_spans_build (the spans falling)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2020D0"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_spans_build"
+   },
+   "fillBase": "f475",
+   "fill": {
+    "115DA0:1": "20",
+    "115DA3:1": "20",
+    "115DA6:1": "10",
+    "115DA9:1": "10",
+    "110CFA:1": "04"
+   }
+  },
+  {
+   "name": "stitch_spans_build (the spans level)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2020D0"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_spans_build"
+   },
+   "fillBase": "f475",
+   "fill": {
+    "115DA0:1": "10",
+    "115DA3:1": "10",
+    "115DA6:1": "10",
+    "115DA9:1": "10",
+    "110CFA:1": "04"
+   }
+  },
+  {
+   "name": "stitch_spans_build (the second span over the first)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2020D0"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_spans_build"
+   },
+   "fillBase": "f475",
+   "fill": {
+    "115DA0:1": "10",
+    "115DA3:1": "20",
+    "115DA6:1": "10",
+    "115DA9:1": "10",
+    "110CFA:1": "04"
+   }
+  },
+  {
+   "name": "stitch_spans_build (one repeat)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2020D0"
+   },
+   "rebuilt": {
+    "symbol": "_stitch_spans_build"
+   },
+   "fillBase": "f475",
+   "fill": {
+    "115DA0:1": "10",
+    "115DA3:1": "20",
+    "115DA6:1": "30",
+    "115DA9:1": "05",
+    "110CFA:1": "01"
+   }
+  },
+  {
    "name": "needle_step (first)",
    "boot": 1900000,
    "seed": {
@@ -173883,6 +174338,37 @@
    "fillBase": "f048",
    "steps": 40000000,
    "uncapped": true
+  },
+  {
+   "name": "needle_position_set (the mark with the queue, on the group start)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "204618",
+    "regs": {
+     "er6": "05"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_needle_position_set",
+    "regs": {
+     "er0": "05"
+    }
+   },
+   "fillBase": "f470",
+   "fill": {
+    "110D04:1": "10",
+    "110D08:1": "02",
+    "115CBA:1": "00",
+    "115CBB:1": "03",
+    "FFFEFE:1": "00",
+    "FFFEFF:1": "03"
+   }
   }
  ],
  "fills": {
