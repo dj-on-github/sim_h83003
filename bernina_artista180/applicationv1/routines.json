@@ -178746,8 +178746,9 @@
    "name": "keys_scan_settled (the module attached)",
    "boot": 1900000,
    "fill": {
-    "FFFEDB:1": "04",
-    "119DB7:1": "00"
+    "119DB7:1": "00",
+    "119DB6:1": "00",
+    "060000:1": "FB"
    },
    "original": {
     "addr": "2083AA"
@@ -178761,11 +178762,11 @@
    "name": "keys_scan_settled (no module, bit 3 down)",
    "boot": 1900000,
    "fill": {
-    "FFFEDB:1": "00",
-    "FFFEDD:1": "00",
     "119DB7:1": "00",
     "FFFEC4:1": "FF",
-    "FFFEC5:1": "55"
+    "FFFEC5:1": "55",
+    "119DB6:1": "00",
+    "060000:1": "FF"
    },
    "original": {
     "addr": "2083AA"
@@ -178779,11 +178780,11 @@
    "name": "keys_scan_settled (no module, bit 3 up bit 5 down)",
    "boot": 1900000,
    "fill": {
-    "FFFEDB:1": "00",
-    "FFFEDD:1": "08",
     "119DB7:1": "00",
     "FFFEC4:1": "FF",
-    "FFFEC5:1": "55"
+    "FFFEC5:1": "55",
+    "119DB6:1": "00",
+    "060000:1": "F7"
    },
    "original": {
     "addr": "2083AA"
@@ -178797,11 +178798,11 @@
    "name": "keys_scan_settled (no module, both bits up)",
    "boot": 1900000,
    "fill": {
-    "FFFEDB:1": "00",
-    "FFFEDD:1": "28",
     "119DB7:1": "00",
     "FFFEC4:1": "00",
-    "FFFEC5:1": "55"
+    "FFFEC5:1": "55",
+    "119DB6:1": "00",
+    "060000:1": "D7"
    },
    "original": {
     "addr": "2083AA"
@@ -191366,11 +191367,12 @@
    "uncapped": true
   },
   {
-   "name": "keys_scan_settled (bit 2 of H'FFFEDB)",
+   "name": "keys_scan_settled (bit 2, and both of the other bits too)",
    "boot": 1900000,
    "fill": {
-    "FFFEDB:1": "04",
-    "119DB7:1": "00"
+    "119DB7:1": "00",
+    "119DB6:1": "00",
+    "060000:1": "D3"
    },
    "original": {
     "addr": "2083AA"
@@ -191385,9 +191387,9 @@
    "name": "keys_scan_settled (bits 3 and 5 of H'FFFEDD)",
    "boot": 1900000,
    "fill": {
-    "FFFEDB:1": "00",
     "119DB7:1": "00",
-    "FFFEDD:1": "28"
+    "119DB6:1": "00",
+    "060000:1": "D7"
    },
    "original": {
     "addr": "2083AA"
@@ -191402,9 +191404,9 @@
    "name": "keys_scan_settled (bit 3 alone)",
    "boot": 1900000,
    "fill": {
-    "FFFEDB:1": "00",
     "119DB7:1": "00",
-    "FFFEDD:1": "08"
+    "119DB6:1": "00",
+    "060000:1": "F7"
    },
    "original": {
     "addr": "2083AA"
@@ -191419,9 +191421,9 @@
    "name": "keys_scan_settled (bit 5 alone)",
    "boot": 1900000,
    "fill": {
-    "FFFEDB:1": "00",
     "119DB7:1": "00",
-    "FFFEDD:1": "20"
+    "119DB6:1": "00",
+    "060000:1": "DF"
    },
    "original": {
     "addr": "2083AA"
@@ -191436,9 +191438,9 @@
    "name": "keys_scan_settled (neither bit)",
    "boot": 1900000,
    "fill": {
-    "FFFEDB:1": "00",
     "119DB7:1": "00",
-    "FFFEDD:1": "00"
+    "119DB6:1": "00",
+    "060000:1": "FF"
    },
    "original": {
     "addr": "2083AA"
@@ -199464,6 +199466,240 @@
    "steps": 2000000,
    "serial": {
     "0": "33"
+   }
+  },
+  {
+   "name": "key_scan_step (last pass, a touch to latch)",
+   "boot": 1900000,
+   "analog": {
+    "0": "40",
+    "1": "50",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "original": {
+    "addr": "2067BE"
+   },
+   "rebuilt": {
+    "symbol": "_key_scan_step"
+   },
+   "fill": {
+    "119DB6:10": "00",
+    "1158F5:08": "00",
+    "FFFED9:08": "00",
+    "FFFEC4:02": "00",
+    "FFFEF7:1": "00",
+    "FFFD37:1": "00",
+    "FFFFD5:1": "00",
+    "FFFFD7:1": "00",
+    "060000:1": "FF",
+    "119DB7:1": "09",
+    "119DB8:0A": "00",
+    "119DC0:1": "41",
+    "119DC1:1": "4F",
+    "FFFFE8:1": "00",
+    "119DBE:1": "41",
+    "119DBF:1": "4F",
+    "119DC2:1": "00"
+   }
+  },
+  {
+   "name": "key_scan_step (last pass, the touch already latched)",
+   "boot": 1900000,
+   "analog": {
+    "0": "40",
+    "1": "50",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "original": {
+    "addr": "2067BE"
+   },
+   "rebuilt": {
+    "symbol": "_key_scan_step"
+   },
+   "fill": {
+    "119DB6:10": "00",
+    "1158F5:08": "00",
+    "FFFED9:08": "00",
+    "FFFEC4:02": "00",
+    "FFFEF7:1": "00",
+    "FFFD37:1": "00",
+    "FFFFD5:1": "00",
+    "FFFFD7:1": "00",
+    "060000:1": "FF",
+    "119DB7:1": "09",
+    "119DB8:0A": "00",
+    "119DC0:1": "41",
+    "119DC1:1": "4F",
+    "FFFFE8:1": "00",
+    "119DBE:1": "41",
+    "119DBF:1": "4F",
+    "119DC2:1": "02"
+   }
+  },
+  {
+   "name": "key_scan_step (last pass, the second axis low)",
+   "boot": 1900000,
+   "analog": {
+    "0": "40",
+    "1": "50",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "original": {
+    "addr": "2067BE"
+   },
+   "rebuilt": {
+    "symbol": "_key_scan_step"
+   },
+   "fill": {
+    "119DB6:10": "00",
+    "1158F5:08": "00",
+    "FFFED9:08": "00",
+    "FFFEC4:02": "00",
+    "FFFEF7:1": "00",
+    "FFFD37:1": "00",
+    "FFFFD5:1": "00",
+    "FFFFD7:1": "00",
+    "060000:1": "FF",
+    "119DB7:1": "09",
+    "119DB8:0A": "00",
+    "119DC0:1": "41",
+    "119DC1:1": "02",
+    "FFFFE8:1": "00",
+    "119DBE:1": "41",
+    "119DBF:1": "02",
+    "119DC2:1": "02"
+   }
+  },
+  {
+   "name": "key_scan_step (last pass, the panel taken over)",
+   "boot": 1900000,
+   "analog": {
+    "0": "40",
+    "1": "50",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "original": {
+    "addr": "2067BE"
+   },
+   "rebuilt": {
+    "symbol": "_key_scan_step"
+   },
+   "fill": {
+    "119DB6:10": "00",
+    "1158F5:08": "00",
+    "FFFED9:08": "00",
+    "FFFEC4:02": "00",
+    "FFFEF7:1": "80",
+    "FFFD37:1": "00",
+    "FFFFD5:1": "00",
+    "FFFFD7:1": "00",
+    "060000:1": "FF",
+    "119DB7:1": "09",
+    "119DB8:0A": "00",
+    "119DC0:1": "41",
+    "119DC1:1": "4F",
+    "FFFFE8:1": "00",
+    "119DBE:1": "41",
+    "119DBF:1": "4F",
+    "119DC2:1": "00"
+   }
+  },
+  {
+   "name": "key_scan_step (last pass, the panel taken over, a key asking for it)",
+   "boot": 1900000,
+   "analog": {
+    "0": "40",
+    "1": "50",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "original": {
+    "addr": "2067BE"
+   },
+   "rebuilt": {
+    "symbol": "_key_scan_step"
+   },
+   "fill": {
+    "119DB6:10": "00",
+    "1158F5:08": "00",
+    "FFFED9:08": "00",
+    "FFFEC4:02": "00",
+    "FFFEF7:1": "80",
+    "FFFD37:1": "00",
+    "FFFFD5:1": "00",
+    "FFFFD7:1": "00",
+    "060000:1": "DF",
+    "119DB7:1": "09",
+    "119DB8:0A": "00",
+    "119DC0:1": "41",
+    "119DC1:1": "4F",
+    "FFFFE8:1": "00",
+    "119DBE:1": "41",
+    "119DBF:1": "4F",
+    "119DC2:1": "00",
+    "119DBB:1": "20",
+    "119DBC:1": "20",
+    "119DBD:1": "20"
+   }
+  },
+  {
+   "name": "key_scan_step (a pass number past the last)",
+   "boot": 1900000,
+   "analog": {
+    "0": "40",
+    "1": "50",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "original": {
+    "addr": "2067BE"
+   },
+   "rebuilt": {
+    "symbol": "_key_scan_step"
+   },
+   "fill": {
+    "119DB6:10": "00",
+    "1158F5:08": "00",
+    "FFFED9:08": "00",
+    "FFFEC4:02": "00",
+    "FFFEF7:1": "00",
+    "FFFD37:1": "00",
+    "FFFFD5:1": "00",
+    "FFFFD7:1": "00",
+    "060000:1": "FF",
+    "119DB7:1": "0A",
+    "119DB8:0A": "00",
+    "119DC0:1": "41",
+    "119DC1:1": "4F",
+    "FFFFE8:1": "00"
    }
   }
  ],
