@@ -79,13 +79,12 @@ void screen_state_park(void)
         REG8(0x0011AEDCUL) = REG8(0x00FFFEEAUL);
         REG16(0x0011AEDEUL) = REG16(0x0011A6C0UL);
         REG8(0x0011AEE0UL) = REG8(0x00115883UL);
+        /* H'21DC8E ends the arm: V2 then puts H'11588E into H'11AEE0,
+         * over the screen number it has just written there. */
         REG8(0x0011AEE1UL) = 0x00;
-        REG8(0x0011AEE0UL) = REG8(0x0011588EUL);
         return;
     }
 
-    if (REG8(0x00110D04UL) & 0x80) return;
-    if (REG8(0x0011588EUL) != REG8(0x0011AEE0UL)) return;
 
     REG8(0x0011AEE2UL) = 0x01;
     REG16(0x00FFFEE0UL) = REG16(0x0011AED6UL);
@@ -4591,16 +4590,22 @@ void module_sew_screen(void)
 
     switch (value) {
     case 0x0001:
-        /* V3 puts H'08 in H'110D23 here, asks module_fault_report about H'80
-         * and H'82, and puts the panel away before it goes. None of that is
-         * in this build: H'22F60A goes straight to the two walks. */
-        message_show_held(index);
+        /* H'227B9A. The step comes FIRST, then H'110CA8, then the message,
+         * then the switch -- V2 shows the message before the step. V2 also
+         * puts H'08 in H'110D23, asks module_fault_report about H'80 and
+         * H'82 and puts the panel away; none of that is here.
+         *
+         * H'227BC6 then calls H'22815C, which is not placed, so it is not
+         * written. */
         if (module_sew_step() != 0) return;
         REG8(0x00110CA8UL) = 0x01;
+        message_show_held(index);
         screen_switch(0x15, 0x01, 0x00);
         return;
 
     case 0x0002:
+        /* H'227BD6. Bit 0 of H'110C8F gates this arm and the H'14 one. */
+        if (!(REG8(0x00110C8FUL) & 0x01)) return;
         message_show_held(index);
         module_colour_run();
         return;
@@ -4614,14 +4619,14 @@ void module_sew_screen(void)
         return;
 
     case 0x0014:
+        if (!(REG8(0x00110C8FUL) & 0x01)) return;
         message_show_held(index);
         module_colour_back();
         return;
 
     case 0x0015:
-        /* The same three things missing here as in box one, and the panel is
-         * not put away either -- H'22F6AE. */
-        message_show_held(index);
+        /* H'227C46 opens with the step: no message at all on this arm, and
+         * the same three things missing as in box one. */
         if (module_sew_step() != 0) return;
         if (module_link_quiet() == 0) return;
         screen_switch(0x23, 0x01, 0x00);
@@ -4634,10 +4639,11 @@ void module_sew_screen(void)
         return;
 
     default:
+        /* H'227C20 returns after the strip: V2 steps the walk on with
+         * module_start_step(H'09). */
         if (module_colour_check((u8)value) != 0) return;
         module_lit_box(index);
         module_colours_show();
-        module_start_step(0x09);
         return;
     }
 }
@@ -6259,9 +6265,15 @@ void module_pick_screen_b(void)
  * H'13, key two puts one in both and goes to H'14 -- which is the pair of
  * picking screens the other way round from where they send each other.
  *
- * Both first ask the module to say what it is, and give up with a claim of
- * H'0B when it will not. Only the second also wants bit 0 of H'110C8F,
- * which is the module having answered how many patterns it holds. */
+ * Neither asks the module to say what it is first: V2 calls module_identify
+ * and gives up with a claim of H'0B when it will not, and the C had that in
+ * both arms. V2 also clears H'11EF36, claims H'05 and calls
+ * pattern_slot_begin; none of that is here. Only the second arm wants bit 0
+ * of H'110C8F, which is the module having answered how many patterns it
+ * holds.
+ *
+ * H'110CDB is set to ONE in both arms -- H'224CB2 and H'224D2C store the
+ * same register that just put H'01 in H'110CB2 -- where V2 clears it. */
 void module_kind_screen(void)
 {
     u16 value = 0, index = 0;
@@ -6273,14 +6285,9 @@ void module_kind_screen(void)
     if (module_busy() != 0) return;
 
     if (value == 0x0001) {
-        if (module_identify() == 0) { (void)link_claim(0x0B); return; }
-
         REG8(0x00110CB2UL) = 0x01;
         REG8(0x00110CCCUL) = 0x01;
-        REG8(0x00110CDBUL) = 0x00;
-        REG8(0x0011EF36UL) = 0x00;
-        (void)link_claim(0x05);
-        pattern_slot_begin();
+        REG8(0x00110CDBUL) = 0x01;
         screen_switch(0x13, 0x01, 0x00);
         REG8(0x00110CD1UL) = 0x00;
         REG8(0x00115A51UL + module_slot12()) = 0x00;
@@ -6290,15 +6297,11 @@ void module_kind_screen(void)
     }
 
     if (value == 0x0002) {
-        if (module_identify() == 0) { (void)link_claim(0x0B); return; }
         if (!(REG8(0x00110C8FUL) & 0x01)) return;
 
         REG8(0x00110CB2UL) = 0x01;
         REG8(0x00110CCCUL) = 0x01;
-        REG8(0x00110CDBUL) = 0x00;
-        REG8(0x0011EF36UL) = 0x00;
-        (void)link_claim(0x05);
-        pattern_slot_begin();
+        REG8(0x00110CDBUL) = 0x01;
         screen_switch(0x14, 0x01, 0x00);
         REG8(0x00110CD1UL) = 0x01;
         REG8(0x00115A51UL + module_slot12()) = 0x01;

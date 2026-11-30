@@ -1145,6 +1145,7 @@ char *str_copy(char *dst, const char *src);
 char *str_append(char *dst, const char *src);
 void hitbox_set_state(u16 first, u16 last, u8 what, u32 picture);
 u16 hitbox_fill_boxed_from_list(u16 first, u16 last, u16 value, u32 list);
+void edit_panel_track(u8 fresh);
 void message_show_held(u16 msg);
 u16 hitbox_fill_from_list(u16 first, u16 last, u16 value, u32 list);
 void hitbox_redraw_run(u16 first, u16 last);

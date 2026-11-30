@@ -175,7 +175,12 @@
   "  H'203280 sew_mode_dispatch -> H'201BFE. One caller each, the same",
   "  caller, and V1's is six instructions against V2's 195 -- so the routine",
   "  is V2's and the slot is all that pairs. See",
-  "  analysis/service_tick_chain.md."
+  "  analysis/service_tick_chain.md.",
+  "",
+  "  H'2189A8 stitch_stroke_toggle -> H'214624. Its one caller in each build",
+  "  is stroke_pick_screen, which calls it in the same slot; V1's is 180",
+  "  instructions of hitbox_set_state and nothing else, where V2's draws the",
+  "  stroke as well."
  ],
  "code": {
   "2244E0": "21E7A6",
@@ -206,6 +211,7 @@
   "2051EA": "203476",
   "207A72": "205B30",
   "204C86": "202EEA",
-  "203280": "201BFE"
+  "203280": "201BFE",
+  "2189A8": "214624"
  }
 }

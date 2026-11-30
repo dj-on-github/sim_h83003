@@ -213,9 +213,14 @@ void demo_screen_step(u8 fresh)
 }
 
 /* H'219D2A and H'217DB6. Two settings screens of the same shape: one flash
- * byte, two boxes that are the yes and the no of it, H'19 to save and H'1A
- * to leave without saving. The first owns H'57EFC6 and the second H'57EFC7,
- * and the second also drives bit 6 of H'FFFEC1 from what it saved.
+ * byte, two boxes that are the yes and the no of it, and H'19 to save. The
+ * first owns H'57B0F2 and the second H'57B0F3, and the second also drives
+ * bit 6 of H'FFFEC1 from what it saved.
+ *
+ * The two boxes are H'4B and H'4C, not V2's H'42 and H'43, the touch range
+ * ends at H'03 rather than H'04, and there is no H'1A box to leave without
+ * saving. Neither screen touches the screen stack: V2 pushes on the way in
+ * and pops on both ways out.
  *
  * The working copy lives in RAM -- H'11AFCE and H'11AF7E -- and is what the
  * single-byte flash write is given the address of. */
@@ -224,15 +229,14 @@ u8 setting_toggle_C6(u8 fresh)
     u16 value = 0, index = 0;
 
     if (fresh != 0) {
-        screen_stack_push();
         REG8(0x0011AFCEUL) = REG8(0x0057B0F2UL);
         if (REG8(0x0011AFCEUL) != 0) hitbox_set_state(0x0001, 0x0001, 0x01, 0);
         else                         hitbox_set_state(0x0002, 0x0002, 0x01, 0);
     }
 
-    if (touch_hit(0x0001, 0x0004, &value, &index) != 0x03) return 0x00;
+    if (touch_hit(0x0001, 0x0003, &value, &index) != 0x03) return 0x00;
 
-    if (value == 0x0042) {
+    if (value == 0x004B) {
         if (REG8(0x0011AFCEUL) == 0) {
             hitbox_set_state(0x0002, 0x0002, 0x00, 0);
             hitbox_set_state(0x0001, 0x0001, 0x01, 0);
@@ -241,7 +245,7 @@ u8 setting_toggle_C6(u8 fresh)
         return 0x00;
     }
 
-    if (value == 0x0043) {
+    if (value == 0x004C) {
         if (REG8(0x0011AFCEUL) != 0) {
             hitbox_set_state(0x0001, 0x0001, 0x00, 0);
             hitbox_set_state(0x0002, 0x0002, 0x01, 0);
@@ -251,18 +255,10 @@ u8 setting_toggle_C6(u8 fresh)
     }
 
     if (value == 0x0019) {
-        screen_stack_pop();
         message_show_held(index);
         REG8(0x00110D05UL) |= 0x20;
         rom_flash_write((const void *)0x0011AFCEUL, 0x0057B0F2UL, 1);
         REG8(0x00110D05UL) &= (u8)~0x20;
-        screen_switch(0x27, 0x01, 0x00);
-        return 0x00;
-    }
-
-    if (value == 0x001A) {
-        screen_stack_pop();
-        message_show_held(index);
         screen_switch(0x27, 0x01, 0x00);
     }
     return 0x00;
@@ -273,16 +269,15 @@ u8 setting_toggle_C7(u8 fresh)
     u16 value = 0, index = 0;
 
     if (fresh != 0) {
-        screen_stack_push();
         hitbox_set_state(0x0001, 0x0002, 0x00, 0);
         if (REG8(0x0057B0F3UL) != 0) hitbox_set_state(0x0001, 0x0001, 0x01, 0);
         else                         hitbox_set_state(0x0002, 0x0002, 0x01, 0);
         REG8(0x0011AF7EUL) = REG8(0x0057B0F3UL);
     }
 
-    if (touch_hit(0x0001, 0x0004, &value, &index) != 0x03) return 0x00;
+    if (touch_hit(0x0001, 0x0003, &value, &index) != 0x03) return 0x00;
 
-    if (value == 0x0042) {
+    if (value == 0x004B) {
         if (REG8(0x0011AF7EUL) == 0) {
             hitbox_set_state(0x0001, 0x0001, 0x01, 0);
             hitbox_set_state(0x0002, 0x0002, 0x00, 0);
@@ -291,7 +286,7 @@ u8 setting_toggle_C7(u8 fresh)
         return 0x00;
     }
 
-    if (value == 0x0043) {
+    if (value == 0x004C) {
         if (REG8(0x0011AF7EUL) != 0) {
             hitbox_set_state(0x0001, 0x0001, 0x00, 0);
             hitbox_set_state(0x0002, 0x0002, 0x01, 0);
@@ -301,20 +296,12 @@ u8 setting_toggle_C7(u8 fresh)
     }
 
     if (value == 0x0019) {
-        screen_stack_pop();
         message_show_held(index);
         REG8(0x00110D05UL) |= 0x20;
         rom_flash_write((const void *)0x0011AF7EUL, 0x0057B0F3UL, 1);
         REG8(0x00110D05UL) &= (u8)~0x20;
         if (REG8(0x0057B0F3UL) != 0) REG8(0x00FFFEC1UL) |= 0x40;
         else                         REG8(0x00FFFEC1UL) &= (u8)~0x40;
-        screen_switch(0x27, 0x01, 0x00);
-        return 0x00;
-    }
-
-    if (value == 0x001A) {
-        screen_stack_pop();
-        message_show_held(index);
         screen_switch(0x27, 0x01, 0x00);
     }
     return 0x00;
@@ -937,21 +924,26 @@ u8 max_speed_screen(u8 first_pass)
 {
     u16 value = 0, index = 0;
 
+    /* H'218220. No screen_stack_push, and no pop on the way out either.
+     * The two arrows step by ONE -- H'2182CA is DEC.W #1 and H'218338
+     * INC.W #1 -- where V2 steps by ten and refuses below H'6E; V1's floor
+     * is nought and its ceiling is SPEED_CEILING as it stands. The reset
+     * box is H'03, not H'7F, and there is no H'1A box. The touch range is
+     * H'01 to H'04. */
     if (first_pass != 0) {
-        screen_stack_push();
         REG16(0x0011AF92UL) = SETTING_LIMIT;
         max_speed_draw(REG16(0x0011AF92UL));
     }
 
-    if (touch_hit(0x0001, 0x0005, &value, &index) != 0x03) return 0x00;
+    if (touch_hit(0x0001, 0x0004, &value, &index) != 0x03) return 0x00;
     message_show_held(index);
 
     if (value == 0x0015) {
         const u16 now = REG16(0x0011AF92UL);
 
-        if ((short)now >= 0x006E) {
-            REG16(0x0011AF92UL) = (u16)(now - 10);
-            max_speed_draw((u16)(now - 10));
+        if (now != 0) {
+            REG16(0x0011AF92UL) = (u16)(now - 1);
+            max_speed_draw((u16)(now - 1));
         }
         return 0x00;
     }
@@ -959,32 +951,26 @@ u8 max_speed_screen(u8 first_pass)
     if (value == 0x0016) {
         const u16 now = REG16(0x0011AF92UL);
 
-        if ((u16)(SPEED_CEILING - 10) >= now) {
-            REG16(0x0011AF92UL) = (u16)(now + 10);
-            max_speed_draw((u16)(now + 10));
+        if (now < SPEED_CEILING) {
+            REG16(0x0011AF92UL) = (u16)(now + 1);
+            max_speed_draw((u16)(now + 1));
         }
         return 0x00;
     }
 
-    if (value == 0x007F) {
+    if (value == 0x0003) {
         REG16(0x0011AF92UL) = SPEED_CEILING;
         max_speed_draw(REG16(0x0011AF92UL));
         return 0x00;
     }
 
     if (value == 0x0019) {
-        screen_stack_pop();
         FLASH_BUSY |= 0x20;
         rom_flash_write((const void *)0x0011AF92UL, 0x0057FF94UL, 2);
         FLASH_BUSY &= (u8)~0x20;
         screen_switch(0x27, 0x01, 0x00);
-        return 0x00;
     }
 
-    if (value == 0x001A) {
-        screen_stack_pop();
-        screen_switch(0x27, 0x01, 0x00);
-    }
     return 0x00;
 }
 
@@ -2678,12 +2664,12 @@ void screen_body_18(void)
  */
 void screen_body_42(void)
 {
+    /* H'221AAA. No screen_stack_push, and queue_edit_screen's laying-out
+     * call is in THIS arm rather than the H'11A662 one. */
     if (REG8(0x0011A661UL) != 0) {
         u32 src = 0x001148AEUL;
         u32 dst = 0x0011A666UL;
         u8 n;
-
-        screen_stack_push();
 
         for (n = 4; n != 0; n--) {
             REG32(dst) = REG32(src);
@@ -2700,29 +2686,38 @@ void screen_body_42(void)
 
         status_bar_refresh(0x01);
         needle_stop_picture();
+        queue_edit_screen(0x01);
 
         REG8(0x0011A661UL) = 0x00;
         REG8(0x0011A662UL) = 0x01;
     }
 
+    /* H'221BD8. The panel's own strip is filled and drawn here, the three
+     * edge controls are started, and the arrows are H'10 and H'11 rather
+     * than V2's H'0C and H'0D. V2 puts the first seven boxes into state 0
+     * and then state 5 instead; neither is here. */
     if (REG8(0x0011A662UL) != 0) {
         bar_width((u16)REG8(0x00FFFEE7UL), 0x01, LCD_FRAME_A, 0x03);
         bar_length((u16)REG8(0x00FFFEE4UL), 0x01, LCD_FRAME_A, 0x03);
         width_strip_draw(0x01);
-        picker_arrows(0x000C, 0x000D, 0x01);
-        queue_edit_screen(0x01);
-        hitbox_set_state(0x0001, 0x0007, 0x00, 0);
-        hitbox_set_state(0x0001, 0x0007, 0x05, 0);
+        (void)hitbox_fill_from_list(0x0006, 0x0007, REG16(0x0011A6C4UL),
+                                    REG32(0x0011589AUL));
+        panel_strip_draw(0x0006, 0x0007, 0x01);
+        edit_panel_track(0x01);
+        picker_arrows(0x0010, 0x0011, 0x01);
         picker_cursor(0x03);
         REG8(0x0011A662UL) = 0x00;
     }
 
-    (void)screen_touch();
-
     bar_width((u16)REG8(0x00FFFEE7UL), 0x00, LCD_FRAME_A, 0x03);
     bar_length((u16)REG8(0x00FFFEE4UL), 0x00, LCD_FRAME_A, 0x03);
+
+    (void)screen_touch();
+
     queue_edit_screen(0x00);
-    picker_arrows(0x000C, 0x000D, 0x00);
+    picker_arrows(0x0010, 0x0011, 0x00);
+    panel_strip_draw(0x0006, 0x0007, 0x00);
+    edit_panel_track(0x00);
     width_strip_draw(0x00);
     status_bar_refresh(0x00);
 }

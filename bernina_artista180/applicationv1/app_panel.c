@@ -142,42 +142,39 @@ u8 foot_pressure_screen(u8 first_pass)
     return 0x00;
 }
 
-/* H'2189A8. The two boxes at H'1C and H'1D, and the stroke that goes with
- * them, put up or taken down.
+/* H'214624. The two boxes at H'1C and H'1D put up or greyed.
  *
- * The first argument picks which of the two tables H'21421C draws from and,
- * with it, which stitch category the current pattern has to be in for the
- * stroke to mean anything: H'11 for the first table and H'10 for the
- * second. The second argument is the press: down puts both boxes into state
- * 0 and draws the stroke, or greys them if the category is wrong; up is
- * only acted on when the boxes were greyed, and then it rubs the stroke out,
- * clears H'FFFEFD and draws stroke zero in its place.
+ * It draws NOTHING. V2 calls preview_stroke_draw from in here -- once on the
+ * press and twice on the release, with H'FFFEFD cleared between them -- and
+ * the C had all of that. V1's 180 instructions are four calls to
+ * hitbox_set_state and nothing else; the drawing belongs to
+ * stroke_pick_screen, which does it on its first pass.
  *
- * The record index is widened without sign, unlike every other use of the
- * stitch descriptor table. */
+ * The category the pattern has to be in is H'10 for the first table and
+ * H'0F for the second, one lower than V2's H'11 and H'10.
+ *
+ * The routine is written out twice in the original, once per table, and the
+ * two halves are the same but for that constant. The record index is widened
+ * without sign, unlike every other use of the stitch descriptor table.
+ */
 void stitch_stroke_toggle(u8 variant, u8 pressed)
 {
-    const u8 want = (u8)(variant != 0 ? 0x11 : 0x10);
+    const u8 want = (u8)(variant != 0 ? 0x10 : 0x0F);
     const u32 rec = ITEM_TABLE +
         (u32)(u16)(ITEM_STRIDE * REG16(0x00FFFEE0UL));
 
-    if (pressed != 0) {
-        hitbox_set_state(0x001C, 0x001D, 0x00, 0);
-        if (REG8(rec + 0x17) == want) {
-            preview_stroke_draw((u16)REG8(0x00FFFEFDUL), variant, 0x01);
-        } else {
+    if (REG8(rec + 0x17) != want) {
+        if (!(hitbox_kind(0x001C) == 0x05 && pressed == 0)) {
+            hitbox_set_state(0x001C, 0x001D, 0x00, 0);
             hitbox_set_state(0x001C, 0x001D, 0x05, 0);
+            return;
         }
-        return;
     }
 
     if (REG8(rec + 0x17) != want) return;
-    if (hitbox_kind(0x001C) != 0x05) return;
+    if (hitbox_kind(0x001C) != 0x05 && pressed == 0) return;
 
     hitbox_set_state(0x001C, 0x001D, 0x00, 0);
-    preview_stroke_draw((u16)REG8(0x00FFFEFDUL), variant, 0x00);
-    REG8(0x00FFFEFDUL) = 0x00;
-    preview_stroke_draw(0x0000, variant, 0x01);
 }
 
 /* H'2158E0. A list of twelve boxes with arrows either side, and a choice
@@ -313,36 +310,41 @@ void help_page_draw(void)
     }
 }
 
-/* H'217F5C. The beep settings: eight of them, each a pair of bytes -- on or
- * off, and which of three patterns -- copied out of flash into H'11AF82 to
- * be edited and written back on accept.
+/* H'217F5C. The beep settings, each a pair of bytes -- on or off, and which
+ * of three patterns -- copied out of flash into H'11AF82 to be edited and
+ * written back on accept.
  *
- * Boxes 1 to 8 pick a setting: the pressed one lights, the last one goes
- * out, H'1158B6 is pointed at its pair, and boxes 9 and H'0A show the on/off
- * state while box H'0B shows the pattern as one of three thirds. Boxes 9 and
- * H'0A set it, H'0B steps the pattern round 1-2-3, H'19 writes the block to
- * flash and H'1A throws it away.
+ * SEVEN settings, not V2's eight, and every box above them is one lower:
+ * boxes 8 and 9 show and set the on/off state where V2 uses 9 and H'0A,
+ * box H'0A steps the pattern round where V2 uses H'0B, and the run and the
+ * touch range end at H'0B rather than H'0D. The block is H'10 bytes, not
+ * H'12.
  *
- * On the way in box 5 is greyed on the machine with the module -- that
- * setting means nothing there -- and the whole run is put back to state 0
- * first. Box H'0B does not check H'1158B6 before following it, unlike boxes
- * 9 and H'0A, which do. */
+ * Boxes 1 to 7 pick a setting: the pressed one lights, the last one goes
+ * out, and H'1158B6 is pointed at its pair. Box H'0A steps the pattern
+ * round 1-2-3 and does not check H'1158B6 first, unlike boxes 8 and 9,
+ * which do. H'19 writes the block to flash.
+ *
+ * There is no screen stack work -- V2 pushes on the way in and pops on both
+ * ways out -- and no H'1A box to throw the edit away. On the way in box 5
+ * is greyed on the machine with the module, that setting meaning nothing
+ * there, and the whole run is put back to state 0 first.
+ */
 u8 beep_settings_screen(u8 first_pass)
 {
     u16 value = 0, index = 0;
 
     if (first_pass != 0) {
-        screen_stack_push();
-        hitbox_set_state(0x0001, 0x000D, 0x00, 0);
+        hitbox_set_state(0x0001, 0x000B, 0x00, 0);
         if (CONFIG_BLOCK == 0xAA) hitbox_set_state(0x0005, 0x0005, 0x02, 0);
         REG16(0x0011AF80UL) = 0x0000;
-        mem_copy((u8 *)0x0011AF82UL, (const u8 *)0x0057B0F4UL, 0x0012);
+        mem_copy((u8 *)0x0011AF82UL, (const u8 *)0x0057B0F4UL, 0x0010);
         return 0x00;
     }
 
-    if (touch_hit(0x0001, 0x000D, &value, &index) != 0x03) return 0x00;
+    if (touch_hit(0x0001, 0x000B, &value, &index) != 0x03) return 0x00;
 
-    if ((short)index <= 0x0008 && REG16(0x0011AF80UL) != index) {
+    if ((short)index <= 0x0007 && REG16(0x0011AF80UL) != index) {
         const u16 was = REG16(0x0011AF80UL);
         u32 p;
 
@@ -353,64 +355,57 @@ u8 beep_settings_screen(u8 first_pass)
         REG32(0x001158B6UL) = p;
 
         if (REG8(p) != 0) {
-            hitbox_set_state(0x0009, 0x0009, 0x01, 0);
-            hitbox_set_state(0x000A, 0x000A, 0x00, 0);
-        } else {
+            hitbox_set_state(0x0008, 0x0008, 0x01, 0);
             hitbox_set_state(0x0009, 0x0009, 0x00, 0);
-            hitbox_set_state(0x000A, 0x000A, 0x01, 0);
+        } else {
+            hitbox_set_state(0x0008, 0x0008, 0x00, 0);
+            hitbox_set_state(0x0009, 0x0009, 0x01, 0);
         }
 
-        hitbox_third_mark(0x000B, REG8(REG32(0x001158B6UL) + 1));
+        hitbox_third_mark(0x000A, REG8(REG32(0x001158B6UL) + 1));
         REG16(0x0011AF80UL) = index;
+    }
+
+    if (value == 0x0008) {
+        const u32 p = REG32(0x001158B6UL);
+
+        if (p != 0) {
+            REG8(p) = 0x01;
+            hitbox_set_state(0x0008, 0x0008, 0x01, 0);
+            hitbox_set_state(0x0009, 0x0009, 0x00, 0);
+        }
+        return 0x00;
     }
 
     if (value == 0x0009) {
         const u32 p = REG32(0x001158B6UL);
 
         if (p != 0) {
-            REG8(p) = 0x01;
+            REG8(p) = 0x00;
+            hitbox_set_state(0x0008, 0x0008, 0x00, 0);
             hitbox_set_state(0x0009, 0x0009, 0x01, 0);
-            hitbox_set_state(0x000A, 0x000A, 0x00, 0);
         }
         return 0x00;
     }
 
     if (value == 0x000A) {
-        const u32 p = REG32(0x001158B6UL);
-
-        if (p != 0) {
-            REG8(p) = 0x00;
-            hitbox_set_state(0x0009, 0x0009, 0x00, 0);
-            hitbox_set_state(0x000A, 0x000A, 0x01, 0);
-        }
-        return 0x00;
-    }
-
-    if (value == 0x000B) {
         REG8(REG32(0x001158B6UL) + 1) =
             (u8)(REG8(REG32(0x001158B6UL) + 1) + 1);
         if (REG8(REG32(0x001158B6UL) + 1) > 0x03) {
             REG8(REG32(0x001158B6UL) + 1) = 0x01;
         }
-        hitbox_third_mark(0x000B, REG8(REG32(0x001158B6UL) + 1));
+        hitbox_third_mark(0x000A, REG8(REG32(0x001158B6UL) + 1));
         return 0x00;
     }
 
     if (value == 0x0019) {
-        screen_stack_pop();
         message_show_held(index);
         FLASH_BUSY |= 0x20;
-        rom_flash_write((const void *)0x0011AF82UL, 0x0057B0F4UL, 0x12);
+        rom_flash_write((const void *)0x0011AF82UL, 0x0057B0F4UL, 0x10);
         FLASH_BUSY &= (u8)~0x20;
         screen_switch(0x27, 0x01, 0x00);
-        return 0x00;
     }
 
-    if (value == 0x001A) {
-        screen_stack_pop();
-        message_show_held(index);
-        screen_switch(0x27, 0x01, 0x00);
-    }
     return 0x00;
 }
 
@@ -484,24 +479,32 @@ void pattern_strip_restore(u8 screen)
  * H'FFFEFD, one per stroke table: H'2147A8 draws from the first and wraps
  * at three, H'2148EE from the second and wraps at H'0F.
  *
- * Entering either calls H'2189A8 twice, once as a press and once as a
- * release, which is what puts the two boxes and the stroke up to start with;
- * every later pass calls it once, as a release. Box H'6C steps up and H'6B
- * steps down, and each rubs the old stroke out before drawing the new one.
- * A press on a greyed box is dropped before the message, so a screen whose
- * pattern is in the wrong category says nothing at all. */
+ * Entering either puts H'FFFEFD back to nought and draws stroke nought;
+ * every pass then calls stitch_stroke_toggle as a release. V2 calls the
+ * toggle twice instead, once as a press and once as a release, and the C
+ * had that -- H'2147B6 is where V1 clears the byte and H'2147C4 where it
+ * draws.
+ *
+ * Box H'71 steps up and H'70 steps down -- V2's H'6C and H'6B plus five,
+ * the same panel-key shift the rest of this build carries. Each rubs the old
+ * stroke out before drawing the new one. A press on a greyed box is dropped
+ * before the message, so a screen whose pattern is in the wrong category
+ * says nothing at all. */
 static u8 stroke_pick_screen(u8 first_pass, u8 variant, u8 top)
 {
     u16 value = 0, index = 0;
 
-    if (first_pass != 0) stitch_stroke_toggle(variant, 0x01);
+    if (first_pass != 0) {
+        REG8(0x00FFFEFDUL) = 0x00;
+        preview_stroke_draw(0x0000, variant, 0x01);
+    }
     stitch_stroke_toggle(variant, 0x00);
 
     if (touch_hit(0x001C, 0x001D, &value, &index) != 0x03) return 0x00;
     if (hitbox_kind(index) == 0x05) return 0x00;
     message_show_held(index);
 
-    if (value == 0x006C) {
+    if (value == 0x0071) {
         preview_stroke_draw((u16)REG8(0x00FFFEFDUL), variant, 0x00);
         if (REG8(0x00FFFEFDUL) < top) {
             const u8 v = (u8)(REG8(0x00FFFEFDUL) + 1);
@@ -515,7 +518,7 @@ static u8 stroke_pick_screen(u8 first_pass, u8 variant, u8 top)
         return 0x00;
     }
 
-    if (value == 0x006B) {
+    if (value == 0x0070) {
         preview_stroke_draw((u16)REG8(0x00FFFEFDUL), variant, 0x00);
         if (REG8(0x00FFFEFDUL) != 0) {
             const u8 v = (u8)(REG8(0x00FFFEFDUL) - 1);
@@ -681,8 +684,9 @@ u8 hoop_move_screen(void)
  * The same shape as H'213CAC further up, but with the ten handlers written
  * out one per box behind a jump table rather than as a chain of compares.
  * Each is the same four instructions with one constant changed, and the
- * constants are the categories H'05 to H'0E in box order, so the arithmetic
- * would collapse to "value plus four" -- it is left as the table it is,
+ * constants are the categories H'04 to H'0D in box order -- one lower than
+ * V2's H'05 to H'0E -- so the arithmetic would collapse to "value plus
+ * three". It is left as the table it is,
  * because that is what the original holds and a category out of place should
  * be a difference rather than an off-by-one nobody notices.
  *
@@ -699,16 +703,16 @@ u8 menu_ten_categories(void)
     screen_switch(0x02, 0x01, 0x00);
 
     switch (value) {
-    case 0x0001: wanted = 0x05; break;
-    case 0x0002: wanted = 0x06; break;
-    case 0x0003: wanted = 0x07; break;
-    case 0x0004: wanted = 0x08; break;
-    case 0x0005: wanted = 0x09; break;
-    case 0x0006: wanted = 0x0A; break;
-    case 0x0007: wanted = 0x0B; break;
-    case 0x0008: wanted = 0x0C; break;
-    case 0x0009: wanted = 0x0D; break;
-    case 0x000A: wanted = 0x0E; break;
+    case 0x0001: wanted = 0x04; break;
+    case 0x0002: wanted = 0x05; break;
+    case 0x0003: wanted = 0x06; break;
+    case 0x0004: wanted = 0x07; break;
+    case 0x0005: wanted = 0x08; break;
+    case 0x0006: wanted = 0x09; break;
+    case 0x0007: wanted = 0x0A; break;
+    case 0x0008: wanted = 0x0B; break;
+    case 0x0009: wanted = 0x0C; break;
+    case 0x000A: wanted = 0x0D; break;
     case 0x000B: return 0x01;   /* nothing to pick: the screen change is all */
     default:     return 0x00;
     }
@@ -901,10 +905,9 @@ u8 pick_screen_1(u8 first_pass)
 {
     u16 value = 0, index = 0;
 
-    if (first_pass != 0) {
-        screen_stack_push();
-        REG16(PICK1_STATE) = 0x0000;
-    }
+    /* H'215FB2. No screen_stack_push here, unlike its three siblings.
+     * Values 5 and 7 are in the table and do nothing. */
+    if (first_pass != 0) REG16(PICK1_STATE) = 0x0000;
 
     if (touch_hit(0x0001, 0x000B, &value, &index) != 0x03) return 0x00;
 
@@ -914,13 +917,17 @@ u8 pick_screen_1(u8 first_pass)
 
     if ((u16)(value - 2) > 0x0009) return 0x00;
 
+    /* H'21607A and the five beside it store IMMEDIATE longs rather than
+     * reading them through the table at H'11B0A8, which is what its three
+     * siblings do and what the C had here. The six constants are the
+     * screen's own. */
     switch (value) {
-    case 0x0002: pick_take(PICK1_HELD, 0x30); break;
-    case 0x0003: pick_take(PICK1_HELD, 0x34); break;
-    case 0x0006: pick_take(PICK1_HELD, 0x5C); break;
-    case 0x0008: pick_take(PICK1_HELD, 0x78); break;
-    case 0x0009: pick_take(PICK1_HELD, 0x7C); break;
-    case 0x000A: pick_take(PICK1_HELD, 0x80); break;
+    case 0x0002: REG32(PICK1_HELD) = 0x003C5C9FUL; break;
+    case 0x0003: REG32(PICK1_HELD) = 0x003C6CC3UL; break;
+    case 0x0006: REG32(PICK1_HELD) = 0x003D36F3UL; break;
+    case 0x0008: REG32(PICK1_HELD) = 0x003DB764UL; break;
+    case 0x0009: REG32(PICK1_HELD) = 0x003DC809UL; break;
+    case 0x000A: REG32(PICK1_HELD) = 0x003DD9D0UL; break;
 
     case 0x0005:                /* in the table, and doing nothing */
     case 0x0007:
@@ -941,8 +948,8 @@ u8 pick_screen_1(u8 first_pass)
     }
 
     case 0x000B:
-        if (REG8(0x00110D04UL) & 0x80) break;
-        screen_stack_pop();
+        /* H'21617C. No H'110D04 test and no screen_stack_pop: the message
+         * and the switch, and that is all. */
         message_show_held(index);
         screen_switch(0x0E, 0x01, 0x00);
         break;
@@ -2298,11 +2305,17 @@ void stitch_size_screen(u8 fresh)
  * shrinks beside the number.
  *
  * Called once with H'01 on the way in and once with H'00 every pass. The
- * first call draws the limit -- the longest stitch the machine will make,
- * two less than the block byte at H'0E0011 -- and works out how far up the
- * wedge that is; the pass draws the length itself and moves the wedge to
+ * first call works out how far up the wedge the current length is and
+ * nothing else; the pass draws the length itself and moves the wedge to
  * match, one step at a time, erasing on the way up and drawing on the way
  * down.
+ *
+ * V2 also draws the limit on the way in -- the longest stitch the machine
+ * will make, two less than the block byte at H'0E0011 -- pushes the screen
+ * stack, and works the wedge position out in floating point. V1 does it in
+ * eight bits: H'214CFE is two SHLLs and an ADD of H'F8, so it is
+ * (length - 2) * 4 - 8. Only ONE of the two string buffers is copied in,
+ * the one at H'23C5F6, because the other was only there for the limit.
  *
  * H'11AF3E remembers the number last drawn and H'11AF40 how far the wedge
  * had got, so that neither is redrawn when nothing has moved.
@@ -2310,55 +2323,49 @@ void stitch_size_screen(u8 fresh)
 u8 stitch_length_screen(u8 fresh)
 {
     char shown[6];
-    char limit[6];
     u16 index = 0, value = 0;
     short at;
     short step;
     short i;
     u8 n;
 
-    /* Both buffers start as the empty strings in the copied data. */
-    for (n = 0; n < 6; n++) limit[n] = (char)REG8(0x0023C5F0UL + (u32)n);
+    /* The buffer starts as the empty string in the copied data. */
     for (n = 0; n < 6; n++) shown[n] = (char)REG8(0x0023C5F6UL + (u32)n);
 
     if (fresh != 0) {
-        screen_stack_push();
-
-        REG16(0x0011AF3EUL) = (u16)((u16)bus_byte_11() - 2);
-        int_to_decimal((short)REG16(0x0011AF3EUL), shown);
-        str_append(shown, (const char *)0x0023C962UL);
-        text_draw(shown, 0x006B, 0x008D, 0x008A, 0x0096,
-                  0x0001, 0x00, (const u8 *)0x00115180UL);
-
-        REG8(0x0011A6B9UL) = (u8)(int)
-            (((float)(long)(short)((u16)stitch_length_shown() - 2) +
-              u2f(0xC0000000UL)) * u2f(0x406D097BUL) + u2f(0x3F000000UL));
-        REG8(0x0011A6B9UL) = REG8(0x0011A6B9UL);
+        REG8(0x0011A6B9UL) =
+            (u8)((u8)((u8)((u16)stitch_length_shown() - 2) << 2) - 8);
         REG16(0x0011AF40UL) = 0x0000;
         REG16(0x0011AF3EUL) = 0xFFFF;
     }
 
-    if (REG8(0x0011A6B9UL) > 0x64) REG8(0x0011A6B9UL) = 0x64;
+    /* H'214D22. The cap is applied to the value in hand, not stored back:
+     * H'214D26 puts H'64 in a register and H'214D2C takes the byte as it
+     * stands. V2 writes the byte down. */
+    {
+        const u16 raw = REG8(0x0011A6B9UL) > 0x64
+                            ? 0x0064 : (u16)REG8(0x0011A6B9UL);
 
-    at = (short)(int)((float)(long)(short)(u16)REG8(0x0011A6B9UL) *
-                      u2f(0x3E8A3D71UL) + u2f(0x40200000UL));
-
-    if (at > (short)REG16(0x0011AF3EUL)) {
-        at = (short)REG16(0x0011AF3EUL);
-        REG8(0x0011A6B9UL) = REG8(0x0011A6B9UL);
-    } else {
-        REG8(0x0011A6B9UL) = REG8(0x0011A6B9UL);
+        /* H'214D3A. The multiplier is H'3E800000 -- a quarter -- not V2's
+         * H'3E8A3D71. */
+        at = (short)(int)((float)(long)(short)raw *
+                          u2f(0x3E800000UL) + u2f(0x40200000UL));
     }
 
+    /* H'214D5A compares and nothing else. V2 clamps [at] to H'11AF3E first
+     * and writes a byte in both arms of that test; the port put both of
+     * those stores on H'11A6B9, their own source, which is the
+     * self-assignment signature. */
     if ((u16)at != REG16(0x0011AF3EUL)) {
-        int_to_decimal(at, limit);
-        str_append(limit, (const char *)0x0023C962UL);
-        text_draw(limit, 0x00BB, 0x008E, 0x00E0, 0x0096,
+        int_to_decimal(at, shown);
+        str_append(shown, (const char *)0x0023C962UL);
+        text_draw(shown, 0x00BB, 0x008E, 0x00E0, 0x0096,
                   0x0001, 0x02, (const u8 *)0x00115180UL);
 
         step = (short)((short)(int)(((float)(long)at + u2f(0xC0000000UL)) /
                                     u2f(0x3E99999AUL) + u2f(0x3F000000UL)) - 1);
-        if (step < 0) step = 0;
+        /* H'214DEA goes straight to the comparison: V2 floors [step] at
+         * nought first. */
 
         if (step > (short)REG16(0x0011AF40UL)) {
             for (i = (short)REG16(0x0011AF40UL); i <= step; i++) {

@@ -751,6 +751,50 @@ u16 hitbox_fill_boxed_from_list(u16 first, u16 last, u16 value, u32 list)
     return (u16)(v + 1);
 }
 
+/* H'2108DA. The three controls along the edit panel watched, and each box
+ * put right when its bit moves.
+ *
+ * Not in V2 at all, and the C had neither the routine nor the two calls
+ * screen_body_42 makes to it. The three copies live in H'11AF10, H'11AF12
+ * and H'11AF14, which nothing else in this build mentions, and [fresh] puts
+ * all three to H'FFFF so the first pass redraws everything.
+ *
+ * The third is not a flag but the top nibble of H'FFFEF9, and its box takes
+ * a picture out of the table at H'11138E rather than a state.
+ */
+void edit_panel_track(u8 fresh)
+{
+    u16 v;
+
+    if (fresh != 0) {
+        REG16(0x0011AF10UL) = 0xFFFF;
+        REG16(0x0011AF12UL) = 0xFFFF;
+        REG16(0x0011AF14UL) = 0xFFFF;
+        hitbox_set_state(0x000A, 0x000F, 0x00, 0);
+        return;
+    }
+
+    v = (u16)(u8)(REG8(0x00FFFEF6UL) & 0x40);
+    if (v != REG16(0x0011AF10UL)) {
+        hitbox_set_state(0x000A, 0x000A, (u8)(v != 0 ? 0x01 : 0x00), 0);
+        REG16(0x0011AF10UL) = v;
+    }
+
+    v = (u16)(u8)(REG8(0x00FFFEF6UL) & 0x80);
+    if (v != REG16(0x0011AF12UL)) {
+        hitbox_set_state(0x000B, 0x000B, (u8)(v != 0 ? 0x01 : 0x00), 0);
+        REG16(0x0011AF12UL) = v;
+    }
+
+    v = (u16)(u8)((REG8(0x00FFFEF9UL) >> 4) & 0x0F);
+    if (v != REG16(0x0011AF14UL)) {
+        hitbox_blit(0x000C, LCD_FRAME_A,
+                    REG32(0x0011138EUL +
+                          (u32)(long)(short)(u16)((u16)(v << 2))));
+        REG16(0x0011AF14UL) = v;
+    }
+}
+
 /* H'20E4D8. A message put up and held for H'96 ticks. */
 void message_show_held(u16 msg)
 {
