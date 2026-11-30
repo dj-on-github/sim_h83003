@@ -2471,9 +2471,12 @@ void screen_body_08(void)
         u32 dst = 0x0011A666UL;
         u8 n;
 
-        /* H'21EB24 goes straight from the four longs to hitbox_reset_all:
-         * no screen_stack_push and no sew_picture_box, and the picture goes
-         * through plain bitmap_draw, not the LZW decoder. */
+        /* H'21EA24 is hitbox_reset_all and then sew_picture_box, and there
+         * is no screen_stack_push before either: V2 pushes the screen it
+         * came from, V1 does not. The picture goes through the LZW decoder
+         * at H'20C944 -- the port had plain bitmap_draw here, which reads
+         * the same bytes as run lengths and drew nothing where the original
+         * filled eighteen hundred. */
         for (n = 4; n != 0; n--) {
             REG32(dst) = REG32(src);
             src += 4;
@@ -2481,9 +2484,10 @@ void screen_body_08(void)
         }
 
         hitbox_reset_all();
-        bitmap_draw(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
-                    REG16(0x0011A66EUL), REG16(0x0011A670UL),
-                    (const u8 *)REG32(0x0011A666UL), LCD_SCRATCH);
+        sew_picture_box();
+        bitmap_draw_lzw(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
+                        REG16(0x0011A66EUL), REG16(0x0011A670UL),
+                        (const u8 *)REG32(0x0011A666UL), LCD_SCRATCH);
         draw_rect(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
                   REG16(0x0011A66EUL), REG16(0x0011A670UL),
                   LCD_FRAME_B, 0x00, 0x01);
