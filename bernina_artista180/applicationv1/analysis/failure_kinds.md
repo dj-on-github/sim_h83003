@@ -1426,14 +1426,38 @@ The 14 that are left, and how far each got:
                             never-entered list, which is what you would
                             expect if nothing calls them.
 
-                            What it needs is V1's screen_touch read arm by
-                            arm against the C's -- 6,662 bytes, the largest
-                            range the tool reports -- to see whether the
-                            twelve calls belong to screen_touch at all or
-                            to code after it that the tree has not claimed.
-                            The range is bounded by the first RTS, so
-                            over-reach is possible and has to be ruled out
-                            first. Not started.
+                            Over-reach was the first thing to rule out and
+                            it is ruled out: between H'21AA82 and H'21C488
+                            there is exactly ONE return, at H'21C486, so
+                            V1's screen_touch really is a single
+                            6,662-byte routine and all fourteen calls are
+                            its own.
+
+                            The signatures match exactly. V1 at H'21B790
+                            calls H'20FA74 with R6 = H'0001 and H'000F,
+                            H'0005 on the stack and stores the word it
+                            returns to H'11A6C0; the C has
+                            `u16 hitbox_list_scroll_back(u16 first, u16
+                            last, u16 step)`. So the port knows the
+                            routine, knows its shape, and calls it from
+                            somewhere else: app_queuerec.c:1011-1012 and
+                            app_panel.c:181 and 194 -- and with DIFFERENT
+                            constants, (H'0001, H'000C, H'0003) against
+                            V1's (H'0001, H'000F, H'0005). Both C callers
+                            are themselves on the never-entered list,
+                            which is why the two routines read as never
+                            entered at all.
+
+                            So the shape of it is that V1 scrolls the list
+                            from inside screen_touch and the port moved
+                            that work into helpers, changing the bounds on
+                            the way. Settling it means reading V1's
+                            screen_touch arm by arm against the C's switch
+                            and deciding, per call site, whether the C's
+                            arm does the same thing by another route or
+                            does not do it at all. Twelve sites plus two
+                            preview_stroke_draw. Not started -- it is a
+                            session's work, not a patch.
 
 Two of the first four read turned out real, so the rest are worth the
 reading. Handing the N-address list out in order was tried, to kill the
