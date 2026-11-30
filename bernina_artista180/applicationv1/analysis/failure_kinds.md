@@ -314,3 +314,45 @@ One is left on purpose: `"11A6C0:2": "1234"` in eighty-seven of the fill
 bases, which 2078 cases use. The byte there is a marker a routine is not
 supposed to overwrite, and H'3434 serves that as well as H'1234 would, so
 it is not worth re-running 2078 cases to change it.
+
+## A case that cannot reach the arm it is named after
+
+Most of what was left to find was not wrong code: it was code no case had
+ever run. Four ways a case silently tests nothing, each of which hid a real
+difference until it was closed:
+
+**The box is outside the range the screen scans.** touch_hit(first, last)
+walks box `i` at table + H'12 i, and the value's low byte is at H'12 i + 9.
+Forty of queue_edit_screen's forty-eight cases set H'0E50CF, which is box
+H'0B, where the screen scans H'0E to H'11 -- so every one of them stopped at
+the hit test. Checking each screen's touch_hit range against the boxes its
+cases write finds these.
+
+**The value is V2's.** The panel keys, the screen numbers, the message
+numbers and the box values all carry a shift from V2 (+5 almost everywhere,
++9 for messages H'40 to H'49). A case that presses V2's number lands on the
+default arm and passes, because both sides do nothing. needle_choice_screen
+pressed H'83..H'87 where V1's positions are H'25..H'29; panel_switch had
+seven V2 keys with cases and six V1 keys without; ten routines had cases on
+H'77, V2's clear key, and none on V1's H'7C. The signature is mechanical:
+the case's value is not one the routine's switch claims, and value+5 or
+value+9 is.
+
+**The selector is not the byte the routine reads.** pedal_scan reads the
+ADC MIRROR at H'1158F7, not the converter; isr_motor_4_body's state-1 arm
+compares H'119DFD, not H'119DFE. A case that sets the wrong byte takes one
+path for every value it tries, and the step counts give it away: if twelve
+cases named after twelve arms all run in the same number of steps, none of
+them reached its arm.
+
+**The gate in front of the arm is shut.** stitch_next_or_variant's four
+cases left bit 7 of H'110D07 down, so all four took the "fetch the next
+stitch" way out; module_hoop_screen's fifty pressed every box with the
+module not homed, so most arms turned back at module_home_request. Opening
+the gate is usually one more fill key.
+
+The three measures that find all four: compare each routine's switch
+constants against the values its cases produce; look for cases whose value
+is V2's by the +5/+9 test; and read the step counts a passing run prints --
+coverage.dart --partial puts the same question as "how much of this routine
+has never run".
