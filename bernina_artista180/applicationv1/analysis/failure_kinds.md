@@ -382,3 +382,23 @@ and picks the box hitbox_set_state paints. V1's frame holds H'403C there and
 gcc's holds H'5888, so the two write different latches and paint different
 boxes. There is nothing to exclude, because the addresses the garbage picks
 out are real ones.
+
+## What the two images store, compared without running anything
+
+tools/storeaudit.py reads V1's code and the C's text and compares the set of
+absolute addresses each routine writes to. It is the static complement of
+the harness: the harness answers for the paths its cases reach, and this
+answers for the paths they do not, which is most of them.
+
+It found two differences, both in live routines and neither reachable by any
+case at the time: module_turn_screen reading H'114D6E to choose between H'0A
+and H'01 where V1 writes H'01 flat, and config_block_check writing H'08 to
+H'57B0F3 where V1's arm goes straight from H'57FF8E to H'57FF90.
+
+With those fixed it reports three on the C's side and nineteen on V1's, and
+every one of the twenty-two is a limitation of reading code rather than
+running it: a store through an address V1 built up in a register, a store
+the C factored into a helper or V1 wrote out inline, a macro defined as a
+bare address rather than as a REG8 of one, or a walk that ran into a jump
+table. The tool's header lists all four. It is worth re-running after any
+change that moves a store, and worth reading line by line when it is.
