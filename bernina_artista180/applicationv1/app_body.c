@@ -14,11 +14,14 @@
  * helpers. These are the ones with the most callers.
  */
 
-/* H'21342C. The box the sewing screen keeps its picture in: cleared in
- * frame B and then drawn from H'34C6CD into frame A. */
+/* H'21342C. The box the sewing screen keeps its picture in: one bitmap into
+ * frame A, and SIXTEEN instructions.
+ *
+ * V2's H'217756 is thirty-one: it fills the same rectangle black in frame B
+ * first and then draws a different picture, H'349881, into frame A. V1 does
+ * not touch frame B here. */
 void sew_picture_box(void)
 {
-    draw_rect(0x006B, 0x0051, 0x00CD, 0x0097, LCD_FRAME_B, 0x00, 0x01);
     bitmap_draw(0x006B, 0x0051, 0x00CD, 0x0097,
                 (const u8 *)0x003AA3B8UL, LCD_FRAME_A);
 }
@@ -1876,6 +1879,7 @@ void screen_body_3E(void)
         }
 
         hitbox_reset_all();
+        sew_picture_box();
         bitmap_draw(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
                     REG16(0x0011A66EUL), REG16(0x0011A670UL),
                     (const u8 *)REG32(0x0011A666UL), LCD_SCRATCH);
@@ -2468,8 +2472,9 @@ void screen_body_08(void)
         u32 dst = 0x0011A666UL;
         u8 n;
 
-        screen_stack_push();
-
+        /* H'21EB24 goes straight from the four longs to hitbox_reset_all:
+         * no screen_stack_push and no sew_picture_box, and the picture goes
+         * through plain bitmap_draw, not the LZW decoder. */
         for (n = 4; n != 0; n--) {
             REG32(dst) = REG32(src);
             src += 4;
@@ -2477,10 +2482,9 @@ void screen_body_08(void)
         }
 
         hitbox_reset_all();
-        sew_picture_box();
-        bitmap_draw_lzw(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
-                        REG16(0x0011A66EUL), REG16(0x0011A670UL),
-                        (const u8 *)REG32(0x0011A666UL), LCD_SCRATCH);
+        bitmap_draw(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
+                    REG16(0x0011A66EUL), REG16(0x0011A670UL),
+                    (const u8 *)REG32(0x0011A666UL), LCD_SCRATCH);
         draw_rect(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
                   REG16(0x0011A66EUL), REG16(0x0011A670UL),
                   LCD_FRAME_B, 0x00, 0x01);
@@ -2504,8 +2508,7 @@ void screen_body_3A(void)
         u32 dst = 0x0011A666UL;
         u8 n;
 
-        screen_stack_push();
-
+        /* H'21F5B6: no screen_stack_push here either. */
         for (n = 4; n != 0; n--) {
             REG32(dst) = REG32(src);
             src += 4;
