@@ -825,14 +825,23 @@ u16 hitbox_run_scroll(u16 first, u16 last)
     kind = REG8(REG32(tail + 0x0C) +
                 (u32)(long)(short)(u16)((u16)(value << 1)) + 1);
 
-    /* H'20F8EE. Three arms, and not V2's list of nine kinds: anything under
-     * H'0D and H'4D itself is drawn unlit; H'12 and H'14 are drawn in state
-     * five, and only while bit 0 of H'FFFEF8 is up; everything else asks
-     * panel_switch. V2 names H'04, H'07, H'08, H'0B, H'0C, H'44 and H'46
-     * for the unlit arm and has no state-five arm at all.
+    /* H'20F8DE to H'20F8F4 is a six-way test, not a range: the kinds drawn
+     * unlit are H'04, H'07, H'08, H'0B, H'0C and H'4D, and nothing else.
+     * The five compares alternate -- BEQ on H'04, then BCS to the other arm
+     * under H'07, BCS to this one under H'09, BCS to the other under H'0B,
+     * BCS to this one under H'0D, and BNE on H'4D -- so H'00 to H'03, H'05,
+     * H'06, H'09 and H'0A fall THROUGH to the two arms below. The port read
+     * it as "under H'0D or H'4D", which drew eight kinds unlit that the
+     * original asks panel_switch about.
+     *
+     * H'12 and H'14 are drawn in state five, and only while bit 0 of
+     * H'FFFEF8 is up; everything else asks panel_switch. V2's unlit list is
+     * H'04, H'07, H'08, H'0B, H'0C, H'44 and H'46 -- the same six with H'4D
+     * where V2 has H'44 and H'46 -- and it has no state-five arm at all.
      *
      * It does not raise H'11588E on the way out either. */
-    if (kind < 0x0D || kind == 0x4D) {
+    if (kind == 0x04 || kind == 0x07 || kind == 0x08 ||
+        kind == 0x0B || kind == 0x0C || kind == 0x4D) {
         hitbox_set_state(last, last, 0x00, 0);
     } else if (kind == 0x12 || kind == 0x14) {
         if (REG8(0x00FFFEF8UL) & 0x01) {
