@@ -1371,7 +1371,12 @@ void cursor_blink(u16 x, u16 y)
     REG16(0x0011B118UL) = 0x0000;
 }
 
-/* H'2481E2. Whether the thing that owns the link is still waiting for what
+/* NOT PLACED, and nothing in this build calls it. H'2481E2 is past the end
+ * of V1's code at H'23C940, H'114D71 is not one of V1's bytes -- see
+ * link_claim in app_hitbox.c for what V1 has instead -- and the routine has
+ * no caller here. Kept as transcription of V2.
+ *
+ * Whether the thing that owns the link is still waiting for what
  * it asked for. Six owners have an answer; every other owner, an owner of
  * zero, a state at H'110CBA that is not three, and a clear bit 0 of
  * H'FFFEC4 all say no.

@@ -5612,7 +5612,10 @@ static void module_size_middle(void)
 static void module_hoop_step(u8 direction)
 {
     if (module_home_request() != 0) return;
-    if (module_running() == 0) { link_claim(0x03); return; }
+    /* H'225D70. One byte, and it is not module_running: V1 asks H'110C9C
+     * and turns back when it is up. The link_claim the port had here is
+     * V2's -- V1 has no such routine. */
+    if (REG8(0x00110C9CUL) != 0) return;
     if (module_link_quiet() == 0) return;
 
     REG8(0x0011EEC3UL) = 0x03;
@@ -5632,7 +5635,10 @@ static void module_hoop_step(u8 direction)
 static void module_hoop_centre(void)
 {
     if (module_home_request() != 0) return;
-    if (module_running() == 0) { link_claim(0x03); return; }
+    /* H'22624E. V1 does ask module_running here, and what it does when
+     * the answer is no is put H'110CD5 up: that is the whole of the
+     * claim, one store, where V2 calls link_claim(3). */
+    if (module_running() == 0) { REG8(0x00110CD5UL) = 0x01; return; }
     if (module_link_quiet() == 0) return;
 
     REG8(0x0011EEC3UL) = 0x03;
@@ -5662,7 +5668,8 @@ static void module_sizes_flag(u8 bit, u8 with_faults)
 static void module_sizes_job(u8 job)
 {
     if (module_home_request() != 0) return;
-    if (module_running() == 0) { link_claim(0x03); return; }
+    /* H'225BE6, the same pair as module_hoop_centre's. */
+    if (module_running() == 0) { REG8(0x00110CD5UL) = 0x01; return; }
     if (module_link_quiet() == 0) return;
     if (REG8(0x00110C9CUL) != 0) return;
 

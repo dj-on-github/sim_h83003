@@ -524,22 +524,34 @@ u8 screen_leave_check(u16 *out, u8 forced)
     return 0x03;
 }
 
-/* NOT PLACED. V2's is H'2448D0, fourteen instructions. H'234E36, which this
- * carried and which its three cases were running, is an eighty-seven
- * instruction state machine on H'110CCF and H'110CBA -- not an owner latch
- * at all -- so the cases have been dropped.
+/* V1 HAS NO SUCH ROUTINE, and H'114D71 is not one of its bytes. V2's is
+ * H'2448D0, fourteen instructions; V1's code ends at H'23C940 and nothing
+ * in H'200000..H'23C980 calls that address or any translation of it.
  *
- * One slot is known: module_link_lost calls V2's H'2448D0 with H'05 twice,
- * and at both of V1's matching points -- H'22870E and H'228754 -- V1 writes
- * H'01 into H'110CDB instead. Whether that holds at the other nineteen call
- * sites is not known; the sites themselves are at V2's addresses in this
- * tree, and the two that have been looked at (H'22C6F2 for module_sizes_flag)
- * are a different routine in V1, so the call sites want placing before the
- * mechanism can be settled. H'114D71 is one of the 201 addresses
- * analysis/unplaced_ram.md leaves at V2's value.
+ * What V1 has instead is the latch itself, written and read in the open:
  *
- * One owner at a time for the module link: the first caller gets it, and
- * anyone else is refused and left in H'11F334. */
+ *   H'110CDB   the owner. Seven stores -- H'224CB2 and H'224D2C in
+ *              module_kind_screen, H'22870E and H'228754 in
+ *              module_link_lost, H'234A06, H'234A1C and H'234B5C in the
+ *              link's own state machine -- and three reads: H'234116 and
+ *              H'234144 in module_busy's states H'02 and H'03, and
+ *              H'22BC0C, which turns H'2349EC over while it is up.
+ *   H'110CBA   where a refused owner goes. module_busy's states H'04,
+ *              H'05, H'08 and H'09 read this one, not the latch.
+ *   H'110CD5   what two of the screens put up instead of claiming:
+ *              H'22624E and H'225BE6 store H'01 there when
+ *              module_running says no, where V2 calls link_claim(3).
+ *
+ * So there is no one mechanism to find: each site does its own thing, and
+ * each of the twenty-odd the port carried has to be read against its V1
+ * routine. Five are settled -- module_busy's five states,
+ * module_hoop_centre, module_sizes_job and module_hoop_step (which asks
+ * H'110C9C and claims nothing at all). The rest are listed in
+ * analysis/unplaced_routines.md, because fifteen of them sit in routines
+ * whose own address is not V1 code.
+ *
+ * Kept as transcription of V2: one owner at a time for the module link, the
+ * first caller gets it, and anyone else is refused and left in H'11F334. */
 u8 link_claim(u8 owner)
 {
     if (REG8(0x00114D71UL) != 0 && REG8(0x00114D71UL) != owner) {
