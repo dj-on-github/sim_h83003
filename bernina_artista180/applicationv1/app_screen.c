@@ -1216,12 +1216,13 @@ void picker_cursor(u8 mode)
         REG8(0x001158E8UL) = 0x01;
         if (REG8(0x00115883UL) != 0x43) picker_goto(QUEUE_POS);
     } else {
+        /* H'221FFC: ONE test on H'1158DF, and the arm goes straight on to
+         * H'1158E8 at H'222018. The port had a second test with a
+         * picker_rebuild in it, which is V2's -- and which could never run
+         * even in the port, because the block above has just put H'1158DF
+         * down. picker_rebuild keeps its four other call sites. */
         if (REG8(0x001158DFUL) != 0) {
             QUEUE_POS = REG16(0x0011AFE0UL);
-            REG8(0x001158DFUL) = 0;
-        }
-        if (REG8(0x001158DFUL) != 0 && REG8(0x00115883UL) != 0x41) {
-            picker_rebuild(REG16(0x001158E4UL));
             REG8(0x001158DFUL) = 0;
         }
         if (REG8(0x001158E8UL) != 0x01) {

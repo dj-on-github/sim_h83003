@@ -2219,6 +2219,756 @@
    "fillBase": "f648"
   },
   {
+   "name": "sew_mode_arbitrate (the B4 set, mode 0)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205B30"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mode_arbitrate"
+   },
+   "fillBase": "f646",
+   "fill": {
+    "FFFEF6:1": "00",
+    "FFFEF8:1": "00",
+    "57FF80:1": "B4",
+    "115C84:1": "64",
+    "115C86:1": "64",
+    "FFFEE9:1": "20",
+    "FFFEE6:1": "30",
+    "110D0C:1": "00",
+    "115D95:1": "00",
+    "115D97:1": "11",
+    "110D0D:1": "00"
+   }
+  },
+  {
+   "name": "sew_mode_arbitrate (the B4 set, mode 1)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205B30"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mode_arbitrate"
+   },
+   "fillBase": "f646",
+   "fill": {
+    "FFFEF6:1": "01",
+    "FFFEF8:1": "00",
+    "57FF80:1": "B4",
+    "115C84:1": "64",
+    "115C86:1": "64",
+    "FFFEE9:1": "20",
+    "FFFEE6:1": "30",
+    "110D0C:1": "00",
+    "115D95:1": "00",
+    "115D97:1": "11",
+    "110D0D:1": "00"
+   }
+  },
+  {
+   "name": "sew_mode_arbitrate (the B4 set, mode 2)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205B30"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mode_arbitrate"
+   },
+   "fillBase": "f646",
+   "fill": {
+    "FFFEF6:1": "02",
+    "FFFEF8:1": "00",
+    "57FF80:1": "B4",
+    "115C84:1": "64",
+    "115C86:1": "64",
+    "FFFEE9:1": "20",
+    "FFFEE6:1": "30",
+    "110D0C:1": "00",
+    "115D95:1": "00",
+    "115D97:1": "11",
+    "110D0D:1": "00"
+   }
+  },
+  {
+   "name": "sew_mode_arbitrate (the B4 set, mode 3)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205B30"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mode_arbitrate"
+   },
+   "fillBase": "f646",
+   "fill": {
+    "FFFEF6:1": "03",
+    "FFFEF8:1": "00",
+    "57FF80:1": "B4",
+    "115C84:1": "64",
+    "115C86:1": "64",
+    "FFFEE9:1": "20",
+    "FFFEE6:1": "30",
+    "110D0C:1": "00",
+    "115D95:1": "00",
+    "115D97:1": "11",
+    "110D0D:1": "00"
+   }
+  },
+  {
+   "name": "sew_mode_arbitrate (the B4 set, mode 4)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205B30"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mode_arbitrate"
+   },
+   "fillBase": "f646",
+   "fill": {
+    "FFFEF6:1": "04",
+    "FFFEF8:1": "00",
+    "57FF80:1": "B4",
+    "115C84:1": "64",
+    "115C86:1": "64",
+    "FFFEE9:1": "20",
+    "FFFEE6:1": "30",
+    "110D0C:1": "00",
+    "115D95:1": "00",
+    "115D97:1": "11",
+    "110D0D:1": "00"
+   }
+  },
+  {
+   "name": "sew_mode_arbitrate (the B4 set, mode 5)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205B30"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mode_arbitrate"
+   },
+   "fillBase": "f646",
+   "fill": {
+    "FFFEF6:1": "05",
+    "FFFEF8:1": "00",
+    "57FF80:1": "B4",
+    "115C84:1": "64",
+    "115C86:1": "64",
+    "FFFEE9:1": "20",
+    "FFFEE6:1": "30",
+    "110D0C:1": "00",
+    "115D95:1": "00",
+    "115D97:1": "11",
+    "110D0D:1": "00"
+   }
+  },
+  {
+   "name": "sew_mode_arbitrate (the B4 set, mode 6)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205B30"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mode_arbitrate"
+   },
+   "fillBase": "f646",
+   "fill": {
+    "FFFEF6:1": "06",
+    "FFFEF8:1": "00",
+    "57FF80:1": "B4",
+    "115C84:1": "64",
+    "115C86:1": "64",
+    "FFFEE9:1": "20",
+    "FFFEE6:1": "30",
+    "110D0C:1": "00",
+    "115D95:1": "00",
+    "115D97:1": "11",
+    "110D0D:1": "00"
+   }
+  },
+  {
+   "name": "sew_mode_arbitrate (the B4 set, mode 7)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205B30"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mode_arbitrate"
+   },
+   "fillBase": "f646",
+   "fill": {
+    "FFFEF6:1": "07",
+    "FFFEF8:1": "00",
+    "57FF80:1": "B4",
+    "115C84:1": "64",
+    "115C86:1": "64",
+    "FFFEE9:1": "20",
+    "FFFEE6:1": "30",
+    "110D0C:1": "00",
+    "115D95:1": "00",
+    "115D97:1": "11",
+    "110D0D:1": "00"
+   }
+  },
+  {
+   "name": "sew_mode_arbitrate (the B4 set, mode 8)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205B30"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mode_arbitrate"
+   },
+   "fillBase": "f646",
+   "fill": {
+    "FFFEF6:1": "08",
+    "FFFEF8:1": "00",
+    "57FF80:1": "B4",
+    "115C84:1": "64",
+    "115C86:1": "64",
+    "FFFEE9:1": "20",
+    "FFFEE6:1": "30",
+    "110D0C:1": "00",
+    "115D95:1": "00",
+    "115D97:1": "11",
+    "110D0D:1": "00"
+   }
+  },
+  {
+   "name": "sew_mode_arbitrate (the B4 set, mode 9)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205B30"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mode_arbitrate"
+   },
+   "fillBase": "f646",
+   "fill": {
+    "FFFEF6:1": "09",
+    "FFFEF8:1": "00",
+    "57FF80:1": "B4",
+    "115C84:1": "64",
+    "115C86:1": "64",
+    "FFFEE9:1": "20",
+    "FFFEE6:1": "30",
+    "110D0C:1": "00",
+    "115D95:1": "00",
+    "115D97:1": "11",
+    "110D0D:1": "00"
+   }
+  },
+  {
+   "name": "sew_mode_arbitrate (the AA set, mode 0)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205B30"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mode_arbitrate"
+   },
+   "fillBase": "f646",
+   "fill": {
+    "FFFEF6:1": "00",
+    "FFFEF8:1": "00",
+    "57FF80:1": "AA",
+    "115C84:1": "64",
+    "115C86:1": "64",
+    "FFFEE9:1": "20",
+    "FFFEE6:1": "30",
+    "110D0C:1": "00",
+    "115D95:1": "00",
+    "115D97:1": "11",
+    "110D0D:1": "00"
+   }
+  },
+  {
+   "name": "sew_mode_arbitrate (the alternate mode, mode 0)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205B30"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mode_arbitrate"
+   },
+   "fillBase": "f646",
+   "fill": {
+    "FFFEF6:1": "00",
+    "FFFEF8:1": "10",
+    "57FF80:1": "B4",
+    "115C84:1": "64",
+    "115C86:1": "64",
+    "FFFEE9:1": "20",
+    "FFFEE6:1": "30",
+    "110D0C:1": "00",
+    "115D95:1": "00",
+    "115D97:1": "11",
+    "110D0D:1": "00"
+   }
+  },
+  {
+   "name": "sew_mode_arbitrate (the AA set, mode 1)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205B30"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mode_arbitrate"
+   },
+   "fillBase": "f646",
+   "fill": {
+    "FFFEF6:1": "01",
+    "FFFEF8:1": "00",
+    "57FF80:1": "AA",
+    "115C84:1": "64",
+    "115C86:1": "64",
+    "FFFEE9:1": "20",
+    "FFFEE6:1": "30",
+    "110D0C:1": "00",
+    "115D95:1": "00",
+    "115D97:1": "11",
+    "110D0D:1": "00"
+   }
+  },
+  {
+   "name": "sew_mode_arbitrate (the alternate mode, mode 1)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205B30"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mode_arbitrate"
+   },
+   "fillBase": "f646",
+   "fill": {
+    "FFFEF6:1": "01",
+    "FFFEF8:1": "10",
+    "57FF80:1": "B4",
+    "115C84:1": "64",
+    "115C86:1": "64",
+    "FFFEE9:1": "20",
+    "FFFEE6:1": "30",
+    "110D0C:1": "00",
+    "115D95:1": "00",
+    "115D97:1": "11",
+    "110D0D:1": "00"
+   }
+  },
+  {
+   "name": "sew_mode_arbitrate (the AA set, mode 4)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205B30"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mode_arbitrate"
+   },
+   "fillBase": "f646",
+   "fill": {
+    "FFFEF6:1": "04",
+    "FFFEF8:1": "00",
+    "57FF80:1": "AA",
+    "115C84:1": "64",
+    "115C86:1": "64",
+    "FFFEE9:1": "20",
+    "FFFEE6:1": "30",
+    "110D0C:1": "00",
+    "115D95:1": "00",
+    "115D97:1": "11",
+    "110D0D:1": "00"
+   }
+  },
+  {
+   "name": "sew_mode_arbitrate (the alternate mode, mode 4)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205B30"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mode_arbitrate"
+   },
+   "fillBase": "f646",
+   "fill": {
+    "FFFEF6:1": "04",
+    "FFFEF8:1": "10",
+    "57FF80:1": "B4",
+    "115C84:1": "64",
+    "115C86:1": "64",
+    "FFFEE9:1": "20",
+    "FFFEE6:1": "30",
+    "110D0C:1": "00",
+    "115D95:1": "00",
+    "115D97:1": "11",
+    "110D0D:1": "00"
+   }
+  },
+  {
+   "name": "sew_mode_arbitrate (the AA set, mode 9)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205B30"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mode_arbitrate"
+   },
+   "fillBase": "f646",
+   "fill": {
+    "FFFEF6:1": "09",
+    "FFFEF8:1": "00",
+    "57FF80:1": "AA",
+    "115C84:1": "64",
+    "115C86:1": "64",
+    "FFFEE9:1": "20",
+    "FFFEE6:1": "30",
+    "110D0C:1": "00",
+    "115D95:1": "00",
+    "115D97:1": "11",
+    "110D0D:1": "00"
+   }
+  },
+  {
+   "name": "sew_mode_arbitrate (the alternate mode, mode 9)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205B30"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mode_arbitrate"
+   },
+   "fillBase": "f646",
+   "fill": {
+    "FFFEF6:1": "09",
+    "FFFEF8:1": "10",
+    "57FF80:1": "B4",
+    "115C84:1": "64",
+    "115C86:1": "64",
+    "FFFEE9:1": "20",
+    "FFFEE6:1": "30",
+    "110D0C:1": "00",
+    "115D95:1": "00",
+    "115D97:1": "11",
+    "110D0D:1": "00"
+   }
+  },
+  {
+   "name": "sew_mode_arbitrate (bit 2 of H FFFEF8, the pattern flag down)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205B30"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mode_arbitrate"
+   },
+   "fillBase": "f646",
+   "fill": {
+    "FFFEF6:1": "02",
+    "FFFEF8:1": "04",
+    "57FF80:1": "B4",
+    "115C84:1": "64",
+    "115C86:1": "64",
+    "FFFEE9:1": "20",
+    "FFFEE6:1": "30",
+    "110D0C:1": "00",
+    "115D95:1": "00",
+    "115D97:1": "11",
+    "110D0D:1": "00"
+   }
+  },
+  {
+   "name": "sew_mode_arbitrate (bit 2 of H FFFEF8, the pattern flag up)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205B30"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mode_arbitrate"
+   },
+   "fillBase": "f646",
+   "fill": {
+    "FFFEF6:1": "02",
+    "FFFEF8:1": "04",
+    "57FF80:1": "B4",
+    "115C84:1": "64",
+    "115C86:1": "64",
+    "FFFEE9:1": "20",
+    "FFFEE6:1": "30",
+    "110D0C:1": "00",
+    "115D95:1": "02",
+    "115D97:1": "11",
+    "110D0D:1": "00"
+   }
+  },
+  {
+   "name": "sew_mode_arbitrate (bit 3 of H FFFEF8)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205B30"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mode_arbitrate"
+   },
+   "fillBase": "f646",
+   "fill": {
+    "FFFEF6:1": "02",
+    "FFFEF8:1": "08",
+    "57FF80:1": "B4",
+    "115C84:1": "64",
+    "115C86:1": "64",
+    "FFFEE9:1": "20",
+    "FFFEE6:1": "30",
+    "110D0C:1": "00",
+    "115D95:1": "00",
+    "115D97:1": "11",
+    "110D0D:1": "00"
+   }
+  },
+  {
+   "name": "sew_mode_arbitrate (neither bit, H110D0C bit 6 up)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205B30"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mode_arbitrate"
+   },
+   "fillBase": "f646",
+   "fill": {
+    "FFFEF6:1": "02",
+    "FFFEF8:1": "00",
+    "57FF80:1": "B4",
+    "115C84:1": "64",
+    "115C86:1": "64",
+    "FFFEE9:1": "20",
+    "FFFEE6:1": "30",
+    "110D0C:1": "40",
+    "115D95:1": "00",
+    "115D97:1": "11",
+    "110D0D:1": "00"
+   }
+  },
+  {
+   "name": "sew_mode_arbitrate (the default cap, the width republished)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205B30"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mode_arbitrate"
+   },
+   "fillBase": "f646",
+   "fill": {
+    "FFFEF6:1": "00",
+    "FFFEF8:1": "00",
+    "57FF80:1": "B4",
+    "115C84:1": "64",
+    "115C86:1": "64",
+    "FFFEE9:1": "20",
+    "FFFEE6:1": "30",
+    "110D0C:1": "00",
+    "115D95:1": "00",
+    "115D97:1": "0C",
+    "110D0D:1": "01"
+   }
+  },
+  {
+   "name": "sew_mode_arbitrate (the default cap, nothing to republish)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205B30"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mode_arbitrate"
+   },
+   "fillBase": "f646",
+   "fill": {
+    "FFFEF6:1": "00",
+    "FFFEF8:1": "00",
+    "57FF80:1": "B4",
+    "115C84:1": "64",
+    "115C86:1": "64",
+    "FFFEE9:1": "20",
+    "FFFEE6:1": "30",
+    "110D0C:1": "00",
+    "115D95:1": "00",
+    "115D97:1": "11",
+    "110D0D:1": "00"
+   }
+  },
+  {
+   "name": "sew_mode_arbitrate (both widths under their caps)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205B30"
+   },
+   "rebuilt": {
+    "symbol": "_sew_mode_arbitrate"
+   },
+   "fillBase": "f646",
+   "fill": {
+    "FFFEF6:1": "01",
+    "FFFEF8:1": "00",
+    "57FF80:1": "B4",
+    "115C84:1": "01",
+    "115C86:1": "01",
+    "FFFEE9:1": "20",
+    "FFFEE6:1": "30",
+    "110D0C:1": "00",
+    "115D95:1": "00",
+    "115D97:1": "11",
+    "110D0D:1": "00"
+   }
+  },
+  {
    "name": "sew_watch_7DE",
    "boot": 1900000,
    "seed": {
@@ -14120,6 +14870,380 @@
     }
    },
    "fillBase": "f494"
+  },
+  {
+   "name": "picker_cursor (mode 1, not screen 43)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "20",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "221F00",
+    "regs": {
+     "er6": "1"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_picker_cursor",
+    "regs": {
+     "er0": "1"
+    }
+   },
+   "fillBase": "f493",
+   "fill": {
+    "1158E7:1": "00",
+    "1158E6:1": "00",
+    "1158E8:1": "00",
+    "115883:1": "10",
+    "1158E4:1": "00",
+    "1158E5:1": "00"
+   }
+  },
+  {
+   "name": "picker_cursor (mode 1, screen 43)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "20",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "221F00",
+    "regs": {
+     "er6": "1"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_picker_cursor",
+    "regs": {
+     "er0": "1"
+    }
+   },
+   "fillBase": "f493",
+   "fill": {
+    "1158E7:1": "00",
+    "1158E6:1": "00",
+    "1158E8:1": "00",
+    "115883:1": "43",
+    "1158E4:1": "00",
+    "1158E5:1": "00"
+   }
+  },
+  {
+   "name": "picker_cursor (mode 2, nothing at all)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "20",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "221F00",
+    "regs": {
+     "er6": "2"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_picker_cursor",
+    "regs": {
+     "er0": "2"
+    }
+   },
+   "fillBase": "f493",
+   "fill": {
+    "1158E7:1": "00",
+    "1158E6:1": "00",
+    "1158E8:1": "00"
+   }
+  },
+  {
+   "name": "picker_cursor (mode 3, the flag down, not blinking)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "20",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "221F00",
+    "regs": {
+     "er6": "3"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_picker_cursor",
+    "regs": {
+     "er0": "3"
+    }
+   },
+   "fillBase": "f493",
+   "fill": {
+    "1158E7:1": "00",
+    "1158E6:1": "00",
+    "1158E8:1": "00",
+    "1158DF:1": "00",
+    "115883:1": "10"
+   }
+  },
+  {
+   "name": "picker_cursor (mode 3, the flag down, blinking)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "20",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "221F00",
+    "regs": {
+     "er6": "3"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_picker_cursor",
+    "regs": {
+     "er0": "3"
+    }
+   },
+   "fillBase": "f493",
+   "fill": {
+    "1158E7:1": "00",
+    "1158E6:1": "00",
+    "1158E8:1": "01",
+    "1158DF:1": "00",
+    "115883:1": "10",
+    "1158E4:1": "00",
+    "1158E5:1": "00"
+   }
+  },
+  {
+   "name": "picker_cursor (mode 3, the position restored)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "20",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "221F00",
+    "regs": {
+     "er6": "3"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_picker_cursor",
+    "regs": {
+     "er0": "3"
+    }
+   },
+   "fillBase": "f493",
+   "fill": {
+    "1158E7:1": "00",
+    "1158E6:1": "00",
+    "1158E8:1": "01",
+    "1158DF:1": "01",
+    "115883:1": "10",
+    "11AFE0:1": "00",
+    "11AFE1:1": "03",
+    "1158E4:1": "00",
+    "1158E5:1": "00"
+   }
+  },
+  {
+   "name": "picker_cursor (mode 3, the blink turning over)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "20",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "221F00",
+    "regs": {
+     "er6": "3"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_picker_cursor",
+    "regs": {
+     "er0": "3"
+    }
+   },
+   "fillBase": "f493",
+   "fill": {
+    "1158E7:1": "00",
+    "1158E6:1": "00",
+    "1158E8:1": "01",
+    "1158DF:1": "00",
+    "115883:1": "10",
+    "1158E4:1": "00",
+    "1158E5:1": "63"
+   }
+  },
+  {
+   "name": "picker_cursor (mode 3, the blink turning back)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "20",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "221F00",
+    "regs": {
+     "er6": "3"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_picker_cursor",
+    "regs": {
+     "er0": "3"
+    }
+   },
+   "fillBase": "f493",
+   "fill": {
+    "1158E7:1": "00",
+    "1158E6:1": "01",
+    "1158E8:1": "01",
+    "1158DF:1": "00",
+    "115883:1": "10",
+    "1158E4:1": "00",
+    "1158E5:1": "63"
+   }
+  },
+  {
+   "name": "picker_cursor (mode 5, a mode it does not know)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "20",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "221F00",
+    "regs": {
+     "er6": "5"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_picker_cursor",
+    "regs": {
+     "er0": "5"
+    }
+   },
+   "fillBase": "f493",
+   "fill": {
+    "1158E7:1": "00",
+    "1158E6:1": "00",
+    "1158E8:1": "00"
+   }
+  },
+  {
+   "name": "picker_cursor (mode 4, taking the filed mode of one)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "20",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "221F00",
+    "regs": {
+     "er6": "4"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_picker_cursor",
+    "regs": {
+     "er0": "4"
+    }
+   },
+   "fillBase": "f493",
+   "fill": {
+    "1158E7:1": "01",
+    "1158E6:1": "00",
+    "1158E8:1": "00",
+    "115883:1": "10",
+    "1158E4:1": "00",
+    "1158E5:1": "00"
+   }
+  },
+  {
+   "name": "picker_cursor (mode 4, taking the filed mode of three)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "20",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "221F00",
+    "regs": {
+     "er6": "4"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_picker_cursor",
+    "regs": {
+     "er0": "4"
+    }
+   },
+   "fillBase": "f493",
+   "fill": {
+    "1158E7:1": "03",
+    "1158E6:1": "00",
+    "1158E8:1": "01",
+    "1158DF:1": "00",
+    "115883:1": "10",
+    "1158E4:1": "00",
+    "1158E5:1": "00"
+   }
   },
   {
    "name": "picker_forward",
