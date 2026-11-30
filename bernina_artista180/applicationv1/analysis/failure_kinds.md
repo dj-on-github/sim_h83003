@@ -555,3 +555,23 @@ different test from the one it is called. Two ways to notice it --
   * the step count. A case that turns back early is cheap, and a screen's
     press handler that costs the same forty steps for sixteen different
     values is not reaching sixteen different arms.
+
+## A byte compared with itself
+
+`if (REG8(0x00110CF8UL) >= REG8(0x00110CF8UL))` in needle_stop_service, in
+both of its arms. The test is always true, so the gate let everything
+through; V1 compares H'110CF8 with H'110CFB, at H'201FE0 and H'20202E.
+
+It is the comparison counterpart of the `x = x` self-assignment
+halftrans.py already looks for, and it has the same cause: the port
+mapped two different V2 addresses onto the same V1 one. Worth a grep after
+any address work, because neither the compiler nor a passing case will say
+anything about it:
+
+    REG(8|16|32)\(\s*(0x[0-9A-Fa-f]+UL)\s*\)\s*(==|!=|<=|>=|<|>)\s*REG\1\(\s*\2\s*\)
+
+Across the tree that finds two: the two in needle_stop_service, now fixed,
+and one in queue_step_or_stop -- which is the same conjunction, has no
+caller, and whose claimed address is variant_step's. The self-ASSIGNMENT
+form finds three more, all in routines already marked unreachable, where
+the note above each one says so.

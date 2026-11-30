@@ -1076,6 +1076,12 @@ void queue_step_or_stop(void)
     if (!(REG8(0xFFFEF8UL) & 0x20) && !(REG8(0x00115D95UL) & 0x20)) {
         if (!(REG8(0x00110D08UL) & 0x08)) { queue_step_next(); return; }
         if (!(REG8(0x00110D04UL) & 0x40)) { queue_step_next(); return; }
+        /* H'110CF8 compared with ITSELF, so this test never fires. It is
+         * the same conjunction needle_stop_service's queue arm has, where
+         * V1 compares H'110CF8 with H'110CFB at H'20202E -- and where the
+         * same self-comparison was a real difference. Left as it stands
+         * because nothing reaches this routine: it has no caller, and
+         * H'202260 is variant_step. */
         if (REG8(0x00110CF8UL) < REG8(0x00110CF8UL)) { queue_step_next(); return; }
     }
 
