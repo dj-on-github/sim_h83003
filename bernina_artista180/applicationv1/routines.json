@@ -233694,6 +233694,133 @@
     "11588A:1": "01"
    },
    "steps": 40000000
+  },
+  {
+   "name": "module_home_request asked, at rest, the latch set",
+   "boot": 1900000,
+   "original": {
+    "addr": "2287C6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_home_request",
+    "result": "r0l"
+   },
+   "fillBase": "f235",
+   "fill": {
+    "FFFEC6:1": "00",
+    "110CC6:1": "01"
+   }
+  },
+  {
+   "name": "module_home_request asked, at rest, the latch clear",
+   "boot": 1900000,
+   "original": {
+    "addr": "2287C6",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_home_request",
+    "result": "r0l"
+   },
+   "fillBase": "f235",
+   "fill": {
+    "FFFEC6:1": "00",
+    "110CC6:1": "00"
+   }
+  },
+  {
+   "name": "module_turn_fits (a real width and height, arg 00)",
+   "boot": 1900000,
+   "fillBase": "f121",
+   "fill": {
+    "115913:1": "04",
+    "115914:1": "03",
+    "11590A:1": "32",
+    "11590B:1": "28",
+    "100BEE:1": "00",
+    "100BEF:1": "64",
+    "100C26:1": "00",
+    "100C27:1": "64"
+   },
+   "original": {
+    "addr": "2336E8",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_turn_fits",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_turn_fits (a real width and height, arg 01)",
+   "boot": 1900000,
+   "fillBase": "f121",
+   "fill": {
+    "115913:1": "04",
+    "115914:1": "03",
+    "11590A:1": "32",
+    "11590B:1": "28",
+    "100BEE:1": "00",
+    "100BEF:1": "64",
+    "100C26:1": "00",
+    "100C27:1": "64"
+   },
+   "original": {
+    "addr": "2336E8",
+    "regs": {
+     "er6": "01"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_turn_fits",
+    "regs": {
+     "er0": "01"
+    },
+    "result": "r0l"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_turn_fits (a real height, no width)",
+   "boot": 1900000,
+   "fillBase": "f121",
+   "fill": {
+    "115913:1": "04",
+    "115914:1": "03",
+    "11590A:1": "00",
+    "11590B:1": "28",
+    "100BEE:1": "00",
+    "100BEF:1": "00",
+    "100C26:1": "00",
+    "100C27:1": "64"
+   },
+   "original": {
+    "addr": "2336E8",
+    "regs": {
+     "er6": "00"
+    },
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_turn_fits",
+    "regs": {
+     "er0": "00"
+    },
+    "result": "r0l"
+   },
+   "steps": 40000000,
+   "uncapped": true
   }
  ],
  "fills": {
