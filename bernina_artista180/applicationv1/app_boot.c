@@ -616,7 +616,9 @@ u8 adc_get_result(u8 index)
  *
  * Two details worth keeping. The spin waiting for the conversion to finish
  * is bounded, and on running out it reads the register anyway rather than
- * failing -- a stuck converter gives a stale number, not a hang. And the
+ * failing -- a stuck converter gives a stale number, not a hang. (No case
+ * reaches the two bytes that run out: the simulator's converter always
+ * finishes, so the budget never goes. It would take a model that stalls.) And the
  * budget is spent across the whole call, not reset per sample: it is
  * cleared once before the loop, so a slow first reading leaves less room
  * for the rest.
