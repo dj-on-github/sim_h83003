@@ -165545,12 +165545,224 @@
    "steps": 2000000
   },
   {
+   "name": "isr_motor_3_body (state 1, the target H'FF)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED6:1": "01",
+    "FFFED7:1": "FF",
+    "119DF8:1": "10"
+   },
+   "original": {
+    "addr": "20A692"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motor_3_body"
+   },
+   "fillBase": "f067",
+   "steps": 2000000
+  },
+  {
+   "name": "isr_motor_3_body (state 1, the target H'FE)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED6:1": "01",
+    "FFFED7:1": "FE",
+    "119DF8:1": "10"
+   },
+   "original": {
+    "addr": "20A692"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motor_3_body"
+   },
+   "fillBase": "f067",
+   "steps": 2000000
+  },
+  {
+   "name": "isr_motor_3_body (state 1, the target H'FD)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED6:1": "01",
+    "FFFED7:1": "FD",
+    "119DF8:1": "10"
+   },
+   "original": {
+    "addr": "20A692"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motor_3_body"
+   },
+   "fillBase": "f067",
+   "steps": 2000000
+  },
+  {
+   "name": "isr_motor_3_body (state 1, the target H'FC)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED6:1": "01",
+    "FFFED7:1": "FC",
+    "119DF8:1": "10"
+   },
+   "original": {
+    "addr": "20A692"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motor_3_body"
+   },
+   "fillBase": "f067",
+   "steps": 2000000
+  },
+  {
+   "name": "isr_motor_3_body (state 1, one step away up)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED6:1": "01",
+    "FFFED7:1": "11",
+    "119DF8:1": "10"
+   },
+   "original": {
+    "addr": "20A692"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motor_3_body"
+   },
+   "fillBase": "f067",
+   "steps": 2000000
+  },
+  {
+   "name": "isr_motor_3_body (state 1, one step away down)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED6:1": "01",
+    "FFFED7:1": "0F",
+    "119DF8:1": "10"
+   },
+   "original": {
+    "addr": "20A692"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motor_3_body"
+   },
+   "fillBase": "f067",
+   "steps": 2000000
+  },
+  {
+   "name": "isr_motor_3_body (state 1, two steps away)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED6:1": "01",
+    "FFFED7:1": "12",
+    "119DF8:1": "10"
+   },
+   "original": {
+    "addr": "20A692"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motor_3_body"
+   },
+   "fillBase": "f067",
+   "steps": 2000000
+  },
+  {
+   "name": "isr_motor_3_body (state 1, a long way away)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED6:1": "01",
+    "FFFED7:1": "60",
+    "119DF8:1": "10"
+   },
+   "original": {
+    "addr": "20A692"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motor_3_body"
+   },
+   "fillBase": "f067",
+   "steps": 2000000
+  },
+  {
+   "name": "isr_motor_3_body (state 2, the half out)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED6:1": "02",
+    "FFFED7:1": "20",
+    "119DF8:1": "10",
+    "119DF9:1": "01",
+    "119DF7:1": "03"
+   },
+   "original": {
+    "addr": "20A692"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motor_3_body"
+   },
+   "fillBase": "f067",
+   "steps": 2000000
+  },
+  {
+   "name": "isr_motor_3_body (state 2, the half running)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED6:1": "02",
+    "FFFED7:1": "20",
+    "119DF8:1": "10",
+    "119DF9:1": "05",
+    "119DF7:1": "03"
+   },
+   "original": {
+    "addr": "20A692"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motor_3_body"
+   },
+   "fillBase": "f067",
+   "steps": 2000000
+  },
+  {
+   "name": "isr_motor_3_body (state 3, the half out)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED6:1": "03",
+    "FFFED7:1": "20",
+    "119DF8:1": "10",
+    "119DFA:1": "01",
+    "119DF7:1": "03"
+   },
+   "original": {
+    "addr": "20A692"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motor_3_body"
+   },
+   "fillBase": "f067",
+   "steps": 2000000
+  },
+  {
+   "name": "isr_motor_3_body (state 3, the half running)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED6:1": "03",
+    "FFFED7:1": "20",
+    "119DF8:1": "10",
+    "119DFA:1": "05",
+    "119DF7:1": "03"
+   },
+   "original": {
+    "addr": "20A692"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motor_3_body"
+   },
+   "fillBase": "f067",
+   "steps": 2000000
+  },
+  {
    "name": "isr_motor_4_body state=00",
    "boot": 1900000,
    "fill": {
     "FFFED0:1": "00",
     "FFFED1:1": "20",
-    "119DFE:1": "10"
+    "119DFD:1": "10"
    },
    "original": {
     "addr": "20AA22"
@@ -165567,7 +165779,7 @@
    "fill": {
     "FFFED0:1": "01",
     "FFFED1:1": "20",
-    "119DFE:1": "10"
+    "119DFD:1": "10"
    },
    "original": {
     "addr": "20AA22"
@@ -165584,7 +165796,7 @@
    "fill": {
     "FFFED0:1": "02",
     "FFFED1:1": "20",
-    "119DFE:1": "10"
+    "119DFD:1": "10"
    },
    "original": {
     "addr": "20AA22"
@@ -165601,7 +165813,7 @@
    "fill": {
     "FFFED0:1": "03",
     "FFFED1:1": "20",
-    "119DFE:1": "10"
+    "119DFD:1": "10"
    },
    "original": {
     "addr": "20AA22"
@@ -165618,7 +165830,7 @@
    "fill": {
     "FFFED0:1": "04",
     "FFFED1:1": "20",
-    "119DFE:1": "10"
+    "119DFD:1": "10"
    },
    "original": {
     "addr": "20AA22"
@@ -165635,7 +165847,7 @@
    "fill": {
     "FFFED0:1": "05",
     "FFFED1:1": "20",
-    "119DFE:1": "10"
+    "119DFD:1": "10"
    },
    "original": {
     "addr": "20AA22"
@@ -165652,7 +165864,7 @@
    "fill": {
     "FFFED0:1": "06",
     "FFFED1:1": "20",
-    "119DFE:1": "10"
+    "119DFD:1": "10"
    },
    "original": {
     "addr": "20AA22"
@@ -165669,7 +165881,7 @@
    "fill": {
     "FFFED0:1": "01",
     "FFFED1:1": "10",
-    "119DFE:1": "10"
+    "119DFD:1": "10"
    },
    "original": {
     "addr": "20AA22"
@@ -165686,7 +165898,219 @@
    "fill": {
     "FFFED0:1": "01",
     "FFFED1:1": "05",
-    "119DFE:1": "10"
+    "119DFD:1": "10"
+   },
+   "original": {
+    "addr": "20AA22"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motor_4_body"
+   },
+   "fillBase": "f067",
+   "steps": 2000000
+  },
+  {
+   "name": "isr_motor_4_body (state 1, the target H'FF)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED0:1": "01",
+    "FFFED1:1": "FF",
+    "119DFD:1": "10"
+   },
+   "original": {
+    "addr": "20AA22"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motor_4_body"
+   },
+   "fillBase": "f067",
+   "steps": 2000000
+  },
+  {
+   "name": "isr_motor_4_body (state 1, the target H'FE)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED0:1": "01",
+    "FFFED1:1": "FE",
+    "119DFD:1": "10"
+   },
+   "original": {
+    "addr": "20AA22"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motor_4_body"
+   },
+   "fillBase": "f067",
+   "steps": 2000000
+  },
+  {
+   "name": "isr_motor_4_body (state 1, the target H'FD)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED0:1": "01",
+    "FFFED1:1": "FD",
+    "119DFD:1": "10"
+   },
+   "original": {
+    "addr": "20AA22"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motor_4_body"
+   },
+   "fillBase": "f067",
+   "steps": 2000000
+  },
+  {
+   "name": "isr_motor_4_body (state 1, the target H'FC)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED0:1": "01",
+    "FFFED1:1": "FC",
+    "119DFD:1": "10"
+   },
+   "original": {
+    "addr": "20AA22"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motor_4_body"
+   },
+   "fillBase": "f067",
+   "steps": 2000000
+  },
+  {
+   "name": "isr_motor_4_body (state 1, one step away up)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED0:1": "01",
+    "FFFED1:1": "11",
+    "119DFD:1": "10"
+   },
+   "original": {
+    "addr": "20AA22"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motor_4_body"
+   },
+   "fillBase": "f067",
+   "steps": 2000000
+  },
+  {
+   "name": "isr_motor_4_body (state 1, one step away down)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED0:1": "01",
+    "FFFED1:1": "0F",
+    "119DFD:1": "10"
+   },
+   "original": {
+    "addr": "20AA22"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motor_4_body"
+   },
+   "fillBase": "f067",
+   "steps": 2000000
+  },
+  {
+   "name": "isr_motor_4_body (state 1, two steps away)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED0:1": "01",
+    "FFFED1:1": "12",
+    "119DFD:1": "10"
+   },
+   "original": {
+    "addr": "20AA22"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motor_4_body"
+   },
+   "fillBase": "f067",
+   "steps": 2000000
+  },
+  {
+   "name": "isr_motor_4_body (state 1, a long way away)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED0:1": "01",
+    "FFFED1:1": "60",
+    "119DFD:1": "10"
+   },
+   "original": {
+    "addr": "20AA22"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motor_4_body"
+   },
+   "fillBase": "f067",
+   "steps": 2000000
+  },
+  {
+   "name": "isr_motor_4_body (state 2, the half out)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED0:1": "02",
+    "FFFED1:1": "20",
+    "119DFD:1": "10",
+    "119DFE:1": "01",
+    "119DFC:1": "03"
+   },
+   "original": {
+    "addr": "20AA22"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motor_4_body"
+   },
+   "fillBase": "f067",
+   "steps": 2000000
+  },
+  {
+   "name": "isr_motor_4_body (state 2, the half running)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED0:1": "02",
+    "FFFED1:1": "20",
+    "119DFD:1": "10",
+    "119DFE:1": "05",
+    "119DFC:1": "03"
+   },
+   "original": {
+    "addr": "20AA22"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motor_4_body"
+   },
+   "fillBase": "f067",
+   "steps": 2000000
+  },
+  {
+   "name": "isr_motor_4_body (state 3, the half out)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED0:1": "03",
+    "FFFED1:1": "20",
+    "119DFD:1": "10",
+    "119DFF:1": "01",
+    "119DFC:1": "03"
+   },
+   "original": {
+    "addr": "20AA22"
+   },
+   "rebuilt": {
+    "symbol": "_isr_motor_4_body"
+   },
+   "fillBase": "f067",
+   "steps": 2000000
+  },
+  {
+   "name": "isr_motor_4_body (state 3, the half running)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED0:1": "03",
+    "FFFED1:1": "20",
+    "119DFD:1": "10",
+    "119DFF:1": "05",
+    "119DFC:1": "03"
    },
    "original": {
     "addr": "20AA22"
