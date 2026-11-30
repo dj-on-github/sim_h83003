@@ -1321,12 +1321,18 @@ u8 knob_b_track(u8 count, u16 limit)
  * change moves the position by one. A jump of two, where a step was missed,
  * is taken in whichever direction the wheel was last going: H'119DDF bit 7
  * is that memory. A change on either sensor also raises a bit in H'110D0C,
- * which is what the foot-lift calibration watches. */
-u16 handwheel_track(u16 position)
+ * which is what the foot-lift calibration watches.
+ *
+ * A BYTE in and a byte out, and the position lives in the byte at
+ * H'FFFEF2: H'207956 takes R6L into R5H and works on R5H with INC.B and
+ * ADD.B, and every call site reads and writes H'FFFEF2 with MOV.B. V2
+ * keeps the position in a word (R4, INC.W) at H'119EF2, and the C had
+ * V2's width and a sixteen-bit H'FFFF00. */
+u8 handwheel_track(u8 position)
 {
     u8 now = 0;
     const u8 was = REG8(0x00119DDEUL);
-    u16 p = position;
+    u8 p = position;
 
     if (REG8(0xFFFFD6UL) & 0x02) now |= 0x01; else now &= (u8)~0x01;
     if (REG8(0x080000UL) & 0x10) now |= 0x02; else now &= (u8)~0x02;
@@ -1347,14 +1353,14 @@ u16 handwheel_track(u16 position)
 
         if (was <= 0x03) {
             if (now == fwd) {
-                p = (u16)(p + 1);
+                p = (u8)(p + 1);
                 REG8(0x00119DDFUL) |= 0x80;
             } else if (now == back) {
-                p = (u16)(p - 1);
+                p = (u8)(p - 1);
                 REG8(0x00119DDFUL) &= (u8)~0x80;
             } else if (now == jump) {
-                if (REG8(0x00119DDFUL) & 0x80) p = (u16)(p + 2);
-                else                         p = (u16)(p - 2);
+                if (REG8(0x00119DDFUL) & 0x80) p = (u8)(p + 2);
+                else                           p = (u8)(p - 2);
             }
         }
     }
@@ -1421,7 +1427,7 @@ void sew_position_sense(void)
  */
 void tick_slice_1(void)
 {
-    REG16(0xFFFF00UL) = handwheel_track(REG16(0xFFFF00UL));
+    REG8(0xFFFEF2UL) = handwheel_track(REG8(0xFFFEF2UL));
     sew_position_sense();
     ms_counters_tick();
     motor_pwm_tick();
@@ -1429,7 +1435,7 @@ void tick_slice_1(void)
 
 void tick_slice_2(void)
 {
-    REG16(0xFFFF00UL) = handwheel_track(REG16(0xFFFF00UL));
+    REG8(0xFFFEF2UL) = handwheel_track(REG8(0xFFFEF2UL));
     beep_tick();
 
     if (mode_code() == 0x000A) {
@@ -1441,7 +1447,7 @@ void tick_slice_2(void)
 
 void tick_slice_3(void)
 {
-    REG16(0xFFFF00UL) = handwheel_track(REG16(0xFFFF00UL));
+    REG8(0xFFFEF2UL) = handwheel_track(REG8(0xFFFEF2UL));
     sew_phase_tick();
 
     if (mode_code() != 0x000A && !(REG8(0x00110D0DUL) & 0x80)) {
@@ -1476,7 +1482,7 @@ void tick_all(void)
         REG8(0x00119DB4UL) = knob_b_track(REG8(0x00119DB4UL), 0x00C8);
     }
     if (REG8(0x00110D0BUL) & 0x04) {
-        REG16(0xFFFF00UL) = handwheel_track(REG16(0xFFFF00UL));
+        REG8(0xFFFEF2UL) = handwheel_track(REG8(0xFFFEF2UL));
     }
 }
 

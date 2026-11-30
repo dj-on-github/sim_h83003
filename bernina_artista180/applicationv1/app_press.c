@@ -503,7 +503,7 @@ void picker_arrows(u16 back_box, u16 on_box, u8 fresh)
  * drawn in the preview panel. */
 void hitbox_select_current(u16 first, u16 last)
 {
-    const u16 box = hitbox_find(first, last, REG16(0xFFFEE0UL), 0x01);
+    const u16 box = hitbox_find(first, last, REG16(0xFFFEE0UL));
 
     if (hitbox_kind(box) == 0x01) hitbox_set_state(box, box, 0x00, 0);
     hitbox_set_state(box, box, 0x01, 0);
@@ -683,56 +683,93 @@ u8 touch_hit(u16 first, u16 last, u16 *out_value, u16 *out_index)
  * H'212D46
  */
 
-/* The value on the box, 1 to H'82, on the twenty screens that share
- * one table. H'211930. */
+/* The value on the box, 1 to H'87, on the fifteen screens that share one
+ * table. H'211930.
+ *
+ * V2's is 130 entries where this is 135, and the five extra are not on the
+ * end: three runs have slid down by five and by nine. H'011C and H'0120 sit
+ * at H'49 and H'4A here and at H'40 and H'41 there; the five records from
+ * H'4E to H'51 here are at H'45 to H'48 there; the pair of screen-H'35
+ * entries are at H'70 and H'71 here and at H'6B and H'6C there; and the
+ * last two are at H'85 and H'87 instead of H'80 and H'82. Entry 8 is a
+ * plain H'C8 here, not the with-the-module test, and H'4D's test is the
+ * H'D4/H'D0 one rather than H'1CC/H'1C8.
+ */
 static const u16 help_by_value[] = {
-    0x00A8, 0x00B4, 0x00A4, 0x00B0, 0x00BC, 0x00C0, 0x00C4, 0xFFF2,
-    0x00A0, 0x00AC, 0x00CC, 0x009C, 0x00E8, 0x00DC, 0x00E0, 0x00E4,
-    0x0108, 0x00F4, 0x00F8, 0x00FC, 0x00F0, 0xFFFF, 0x0124, 0x0128,
-    0x00EC, 0x0110, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF,
-    0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF,
-    0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF,
-    0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF,
-    0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0x011C,
-    0x0120, 0xFFFF, 0xFFFF, 0xFFF3, 0x0104, 0x00D8, 0x0100, 0x010C,
-    0x01C0, 0x01B4, 0x01B8, 0x01C4, 0xFFF4, 0xFFFF, 0xFFFF, 0xFFFF,
-    0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF,
-    0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF,
-    0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF,
-    0xFFFF, 0xFFFF, 0xFFF1, 0xFFF1, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF,
-    0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF,
-    0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0x0118, 0x01B0,
-    0xFFFF, 0x00B8,
+    /*  1 */ 0x00A8, 0x00B4, 0x00A4, 0x00B0, 0x00BC, 0x00C0, 0x00C4, 0x00C8,
+    /*  9 */ 0x00A0, 0x00AC, 0x00CC, 0x009C, 0x00E8, 0x00DC, 0x00E0, 0x00E4,
+    /* 11 */ 0x0108, 0x00F4, 0x00F8, 0x00FC, 0x00F0, HELP_NONE, 0x0124,
+             0x0128,
+    /* 19 */ 0x00EC, 0x0110, HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE,
+             HELP_NONE, HELP_NONE,
+    /* 21 */ HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE,
+             HELP_NONE, HELP_NONE, HELP_NONE,
+    /* 29 */ HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE,
+             HELP_NONE, HELP_NONE, HELP_NONE,
+    /* 31 */ HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE,
+             HELP_NONE, HELP_NONE, HELP_NONE,
+    /* 39 */ HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE,
+             HELP_NONE, HELP_NONE, HELP_NONE,
+    /* 41 */ HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE,
+             HELP_NONE, HELP_NONE, HELP_NONE,
+    /* 49 */ 0x011C, 0x0120, HELP_NONE, HELP_NONE, HELP_MODULE_0D4, 0x0104,
+             0x00D8, 0x0100,
+    /* 51 */ 0x010C, HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE,
+             HELP_NONE, HELP_NONE,
+    /* 59 */ HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE,
+             HELP_NONE, HELP_NONE, HELP_NONE,
+    /* 61 */ HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE,
+             HELP_NONE, HELP_NONE, HELP_NONE,
+    /* 69 */ HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE,
+             HELP_NONE, HELP_NONE, HELP_SCREEN35,
+    /* 71 */ HELP_SCREEN35, HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE,
+             HELP_NONE, HELP_NONE, HELP_NONE,
+    /* 79 */ HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE,
+             HELP_NONE, HELP_NONE, HELP_NONE,
+    /* 81 */ HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE, 0x01B0, HELP_NONE,
+             0x00B8,
 };
 
-/* H'21628C. Seven boxes. V3's H'21608C has eleven and its list is this one
- * shifted by one -- H'0164 sits at the front here and sixth there -- with
- * four more on the end (H'0174, H'01EC, none, H'01EC) that this build has
- * not got. */
+/* H'2120FE. Six boxes, written out as a chain of comparisons. V2's arm has
+ * a seventh (H'01D8) that this build has not got. */
 static const u16 help_menu_35[] = {
-    0x0164, 0x0168, 0x012C, 0x012C, 0x0170, 0x016C, 0x01D8,
+    0x0164, 0x0168, 0x012C, 0x012C, 0x0170, 0x016C,
 };
 
-/* H'2121DC. A hundred and two boxes, numbered from five -- the arm takes
- * H'05 off the value and lets through H'00 to H'65 -- against V3's
- * twenty-five numbered from one. The topics are the same ones; only the
- * numbers the boxes carry have moved. Written out from one so help_from can
- * index it the way it indexes the others, with the first four not there. */
+/* H'2121DC. A hundred and seven boxes, numbered from five -- the arm takes
+ * H'05 off the value and lets through H'00 to H'6A. V2's table is this one
+ * five entries earlier: its H'0174 is at H'56 and this one's is at H'5B.
+ * Written out from one so help_from can index it the way it indexes the
+ * others, with the first four not there.
+ */
 static const u16 help_menu_21[] = {
-    /*  1 */ 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0x0148, 0xFFFF, 0xFFFF, 0xFFFF,
-    /*  9 */ 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0x01DC, 0xFFFF, 0x01BC,
-    /* 17 */ 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF,
-    /* 25 */ 0x0150, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF,
-    /* 33 */ 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF,
-    /* 41 */ 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF,
-    /* 49 */ 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF,
-    /* 57 */ 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF,
-    /* 65 */ 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF,
-    /* 73 */ 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF,
-    /* 81 */ 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0x0174, 0x0168, 0x0178,
-    /* 89 */ 0x017C, 0x013C, 0x013C, 0x013C, 0x0130, 0x0134, 0x0138, 0x0140,
-    /* 97 */ 0x0144, 0x0144, 0x0144, 0x0144, 0x0144, 0x0144, 0x0144, 0x0144,
-    /*105 */ 0x0144, 0x014C,
+    /*  1 */ HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE, 0x0148, HELP_NONE,
+             HELP_NONE, HELP_NONE,
+    /*  9 */ HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE,
+             HELP_NONE, HELP_NONE, 0x0180,
+    /* 17 */ HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE,
+             HELP_NONE, HELP_NONE, HELP_NONE,
+    /* 25 */ 0x0150, HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE,
+             HELP_NONE, HELP_NONE,
+    /* 33 */ HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE,
+             HELP_NONE, HELP_NONE, HELP_NONE,
+    /* 41 */ HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE,
+             HELP_NONE, HELP_NONE, HELP_NONE,
+    /* 49 */ HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE,
+             HELP_NONE, HELP_NONE, HELP_NONE,
+    /* 57 */ HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE,
+             HELP_NONE, HELP_NONE, HELP_NONE,
+    /* 65 */ HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE,
+             HELP_NONE, HELP_NONE, HELP_NONE,
+    /* 73 */ HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE,
+             HELP_NONE, HELP_NONE, HELP_NONE,
+    /* 81 */ HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE, HELP_NONE,
+             HELP_NONE, HELP_NONE, HELP_NONE,
+    /* 89 */ HELP_NONE, HELP_NONE, 0x0174, 0x0168, 0x0178, 0x017C, 0x013C,
+             0x013C,
+    /* 97 */ 0x013C, 0x0130, 0x0134, 0x0138, 0x0140, 0x0144, 0x0144,
+             0x0144,
+    /*105 */ 0x0144, 0x0144, 0x0144, 0x0144, 0x0144, 0x0144, 0x014C,
 };
 
 /* H'21250C. Written out as a chain of comparisons here rather than as a
@@ -746,31 +783,36 @@ static const u16 help_menu_22[] = {
     0x0150,
 };
 
-/* The kinds of pattern, and a record for each. The keys are at
- * H'212732 and the handlers at H'21278C, counting down as the search
- * counts up -- the same reversed-table idiom the service dispatcher
- * uses. */
+/* The kinds of pattern, and a record for each. The keys are at H'212732
+ * and the handlers at H'21278C, counting down as the search counts up --
+ * the same reversed-table idiom the service dispatcher uses.
+ *
+ * Forty-seven of them against V2's fifty-four: V2 has kinds H'27 and H'28
+ * between H'19 and H'29, and five more (H'015A to H'015E) on the end. Kinds
+ * H'01 and H'02 are tests here rather than plain records, and H'0148 is a
+ * plain H'7C where V2 tests for the module.
+ */
 static const u16 help_kind_key[] = {
     0x0001, 0x0002, 0x0003, 0x0004, 0x0005, 0x0006, 0x0007, 0x0008,
     0x0009, 0x000A, 0x000B, 0x000C, 0x000D, 0x000E, 0x000F, 0x0010,
     0x0011, 0x0012, 0x0013, 0x0014, 0x0015, 0x0016, 0x0017, 0x0018,
-    0x0019, 0x0027, 0x0028, 0x0029, 0x002A, 0x002B, 0x002C, 0x002D,
-    0x002E, 0x002F, 0x0030, 0x0033, 0x0034, 0x0035, 0x0036, 0x0037,
-    0x0038, 0x0039, 0x003A, 0x003B, 0x003C, 0x003D, 0x003E, 0x0146,
-    0x0148, 0x015A, 0x015B, 0x015C, 0x015D, 0x015E,
+    0x0019, 0x0029, 0x002A, 0x002B, 0x002C, 0x002D, 0x002E, 0x002F,
+    0x0030, 0x0033, 0x0034, 0x0035, 0x0036, 0x0037, 0x0038, 0x0039,
+    0x003A, 0x003B, 0x003C, 0x003D, 0x003E, 0x0146, 0x0148,
 };
 static const u16 help_kind_value[] = {
-    0x0004, 0x0008, 0x000C, 0x0010, 0x0014, 0x0018, 0x0018, 0x001C,
+    HELP_KIND_01, HELP_KIND_02, 0x000C, 0x0010, 0x0014, 0x0018, 0x0018,
+    0x001C,
     0x0020, 0x0024, 0x0028, 0x002C, 0x0030, 0x0034, 0x0038, 0x003C,
     0x0040, 0x0028, 0x0030, 0x0024, 0x0044, 0x0048, 0x0048, 0x004C,
-    0x004C, 0x0184, 0x0188, 0x0190, 0x0194, 0x0198, 0x019C, 0x01A0,
-    0x01A4, 0x01A8, 0x01AC, 0x0050, 0x0054, 0x0058, 0x005C, 0x0060,
-    0x0064, 0x0068, 0x006C, 0x0070, 0x0074, 0x0078, 0x0078, 0x018C,
-    0xFFF5, 0xFFF5, 0xFFF5, 0xFFF5, 0xFFF5, 0xFFF5,
+    0x004C, 0x0190, 0x0194, 0x0198, 0x019C, 0x01A0, 0x01A4, 0x01A8,
+    0x01AC, 0x0050, 0x0054, 0x0058, 0x005C, 0x0060, 0x0064, 0x0068,
+    0x006C, 0x0070, 0x0074, 0x0078, 0x0078, 0x018C, 0x007C,
 };
 
 /* And if the kind is not in that table, the pattern's category,
- * H'05 to H'0F. H'212CD2. */
+ * H'04 to H'0E. H'212CD2. The same eleven records as V2 has, one category
+ * number lower: the arm here takes H'04 off the value, not H'05. */
 static const u16 help_by_category[] = {
     0x0088, 0x0090, 0x0088, 0x0088, 0x0090, 0x0088, 0x0088, 0x0090,
     0x0088, 0x0090, 0x008C,
@@ -799,6 +841,12 @@ static void help_pick(u16 code)
         break;
     case HELP_MODULE_1D4:
         offset = (u16)((REG8(0x57FF80UL) == 0xB4) ? 0x01D4 : 0x007C);
+        break;
+    case HELP_KIND_01:
+        offset = (u16)((REG8(0x57FF80UL) == 0xB4) ? 0x0004 : 0x0184);
+        break;
+    case HELP_KIND_02:
+        offset = (u16)((REG8(0x57FF80UL) == 0xB4) ? 0x0008 : 0x0188);
         break;
     default:
         break;
@@ -829,11 +877,11 @@ static void help_from(const u16 *table, u16 n, u16 v, int cursor)
 }
 
 /* H'2118B2. Screens H'25 and H'26: values 1 to 4 share one record, and
- * which one depends on whether the module is fitted. */
+ * value 5 has its own. */
 static void help_screen_25(u16 v)
 {
     if ((short)v >= 0x0001 && (short)v <= 0x0004) {
-        help_pick((u16)((REG8(0x57FF80UL) == 0xAA) ? 0x01D0 : 0x0084));
+        help_pick(0x0084);                 /* V2 tests for the module */
         return;
     }
     if (v == 0x0005) {
@@ -851,18 +899,6 @@ static void help_screen_13(u16 v)
     else if (v == 0x0018) help_pick(0x0128);
     else if (v == 0x001A) help_pick(0x0110);
     else                  help_give_up(0);
-}
-
-static void help_screen_41(u16 v)
-{
-    if (v == 0x0017)      help_pick(0x0124);
-    else if (v == 0x0018) help_pick(0x0128);
-    else if (v == 0x0040) help_pick(0x011C);
-    else if (v == 0x0041) help_pick(0x0120);
-    else if (v == 0x000E) help_pick(0x00DC);
-    else if (v == 0x0019) help_pick(0x00EC);
-    else if (v == 0x001A) help_pick(0x0110);
-    else                  help_give_up(1);
 }
 
 static void help_screen_38(u16 v)
@@ -886,10 +922,10 @@ static void help_screen_24(u16 v)
 
 static void help_screen_37(u16 v)
 {
-    if (v == 0x0001)      help_pick(0x0174);   /* V3: H'0164 */
+    /* H'21261C. V2 has H'01E4 at value 3 and H'01E8 at value 4; this
+     * build has neither, and its first record is H'0174, not H'0164. */
+    if (v == 0x0001)      help_pick(0x0174);
     else if (v == 0x0002) help_pick(0x0180);
-    else if (v == 0x0003) help_pick(0x01E4);
-    else if (v == 0x0004) help_pick(0x01E8);
     else if (v == 0x0014) help_pick(0x00DC);
     else if (v == 0x0015) help_pick(0x0150);
     else                  help_give_up(0);
@@ -907,7 +943,7 @@ static void help_by_pattern(u16 v)
     const u16 kind = REG16(rec + 0x14);
     u16 k;
 
-    for (k = 0; k < 54; k++) {
+    for (k = 0; k < 47; k++) {
         if (help_kind_key[k] == kind) {
             help_pick(help_kind_value[k]);
             return;
@@ -917,11 +953,11 @@ static void help_by_pattern(u16 v)
     {
         const u8 cat = REG8(rec + 0x17);
 
-        if ((u8)(cat - 5) > 0x0A) {
-            help_give_up(1);
+        if ((u8)(cat - 4) > 0x0A) {
+            help_give_up(0);
             return;
         }
-        help_pick(help_by_category[cat - 5]);
+        help_pick(help_by_category[cat - 4]);
     }
 }
 
@@ -929,13 +965,12 @@ static void help_no_flag(u16 v)
 {
     const u8 screen = REG8(0x00115887UL);
 
+    /* H'2126CC. Three screens are the whole of it: V2 has a fourth arm for
+     * screen H'41 that switches and puts H'01 in H'11A662, and this build
+     * goes straight on to the pattern's kind. */
     if (screen == 0x13 || screen == 0x14 || screen == 0x38) {
         screen_switch(screen, 0x04, 0x00);
         return;
-    }
-    if (screen == 0x41) {
-        screen_switch(screen, 0x04, 0x00);
-        REG8(0x0011A662UL) = 0x01;
     }
     help_by_pattern(v);
 }
@@ -969,9 +1004,6 @@ void screen_action(u16 value, u16 index, u8 second)
     case 0x13: case 0x14:
         help_screen_13(value);
         break;
-    case 0x41:
-        help_screen_41(value);
-        break;
     case 0x38:
         help_screen_38(value);
         break;
@@ -979,10 +1011,10 @@ void screen_action(u16 value, u16 index, u8 second)
         help_screen_24(value);
         break;
     case 0x23:
-        help_from(help_menu_35, 7, value, 0);
+        help_from(help_menu_35, 6, value, 0);
         break;
     case 0x15:
-        help_from(help_menu_21, 0x6A, value, 0);
+        help_from(help_menu_21, 0x6F, value, 0);
         break;
     case 0x16:
         help_from(help_menu_22, 0x19, value, 0);
@@ -990,22 +1022,26 @@ void screen_action(u16 value, u16 index, u8 second)
     case 0x37:
         help_screen_37(value);
         break;
+    /* H'211910. Fifteen screens, where V2 has twenty: H'30, H'3F, H'45,
+     * H'46 and H'47 are not among them -- and the last three could not be,
+     * because V1's dispatch stops at H'42 where V2's stops at H'47. The
+     * give-up here moves no cursor; V2's does. */
     case 0x02: case 0x03: case 0x04: case 0x07: case 0x09:
     case 0x0A: case 0x0C: case 0x0D: case 0x2C: case 0x2D:
-    case 0x30: case 0x33: case 0x34: case 0x35: case 0x36:
-    case 0x3F: case 0x42: case 0x45: case 0x46: case 0x47:
-        if ((u16)(value - 1) > 0x0081) {
-            help_give_up(1);
+    case 0x33: case 0x34: case 0x35: case 0x36: case 0x42:
+        if ((u16)(value - 1) > 0x0086) {
+            help_give_up(0);
             break;
         }
         if (help_by_value[value - 1] == HELP_NONE) {
-            help_give_up(1);
+            help_give_up(0);
             break;
         }
         help_pick(help_by_value[value - 1]);
         break;
     default:
-        /* Everything else, and anything outside H'02 to H'47. */
+        /* Everything else, and anything outside H'02 to H'42. Screen H'41
+         * lands here: V2 has an arm of its own for it. */
         screen_switch(REG8(0x00115887UL), 0x04, 0x00);
         break;
     }

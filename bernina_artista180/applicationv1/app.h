@@ -639,6 +639,8 @@ typedef union { float f; u32 u; } f32bits;
 #define HELP_MODULE_0D4 0xFFF3    /* H'D4 with the module, H'D0 without */
 #define HELP_MODULE_1CC 0xFFF4    /* H'1CC with the module, H'1C8 without */
 #define HELP_MODULE_1D4 0xFFF5    /* H'1D4 without one, H'7C with */
+#define HELP_KIND_01    0xFFF6    /* H'04 without one, H'184 with  */
+#define HELP_KIND_02    0xFFF7    /* H'08 without one, H'188 with  */
 
 /* H'21AC6A. Eight boxes: six pick one of six longwords out of the record at
  * H'11B0A8, box 4 accepts what has been picked and box 8 goes back.
@@ -1096,7 +1098,7 @@ void ms_counters_tick(void);
 void motor_pwm_tick(void);
 u8 knob_a_track(u8 count, u16 limit);
 u8 knob_b_track(u8 count, u16 limit);
-u16 handwheel_track(u16 position);
+u8 handwheel_track(u8 position);
 void beep_tick(void);
 void sew_position_sense(void);
 void tick_slice_1(void);
@@ -1127,7 +1129,7 @@ void bar_length(u16 value, u8 fresh, u32 buffer, u8 colour);
 u8 hitbox_kind(u16 index);
 u8 hitbox_style(u16 index);
 void hitbox_reset_all(void);
-u16 hitbox_find(u16 first, u16 last, u16 value, u8 second);
+u16 hitbox_find(u16 first, u16 last, u16 value);
 void hitbox_blit(u16 index, u32 buffer, u32 src);
 void hitbox_fill(u16 index, u32 buffer);
 void hitbox_paint(u16 index, u8 with_picture);
@@ -1500,7 +1502,7 @@ void screen_slot_two_screen(void);
 void offset_number_draw(u8 value, u8 which);
 void stitch_size_screen(u8 fresh);
 u8 stitch_length_screen(u8 fresh);
-void panel_marks_match(const u16 *shown, const u16 *wanted, u8 tell);
+void panel_marks_match(const u16 *shown, const u16 *wanted);
 void module_version_text_draw(void);
 u8 module_version_press(u8 fresh);
 u8 touch_cal_screen(void);
@@ -1592,8 +1594,8 @@ void module_letter_box(u32 picture);
 void panel_field_update(u16 which, u8 fresh);
 u16 panel_switch(u8 key, u16 box, u8 step);
 u16 list_position(const u16 *list, u16 value);
-void panel_strips_add_45(void);
-void panel_strips_drop_45(void);
+void panel_strips_add_4e(void);
+void panel_strips_drop_4e(void);
 u8 panel_marks_screen(u8 fresh);
 void panel_any_set(u16 box, u16 last);
 u8 stitch_record_kind(u16 n);

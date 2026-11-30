@@ -3826,31 +3826,31 @@ void module_design_corners(void)
  * anything else in the buffer. Then the new corners are worked out and the
  * six lines drawn again in colour three.
  *
- * It does not run every pass: H'11EF6E counts H'47 of them, or three when
- * H'11EEC4 is down, and only then is there anything to draw. That count is
- * only kept while H'115890 is nought -- with it set the screen has just
- * changed and the outline is wanted at once.
+ * It does not run every pass: H'11EF6E counts H'47 of them, and only then
+ * is there anything to draw. The wait is unconditional here. V2 opens with
+ * a test of H'119E87 (H'115890 in this build's map) and jumps straight to
+ * the drawing when it is set -- the screen has just changed and the outline
+ * is wanted at once -- and this build has no such bypass: H'115890 is not
+ * read anywhere in the routine.
  */
 void module_design_outline(void)
 {
-    if (REG8(0x00115890UL) == 0) {
-        if (link_idle3() == 0) { REG8(0x0011EF6EUL) = 0x00; return; }
+    if (link_idle3() == 0) { REG8(0x0011EF6EUL) = 0x00; return; }
 
-        /* H'234FEA. There is one wait here, of H'46. V3 has a second and
-         * much shorter one of two, chosen by a flag byte (H'114DB0 there,
-         * which is H'11EEC4 here) that V2 never reads at all. */
-        if (REG8(0x0011EF6EUL) <= 0x46) {
-            REG8(0x0011EF6EUL) = (u8)(REG8(0x0011EF6EUL) + 1);
-            return;
-        }
+    /* H'234FEA. There is one wait here, of H'46. V3 has a second and much
+     * shorter one of two, chosen by a flag byte (H'114DB0 there, which is
+     * H'11EEC4 here) that this build never reads at all. */
+    if (REG8(0x0011EF6EUL) <= 0x46) {
+        REG8(0x0011EF6EUL) = (u8)(REG8(0x0011EF6EUL) + 1);
+        return;
+    }
 
-        REG8(0x0011EF6EUL) = 0x00;
-        if (REG8(0x00110CC2UL) == 0x0B) {
-            /* H'235018. V3 clears H'10003B as well on the way out of here;
-             * V2 branches to the exit straight after the BCLR. */
-            REG8(0x00110C8EUL) = (u8)(REG8(0x00110C8EUL) & (u8)~0x10);
-            return;
-        }
+    REG8(0x0011EF6EUL) = 0x00;
+    if (REG8(0x00110CC2UL) == 0x0B) {
+        /* H'235018. V3 clears H'10003B as well on the way out of here;
+         * this build branches to the exit straight after the BCLR. */
+        REG8(0x00110C8EUL) = (u8)(REG8(0x00110C8EUL) & (u8)~0x10);
+        return;
     }
 
     if (REG16(0x0011EF02UL) == 0) module_area_clear_front();
@@ -3869,8 +3869,9 @@ void module_design_outline(void)
     draw_line(REG16(0x0011EF18UL), REG16(0x0011EF1AUL),
               REG16(0x0011EF1CUL), REG16(0x0011EF1EUL), LCD_FRAME_A, 0x00);
 
+    /* H'23524E. V2 puts a nought in H'10003B here as well; H'10003B is
+     * not touched anywhere in V1's routine. */
     REG8(0x00110C8EUL) = (u8)(REG8(0x00110C8EUL) & (u8)~0x10);
-    REG8(0x0010003BUL) = 0x00;
 
     module_design_corners();
 

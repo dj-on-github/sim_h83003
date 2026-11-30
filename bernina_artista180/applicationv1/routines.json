@@ -12333,14 +12333,14 @@
     "regs": {
      "er6": "0100"
     },
-    "result": "r6"
+    "result": "r6l"
    },
    "rebuilt": {
     "symbol": "_handwheel_track",
     "regs": {
      "er0": "0100"
     },
-    "result": "r0"
+    "result": "r0l"
    },
    "fillBase": "f075"
   },
@@ -12355,14 +12355,14 @@
     "regs": {
      "er6": "0100"
     },
-    "result": "r6"
+    "result": "r6l"
    },
    "rebuilt": {
     "symbol": "_handwheel_track",
     "regs": {
      "er0": "0100"
     },
-    "result": "r0"
+    "result": "r0l"
    },
    "fillBase": "f075"
   },
@@ -12377,14 +12377,14 @@
     "regs": {
      "er6": "0100"
     },
-    "result": "r6"
+    "result": "r6l"
    },
    "rebuilt": {
     "symbol": "_handwheel_track",
     "regs": {
      "er0": "0100"
     },
-    "result": "r0"
+    "result": "r0l"
    },
    "fillBase": "f075"
   },
@@ -12400,14 +12400,14 @@
     "regs": {
      "er6": "0100"
     },
-    "result": "r6"
+    "result": "r6l"
    },
    "rebuilt": {
     "symbol": "_handwheel_track",
     "regs": {
      "er0": "0100"
     },
-    "result": "r0"
+    "result": "r0l"
    },
    "fillBase": "f075"
   },
@@ -12422,14 +12422,14 @@
     "regs": {
      "er6": "0100"
     },
-    "result": "r6"
+    "result": "r6l"
    },
    "rebuilt": {
     "symbol": "_handwheel_track",
     "regs": {
      "er0": "0100"
     },
-    "result": "r0"
+    "result": "r0l"
    },
    "fillBase": "f075"
   },
@@ -12445,14 +12445,14 @@
     "regs": {
      "er6": "0100"
     },
-    "result": "r6"
+    "result": "r6l"
    },
    "rebuilt": {
     "symbol": "_handwheel_track",
     "regs": {
      "er0": "0100"
     },
-    "result": "r0"
+    "result": "r0l"
    },
    "fillBase": "f075"
   },
@@ -12468,14 +12468,14 @@
     "regs": {
      "er6": "0100"
     },
-    "result": "r6"
+    "result": "r6l"
    },
    "rebuilt": {
     "symbol": "_handwheel_track",
     "regs": {
      "er0": "0100"
     },
-    "result": "r0"
+    "result": "r0l"
    },
    "fillBase": "f075"
   },
@@ -12492,14 +12492,14 @@
     "regs": {
      "er6": "0100"
     },
-    "result": "r6"
+    "result": "r6l"
    },
    "rebuilt": {
     "symbol": "_handwheel_track",
     "regs": {
      "er0": "0100"
     },
-    "result": "r0"
+    "result": "r0l"
    },
    "fillBase": "f075"
   },
@@ -12514,14 +12514,14 @@
     "regs": {
      "er6": "0100"
     },
-    "result": "r6"
+    "result": "r6l"
    },
    "rebuilt": {
     "symbol": "_handwheel_track",
     "regs": {
      "er0": "0100"
     },
-    "result": "r0"
+    "result": "r0l"
    },
    "fillBase": "f075"
   },
@@ -12537,14 +12537,14 @@
     "regs": {
      "er6": "0100"
     },
-    "result": "r6"
+    "result": "r6l"
    },
    "rebuilt": {
     "symbol": "_handwheel_track",
     "regs": {
      "er0": "0100"
     },
-    "result": "r0"
+    "result": "r0l"
    },
    "fillBase": "f075"
   },
@@ -12560,14 +12560,14 @@
     "regs": {
      "er6": "0100"
     },
-    "result": "r6"
+    "result": "r6l"
    },
    "rebuilt": {
     "symbol": "_handwheel_track",
     "regs": {
      "er0": "0100"
     },
-    "result": "r0"
+    "result": "r0l"
    },
    "fillBase": "f075"
   },
@@ -12584,14 +12584,14 @@
     "regs": {
      "er6": "0100"
     },
-    "result": "r6"
+    "result": "r6l"
    },
    "rebuilt": {
     "symbol": "_handwheel_track",
     "regs": {
      "er0": "0100"
     },
-    "result": "r0"
+    "result": "r0l"
    },
    "fillBase": "f075"
   },
@@ -12606,14 +12606,14 @@
     "regs": {
      "er6": "0100"
     },
-    "result": "r6"
+    "result": "r6l"
    },
    "rebuilt": {
     "symbol": "_handwheel_track",
     "regs": {
      "er0": "0100"
     },
-    "result": "r0"
+    "result": "r0l"
    },
    "fillBase": "f075"
   },
@@ -12629,14 +12629,14 @@
     "regs": {
      "er6": "0100"
     },
-    "result": "r6"
+    "result": "r6l"
    },
    "rebuilt": {
     "symbol": "_handwheel_track",
     "regs": {
      "er0": "0100"
     },
-    "result": "r0"
+    "result": "r0l"
    },
    "fillBase": "f075"
   },
@@ -12652,14 +12652,14 @@
     "regs": {
      "er6": "0100"
     },
-    "result": "r6"
+    "result": "r6l"
    },
    "rebuilt": {
     "symbol": "_handwheel_track",
     "regs": {
      "er0": "0100"
     },
-    "result": "r0"
+    "result": "r0l"
    },
    "fillBase": "f075"
   },
@@ -12676,14 +12676,14 @@
     "regs": {
      "er6": "0100"
     },
-    "result": "r6"
+    "result": "r6l"
    },
    "rebuilt": {
     "symbol": "_handwheel_track",
     "regs": {
      "er0": "0100"
     },
-    "result": "r0"
+    "result": "r0l"
    },
    "fillBase": "f075"
   },
@@ -12700,14 +12700,14 @@
     "regs": {
      "er6": "0100"
     },
-    "result": "r6"
+    "result": "r6l"
    },
    "rebuilt": {
     "symbol": "_handwheel_track",
     "regs": {
      "er0": "0100"
     },
-    "result": "r0"
+    "result": "r0l"
    },
    "fillBase": "f075"
   },
@@ -105406,7 +105406,7 @@
    "fillBase": "f975"
   },
   {
-   "name": "panel_strips_add_45",
+   "name": "panel_strips_add_4e",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -105418,12 +105418,12 @@
     "addr": "219888"
    },
    "rebuilt": {
-    "symbol": "_panel_strips_add_45"
+    "symbol": "_panel_strips_add_4e"
    },
    "fillBase": "f187"
   },
   {
-   "name": "panel_strips_drop_45",
+   "name": "panel_strips_drop_4e",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -105435,12 +105435,12 @@
     "addr": "219AA8"
    },
    "rebuilt": {
-    "symbol": "_panel_strips_drop_45"
+    "symbol": "_panel_strips_drop_4e"
    },
    "fillBase": "f187"
   },
   {
-   "name": "panel_strips_drop_45 (one strip without it)",
+   "name": "panel_strips_drop_4e (one strip without it)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -105457,7 +105457,7 @@
     "addr": "219AA8"
    },
    "rebuilt": {
-    "symbol": "_panel_strips_drop_45"
+    "symbol": "_panel_strips_drop_4e"
    },
    "fillBase": "f187"
   },

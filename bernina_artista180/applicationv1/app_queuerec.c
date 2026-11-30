@@ -851,14 +851,14 @@ static void strip_page(u16 index, u16 last, u16 step, u8 forward,
 
     message_show_held(index);
 
-    was = hitbox_find(0x0001, last, REG16(0x00FFFEE0UL), 0x01);
+    was = hitbox_find(0x0001, last, REG16(0x00FFFEE0UL));
     hitbox_set_state(was, was, 0x00, 0);
 
     REG16(0x0011A6C0UL) = forward
         ? hitbox_list_scroll_on(0x0001, last, step)
         : hitbox_list_scroll_back(0x0001, last, step);
 
-    was = hitbox_find(0x0001, last, REG16(0x00FFFEE0UL), 0x01);
+    was = hitbox_find(0x0001, last, REG16(0x00FFFEE0UL));
     hitbox_set_state(was, was, 0x01, 0);
 
     if (redraw_last != 0) {
@@ -899,7 +899,7 @@ u8 screen_touch(void)
         if (REG8(0x00110D04UL) & 0x80) break;
 
         if (hitbox_kind(index) == 0) {
-            const u16 was = hitbox_find(0x0001, 0x000F, REG16(0x00FFFEE0UL), 0);
+            const u16 was = hitbox_find(0x0001, 0x000F, REG16(0x00FFFEE0UL));
 
             hitbox_set_state(was, was, 0x00, 0);
             hitbox_set_state(index, index, 0x01, 0);
@@ -922,12 +922,12 @@ u8 screen_touch(void)
         if (REG8(0x00110D04UL) & 0x80) break;
 
         if (hitbox_kind(index) == 0) {
-            u16 was = hitbox_find(0x0001, 0x000F, REG16(0x00FFFEE0UL), 0);
+            u16 was = hitbox_find(0x0001, 0x000F, REG16(0x00FFFEE0UL));
 
             hitbox_set_state(was, was, 0x00, 0);
             hitbox_set_state(index, index, 0x01, 0);
 
-            was = hitbox_find(0x0021, 0x0025, REG16(0x00FFFEE0UL), 0);
+            was = hitbox_find(0x0021, 0x0025, REG16(0x00FFFEE0UL));
             if (was != 0) hitbox_set_state(was, was, 0x00, 0);
 
             REG16(0x00FFFEE0UL) = value;
@@ -954,7 +954,7 @@ u8 screen_touch(void)
         if (REG8(0x00110D04UL) & 0x80) break;
 
         if (hitbox_kind(index) == 0) {
-            const u16 was = hitbox_find(0x0001, 0x0014, REG16(0x00FFFEE0UL), 0);
+            const u16 was = hitbox_find(0x0001, 0x0014, REG16(0x00FFFEE0UL));
 
             hitbox_set_state(was, was, 0x00, 0);
             hitbox_set_state(index, index, 0x01, 0);
@@ -970,7 +970,7 @@ u8 screen_touch(void)
         if (REG8(0x00110D04UL) & 0x80) break;
 
         if (hitbox_kind(index) == 0) {
-            const u16 was = hitbox_find(0x0001, 0x0014, REG16(0x00FFFEE0UL), 0);
+            const u16 was = hitbox_find(0x0001, 0x0014, REG16(0x00FFFEE0UL));
 
             hitbox_set_state(was, was, 0x00, 0);
             hitbox_set_state(index, index, 0x01, 0);
@@ -991,7 +991,7 @@ u8 screen_touch(void)
         if (REG8(0x00110D04UL) & 0x80) break;
 
         if (hitbox_kind(index) == 0) {
-            const u16 was = hitbox_find(0x0001, 0x0008, REG16(0x00FFFEE0UL), 0);
+            const u16 was = hitbox_find(0x0001, 0x0008, REG16(0x00FFFEE0UL));
 
             hitbox_set_state(was, was, 0x00, 0);
             hitbox_set_state(index, index, 0x01, 0);
@@ -1007,13 +1007,13 @@ u8 screen_touch(void)
         if (REG8(0x00110D04UL) & 0x80) break;
 
         if (hitbox_kind(index) == 0) {
-            u16 was = hitbox_find(0x0001, 0x0008, REG16(0x00FFFEE0UL), 0);
+            u16 was = hitbox_find(0x0001, 0x0008, REG16(0x00FFFEE0UL));
             u8  now, next;
 
             hitbox_set_state(was, was, 0x00, 0);
             hitbox_set_state(index, index, 0x01, 0);
 
-            was = hitbox_find(0x0013, 0x0014, REG16(0x00FFFEE0UL), 0);
+            was = hitbox_find(0x0013, 0x0014, REG16(0x00FFFEE0UL));
             if (was != 0) hitbox_set_state(was, was, 0x00, 0);
 
             /* Moving between the two halves of a two-part pattern drops
@@ -1326,7 +1326,7 @@ u8 screen_touch(void)
             case 0x02: case 0x30:
                 pattern_strip_restore((u8)((s == 0x02) ? 0x07 : 0x45));
                 queue_reload();
-                if (hitbox_find(0x000B, 0x000F, REG16(0x00FFFEE0UL), 0x01) != 0) {
+                if (hitbox_find(0x000B, 0x000F, REG16(0x00FFFEE0UL)) != 0) {
                     value = 0x0018;
                     continue;
                 }
@@ -1336,7 +1336,7 @@ u8 screen_touch(void)
             case 0x33: case 0x35:
                 pattern_strip_restore((u8)((s == 0x35) ? 0x36 : 0x34));
                 queue_reload();
-                if (hitbox_find(0x0007, 0x0008, REG16(0x00FFFEE0UL), 0x01) != 0) {
+                if (hitbox_find(0x0007, 0x0008, REG16(0x00FFFEE0UL)) != 0) {
                     value = 0x0018;
                     continue;
                 }
@@ -1346,7 +1346,7 @@ u8 screen_touch(void)
             case 0x03:
                 pattern_strip_restore(0x04);
                 queue_reload();
-                if (hitbox_find(0x0010, 0x0014, REG16(0x00FFFEE0UL), 0x01) != 0) {
+                if (hitbox_find(0x0010, 0x0014, REG16(0x00FFFEE0UL)) != 0) {
                     value = 0x0018;
                     continue;
                 }

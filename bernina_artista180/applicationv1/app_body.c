@@ -3303,7 +3303,7 @@ void queue_edit_press(void)
     u16 hit[2];
 
     if (screen_leave_check(&hit[0], 0x00) == 0x03 && hit[0] == KEY_CLR) {
-        const u16 box  = hitbox_find(0x0001, 0x000F, REG16(0x00FFFEE0UL), 0x01);
+        const u16 box  = hitbox_find(0x0001, 0x000F, REG16(0x00FFFEE0UL));
         const u16 from = queue_entry_delete();
 
         if (from == 0) return;

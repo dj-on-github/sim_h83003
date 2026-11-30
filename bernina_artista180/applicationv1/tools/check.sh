@@ -30,6 +30,24 @@ CAP=${CAP-10000000}
 IMG=${IMG-/tmp/appv1_merged.bin}
 if [ "$CAP" = "0" ]; then CAPARG=""; else CAPARG="--cap-steps $CAP"; fi
 make >/dev/null
+
+# A case naming a symbol the build no longer defines aborts the whole run at
+# that case, and the figures printed then are a partial count that looks
+# like a real one. Renaming a C function is enough to do it, so the names
+# are checked against the symbol file before anything runs.
+python3 - <<'PYEOF' || exit 1
+import json, sys
+spec = json.load(open('routines.json'))
+have = {p[2] for p in (l.split() for l in open('app.sym')) if len(p) == 3}
+want = {c['rebuilt'].get('symbol') for c in spec['cases']} - {None}
+missing = sorted(want - have)
+if missing:
+    print('routines.json names symbols the build does not define:')
+    for m in missing:
+        print('   ', m)
+    sys.exit(1)
+PYEOF
+
 ./mergeapp -a app.bin \
     -m ../artista180_v1_flat.bin \
     -o "$IMG" >/dev/null

@@ -299,11 +299,14 @@ void hitbox_reset_all(void)
 /* H'20E53A. Which box carries [value], searching indices [first] to [last].
  *
  * A box with no list of its own matches on the value itself. A box with a
- * list matches on what the list holds at that offset -- except on screen
- * H'44, where the two boxes of a pair are told apart by their flag byte and
- * matched against H'119E96 or H'119E98 instead, which is how the two halves
- * of a range are edited separately. Zero means nothing matched. */
-u16 hitbox_find(u16 first, u16 last, u16 value, u8 second)
+ * list matches on what the list holds at that offset. Zero means nothing
+ * matched.
+ *
+ * H'20E53A takes three arguments. V2's takes a fourth and has an arm for
+ * screen H'44, where the two boxes of a pair are told apart by their flag
+ * byte and matched against H'119E96 or H'119E98 instead; this build has no
+ * such arm, and no call site passes a fourth word. */
+u16 hitbox_find(u16 first, u16 last, u16 value)
 {
     const u32 table = HITBOX_TABLE;
     short i;
@@ -317,13 +320,6 @@ u16 hitbox_find(u16 first, u16 last, u16 value, u8 second)
         list = REG32(e + 0x0C);
         if (list == 0) {
             if (REG16(e + 0x08) == value) return (u16)i;
-            continue;
-        }
-
-        if (REG8(0x00115883UL) == 0x44 && REG8(e + 0x0A) == 0x01) {
-            const u16 want = second ? REG16(0x0011A6C0UL) : REG16(0x00119E98UL);
-
-            if (REG16(e + 0x08) == want) return (u16)i;
             continue;
         }
 

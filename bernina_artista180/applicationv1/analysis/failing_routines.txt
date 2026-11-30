@@ -16,19 +16,6 @@ foot_ramp
 foot_test_step state=00
 foot_test_step state=08
 goto_number_screen
-handwheel_track
-handwheel_track was=00 pins=00/10
-handwheel_track was=00 pins=02/00
-handwheel_track was=00 pins=02/10
-handwheel_track was=01 pins=00/00
-handwheel_track was=01 pins=00/10
-handwheel_track was=01 pins=02/10
-handwheel_track was=02 pins=00/00
-handwheel_track was=02 pins=02/00
-handwheel_track was=02 pins=02/10
-handwheel_track was=03 pins=00/00
-handwheel_track was=03 pins=00/10
-handwheel_track was=03 pins=02/00
 help_page_draw
 hitbox_select_current preview numbers differ
 hitbox_select_current screen H'44 second half
@@ -142,8 +129,7 @@ panel_marks_screen
 panel_selection_check
 panel_service
 panel_service_idle
-panel_strips_add_45
-panel_strips_drop_45
+panel_strips_drop_4e
 pattern_defaults_load
 pattern_flags_clear_all
 pattern_list_screen
@@ -151,7 +137,6 @@ pattern_reset_current
 pattern_state_reset
 pattern_store_clear
 pattern_strip_restore
-picker_goto
 picker_strip_screen
 picture_choice_screen
 plot_pixel x=0 y=0 colour=3
@@ -187,101 +172,12 @@ queue_strip_back
 queue_strip_screen
 redraw_pattern
 scan_items
-screen_action screen=02 value=107
-screen_action screen=02 value=127
-screen_action screen=02 value=128
-screen_action screen=02 value=130
-screen_action screen=02 value=64
-screen_action screen=02 value=65
-screen_action screen=02 value=68
-screen_action screen=02 value=69
-screen_action screen=02 value=70
-screen_action screen=02 value=71
-screen_action screen=02 value=72
-screen_action screen=02 value=73
-screen_action screen=02 value=74
-screen_action screen=02 value=75
-screen_action screen=02 value=76
-screen_action screen=02 value=77
-screen_action screen=02 value=8
-screen_action screen=15 value=0E
-screen_action screen=15 value=10
-screen_action screen=20 value=1 second=0
-screen_action screen=20 value=2 second=0
-screen_action screen=23 value=07
-screen_action screen=25 value=01
-screen_action screen=25 value=04
-screen_action screen=35 value=107
-screen_action screen=36 value=107
-screen_action screen=37 value=03
-screen_action screen=37 value=04
-screen_action screen=41 value=0E
-screen_action screen=41 value=1 second=0
-screen_action screen=41 value=17
-screen_action screen=41 value=18
-screen_action screen=41 value=19
-screen_action screen=41 value=1A
-screen_action screen=41 value=2 second=0
-screen_action screen=41 value=3 second=0
-screen_action screen=41 value=3FE second=0
-screen_action screen=41 value=40
-screen_action screen=41 value=41
-screen_action value=68 cfg=AA
-screen_action value=68 cfg=B4
-screen_action value=77 cfg=AA
-screen_action value=77 cfg=B4
-screen_action value=8 cfg=AA
 screen_back_one
 screen_back_out
-screen_body_00
-screen_body_01
-screen_body_03
-screen_body_05
-screen_body_06
 screen_body_08
-screen_body_0B
-screen_body_0C
-screen_body_0D
-screen_body_0E
-screen_body_0F
-screen_body_10
-screen_body_19
-screen_body_1A
-screen_body_1B
-screen_body_1C
-screen_body_1D
-screen_body_1E
-screen_body_20
-screen_body_22
-screen_body_25
-screen_body_26
-screen_body_27
-screen_body_28
-screen_body_29
-screen_body_2A
-screen_body_2C
-screen_body_2F
 screen_body_30
-screen_body_32
-screen_body_33
-screen_body_34
-screen_body_35
-screen_body_36
-screen_body_39
 screen_body_3A
-screen_body_3B
-screen_body_3C
-screen_body_3D
-screen_body_3E
 screen_body_41
-screen_body_42
-screen_body_48
-screen_body_49
-screen_body_4A
-screen_body_4B
-screen_body_4C
-screen_body_4D
-screen_dispatch
 screen_hand_over
 screen_request
 screen_touch

@@ -35,48 +35,30 @@ u8 screen_back_one(void)
     return 0x00;
 }
 
-/* H'212DBE. A message that goes away either when the operator presses its
- * one box or when the thing that put it up stops waiting.
+/* H'212DBE. A message that goes away when the operator presses its one box.
  *
- * Both ways do the same five things: the message held, slot four made
- * current again, the two "a message can go up" bytes set, H'234F76, and the
- * stack popped. They differ only in what makes H'115890 go up -- the timed
- * way asks nothing else, the pressed way asks that the stack flag at
- * H'119E8C is down as well -- and in the order of the pop.
+ * ONE way out, not two. V2 opens with a test of bit 0 of H'FFFEC4 and of
+ * whether the thing that put the message up has stopped waiting, and does
+ * the same work without a press when both hold; H'212DC2 goes straight to
+ * the hit test and has no such arm.
  *
- * On the timed way the message number handed to H'20E4D8 is the first local
- * and nothing has written it, the same read-before-write as H'2174B8.
- *
- * A clear bit and a waiter that has stopped waiting both fall into the hit
- * test, not just the clear bit: the two tests branch to the same place. */
+ * Within the one path the differences from V2 are the order -- H'115892
+ * goes up before slot four is made current, not after -- that the stack is
+ * not popped at all, and that H'115890 goes up on bit 0 of H'FFFEC4 alone,
+ * with nothing asked about the stack flag at H'119E8C. */
 u8 message_wait_screen(void)
 {
-    u16 value = 0;
-    u16 index;      /* read before it is written on the first path */
-
-    if ((REG8(0x00FFFEC4UL) & 0x01) && link_owner_waiting()) {
-        message_show_held(index);
-        screen_from_slot(0x04);
-        REG8(0x00115892UL) = 0x01;
-        REG8(0x0011A662UL) = 0x01;
-        message_state_set();
-        if (REG8(0x00FFFEC4UL) & 0x01) REG8(0x00115890UL) = 0x01;
-        screen_stack_pop();
-        return 0x00;
-    }
+    u16 value = 0, index = 0;
 
     if (touch_hit(0x0001, 0x0001, &value, &index) != 0x03) return 0x00;
     if (value != 0x001A) return 0x00;
 
     message_show_held(index);
-    screen_from_slot(0x04);
     REG8(0x00115892UL) = 0x01;
+    screen_from_slot(0x04);
     REG8(0x0011A662UL) = 0x01;
     message_state_set();
-    screen_stack_pop();
-    if ((REG8(0x00FFFEC4UL) & 0x01) && REG8(0x00119E8CUL) == 0) {
-        REG8(0x00115890UL) = 0x01;
-    }
+    if (REG8(0x00FFFEC4UL) & 0x01) REG8(0x00115890UL) = 0x01;
     return 0x00;
 }
 
@@ -200,11 +182,11 @@ u8 pattern_list_screen(void)
     if (value == 0x0017) {
         if (REG8(0x0011A663UL) != 0) {
             message_show_held(index);
-            box = hitbox_find(0x0001, 0x000C, REG16(0x0011AF42UL), 0x01);
+            box = hitbox_find(0x0001, 0x000C, REG16(0x0011AF42UL));
             hitbox_set_state(box, box, 0x00, 0);
             REG16(0x0011A6C0UL) =
                 hitbox_list_scroll_back(0x0001, 0x000C, 0x0003);
-            box = hitbox_find(0x0001, 0x000C, REG16(0x0011AF42UL), 0x01);
+            box = hitbox_find(0x0001, 0x000C, REG16(0x0011AF42UL));
             hitbox_set_state(box, box, 0x01, 0);
         }
         return 0x00;
@@ -213,11 +195,11 @@ u8 pattern_list_screen(void)
     if (value == 0x0018) {
         if (REG8(0x0011A664UL) != 0) {
             message_show_held(index);
-            box = hitbox_find(0x0001, 0x000C, REG16(0x0011AF42UL), 0x01);
+            box = hitbox_find(0x0001, 0x000C, REG16(0x0011AF42UL));
             hitbox_set_state(box, box, 0x00, 0);
             REG16(0x0011A6C0UL) =
                 hitbox_list_scroll_on(0x0001, 0x000C, 0x0003);
-            box = hitbox_find(0x0001, 0x000C, REG16(0x0011AF42UL), 0x01);
+            box = hitbox_find(0x0001, 0x000C, REG16(0x0011AF42UL));
             hitbox_set_state(box, box, 0x01, 0);
         }
         return 0x00;
@@ -244,7 +226,7 @@ u8 pattern_list_screen(void)
 
     if (value != REG16(0x0011AF42UL)) {
         if (REG16(0x0011AF42UL) != 0) {
-            box = hitbox_find(0x0001, 0x000C, REG16(0x0011AF42UL), 0x00);
+            box = hitbox_find(0x0001, 0x000C, REG16(0x0011AF42UL));
             hitbox_set_state(box, box, 0x00, 0);
         }
         hitbox_set_state(index, index, 0x01, 0);
@@ -1971,29 +1953,42 @@ void panel_strip_choose(void)
  * The screen answers a press or, failing that, a screen change asked for
  * elsewhere -- H'21A542 writes its answer into the same local the hit test
  * uses, so one key search covers both. The keys are searched rather than
- * indexed, and the handlers are stored back to front behind H'2150B2, the
- * same reversed-table idiom H'211202 uses.
+ * indexed, and the handlers are stored back to front behind H'21531A, the
+ * same reversed-table idiom the service dispatcher uses.
  *
- * The seven picture keys, H'88 to H'8E, each blit their own bitmap into the
- * one box and leave their own number in the bottom three bits of H'FFFEFA.
- * The first of them ands those bits away and ors nothing back, which is the
- * only reason it reads as a separate case rather than as "or with zero".
+ * TWELVE keys here, not thirteen, and not the same twelve: the pictures are
+ * H'2A to H'30 where V2 has H'88 to H'8E, the two further panel keys are
+ * H'73 and H'74 where V2 has H'6E and H'6F, and V2's H'0B -- which
+ * remembers this screen and goes to H'3F -- is not in V1's table at all.
+ * The hit test runs to box H'0A, not H'0B.
  *
- * Four keys hand straight to H'211202 as a step, and the low byte of the box
- * value is the panel key -- so the same word is both the box's value here
- * and a key over there. */
-static void picture_choice(u16 index, u32 picture, u8 code)
+ * Each picture arm draws TWO bitmaps, not one: its own into the box on the
+ * left and a second into a box on the right, and then paints a small
+ * rectangle out between them. H'30, the last, is the odd one -- its second
+ * bitmap starts two pixels further left and it paints no rectangle. Each
+ * leaves its own number in the bottom three bits of H'FFFEFA; the first ands
+ * those bits away and ors nothing back, which is the only reason it reads as
+ * a separate case rather than as "or with zero".
+ *
+ * Four keys hand straight to the panel as a step, and the low byte of the
+ * box value is the panel key -- so the same word is both the box's value
+ * here and a key over there.
+ */
+static void picture_choice(u16 index, u32 picture, u32 second, u8 code)
 {
     message_show_held(index);
     bitmap_draw(0x0045, 0x0057, 0x0086, 0x0098,
                 (const u8 *)picture, LCD_FRAME_A);
+    bitmap_draw(0x00E3, 0x0057, 0x00F7, 0x0093,
+                (const u8 *)second, LCD_FRAME_A);
+    draw_rect(0x00E1, 0x0088, 0x00E2, 0x008E, LCD_FRAME_A, 0, 0);
     REG8(0x00FFFEFAUL) = (u8)((u8)(REG8(0x00FFFEFAUL) & 0xF8) | code);
 }
 
 u8 picture_choice_screen(void)
 {
     u16 value = 0, index = 0;
-    u8  hit = touch_hit(0x0001, 0x000B, &value, &index);
+    u8  hit = touch_hit(0x0001, 0x000A, &value, &index);
 
     if (hit != 0x03) hit = screen_leave_check(&value, 0x00);
     if (hit != 0x03) return 0x00;
@@ -2001,32 +1996,36 @@ u8 picture_choice_screen(void)
     switch (value) {
     case 0x0008:
     case 0x000C:
-    case 0x006E:
-    case 0x006F:
+    case 0x0073:
+    case 0x0074:
         (void)panel_switch((u8)value, index, 0x01);
         break;
 
-    case 0x000B:
-        message_show_held(index);
-        screen_remember(0x01);
-        screen_switch(0x3F, 0x01, 0x00);
-        break;
-
     case 0x001A:
+        /* H'21534E. No H'110D04 gate, no pop, and slot one is made current
+         * rather than a screen switched to: V2 does all three. */
         message_show_held(index);
-        if (REG8(0x00110D04UL) & 0x80) break;
-        screen_stack_pop();
-        screen_switch(REG8(0x0011ADB5UL), 0x01, 0x00);
+        screen_from_slot(0x01);
         REG8(0x0011A662UL) = 0x01;
         break;
 
-    case 0x0088: picture_choice(index, 0x003B1ECAUL, 0x00); break;
-    case 0x0089: picture_choice(index, 0x003B1FFEUL, 0x01); break;
-    case 0x008A: picture_choice(index, 0x003B2125UL, 0x02); break;
-    case 0x008B: picture_choice(index, 0x003B2232UL, 0x03); break;
-    case 0x008C: picture_choice(index, 0x003B235EUL, 0x04); break;
-    case 0x008D: picture_choice(index, 0x003B248AUL, 0x05); break;
-    case 0x008E: picture_choice(index, 0x003B2597UL, 0x06); break;
+    case 0x002A: picture_choice(index, 0x003B1ECAUL, 0x003B26BEUL, 0); break;
+    case 0x002B: picture_choice(index, 0x003B1FFEUL, 0x003B272DUL, 1); break;
+    case 0x002C: picture_choice(index, 0x003B2125UL, 0x003B27CEUL, 2); break;
+    case 0x002D: picture_choice(index, 0x003B2232UL, 0x003B2873UL, 3); break;
+    case 0x002E: picture_choice(index, 0x003B235EUL, 0x003B28E2UL, 4); break;
+    case 0x002F: picture_choice(index, 0x003B248AUL, 0x003B2983UL, 5); break;
+
+    case 0x0030:
+        /* H'21579E. The second bitmap starts at H'E1, and nothing is
+         * painted out afterwards. */
+        message_show_held(index);
+        bitmap_draw(0x0045, 0x0057, 0x0086, 0x0098,
+                    (const u8 *)0x003B2597UL, LCD_FRAME_A);
+        bitmap_draw(0x00E1, 0x0057, 0x00F7, 0x0093,
+                    (const u8 *)0x003B29F2UL, LCD_FRAME_A);
+        REG8(0x00FFFEFAUL) = (u8)((u8)(REG8(0x00FFFEFAUL) & 0xF8) | 0x06);
+        break;
 
     default:
         break;
@@ -2412,14 +2411,16 @@ u8 stitch_length_screen(u8 fresh)
  *
  * Every box in [shown] whose key also appears in [wanted] is put into state
  * 5 -- blanked with the background -- and every box whose key does not is
- * put back to plain. With [tell] set, the keys that are not wanted are also
- * handed to the panel with the clear flag up, so that a setting the pattern
- * has just dropped is switched off as well as unmarked.
+ * put back to plain.
  *
  * Both lists are a count followed by that many words, and the boxes are
  * numbered from one to match.
+ *
+ * Two arguments: V2's takes a third, [tell], and hands the keys that are
+ * not wanted to the panel with the clear flag up. H'218C7E has no such
+ * tail, and neither of V1's two call sites pushes a third word.
  */
-void panel_marks_match(const u16 *shown, const u16 *wanted, u8 tell)
+void panel_marks_match(const u16 *shown, const u16 *wanted)
 {
     short i;
 
@@ -2437,7 +2438,6 @@ void panel_marks_match(const u16 *shown, const u16 *wanted, u8 tell)
         if (found != 0) continue;
 
         hitbox_set_state((u16)i, (u16)i, 0x00, 0);
-        if (tell != 0) (void)panel_switch((u8)shown[i], 0x0000, 0x00);
     }
 }
 
@@ -2477,10 +2477,11 @@ static const u32 strip_shown[7] = {
     0x00111734UL, 0x00111756UL, 0x00111778UL, 0x0011179AUL,
     0x001117BCUL, 0x001117DEUL, 0x00111800UL };
 
-/* H'219888 and H'219AA8. Key H'45 put into, or taken out of, every one of
- * the seven strips at once. The original writes the seven out one after
- * another with the flash held busy for the whole run. */
-void panel_strips_add_45(void)
+/* H'219888 and H'219AA8. Key H'4E put into, or taken out of, every one of
+ * the seven strips at once -- V2's key here is H'45. The original writes
+ * the seven out one after another with the flash held busy for the whole
+ * run. */
+void panel_strips_add_4e(void)
 {
     u8 buf[0x22];
     u8 k;
@@ -2491,14 +2492,14 @@ void panel_strips_add_45(void)
         const u32 list = STRIP_LIST_0 + (u32)(STRIP_LIST_STEP * k);
 
         mem_copy(buf, (const u8 *)list, 0x0022);
-        list_insert((u16 *)buf, 0x0001, 0x0045);
+        list_insert((u16 *)buf, 0x0001, 0x004E);
         rom_flash_write(buf, list, 0x22);
     }
 
     FLASH_BUSY &= (u8)~0x20;
 }
 
-void panel_strips_drop_45(void)
+void panel_strips_drop_4e(void)
 {
     u8 buf[0x22];
     u8 k;
@@ -2509,7 +2510,7 @@ void panel_strips_drop_45(void)
         const u32 list = STRIP_LIST_0 + (u32)(STRIP_LIST_STEP * k);
 
         mem_copy(buf, (const u8 *)list, 0x0022);
-        list_delete((u16 *)buf, list_position((const u16 *)buf, 0x0045));
+        list_delete((u16 *)buf, list_position((const u16 *)buf, 0x004E));
         rom_flash_write(buf, list, 0x22);
     }
 
@@ -2570,7 +2571,7 @@ u8 panel_marks_screen(u8 fresh)
                                     REG32(0x0011AFA0UL));
         (void)hitbox_fill_from_list(0x0015, 0x0024, 0x0001, 0x0011AFA4UL);
         panel_marks_match((const u16 *)REG32(0x0011AFA0UL),
-                          (const u16 *)0x0011AFA4UL, 0x00);
+                          (const u16 *)0x0011AFA4UL);
         panel_field_update(REG16(0x0057B0F0UL), 0x01);
     }
 
@@ -2608,33 +2609,38 @@ u8 panel_marks_screen(u8 fresh)
 
     switch (index) {
     case 0x0011:
-        /* Start again from the strip as flash still has it. The longer of
-         * the two -- what is shown and the working copy -- says how many
-         * boxes have to be put back. */
+        /* H'21934A. Two quite separate things behind one box, and which
+         * one happens is H'11AFCC: with the field being edited the field
+         * goes back to key 1 and the editing stops, and otherwise the
+         * strip starts again from what flash still holds.
+         *
+         * V2 does both at once, and before the copy it asks whether key
+         * H'45 is in the working copy and toggles the two remembering
+         * flags; this build just puts them both down. It also has no
+         * panel_switch on the way out. */
         message_show_held(index);
 
-        if ((short)list_position((const u16 *)0x0011AFA4UL, 0x0045) > 0) {
-            if (REG8(0x0011AFCAUL) != 0) {
-                REG8(0x0011AFCBUL) = 0x00;
-                REG8(0x0011AFCAUL) = 0x00;
-            } else {
-                REG8(0x0011AFCBUL) = 0x01;
-            }
+        if (REG8(0x0011AFCCUL) != 0) {
+            REG16(0x0011AFC6UL) = 0x0001;
+            REG8(0x0011AFCCUL) = 0x00;
+            panel_field_update(REG16(0x0011AFC6UL), 0x01);
+            break;
         }
 
+        REG8(0x0011AFCAUL) = 0x00;
+        REG8(0x0011AFCBUL) = 0x00;
+
+        /* The longer of the two -- what is shown and the working copy --
+         * says how many boxes have to be put back. */
         at = ((short)REG16(REG32(0x0011AF9CUL)) >= (short)REG16(0x0011AFA4UL))
                  ? REG16(REG32(0x0011AF9CUL))
                  : REG16(0x0011AFA4UL);
 
         mem_copy((u8 *)0x0011AFA4UL, (const u8 *)REG32(0x0011AF9CUL), 0x0022);
-        hitbox_set_state(0x0016, (u16)(at + 0x0015), 0x00, 0);
-        hitbox_redraw_run(0x0016, (u16)(at + 0x0015));
+        hitbox_set_state(0x0015, (u16)(at + 0x0014), 0x00, 0);
+        hitbox_redraw_run(0x0015, (u16)(at + 0x0014));
         panel_marks_match((const u16 *)REG32(0x0011AFA0UL),
-                          (const u16 *)0x0011AFA4UL, 0x01);
-        REG16(0x0011AFC6UL) = 0x0001;
-        REG8(0x0011AFCCUL) = 0x00;
-        panel_field_update(REG16(0x0011AFC6UL), 0x01);
-        (void)panel_switch(REG8(0x0057EFC5UL), 0x0000, 0x00);
+                          (const u16 *)0x0011AFA4UL);
         break;
 
     case 0x0012:
@@ -2663,36 +2669,35 @@ u8 panel_marks_screen(u8 fresh)
         key = REG16(REG32(0x0011AFA0UL) +
                     (u32)(long)(short)(u16)((u16)(REG16(0x0011AF98UL) << 1)));
 
-        /* H'45 is not a mark of its own: it is the one that goes into every
-         * strip at once, so it is only remembered here. */
-        if (key == 0x0045) {
-            if (REG8(0x0011AFCBUL) != 0) {
-                REG8(0x0011AFCAUL) = 0x00;
-                REG8(0x0011AFCBUL) = 0x00;
-            } else {
-                REG8(0x0011AFCAUL) = 0x01;
-            }
+        /* H'4E is not a mark of its own: it is the one that goes into every
+         * strip at once, so it is only remembered here. V2's key is H'45,
+         * and V2 toggles the pair of flags where this build only puts
+         * H'11AFCA up. */
+        if (key == 0x004E) {
+            REG8(0x0011AFCAUL) = 0x01;
             hitbox_set_state(REG16(0x0011AF9AUL), REG16(0x0011AF9AUL),
                              0x00, 0);
         }
 
-        if (REG8(0x0011AFC8UL) != 0 && key != 0x0045) {
-            /* A box of the strip is lit, so it goes in front of that one. */
+        if (REG8(0x0011AFC8UL) != 0 && key != 0x004E) {
+            /* A box of the strip is lit, so it goes in front of that one.
+             * The box numbers run from H'15 here, not H'16, so the offsets
+             * are one lower than V2's throughout. */
             list_insert((u16 *)0x0011AFA4UL,
-                        (u16)(REG16(0x0011AF9AUL) + 0xFFEB), key);
+                        (u16)(REG16(0x0011AF9AUL) + 0xFFEC), key);
             hitbox_set_state(REG16(0x0011AF9AUL), REG16(0x0011AF9AUL),
                              0x00, 0);
-            hitbox_set_state((u16)(REG16(0x0011AFA4UL) + 0x0015),
-                             (u16)(REG16(0x0011AFA4UL) + 0x0015), 0x00, 0);
+            hitbox_set_state((u16)(REG16(0x0011AFA4UL) + 0x0014),
+                             (u16)(REG16(0x0011AFA4UL) + 0x0014), 0x00, 0);
             hitbox_redraw_run(REG16(0x0011AF9AUL),
-                              (u16)(REG16(0x0011AFA4UL) + 0x0015));
+                              (u16)(REG16(0x0011AFA4UL) + 0x0014));
             REG8(0x0011AFC8UL) = 0x00;
         } else {
             /* Otherwise at the front of the strip. */
             list_insert((u16 *)0x0011AFA4UL, 0x0001, key);
-            hitbox_set_state((u16)(REG16(0x0011AFA4UL) + 0x0015),
-                             (u16)(REG16(0x0011AFA4UL) + 0x0015), 0x00, 0);
-            hitbox_redraw_run(0x0016, (u16)(REG16(0x0011AFA4UL) + 0x0015));
+            hitbox_set_state((u16)(REG16(0x0011AFA4UL) + 0x0014),
+                             (u16)(REG16(0x0011AFA4UL) + 0x0014), 0x00, 0);
+            hitbox_redraw_run(0x0015, (u16)(REG16(0x0011AFA4UL) + 0x0014));
         }
 
         REG16(0x0011AF98UL) = 0x0000;
@@ -2700,14 +2705,15 @@ u8 panel_marks_screen(u8 fresh)
         break;
 
     case 0x0013:
-        /* Take the lit box out of the strip -- or, when the field is being
-         * edited, empty the field instead. */
+        /* H'219628. Take the lit box out of the strip -- or, when the field
+         * is being edited, empty the field instead. V2 follows the field
+         * arm with a panel_switch and tells the panel about the key it has
+         * taken out; this build does neither. */
         if (REG8(0x0011AFCCUL) != 0) {
             message_show_held(index);
             REG16(0x0011AFC6UL) = 0x0000;
             REG8(0x0011AFCCUL) = 0x00;
             panel_field_update(REG16(0x0011AFC6UL), 0x01);
-            (void)panel_switch(REG8(0x0057EFC5UL), 0x0000, 0x00);
             break;
         }
 
@@ -2718,32 +2724,19 @@ u8 panel_marks_screen(u8 fresh)
         key = REG16(0x0011AF7CUL +
                     (u32)(long)(short)(u16)((u16)(REG16(0x0011AF9AUL) << 1)));
 
-        if (key == 0x0045) {
-            if (REG8(0x0011AFCAUL) != 0) {
-                REG8(0x0011AFCBUL) = 0x00;
-                REG8(0x0011AFCAUL) = 0x00;
-            } else {
-                REG8(0x0011AFCBUL) = 0x01;
-            }
-        }
+        /* Only remembered, as in box H'12: V2 toggles the pair. */
+        if (key == 0x004E) REG8(0x0011AFCBUL) = 0x01;
 
-        /* The key goes back on offer, and the machine is told it is off. */
-        at = hitbox_find(0x0001, 0x0010, key, 0x01);
+        /* The key goes back on offer. */
+        at = hitbox_find(0x0001, 0x0010, key);
         if (hitbox_kind(at) == 0x01) REG8(0x0011AFCDUL) = 0x00;
 
-        /* This asked V2's panel_switch for a clear; V1's has no such arm,
-         * so the call is a read here and does nothing. The routine wants
-         * its own reading against V1. */
-        (void)panel_switch(REG8(0x0011B16BUL +
-                                (u32)(long)(short)(u16)
-                                    ((u16)(REG16(0x0011AF9AUL) << 1))),
-                           0x0000, 0x00);
         hitbox_set_state(at, at, 0x00, 0);
         list_delete((u16 *)0x0011AFA4UL,
-                    (u16)(REG16(0x0011AF9AUL) + 0xFFEB));
+                    (u16)(REG16(0x0011AF9AUL) + 0xFFEC));
         hitbox_set_state(REG16(0x0011AF9AUL), REG16(0x0011AF9AUL), 0x00, 0);
         hitbox_redraw_run(REG16(0x0011AF9AUL),
-                          (u16)(REG16(0x0011AFA4UL) + 0x0016));
+                          (u16)(REG16(0x0011AFA4UL) + 0x0015));
         REG8(0x0011AFC8UL) = 0x00;
         break;
 
@@ -2755,11 +2748,11 @@ u8 panel_marks_screen(u8 fresh)
         message_show_held(index);
 
         if (REG8(0x0011AFCAUL) != 0) {
-            panel_strips_add_45();
+            panel_strips_add_4e();
             REG8(0x0011AFCAUL) = 0x00;
         }
         if (REG8(0x0011AFCBUL) != 0) {
-            panel_strips_drop_45();
+            panel_strips_drop_4e();
             REG8(0x0011AFCBUL) = 0x00;
         }
 

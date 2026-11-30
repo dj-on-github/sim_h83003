@@ -1194,11 +1194,14 @@ void picker_cursor(u8 mode)
 }
 
 /* H'222182. Puts the cursor on a position, scrolling either way to get
- * there. H'FFFF means "back to the beginning". */
+ * there. H'FFFF means "back to the beginning".
+ *
+ * H'222186 goes straight to the test. V2 opens with bit 7 of its H'114D7E
+ * -- H'110D04 in this build's map -- and does nothing at all while it is
+ * up; V1 has no such gate, which is why every screen that reaches the
+ * picker through picker_cursor left the strip undrawn. */
 void picker_goto(u16 pos)
 {
-    if (REG8(0x00110D04UL) & 0x80) return;
-
     if (pos == 0xFFFF) {
         picker_cursor(0);
         PICK_X = DIALOG_X0;
@@ -1277,36 +1280,40 @@ void picker_back(u16 n)
     if ((short)((u16)PICK_POS - n) < (short)PICK_FIRST) target = (short)PICK_FIRST;
     else                                                target = (short)(u16)(PICK_POS - n);
 
-    for (i = target; i <= (short)PICK_POS; i++) {
+    /* H'222438. The widths are added up from the position AFTER the target,
+     * not from the target itself -- V2 counts the target in and takes its
+     * width off again at the end, and the C had V2's pair of steps. */
+    for (i = (short)(target + 1); i <= (short)PICK_POS; i++) {
         total = (u16)(total + picker_thumb_width((u16)i) + 1);
     }
 
     if ((short)((u16)PICK_X - total) < (short)DIALOG_X0) {
-        if ((short)(PICK_FIRST + 1) < (short)PICK_POS) {
-            shift = dialog_shift_to_left_edge((u16)(PICK_X - total));
-            PICK_X = (u16)(PICK_X + shift);
+        /* H'22248A goes straight on. V2 asks first whether H'119EDC+1 is
+         * still below the cursor and does nothing when it is not; V1 has no
+         * such test. */
+        shift = dialog_shift_to_left_edge((u16)(PICK_X - total));
+        PICK_X = (u16)(PICK_X + shift);
 
-            if ((short)PICK_X >= (short)0x00E7) {
-                draw_rect(DIALOG_X0, DIALOG_Y0, DIALOG_X1, DIALOG_Y1,
-                          LCD_FRAME_A, 0, 1);
-                picker_draw_range(DIALOG_X0, (u16)target, PICK_LAST);
-                if (target == 0) {
-                    PICK_X = DIALOG_X0;
-                } else {
-                    PICK_X = (u16)(picker_thumb_width((u16)target) +
-                                   DIALOG_X0);
-                }
+        if ((short)PICK_X >= (short)0x00E7) {
+            draw_rect(DIALOG_X0, DIALOG_Y0, DIALOG_X1, DIALOG_Y1,
+                      LCD_FRAME_A, 0, 1);
+            picker_draw_range(DIALOG_X0, (u16)target, PICK_LAST);
+            if (target == 0) {
+                PICK_X = DIALOG_X0;
             } else {
-                dialog_scroll_right(shift);
-                draw_rect(DIALOG_X0, DIALOG_Y0, PICK_X, DIALOG_Y1,
-                          LCD_FRAME_A, 0, 1);
-                PICK_X = (u16)(PICK_X - total);
-                picker_draw_range((u16)(PICK_X + 1), (u16)target, PICK_POS);
-                PICK_X = (u16)(PICK_X + picker_thumb_width((u16)target) + 1);
+                PICK_X = (u16)(picker_thumb_width((u16)target) + DIALOG_X0);
             }
+        } else {
+            dialog_scroll_right(shift);
+            draw_rect(DIALOG_X0, DIALOG_Y0, PICK_X, DIALOG_Y1,
+                      LCD_FRAME_A, 0, 1);
+            PICK_X = (u16)(PICK_X - total);
+            /* From the target's own position plus one, and the left edge is
+             * not moved on again afterwards. */
+            picker_draw_range((u16)(PICK_X + 1), (u16)(target + 1),
+                              PICK_POS);
         }
     } else {
-        total = (u16)(total - (picker_thumb_width((u16)target) + 1));
         PICK_X = (u16)(PICK_X - total);
     }
 
