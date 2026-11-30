@@ -656,9 +656,9 @@ void isr_motors_12_body(void)
 }
 
 /* ---- ITU1: motor 3, the hook width -------------------------------------
- * H'20D61E. The same shape as the two above, with one motor to itself. Its
- * drive is the whole of H'FFFFA4 and its enables are bits 6 and 7 of the
- * H'0C0000 latch. */
+ * H'20A692, not V2's H'20D61E. The same shape as the two above, with one
+ * motor to itself. Its drive is the whole of H'FFFFA4 and its enables are
+ * bits 6 and 7 of the H'0C0000 latch. */
 void isr_motor_3_body(void)
 {
     u8 pos, tgt, d;
@@ -793,9 +793,11 @@ void isr_motor_3_body(void)
 }
 
 /* ---- ITU2: motor 4, the hook position ----------------------------------
- * H'20D9DE. Four phases rather than eight, drive in the low six bits of the
- * H'0C0000 latch, and an idle interval of H'EA60 rather than H'2AF8. The
- * park patterns here are OR'd into the latch rather than replacing it. */
+ * H'20AA22, not V2's H'20D9DE, which in V1 is in the middle of a JSR in
+ * display_init. Four phases rather than eight, drive in the low six bits of
+ * the H'0C0000 latch, and an idle interval of H'EA60 rather than H'2AF8.
+ * The park patterns here are OR'd into the latch rather than replacing
+ * it. */
 void isr_motor_4_body(void)
 {
     u8 pos, tgt, d, v;
