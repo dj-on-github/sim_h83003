@@ -1103,11 +1103,12 @@ void module_state_machine(void)
      * and no H'FFFEC0 test, and it hands ITU1 back and waits ten rather
      * than writing H'FFFECB. The guard is state > H'06, V2's is > H'07.
      *
-     * At H'110C9B == 1, state H'0A -- V2's H'0C -- drops through into the
-     * dispatch instead of settling. */
+     * At H'110C9B == 1, state H'0C drops through into the dispatch instead
+     * of settling. H'22BEFE is CMP.B #H'0C: the port had H'0A on the belief
+     * that V1's state numbers were two below V2's here, and they are not. */
     if (REG8(0x00110C9BUL) != 0 && REG8(0x00110C98UL) > 0x06) {
         if (REG8(0x00110C9BUL) == 0x01) {
-            if (REG8(0x00110C98UL) != 0x0A) {
+            if (REG8(0x00110C98UL) != 0x0C) {
                 REG8(0x00FFFEC7UL) |= 0x40;
                 REG8(0x00FFFEC3UL) = 0x00;
                 link_delay(0x000A);
