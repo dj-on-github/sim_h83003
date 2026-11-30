@@ -9666,10 +9666,20 @@ static void module_service_tail(void)
      *
      * "held" would seem to answer this -- it overrides READS, so H'FFFF71
      * reading H'01 is exactly what a write cannot do -- and it was tried on
-     * all 43 embroidery_service cases and bought nothing. The figure stays
-     * at six of ten with the hold and without it, and link_shut_down is
-     * entered either way from another caller, so whatever those four bytes
-     * are, this arm is not them. */
+     * all 43 embroidery_service cases and moved nothing. The conclusion
+     * drawn then -- that this arm was not the four dead bytes -- was wrong
+     * twice over.
+     *
+     * The four dead bytes ARE this arm: --map puts the unreached run at
+     * H'219DC4..H'219DC8, which is the JSR to link_shut_down and nothing
+     * else. And the hold moved nothing because it was never consulted:
+     * H'FFFF71 is ITU1's status register, and readB asks the ITU model
+     * before it looks at externalInputs, so the hold was ignored without a
+     * word. CaseInputs refuses such a hold outright now rather than letting
+     * it look like an answer.
+     *
+     * So the arm needs a real compare-match on channel one, as the first
+     * paragraph says, and held is not a way round it. */
     if (REG8(0xFFFF71UL) & 0x01) link_shut_down();
     if (rom_host_confirmed() == 0x0001) module_bridge_sequence();
     if (REG8(0x00110C8EUL) & 0x10) module_design_outline();
