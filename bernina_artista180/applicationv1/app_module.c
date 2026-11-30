@@ -2748,8 +2748,9 @@ void module_send_step(void)
         REG8(0x00110CC5UL) = 0x00;
         if (REG8(0x00110CD1UL) == 0x01) module_go_stitch();
         else                            module_go_menu();
+        /* H'230F7A is the last store in the arm: V2's H'239E92 goes on to
+         * ask H'114D56 and raise H'114D59. */
         REG8(0x00110CB2UL) = 0x01;
-        if (REG8(0x00110CCCUL) == 0) REG8(0x00110CDFUL) = 0x01;
         return;
     }
 

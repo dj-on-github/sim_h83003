@@ -278,9 +278,10 @@ void pattern_mark_ready(void)
 }
 
 /* H'2287C6. Asks the module to go home, and says whether it was already on
- * its way. H'110CC5 is the ask; H'FFFEC6 has to be at rest, meaning zero or
- * five. When there is no ask, a module already homing has its step counter
- * put back to one and the answer is H'01.
+ * its way. H'110CC5 is the ask; H'FFFEC6 has to be at rest, and at rest here
+ * means nought ALONE -- H'2287D6 is a bare BNE where V2's H'2305E0 lets H'05
+ * through too. When there is no ask, a module already homing has its step
+ * counter put back to one and the answer is H'01.
  *
  * The two branches share their tail, so a module that is asked while
  * H'FFFEC6 is busy falls into the second test rather than leaving. */
@@ -289,7 +290,7 @@ u8 module_home_request(void)
     if (REG8(0x00110CC5UL) != 0) {
         const u8 state = REG8(0x00FFFEC6UL);
 
-        if (state == 0x00 || state == 0x05) {
+        if (state == 0x00) {
             REG8(0x00FFFEC4UL) |= 0x20;
             REG8(0x00110C9CUL) = 0x01;
             REG8(0x00110C98UL) = 0x07;
