@@ -1421,3 +1421,36 @@ to module_scale_show further down, so in-order with the extras left unowned
 is right everywhere -- the ROM-duplicate form does not need the special
 case, because embroidery_panel_save and its _b copy are BOTH under their
 comment and the twin check lets a call to either satisfy both.
+
+module_present_edge's state H'07 arm: reachable, and the case is the problem
+---------------------------------------------------------------------------
+
+The 28 of 50 bytes the coverage list gives module_present_edge are its
+state-H'07 arm, and both of its inner tests were dead for one reason: every
+one of the ten cases leaves H'110C8F at nought and H'11EF5A unset, so
+
+    if ((REG8(0x110C8F) & 0x01) && REG8(0x11EF5A) == 0) ...
+    if (!(REG8(0x110C8F) & 0x01) && REG8(0x11EF5A) != 0) ...
+
+takes neither. Two cases with H'110CC2 at H'07 and the pair set the two
+ways round -- through the FILL with the ":01" width, since fillBase f-whatever
+sets them and the fill is applied after the seed -- do reach it. That much
+is proved: before, the cases skipped the arm and returned; now they do not
+return at all, which only happens if the arm runs.
+
+What they hang on is NOT a link wait, and `held` on the three link bytes in
+either form does not help. `hang_profile` says where the time goes:
+
+    47.4%  H'20D900..    mem_fill / copy_forward
+    31.5%  H'20C500..    bitmap_draw / region_copy
+    16.5%  H'20B500..    the draw primitives under them
+
+which by the test in "the degenerate box" above is a CASE bug, not a
+difference: the arm reaches module_measure_first and something in the
+geometry those cases leave behind is drawing an enormous region. The link
+is not the blocker -- rom_host_service does not appear at all.
+
+So the 28 bytes are reachable and the remaining work is a case whose
+geometry is sane, the same way the degenerate-box cases were fixed by
+giving the box a small VALID rectangle rather than zeroing it. The two
+cases are NOT added, because a case that does not return records nothing.
