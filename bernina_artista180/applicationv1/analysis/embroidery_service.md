@@ -68,9 +68,7 @@ early returns.
     H'22CFA6   1148 bytes
     H'22D478     80 bytes
     H'22D9A8    988 bytes
-    H'22DF78    654 bytes
     H'22E8FE   1318 bytes
-    H'22F892    542 bytes
     H'2316A8    222 bytes
     H'232328   1078 bytes
     H'2342DE    228 bytes
@@ -148,6 +146,29 @@ H'46, and the gate is three deep: H'11EF37 down or bit 2 of H'FFFEC1 down
 puts the latch down and does nothing; H'110CB2 up holds everything.  The
 last step puts the latch and H'11EF37 down together and arms H'110CDE
 when H'110CD1 is the second kind of slot and the module has not answered.
+
+H'22F892 is `module_pick_sequence`: the picking screen brought up in six
+steps of H'110CB3, five messages going out in turn with the drawing hung
+off the last two. Two helpers came with it -- H'22FAB0
+(`module_pick_arrows`) and H'22FC38 (`module_thumbs_draw`, three rows of
+five thumbnails from H'110CE2). Reading it also settled two addresses the
+C had the wrong way round: H'237038 is module_list_arrow_on, box H'13, and
+H'237084 is module_list_arrow_back, box H'12. Fourteen cases; steps H'04
+and H'06 have no whole-arm case, for the reason failure_kinds.md gives.
+
+H'22DF78 is `module_colours_sequence`: the colour preview built up in five
+steps of H'110CAF -- H'01 to H'04, and H'14 as a way in of its own that
+fetches the picture back out of H'0ED600 instead. Step four is the loop:
+bit 2 of H'110C8E means draw the next colour, bit 3 means the module has
+more to say, and it ends when H'11EF44 has caught up with the colour count
+in H'110CC1, after which the whole area is dotted out in colour nought --
+every other pixel on alternate rows -- put away, and the current colour
+drawn over it. It brought H'22E510, `module_colour_track`: the same bitmap
+as module_colour_bitmap, but with the colour's number across the top, a
+read_pixel before every plot (empty takes colour H'02, occupied takes H'00,
+except for the first two colours which take H'02 either way) and the
+bounding box kept in the four words at H'115C62, which index nought resets
+so the box accumulates across the colours. Twenty cases between them.
 
 H'22D642 is `module_bridge_sequence`, and it brought two more with it:
 H'22D936 is `link_bridge_run` and H'22B6D0 is `link_bridge_pass`, both in

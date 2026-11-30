@@ -136546,6 +136546,997 @@
     "symbol": "_module_colour_sequence"
    },
    "steps": 40000000
+  },
+  {
+   "name": "module_pick_sequence (step 00)",
+   "boot": 1900000,
+   "fill": {
+    "110CB3:1": "00",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "110CC4:1": "00",
+    "110CC7:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00",
+    "115C4F:1": "00",
+    "110CE2:1": "07",
+    "0FFFC0:1": "00"
+   },
+   "original": {
+    "addr": "22F892"
+   },
+   "rebuilt": {
+    "symbol": "_module_pick_sequence"
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_pick_sequence (step 01)",
+   "boot": 1900000,
+   "fill": {
+    "110CB3:1": "01",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "110CC4:1": "00",
+    "110CC7:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00",
+    "115C4F:1": "00",
+    "110CE2:1": "07",
+    "0FFFC0:1": "00"
+   },
+   "original": {
+    "addr": "22F892"
+   },
+   "rebuilt": {
+    "symbol": "_module_pick_sequence"
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_pick_sequence (step 02)",
+   "boot": 1900000,
+   "fill": {
+    "110CB3:1": "02",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "110CC4:1": "00",
+    "110CC7:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00",
+    "115C4F:1": "00",
+    "110CE2:1": "07",
+    "0FFFC0:1": "00"
+   },
+   "original": {
+    "addr": "22F892"
+   },
+   "rebuilt": {
+    "symbol": "_module_pick_sequence"
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_pick_sequence (step 03)",
+   "boot": 1900000,
+   "fill": {
+    "110CB3:1": "03",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "110CC4:1": "00",
+    "110CC7:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00",
+    "115C4F:1": "00",
+    "110CE2:1": "07",
+    "0FFFC0:1": "00"
+   },
+   "original": {
+    "addr": "22F892"
+   },
+   "rebuilt": {
+    "symbol": "_module_pick_sequence"
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_pick_sequence (step 05)",
+   "boot": 1900000,
+   "fill": {
+    "110CB3:1": "05",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "110CC4:1": "00",
+    "110CC7:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00",
+    "115C4F:1": "00",
+    "110CE2:1": "07",
+    "0FFFC0:1": "00"
+   },
+   "original": {
+    "addr": "22F892"
+   },
+   "rebuilt": {
+    "symbol": "_module_pick_sequence"
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_pick_sequence (step 07)",
+   "boot": 1900000,
+   "fill": {
+    "110CB3:1": "07",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "110CC4:1": "00",
+    "110CC7:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00",
+    "115C4F:1": "00",
+    "110CE2:1": "07",
+    "0FFFC0:1": "00"
+   },
+   "original": {
+    "addr": "22F892"
+   },
+   "rebuilt": {
+    "symbol": "_module_pick_sequence"
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_pick_sequence (step 01, the link busy)",
+   "boot": 1900000,
+   "fill": {
+    "110CB3:1": "01",
+    "110C8E:1": "01",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "110CC4:1": "00",
+    "110CC7:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00",
+    "115C4F:1": "00",
+    "110CE2:1": "07",
+    "0FFFC0:1": "00"
+   },
+   "original": {
+    "addr": "22F892"
+   },
+   "rebuilt": {
+    "symbol": "_module_pick_sequence"
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_pick_sequence (step 02, the H'22 half up)",
+   "boot": 1900000,
+   "fill": {
+    "110CB3:1": "02",
+    "110C8E:1": "02",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "110CC4:1": "00",
+    "110CC7:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00",
+    "115C4F:1": "00",
+    "110CE2:1": "07",
+    "0FFFC0:1": "00"
+   },
+   "original": {
+    "addr": "22F892"
+   },
+   "rebuilt": {
+    "symbol": "_module_pick_sequence"
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_pick_sequence (step 02, the H'21 half up)",
+   "boot": 1900000,
+   "fill": {
+    "110CB3:1": "02",
+    "110C8E:1": "01",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "110CC4:1": "00",
+    "110CC7:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00",
+    "115C4F:1": "00",
+    "110CE2:1": "07",
+    "0FFFC0:1": "00"
+   },
+   "original": {
+    "addr": "22F892"
+   },
+   "rebuilt": {
+    "symbol": "_module_pick_sequence"
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_pick_sequence (step 03, the H'21 half up)",
+   "boot": 1900000,
+   "fill": {
+    "110CB3:1": "03",
+    "110C8E:1": "01",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "110CC4:1": "00",
+    "110CC7:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00",
+    "115C4F:1": "00",
+    "110CE2:1": "07",
+    "0FFFC0:1": "00"
+   },
+   "original": {
+    "addr": "22F892"
+   },
+   "rebuilt": {
+    "symbol": "_module_pick_sequence"
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_pick_sequence (step 03, the H'22 half up)",
+   "boot": 1900000,
+   "fill": {
+    "110CB3:1": "03",
+    "110C8E:1": "02",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "110CC4:1": "00",
+    "110CC7:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00",
+    "115C4F:1": "00",
+    "110CE2:1": "07",
+    "0FFFC0:1": "00"
+   },
+   "original": {
+    "addr": "22F892"
+   },
+   "rebuilt": {
+    "symbol": "_module_pick_sequence"
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_pick_sequence (step 04, still sending)",
+   "boot": 1900000,
+   "fill": {
+    "110CB3:1": "04",
+    "110C8E:1": "00",
+    "11EEC0:1": "01",
+    "11EED8:1": "00",
+    "110CC4:1": "00",
+    "110CC7:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00",
+    "115C4F:1": "00",
+    "110CE2:1": "07",
+    "0FFFC0:1": "00"
+   },
+   "original": {
+    "addr": "22F892"
+   },
+   "rebuilt": {
+    "symbol": "_module_pick_sequence"
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_pick_sequence (step 05, still sending)",
+   "boot": 1900000,
+   "fill": {
+    "110CB3:1": "05",
+    "110C8E:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "01",
+    "110CC4:1": "00",
+    "110CC7:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00",
+    "115C4F:1": "00",
+    "110CE2:1": "07",
+    "0FFFC0:1": "00"
+   },
+   "original": {
+    "addr": "22F892"
+   },
+   "rebuilt": {
+    "symbol": "_module_pick_sequence"
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_pick_sequence (step 06, the H'22 half up)",
+   "boot": 1900000,
+   "fill": {
+    "110CB3:1": "06",
+    "110C8E:1": "02",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "110CC4:1": "00",
+    "110CC7:1": "00",
+    "11EEC3:1": "00",
+    "11EEC4:1": "00",
+    "115C4F:1": "00",
+    "110CE2:1": "07",
+    "0FFFC0:1": "00"
+   },
+   "original": {
+    "addr": "22F892"
+   },
+   "rebuilt": {
+    "symbol": "_module_pick_sequence"
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_colour_track (index nought resets the box)",
+   "boot": 1900000,
+   "fill": {
+    "0FFFFC:1": "02",
+    "0FFFFD:1": "02",
+    "110C8A:1": "00",
+    "110C8B:1": "00",
+    "115C62:2": "00",
+    "115C64:2": "00",
+    "115C66:2": "00",
+    "115C68:2": "00",
+    "100C87:1": "C3",
+    "100C88:1": "3C",
+    "100C89:1": "81",
+    "100C8A:1": "18",
+    "100C8B:1": "C3",
+    "100C8C:1": "3C",
+    "100C8D:1": "81",
+    "100C8E:1": "18",
+    "100C8F:1": "C3",
+    "100C90:1": "3C",
+    "100C91:1": "81",
+    "100C92:1": "18",
+    "100C93:1": "C3",
+    "100C94:1": "3C",
+    "100C95:1": "81",
+    "100C96:1": "18"
+   },
+   "original": {
+    "addr": "22E510",
+    "regs": {
+     "er6": "00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_track",
+    "regs": {
+     "er0": "00"
+    }
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_colour_track (index one)",
+   "boot": 1900000,
+   "fill": {
+    "0FFFFC:1": "02",
+    "0FFFFD:1": "02",
+    "110C8A:1": "00",
+    "110C8B:1": "00",
+    "115C62:2": "00",
+    "115C64:2": "00",
+    "115C66:2": "00",
+    "115C68:2": "00",
+    "100C87:1": "C3",
+    "100C88:1": "3C",
+    "100C89:1": "81",
+    "100C8A:1": "18",
+    "100C8B:1": "C3",
+    "100C8C:1": "3C",
+    "100C8D:1": "81",
+    "100C8E:1": "18",
+    "100C8F:1": "C3",
+    "100C90:1": "3C",
+    "100C91:1": "81",
+    "100C92:1": "18",
+    "100C93:1": "C3",
+    "100C94:1": "3C",
+    "100C95:1": "81",
+    "100C96:1": "18"
+   },
+   "original": {
+    "addr": "22E510",
+    "regs": {
+     "er6": "01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_track",
+    "regs": {
+     "er0": "01"
+    }
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_colour_track (index two)",
+   "boot": 1900000,
+   "fill": {
+    "0FFFFC:1": "02",
+    "0FFFFD:1": "02",
+    "110C8A:1": "00",
+    "110C8B:1": "00",
+    "115C62:2": "00",
+    "115C64:2": "00",
+    "115C66:2": "00",
+    "115C68:2": "00",
+    "100C87:1": "C3",
+    "100C88:1": "3C",
+    "100C89:1": "81",
+    "100C8A:1": "18",
+    "100C8B:1": "C3",
+    "100C8C:1": "3C",
+    "100C8D:1": "81",
+    "100C8E:1": "18",
+    "100C8F:1": "C3",
+    "100C90:1": "3C",
+    "100C91:1": "81",
+    "100C92:1": "18",
+    "100C93:1": "C3",
+    "100C94:1": "3C",
+    "100C95:1": "81",
+    "100C96:1": "18"
+   },
+   "original": {
+    "addr": "22E510",
+    "regs": {
+     "er6": "02"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_track",
+    "regs": {
+     "er0": "02"
+    }
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_colour_track (nothing across)",
+   "boot": 1900000,
+   "fill": {
+    "0FFFFC:1": "00",
+    "0FFFFD:1": "04",
+    "110C8A:1": "00",
+    "110C8B:1": "00",
+    "115C62:2": "00",
+    "115C64:2": "00",
+    "115C66:2": "00",
+    "115C68:2": "00",
+    "100C87:1": "FF",
+    "100C88:1": "FF",
+    "100C89:1": "FF",
+    "100C8A:1": "FF",
+    "100C8B:1": "FF",
+    "100C8C:1": "FF",
+    "100C8D:1": "FF",
+    "100C8E:1": "FF"
+   },
+   "original": {
+    "addr": "22E510",
+    "regs": {
+     "er6": "00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_track",
+    "regs": {
+     "er0": "00"
+    }
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_colour_track (nothing down)",
+   "boot": 1900000,
+   "fill": {
+    "0FFFFC:1": "04",
+    "0FFFFD:1": "00",
+    "110C8A:1": "00",
+    "110C8B:1": "00",
+    "115C62:2": "00",
+    "115C64:2": "00",
+    "115C66:2": "00",
+    "115C68:2": "00",
+    "100C87:1": "FF",
+    "100C88:1": "FF",
+    "100C89:1": "FF",
+    "100C8A:1": "FF",
+    "100C8B:1": "FF",
+    "100C8C:1": "FF",
+    "100C8D:1": "FF",
+    "100C8E:1": "FF"
+   },
+   "original": {
+    "addr": "22E510",
+    "regs": {
+     "er6": "00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_track",
+    "regs": {
+     "er0": "00"
+    }
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_colour_track (one byte, all ones)",
+   "boot": 1900000,
+   "fill": {
+    "0FFFFC:1": "01",
+    "0FFFFD:1": "01",
+    "110C8A:1": "00",
+    "110C8B:1": "00",
+    "115C62:2": "00",
+    "115C64:2": "00",
+    "115C66:2": "00",
+    "115C68:2": "00",
+    "100C87:1": "FF"
+   },
+   "original": {
+    "addr": "22E510",
+    "regs": {
+     "er6": "00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_track",
+    "regs": {
+     "er0": "00"
+    }
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_colour_track (three across, two down)",
+   "boot": 1900000,
+   "fill": {
+    "0FFFFC:1": "03",
+    "0FFFFD:1": "02",
+    "110C8A:1": "00",
+    "110C8B:1": "00",
+    "115C62:2": "00",
+    "115C64:2": "00",
+    "115C66:2": "00",
+    "115C68:2": "00",
+    "100C87:1": "01",
+    "100C88:1": "80",
+    "100C89:1": "24",
+    "100C8A:1": "42",
+    "100C8B:1": "18",
+    "100C8C:1": "81"
+   },
+   "original": {
+    "addr": "22E510",
+    "regs": {
+     "er6": "00"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_track",
+    "regs": {
+     "er0": "00"
+    }
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_colour_track (a big index, the offset past H'FFFF)",
+   "boot": 1900000,
+   "fill": {
+    "0FFFFC:1": "40",
+    "0FFFFD:1": "40",
+    "110C8A:1": "00",
+    "110C8B:1": "00",
+    "115C62:2": "00",
+    "115C64:2": "00",
+    "115C66:2": "00",
+    "115C68:2": "00",
+    "100C87:1": "11",
+    "100C88:1": "11",
+    "100C89:1": "11",
+    "100C8A:1": "11",
+    "100C8B:1": "11",
+    "100C8C:1": "11",
+    "100C8D:1": "11",
+    "100C8E:1": "11",
+    "100C8F:1": "11",
+    "100C90:1": "11",
+    "100C91:1": "11",
+    "100C92:1": "11",
+    "100C93:1": "11",
+    "100C94:1": "11",
+    "100C95:1": "11",
+    "100C96:1": "11"
+   },
+   "original": {
+    "addr": "22E510",
+    "regs": {
+     "er6": "40"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_colour_track",
+    "regs": {
+     "er0": "40"
+    }
+   },
+   "steps": 200000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_colours_sequence (step one)",
+   "boot": 1900000,
+   "fill": {
+    "110CAF:1": "01",
+    "110C8E:1": "00",
+    "11EF42:1": "00",
+    "11EF43:1": "01",
+    "11EF44:1": "00",
+    "110CC1:1": "02",
+    "110CBD:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "0FFFFC:1": "02",
+    "0FFFFD:1": "02",
+    "110D28:2": "00",
+    "115C62:2": "00",
+    "115C64:2": "00",
+    "115C66:2": "00",
+    "115C68:2": "00"
+   },
+   "original": {
+    "addr": "22DF78"
+   },
+   "rebuilt": {
+    "symbol": "_module_colours_sequence"
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_colours_sequence (step two, the countdown running)",
+   "boot": 1900000,
+   "fill": {
+    "110CAF:1": "02",
+    "110C8E:1": "00",
+    "11EF42:1": "00",
+    "11EF43:1": "03",
+    "11EF44:1": "00",
+    "110CC1:1": "02",
+    "110CBD:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "0FFFFC:1": "02",
+    "0FFFFD:1": "02",
+    "110D28:2": "00",
+    "115C62:2": "00",
+    "115C64:2": "00",
+    "115C66:2": "00",
+    "115C68:2": "00"
+   },
+   "original": {
+    "addr": "22DF78"
+   },
+   "rebuilt": {
+    "symbol": "_module_colours_sequence"
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_colours_sequence (step two, the countdown out)",
+   "boot": 1900000,
+   "fill": {
+    "110CAF:1": "02",
+    "110C8E:1": "00",
+    "11EF42:1": "00",
+    "11EF43:1": "01",
+    "11EF44:1": "00",
+    "110CC1:1": "02",
+    "110CBD:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "0FFFFC:1": "02",
+    "0FFFFD:1": "02",
+    "110D28:2": "00",
+    "115C62:2": "00",
+    "115C64:2": "00",
+    "115C66:2": "00",
+    "115C68:2": "00"
+   },
+   "original": {
+    "addr": "22DF78"
+   },
+   "rebuilt": {
+    "symbol": "_module_colours_sequence"
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_colours_sequence (step three, the link busy)",
+   "boot": 1900000,
+   "fill": {
+    "110CAF:1": "03",
+    "110C8E:1": "01",
+    "11EF42:1": "00",
+    "11EF43:1": "01",
+    "11EF44:1": "00",
+    "110CC1:1": "02",
+    "110CBD:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "0FFFFC:1": "02",
+    "0FFFFD:1": "02",
+    "110D28:2": "00",
+    "115C62:2": "00",
+    "115C64:2": "00",
+    "115C66:2": "00",
+    "115C68:2": "00"
+   },
+   "original": {
+    "addr": "22DF78"
+   },
+   "rebuilt": {
+    "symbol": "_module_colours_sequence"
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_colours_sequence (step four, nothing to draw)",
+   "boot": 1900000,
+   "fill": {
+    "110CAF:1": "04",
+    "110C8E:1": "00",
+    "11EF42:1": "00",
+    "11EF43:1": "01",
+    "11EF44:1": "00",
+    "110CC1:1": "02",
+    "110CBD:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "0FFFFC:1": "02",
+    "0FFFFD:1": "02",
+    "110D28:2": "00",
+    "115C62:2": "00",
+    "115C64:2": "00",
+    "115C66:2": "00",
+    "115C68:2": "00"
+   },
+   "original": {
+    "addr": "22DF78"
+   },
+   "rebuilt": {
+    "symbol": "_module_colours_sequence"
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_colours_sequence (step four, the module still talking)",
+   "boot": 1900000,
+   "fill": {
+    "110CAF:1": "04",
+    "110C8E:1": "08",
+    "11EF42:1": "00",
+    "11EF43:1": "01",
+    "11EF44:1": "00",
+    "110CC1:1": "02",
+    "110CBD:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "0FFFFC:1": "02",
+    "0FFFFD:1": "02",
+    "110D28:2": "00",
+    "115C62:2": "00",
+    "115C64:2": "00",
+    "115C66:2": "00",
+    "115C68:2": "00"
+   },
+   "original": {
+    "addr": "22DF78"
+   },
+   "rebuilt": {
+    "symbol": "_module_colours_sequence"
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_colours_sequence (step four, a colour to draw)",
+   "boot": 1900000,
+   "fill": {
+    "110CAF:1": "04",
+    "110C8E:1": "04",
+    "11EF42:1": "00",
+    "11EF43:1": "01",
+    "11EF44:1": "00",
+    "110CC1:1": "02",
+    "110CBD:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "0FFFFC:1": "02",
+    "0FFFFD:1": "02",
+    "110D28:2": "00",
+    "115C62:2": "00",
+    "115C64:2": "00",
+    "115C66:2": "00",
+    "115C68:2": "00"
+   },
+   "original": {
+    "addr": "22DF78"
+   },
+   "rebuilt": {
+    "symbol": "_module_colours_sequence"
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_colours_sequence (a state it does not know)",
+   "boot": 1900000,
+   "fill": {
+    "110CAF:1": "05",
+    "110C8E:1": "00",
+    "11EF42:1": "00",
+    "11EF43:1": "01",
+    "11EF44:1": "00",
+    "110CC1:1": "02",
+    "110CBD:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "0FFFFC:1": "02",
+    "0FFFFD:1": "02",
+    "110D28:2": "00",
+    "115C62:2": "00",
+    "115C64:2": "00",
+    "115C66:2": "00",
+    "115C68:2": "00"
+   },
+   "original": {
+    "addr": "22DF78"
+   },
+   "rebuilt": {
+    "symbol": "_module_colours_sequence"
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_colours_sequence (a state far past the end)",
+   "boot": 1900000,
+   "fill": {
+    "110CAF:1": "20",
+    "110C8E:1": "00",
+    "11EF42:1": "00",
+    "11EF43:1": "01",
+    "11EF44:1": "00",
+    "110CC1:1": "02",
+    "110CBD:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "0FFFFC:1": "02",
+    "0FFFFD:1": "02",
+    "110D28:2": "00",
+    "115C62:2": "00",
+    "115C64:2": "00",
+    "115C66:2": "00",
+    "115C68:2": "00"
+   },
+   "original": {
+    "addr": "22DF78"
+   },
+   "rebuilt": {
+    "symbol": "_module_colours_sequence"
+   },
+   "steps": 60000000
+  },
+  {
+   "name": "module_colours_sequence (step three, the link quiet)",
+   "boot": 1900000,
+   "fill": {
+    "110CAF:1": "03",
+    "110C8E:1": "00",
+    "11EF42:1": "00",
+    "11EF43:1": "01",
+    "11EF44:1": "00",
+    "110CC1:1": "02",
+    "110CBD:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "0FFFFC:1": "02",
+    "0FFFFD:1": "02",
+    "110D28:2": "00",
+    "115C62:2": "00",
+    "115C64:2": "00",
+    "115C66:2": "00",
+    "115C68:2": "00"
+   },
+   "original": {
+    "addr": "22DF78"
+   },
+   "rebuilt": {
+    "symbol": "_module_colours_sequence"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_colours_sequence (step four, the colours done)",
+   "boot": 1900000,
+   "fill": {
+    "110CAF:1": "04",
+    "110C8E:1": "00",
+    "11EF42:1": "00",
+    "11EF43:1": "01",
+    "11EF44:1": "00",
+    "110CC1:1": "00",
+    "110CBD:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "0FFFFC:1": "02",
+    "0FFFFD:1": "02",
+    "110D28:2": "00",
+    "115C62:2": "00",
+    "115C64:2": "00",
+    "115C66:2": "00",
+    "115C68:2": "00"
+   },
+   "original": {
+    "addr": "22DF78"
+   },
+   "rebuilt": {
+    "symbol": "_module_colours_sequence"
+   },
+   "steps": 400000000,
+   "uncapped": true
+  },
+  {
+   "name": "module_colours_sequence (the picture fetched back)",
+   "boot": 1900000,
+   "fill": {
+    "110CAF:1": "14",
+    "110C8E:1": "00",
+    "11EF42:1": "00",
+    "11EF43:1": "01",
+    "11EF44:1": "00",
+    "110CC1:1": "02",
+    "110CBD:1": "00",
+    "11EEC0:1": "00",
+    "11EED8:1": "00",
+    "0FFFFC:1": "02",
+    "0FFFFD:1": "02",
+    "110D28:2": "00",
+    "115C62:2": "00",
+    "115C64:2": "00",
+    "115C66:2": "00",
+    "115C68:2": "00"
+   },
+   "original": {
+    "addr": "22DF78"
+   },
+   "rebuilt": {
+    "symbol": "_module_colours_sequence"
+   },
+   "steps": 400000000,
+   "uncapped": true
   }
  ],
  "fills": {

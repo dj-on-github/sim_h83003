@@ -215,3 +215,29 @@ from `--cap-steps` and nothing else, and those nine carry it. The rule for
 putting it on a case is the same rule check.sh's own header gives: measure
 with CAP=0 first. A case that fails uncapped is a bug, and the flag would
 hide it behind a long run rather than a short one.
+
+### A case whose own fill makes the original run away -- dropped, not kept
+
+`module_pick_sequence`'s steps H'04 and H'06 had cases through the whole
+arm, and both failed with neither side returning. They are not a bug in
+the C and they are not the cap either.
+
+Profiled, the original spends 21 million steps inside bitmap_draw -- four
+arrow blits that should cost a few tens of thousands between them -- and
+then spends the next 376 million in the boot ROM at H'000000, which is
+where a corrupted return address lands. The rebuild returns in 25,577.
+What the two arms have in common is that they draw AFTER link_send_start,
+so the transmit interrupt interleaves with the drawing, and the case's fill
+leaves the link's own state as the boot left it rather than as a real
+transmit would. The two ISRs then behave differently and the original's
+walks over what bitmap_draw is reading.
+
+Step H'05 also draws after link_send_start and passes, because its drawing
+is plot_pixel work rather than an RLE stream.
+
+The two cases were dropped rather than left failing. The state machine's own
+arms are covered by the "still sending" and "the H'22 half up" cases either
+side of them, and the drawing they do -- the four arrows and the region copy
+-- has cases of its own at module_list_arrow_back, module_page_arrow_on and
+region_copy. Keeping them would have added two permanent failures that say
+nothing about the port.

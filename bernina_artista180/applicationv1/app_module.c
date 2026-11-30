@@ -2113,9 +2113,11 @@ void module_box_clear(u16 x0, u16 y0, u16 x1, u16 y1)
     draw_rect(x0, y0, x1, y1, LCD_FRAME_A, 0x00, 0x01);
 }
 
-/* H'236FA0, H'236FEC, H'237084 and H'237038. The four arrows, each with a
+/* H'236FA0, H'236FEC, H'237038 and H'237084. The four arrows, each with a
  * picture for lit and one for not. The first two page the thumbnails and the
- * other two walk the strip. */
+ * other two walk the strip. The boxes are H'10, H'11, H'13 and H'12 in that
+ * order, which is how the last two were told apart: H'237038 carries box
+ * H'13 and H'237084 box H'12, not the other way about. */
 void module_page_arrow_back(u8 on)
 {
     if (on != 0) hitbox_blit(0x0010, LCD_FRAME_A, 0x003B0503UL);
@@ -6618,11 +6620,301 @@ void module_number_centred(short n, u16 x0, u16 y0, u16 x1, u16 y1)
  */
 STUB(module_sub_22CFA6, 22CFA6)   /* 1148 bytes */
 STUB(module_sub_22D9A8, 22D9A8)   /*  988 bytes */
-STUB(module_sub_22DF78, 22DF78)   /*  654 bytes */
 STUB(module_sub_22E8FE, 22E8FE)   /* 1318 bytes */
-STUB(module_sub_22F892, 22F892)   /*  542 bytes */
 STUB(module_sub_232328, 232328)   /* 1078 bytes */
 STUB(module_sub_235D66, 235D66)   /*  690 bytes */
+
+/* H'22E510. The same bitmap as module_colour_bitmap, drawn differently and
+ * measured as it goes.
+ *
+ * Three things it does that its sibling does not: it writes the colour's
+ * number -- one more than the index -- across the top first; it asks what
+ * is already at each pixel before it draws, so a pixel that is empty takes
+ * colour H'02 and a pixel that is not takes colour H'00, except for the
+ * first two colours, which take H'02 either way; and it keeps the bounding
+ * box of everything it has drawn in the four words at H'115C62, which index
+ * nought resets to the centre so the box accumulates across the colours.
+ *
+ * The geometry is its sibling's: H'88 less half the width in pixels, H'8B
+ * less half the height, and an offset past H'FFFF raises bit H'2000 of
+ * H'110C8A and skips the byte. */
+void module_colour_track(u8 index)
+{
+    const u16 w  = (u16)REG8(0x000FFFFCUL);
+    const u16 h  = (u16)REG8(0x000FFFFDUL);
+    const u16 vx = (u16)((short)(u16)((u16)w << 3) / (short)2);
+    const u16 vy = (u16)(h / 2);
+    const u32 base = (u32)w * (u32)h * (u32)index;
+    char buf[4];
+    u16 x0, y0, row, col;
+
+    int_to_decimal((short)(u16)((u16)index + 1), buf);
+    buf[2] = '\0';
+    text_top_CB(buf);
+
+    x0 = (u16)(0x0088 - vx);
+    y0 = (u16)(0x008B - vy);
+
+    if (index == 0x00) {
+        REG16(0x00115C62UL) = 0x0088;
+        REG16(0x00115C64UL) = 0x008B;
+        REG16(0x00115C66UL) = 0x0088;
+        REG16(0x00115C68UL) = 0x008B;
+    }
+
+    for (row = 0; row < h; row++) {
+        u16 xbit = 0;
+
+        for (col = 0; col < w; col++) {
+            const u32 off = base + (u32)w * (u32)row + (u32)col;
+            u8 bits, mask;
+            u16 k;
+
+            if (off > 0x0000FFFFUL) {
+                REG16(0x00110C8AUL) |= 0x2000;
+                continue;
+            }
+
+            bits = REG8(0x00100C87UL + off);
+            mask = 0x80;
+            for (k = 0; k < 8; k++) {
+                if ((u8)(mask & bits) == mask) {
+                    const u16 x = (u16)(x0 + xbit);
+                    const u16 y = (u16)(y0 + row);
+
+                    if (read_pixel(x, y, LCD_FRAME_A) == 0) {
+                        plot_pixel(x, y, LCD_FRAME_A, 0x02);
+                    } else if (index > 0x01) {
+                        plot_pixel(x, y, LCD_FRAME_A, 0x00);
+                    } else {
+                        plot_pixel(x, y, LCD_FRAME_A, 0x02);
+                    }
+
+                    if (x < REG16(0x00115C62UL)) REG16(0x00115C62UL) = x;
+                    if (y < REG16(0x00115C64UL)) REG16(0x00115C64UL) = y;
+                    if (x > REG16(0x00115C66UL)) REG16(0x00115C66UL) = x;
+                    if (y > REG16(0x00115C68UL)) REG16(0x00115C68UL) = y;
+                }
+                mask = (u8)(mask >> 1);
+                xbit++;
+            }
+        }
+    }
+}
+
+/* H'22DF78. The colour preview built up, five steps of H'110CAF -- H'01 to
+ * H'04 and then H'14, which is a way in of its own rather than a fifth
+ * step.
+ *
+ * Step one arms a one-pass countdown at H'11EF42 and puts the colour index
+ * H'11EF44 down. Step two blinks the box and counts the countdown out. Step
+ * three blanks the picture area, swaps bit 3 of H'110C8E for bit 2 and asks
+ * the module for the colours. Step four is the loop: bit 2 up means draw
+ * the next colour and raise the index, bit 3 up means the module has more
+ * to say and the step is left alone, and the step ends when the index has
+ * caught up with H'110CC1 -- the colour count. Then the whole area is dotted
+ * out in colour nought, every other pixel on alternate rows, put away in
+ * the buffer at H'0ED600, and the current colour drawn over it.
+ *
+ * Step H'14 is the other way round: the picture fetched back out of H'0ED600
+ * and the current colour drawn on it, with nothing asked of the module. */
+void module_colours_sequence(void)
+{
+    const u8 st = REG8(0x00110CAFUL);
+    char buf[4];
+
+    if (st == 0x01) {
+        REG16(0x0011EF42UL) = 0x0001;
+        REG8(0x0011EF44UL) = 0x00;
+        REG8(0x00110CAFUL) = (u8)(REG8(0x00110CAFUL) + 1);
+        return;
+    }
+
+    if (st == 0x02) {
+        module_panel_blink(0x01);
+        REG16(0x0011EF42UL) = (u16)(REG16(0x0011EF42UL) - 1);
+        if (REG16(0x0011EF42UL) == 0) {
+            REG8(0x00110CAFUL) = (u8)(REG8(0x00110CAFUL) + 1);
+        }
+        return;
+    }
+
+    if (st == 0x03) {
+        module_panel_blink(0x01);
+        if (module_link_quiet() == 0) return;
+
+        draw_rect(0x0026, 0x002C, 0x00EA, 0x00EA, LCD_FRAME_A, 0x00, 0x01);
+        REG8(0x00110C8EUL) |= 0x08;
+        REG8(0x00110C8EUL) &= (u8)~0x04;
+        REG8(0x0011EEC3UL) = 0x03;
+        REG8(0x00115C4DUL) = 0x02;
+        link_send_start();
+        REG8(0x00110CAFUL) = (u8)(REG8(0x00110CAFUL) + 1);
+        return;
+    }
+
+    if (st == 0x04) {
+        u16 y, x;
+
+        module_panel_blink(0x01);
+
+        if (REG8(0x00110C8EUL) & 0x04) {
+            module_fixed_box(0x01);
+            module_colour_track(REG8(0x0011EF44UL));
+            REG8(0x0011EF44UL) = (u8)(REG8(0x0011EF44UL) + 1);
+            REG8(0x00110C8EUL) &= (u8)~0x04;
+        }
+
+        if (REG8(0x00110C8EUL) & 0x08) return;
+
+        if (REG8(0x0011EF44UL) < REG8(0x00110CC1UL)) {
+            REG8(0x00110C8EUL) |= 0x04;
+            return;
+        }
+
+        /* H'22E0F2. Every other pixel on alternate rows, which is what
+         * greys the picture out rather than clearing it. */
+        {
+            u8 odd = 0x00;
+
+            for (y = 0x0030; (short)y < (short)0x00E6; y++) {
+                odd = (u8)(odd == 0x01 ? 0x00 : 0x01);
+                for (x = 0x002A; (short)x < (short)0x00E6; x += 2) {
+                    plot_pixel((u16)(x + odd), y, LCD_FRAME_A, 0x00);
+                }
+            }
+        }
+
+        region_copy(0x0026, 0x002C, 0x00EA, 0x00EA, 0x002C,
+                    LCD_FRAME_A, 0x000ED600UL);
+
+        int_to_decimal(0x0001, buf);
+        buf[2] = '\0';
+        text_top_CB(buf);
+
+        module_colour_bitmap(REG8(0x00110CBDUL));
+        module_panel_blink(0x00);
+        REG8(0x00110CAFUL) = 0x00;
+        return;
+    }
+
+    if (st != 0x14) return;
+
+    region_copy(0x0026, 0x002C, 0x00EA, 0x00EA, 0x002C,
+                0x000ED600UL, LCD_FRAME_A);
+    module_colour_bitmap(REG8(0x00110CBDUL));
+    REG8(0x00110CAFUL) = 0x00;
+}
+
+/* H'22FAB0. The three arrows that are not the page-on one put out, and the
+ * page-on one lit. */
+static void module_pick_arrows(void)
+{
+    module_list_arrow_back(0x00);
+    module_list_arrow_on(0x00);
+    module_page_arrow_back(0x00);
+    module_page_arrow_on(0x01);
+}
+
+/* H'22FC38. The thumbnail grid drawn: three rows of five from H'110CE2,
+ * which is put down first, with a gap of H'1E before the drawing starts. */
+static void module_thumbs_draw(void)
+{
+    REG8(0x00110CE2UL) = 0x00;
+    link_delay(0x001E);
+    module_thumb_row_draw(0x00, (u16)REG8(0x00110CE2UL), 0x05);
+    module_thumb_row_draw(0x01, (u16)(REG8(0x00110CE2UL) + 0x0005), 0x05);
+    module_thumb_row_draw(0x02, (u16)(REG8(0x00110CE2UL) + 0x000A), 0x05);
+}
+
+/* H'22F892. The picking screen brought up, six steps of H'110CB3.
+ *
+ * Five messages go out in turn -- H'01, then H'03 with H'115C4F H'08, then
+ * H'04 with H'11EEC4 H'01, then H'03 with H'115C4F H'03, then H'04 with
+ * H'11EEC4 H'0B -- and the drawing is hung off the last two: step four puts
+ * all four arrows out, step five draws the thumbnail grid, and step six
+ * puts the counter down, raises H'0FFFC0, lights the page-on arrow and puts
+ * the finished rectangle away in the buffer at H'0ED600.
+ *
+ * The gate differs step by step, and none of the six is the whole of
+ * module_link_quiet except the first: steps three and five ask the H'21
+ * half and the two link bytes, steps two, four and six the H'22 half and
+ * the same two. */
+void module_pick_sequence(void)
+{
+    const u8 st = REG8(0x00110CB3UL);
+
+    if (st == 0x01) {
+        if (module_link_quiet() == 0) return;
+        REG8(0x00110CC4UL) = 0xFF;
+        REG8(0x00110CC7UL) = 0x01;
+        REG8(0x0011EEC3UL) = 0x01;
+        link_send_start();
+        REG8(0x00110CB3UL) = (u8)(REG8(0x00110CB3UL) + 1);
+        return;
+    }
+
+    if (st == 0x02) {
+        if ((REG8(0x00110C8EUL) & 0x22) != 0) return;
+        if (REG8(0x0011EEC0UL) != 0) return;
+        if (REG8(0x0011EED8UL) != 0) return;
+        REG8(0x0011EEC3UL) = 0x03;
+        REG8(0x00115C4FUL) = 0x08;
+        link_send_start();
+        REG8(0x00110CB3UL) = (u8)(REG8(0x00110CB3UL) + 1);
+        return;
+    }
+
+    if (st == 0x03) {
+        if ((REG8(0x00110C8EUL) & 0x21) != 0) return;
+        if (REG8(0x0011EEC0UL) != 0) return;
+        if (REG8(0x0011EED8UL) != 0) return;
+        REG8(0x0011EEC3UL) = 0x04;
+        REG8(0x0011EEC4UL) = 0x01;
+        link_send_start();
+        REG8(0x00110CB3UL) = (u8)(REG8(0x00110CB3UL) + 1);
+        return;
+    }
+
+    if (st == 0x04) {
+        if ((REG8(0x00110C8EUL) & 0x22) != 0) return;
+        if (REG8(0x0011EEC0UL) != 0) return;
+        if (REG8(0x0011EED8UL) != 0) return;
+        REG8(0x0011EEC3UL) = 0x03;
+        REG8(0x00115C4FUL) = 0x03;
+        link_send_start();
+        REG8(0x00110CB3UL) = (u8)(REG8(0x00110CB3UL) + 1);
+        module_list_arrow_back(0x00);
+        module_list_arrow_on(0x00);
+        module_page_arrow_back(0x00);
+        module_page_arrow_on(0x00);
+        return;
+    }
+
+    if (st == 0x05) {
+        if ((REG8(0x00110C8EUL) & 0x21) != 0) return;
+        if (REG8(0x0011EEC0UL) != 0) return;
+        if (REG8(0x0011EED8UL) != 0) return;
+        REG8(0x0011EEC3UL) = 0x04;
+        REG8(0x0011EEC4UL) = 0x0B;
+        link_send_start();
+        REG8(0x00110CB3UL) = (u8)(REG8(0x00110CB3UL) + 1);
+        module_thumbs_draw();
+        return;
+    }
+
+    if (st != 0x06) return;
+
+    if ((REG8(0x00110C8EUL) & 0x22) != 0) return;
+    if (REG8(0x0011EEC0UL) != 0) return;
+    if (REG8(0x0011EED8UL) != 0) return;
+
+    REG8(0x00110CB3UL) = 0x00;
+    REG8(0x000FFFC0UL) = 0x01;
+    module_pick_arrows();
+    region_copy(0x002F, 0x009E, 0x00EA, 0x00C1, 0x009E,
+                LCD_FRAME_A, 0x000ED600UL);
+}
 
 /* H'22F36A. The picking grid's page copied into the drawing buffer:
  * H'0D14 bytes to H'0E0100, from H'0FC29E, or from H'2DC6 further on when
@@ -7962,7 +8254,7 @@ static void module_requests_service(void)
 
     if (REG8(0x00110CCDUL) != 0) module_reset_wait();
     if (REG8(0x00110C9FUL) != 0) module_sub_22D9A8();
-    if (REG8(0x00110CAFUL) != 0) module_sub_22DF78();
+    if (REG8(0x00110CAFUL) != 0) module_colours_sequence();
     if (REG8(0x00110CC9UL) != 0) module_sub_22CFA6();
     if (REG8(0x00110CB2UL) != 0) module_sub_22E8FE();
     if (REG8(0x00110CB8UL) != 0) module_sub_232328();
@@ -8002,7 +8294,7 @@ static void module_requests_service(void)
     module_arrows_service();
     module_colour_blink();
 
-    if (REG8(0x00110CB3UL) != 0) module_sub_22F892();
+    if (REG8(0x00110CB3UL) != 0) module_pick_sequence();
 
     module_cursor_line(REG8(0x000FFFC0UL));
     if (REG8(0x000FFFE0UL) != 0) module_send_step();
