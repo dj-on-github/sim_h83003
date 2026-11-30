@@ -121,7 +121,12 @@ void main(List<String> argv) {
       case '--raw':
         raw = true;
       case '--side':
-        sides = argv[++i] == 'both' ? ['original', 'rebuilt'] : [argv[++i - 1]];
+        // One ++i, not two. `argv[++i] == 'both' ? ... : [argv[++i - 1]]`
+        // stepped the index again on the else arm and swallowed the NEXT
+        // argument, so `--side rebuilt --steps N` silently dropped the
+        // budget and the tool kept reporting its 2,000,000-step default.
+        final side = argv[++i];
+        sides = side == 'both' ? ['original', 'rebuilt'] : [side];
       default:
         rest.add(argv[i]);
     }
