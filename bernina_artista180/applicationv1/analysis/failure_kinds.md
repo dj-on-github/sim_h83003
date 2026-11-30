@@ -1757,3 +1757,44 @@ all along.
 The two cases are kept: they pass, they exercise module_sizes_screen's
 asymmetric-floor arms, and nothing about them is wrong except the claim
 made for them.
+
+The "dead by arithmetic" claims, checked
+----------------------------------------
+
+Two of those claims turned out wrong today -- module_service_tail's arm
+really is its four dead bytes, and module_size_step's guard really was
+reachable -- so the remaining ones were checked rather than trusted. The
+method is the one that found those two: `--map` names the unreached run,
+`disasm` says what the bytes are, and then the annotation either accounts
+for them or does not.
+
+    menu_repick           10 bytes, H'20E8A0..H'20E8AA, which disassemble
+                          to a store of `first' to H'11588A and a branch
+                          to the end -- the `first == 0' arm. The claim
+                          holds: first_item_of_category starts its loop at
+                          n = 1 and returns 1 when it finds nothing, so it
+                          never answers nought and the arm cannot fire.
+
+    module_thumb_page_on   8 bytes in two runs, H'211D86..H'211D8C and
+                          H'211D60..H'211D62. The claim is an arithmetic
+                          argument and it holds: the guard at the top only
+                          lets a page through when (total - page) + 1 is
+                          over H'0F, so total - page is at least H'0F;
+                          five is then added to the page, which leaves
+                          `left' at least one and the page at least five.
+                          So `room' is never negative and the page is never
+                          nought by the time either is asked about.
+
+    draw_hline             2 bytes, and the honest answer is that they
+                          cannot be matched rather than that they are
+                          dead: colour 1 has no case in the original's
+                          switch, so it leaves the fill byte holding
+                          whatever the caller's register did. The C
+                          reproduces it with a fresh local at zero. A
+                          colour-1 line long enough to reach the byte fill
+                          would show the difference, and it is a fault in
+                          the original.
+
+Three checked, three sound. The point of writing this down is that the two
+that were WRONG looked exactly as convincing as these three, and the only
+thing that told them apart was `--map` and a disassembly.
