@@ -24,10 +24,10 @@ The figures that say how far that has got:
 
 | | |
 | --- | --- |
-| comparison cases | 8,000 |
-| of those, passing | see `tools/check.sh`; the last full run was 7,961 of 8,000 |
-| cases that disagree | 3, all of them screen_body_2B, and explained below |
-| cases whose ORIGINAL never returns | 36. Twenty-six of them now have a twin that uses `held` to satisfy the wait and passes; the originals are kept because what they record is true -- the machine really does sit there until an interrupt it is not getting |
+| comparison cases | 8,007 |
+| of those, passing | see `tools/check.sh`; the last full run was 8,003 of 8,006, the three being the screen_body_2B disagreements. The one case added after it is verified on its own |
+| cases that disagree | 3, all of them screen_body_2B, and explained below -- and they are now the WHOLE of the FAIL column |
+| cases that wait for ever and say so | 36, marked `"neitherReturns": true`. Both sides hang in them, which is agreement rather than disagreement, so they PASS now and fail if either side ever returns. Most also have a twin that uses `held` to satisfy the wait and compare the code beyond it |
 | routines a case enters | 933 of the 1,138 in the symbol file |
 | of those, covered to the byte | 916 of the 933 |
 | bytes no case runs, in the 17 that are short | 68, and no routine has more than ten |
