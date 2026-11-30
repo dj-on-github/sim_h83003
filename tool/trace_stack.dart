@@ -217,6 +217,9 @@ void main(List<String> argv) {
         final args = 'er0=${hx(cpu.er[0] & 0xFFFFFF)} '
             'er1=${hx(cpu.er[1] & 0xFFFFFF)} '
             'er2=${hx(cpu.er[2] & 0xFFFFFF)} '
+            'er3=${hx(cpu.er[3] & 0xFFFFFF)} '
+            'er4=${hx(cpu.er[4] & 0xFFFFFF)} '
+            'er5=${hx(cpu.er[5] & 0xFFFFFF)} '
             'er6=${hx(cpu.er[6] & 0xFFFFFF)} '
             'sp+4=${[
               for (var k = 4; k <= 22; k += 2) hx(w(sp + k))

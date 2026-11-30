@@ -114,3 +114,49 @@ and saves two hours, but nothing in this tree is cap-blocked.
 
 Both mistakes have the same shape: a figure restated from memory often
 enough to sound measured. The arithmetic was never done until it was.
+
+## A fourth kind: the two images differ before the case starts
+
+Added once `tool/case_state_diff.dart` existed. It boots both images, lays
+the case's own `seed` and `fill` over them, and reports the bytes that are
+already different -- which no other tool in the tree could see, because
+they all start their trace at the routine under test.
+
+Two sources, and only one of them is work.
+
+### Boot drift -- was 97 bytes, now nought
+
+The two boots left different values in application RAM. Every one of them
+traced back to `stitch_begin` and `queue_entry_unpack` being swapped: the
+routine that sets the stitch window up was not in the build, so the rebuild
+reached `sew_variant_load` before `stitch_variants_build` and copied a
+variant row that had not been written yet. Outside the boot stack
+(H'11FF90..H'11FFFF, which is scratch either way) the drift is now nought.
+
+`tool/boot_writes.dart` is what names the routine: it runs the boot itself
+and reports every write into a range with the program counter that made it.
+
+### A fixture pointer into the application's own code -- not work
+
+`panel_marks_screen (the first pass, strip 2)` and `(strip 3)` fail because
+the strip list the case hands them carries a picture pointer of H'210031.
+That is inside the application, which is the one region of the two images
+that is *supposed* to be different -- 503 of the 512 bytes at H'210000
+differ. Both sides decode the bitmap correctly and draw different pixels,
+and no change to the C can make them agree. The other five strips carry
+real pointers and pass.
+
+The same shape, read the other way, was real: `pattern_strip_restore`'s
+seven cases hand the picker a catalogue pointer of nought, so the thumbnail
+header gives a negative top edge, so `bitmap_draw_mirrored` writes rows past
+H'333 and reads them back. That found `read_pixel` truncating its row offset
+where `plot_pixel` did not. A degenerate fixture is not by itself a reason
+to stop reading.
+
+### Stack frames that do not line up -- not work
+
+`panel_marks_screen (accepted, H'45 dropped)` and `panel_strips_drop_4e`'s
+two cases differ only in where a local buffer sits: the addresses reported
+are H'FFF65A..H'FFF665 and H'11FF9A..H'11FFAF, six bytes apart, and the
+values written are the same. gcc's frame layout is not the original's and
+nothing in the C decides it.
