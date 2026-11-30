@@ -720,6 +720,8 @@ u16 first_item_of_category(u8 wanted, u32 list)
     return 1;
 }
 
+/* NOT PLACED, and nothing in this build calls it: display_init_223010,
+ * V2's only caller, is one mem_copy in V1. Kept as transcription. */
 void filter_unlisted(void)
 {
     const u32 table = ITEM_TABLE;
@@ -785,6 +787,8 @@ u16 first_index_of_category(u8 category)
     return 0xFFFF;
 }
 
+/* NOT PLACED, and nothing in this build calls it, for the same reason as
+ * filter_unlisted above. Kept as transcription. */
 void build_consecutive_lists(void)
 {
     const u16 base = first_index_of_category(ITEM_CAT_END);
@@ -885,10 +889,10 @@ void hold_start(u16 ticks)
  */
 void splash_and_config(void)
 {
-    /* H'20DAE4. The stroke number comes out of flash first, before
+    /* H'20DAE4. The needle-stop position comes out of flash first, before
      * anything else and whether or not the splash is on. The port had no
      * such store. */
-    REG8(0x00FFFEFDUL) = REG8(0x0057FF92UL);
+    REG8(0x00FFFEDFUL) = REG8(0x0057FF92UL);
 
     if (SPLASH_ENABLED != 0) {
         REG8(0x0011588BUL) = 0x01;
@@ -915,9 +919,12 @@ void splash_and_config(void)
     }
 }
 
-/* H'21D61C. Two calls and nothing else. */
+/* H'21D61C. ONE call: the H'802 bytes of the item list read back out of
+ * flash. V2's is two calls -- build_consecutive_lists and filter_unlisted --
+ * and the port had those, which is where display_init's nineteen hundred
+ * bytes of difference at H'11A6D2 came from: the C built the list where V1
+ * reads it. */
 void display_init_223010(void)
 {
-    build_consecutive_lists();
-    filter_unlisted();
+    mem_copy((u8 *)0x0011A6D2UL, (const u8 *)0x0057A800UL, 0x0802);
 }
