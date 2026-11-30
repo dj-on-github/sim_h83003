@@ -46,9 +46,18 @@ redraw_after_edit reads as calling the wrong routine when the C has it
 right. Nothing mechanical separates that from a real claim; the only
 remedy is to read the comment.
 
-Where it stands as written: 57 of the 641 routines with a usable claim
-report something, 61 further calls are set aside as shared epilogues, and
-of the 57 only four have been read -- redraw_after_edit and
+A fifth, now handled: a routine that DELEGATES. app_panel.c writes
+module_hoop_up as one call to module_hoop_nudge, and it is the helper that
+calls link_wait_idle and link_send_start, so all seven hoop routines read
+as dropping two calls each. A call is therefore looked for two levels deep,
+through whatever the body calls. That can hide a real omission wherever the
+helper happens to call the same routine for its own reasons -- it
+under-reports, which for a worklist is the right way to be wrong, and the
+module_sew_screen check below still passes with it on.
+
+Where it stands as written: 25 of the 610 routines with a usable claim
+report something, 49 further calls are set aside as shared epilogues, and
+of the ones read so far -- redraw_after_edit and
 isr_itu4_a_body, both false and both of which taught the tool something
 (the block comment above, and that an interrupt body ends in RTE rather
 than RTS), plus module_sew_screen's real one and foot_test_step's, which
@@ -253,6 +262,60 @@ def bodies():
     return {k: (v[0], v[1]) for k, v in out.items() if v[1]}
 
 
+def all_bodies():
+    """name -> body text for EVERY routine, static ones included.
+
+    Needed to follow delegation. app_panel.c writes module_hoop_up as one
+    call to module_hoop_nudge, and it is the helper that calls
+    link_wait_idle and link_send_start -- so the seven hoop routines each
+    read as dropping two calls when the C has them exactly once, in the
+    right place.
+    """
+    out = {}
+    for path in sorted(glob.glob(os.path.join(HERE, 'app_*.c'))):
+        name, depth, acc = None, 0, []
+        for line in open(path).read().split('\n'):
+            if name is None:
+                bare = line
+                if bare.strip().startswith('/*') and '*/' in bare:
+                    bare = bare[bare.index('*/') + 2:]
+                m = FUNC.match(bare.strip()) if bare is not line \
+                    else FUNC.match(line)
+                if m and bare.rstrip().endswith(('{', ')', '}')) \
+                        and not bare.rstrip().endswith(';'):
+                    if bare.rstrip().endswith('}'):
+                        out[m.group(1)] = bare
+                        continue
+                    name, acc = m.group(1), [bare]
+                    depth = bare.count('{') - bare.count('}')
+                continue
+            acc.append(line)
+            depth += line.count('{') - line.count('}')
+            if depth <= 0 and '{' in ''.join(acc):
+                out[name] = re.sub(r'/\*.*?\*/', '', '\n'.join(acc),
+                                   flags=re.S)
+                name = None
+    return out
+
+
+_CALLED = re.compile(r'\b([a-z_][a-z0-9_]{2,})\s*\(')
+
+
+def reaches(text, every, depth=2):
+    """Every routine name the body names, following delegation `depth` deep."""
+    seen = set(_CALLED.findall(text))
+    frontier = set(seen)
+    for _ in range(depth):
+        nxt = set()
+        for n in frontier:
+            if n in every:
+                nxt |= set(_CALLED.findall(every[n]))
+        nxt -= seen
+        seen |= nxt
+        frontier = nxt
+    return seen
+
+
 def main():
     show_all = '--all' in sys.argv
     only = None
@@ -260,6 +323,7 @@ def main():
         only = sys.argv[sys.argv.index('--routine') + 1]
 
     body = bodies()
+    every = all_bodies()
     owner = {}
     for sym, (ats, _) in body.items():
         for at in ats:
@@ -284,6 +348,7 @@ def main():
         if only and sym != only:
             continue
         missed, kept, tails = [], [], []
+        named = reaches(text, every)
         spans = []
         for at in ats:
             i = bisect.bisect_right(starts, at)
@@ -317,7 +382,7 @@ def main():
                 if tgt == end:
                     tails.append((pc, tgt, who))
                     continue
-                (kept if re.search(r'\b%s\s*\(' % re.escape(who), text)
+                (kept if who in named
                  else missed).append((pc, tgt, who))
         _tails += len(tails)
         if missed:
