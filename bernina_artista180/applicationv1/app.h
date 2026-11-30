@@ -760,6 +760,7 @@ void item_run_length_set(u16 length);
 void user_items_reset(void);
 void beep_defaults_write(void);
 void stitch_records_clear(void);
+void item_list_reset(void);
 void queue_clear_to_flash(void);
 void settings_save(u8 clear_queue);
 void config_block_check(void);

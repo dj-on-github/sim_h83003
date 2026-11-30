@@ -1027,31 +1027,29 @@ u8 main_menu_screen(void)
     return 0x00;
 }
 
-/* H'218DC0. The three "are you sure" screens, put up the same way H'212D6A
- * puts up a message: held off while one is already showing, while the splash
- * is up, while a screen change is still settling, and while the machine is
- * sewing.
+/* UNREACHABLE in this build, and kept only as transcription.
  *
- * The first two remember the screen being left in slot 4 so they can go back
- * to it; the third does not, and is the only one that cannot be answered. */
+ * The three dialogs put up by number: H'48 and H'49 remember the screen
+ * first and H'4D does not. Four things have to be clear before any of them
+ * will go up.
+ *
+ * V1 has none of the three screens. Its dispatch stops at H'47 -- see
+ * screen_dispatch, where the six V2 added are H'48 to H'4D -- and
+ * screen_switch is never called with H'48, H'49 or H'4D anywhere in the
+ * image. Nor is the test chain here: H'11588D is named in three places in
+ * V1, all of them in the H'21A1xx block, and none of them next to H'115892
+ * or H'11A661.
+ *
+ * Its nine cases named H'218DC0, which it shared with settings_save and
+ * which is that routine -- the original there clears the item flags, holds
+ * the flash busy and writes the seven strip lists out. They are dropped,
+ * and the two calls to this go with it: box eight of the settings menu
+ * does nothing in this build, and the other caller, screen_hand_over, is
+ * not placed either.
+ */
 void dialog_show(u16 which)
 {
-    if (REG8(0x00115892UL) == 0) return;
-    if (REG8(0x0011588DUL) != 0) return;
-    if (REG8(0x0011A661UL) != 0) return;
-    if (REG8(0x00110D04UL) & 0x80) return;
-
-    REG8(0x00115892UL) = 0x00;
-
-    if (which == 0x0001) {
-        screen_remember(0x04);
-        screen_switch(0x48, 0x01, 0x00);
-    } else if (which == 0x0002) {
-        screen_remember(0x04);
-        screen_switch(0x49, 0x01, 0x00);
-    } else if (which == 0x0003) {
-        screen_switch(0x4D, 0x01, 0x00);
-    }
+    (void)which;
 }
 
 /* H'217BD6. The settings menu: thirteen boxes, ten of them a screen change.
@@ -1110,7 +1108,7 @@ u8 settings_menu_screen(u8 first_pass)
     case 0x000A: settings_menu_goto(0x4A); break;
     case 0x000C: settings_menu_goto(0x01); break;   /* see above */
 
-    case 0x0008: dialog_show(0x0001); break;
+    case 0x0008: break;    /* V2 puts dialog 1 up; no such screen here */
 
     case 0x000B: break;             /* in the table, and doing nothing */
 
@@ -2169,28 +2167,20 @@ void offset_number_draw(u8 value, u8 which)
  *
  * Called once with H'01 on the way in and once with H'00 every pass, like
  * the "pick one" screens. The first call takes the two numbers from
- * wherever they live -- bytes 5 and 6 of the queue record when H'FFFEE2
- * says the queue is being edited, H'FFFEFB and H'FFFEFC otherwise -- and
- * keeps a second copy in H'11B184 and H'11B185 so that the cancel key has
- * something to put back.
+ * H'FFFEFB and H'FFFEFC and keeps a second copy in H'11AF96 and H'11AF97
+ * so that the cancel key has something to put back.
+ *
+ * The queue is never consulted. V2 reads bytes 5 and 6 of the queue record
+ * while H'FFFEE2 says the queue is being edited and writes them back there
+ * on every change, through a helper that was in the C; V1 reads and writes
+ * the two bytes and nothing else, so the helper is gone with it.
  *
  * H'1158BA says whether the pattern is a group: a group has both numbers
- * and seven boxes, one number and five otherwise.
+ * and six boxes, one number and four otherwise.
  *
  * The four arrow keys each move their number by one and stop at a limit;
- * H'7F puts both back to zero; H'19 leaves keeping the change and H'1A
- * leaves putting the copies back.
+ * H'84 puts both back to the copies; H'19 is the only way out.
  */
-static void size_number_store(u8 which, u8 value)
-{
-    if (REG8(0x00FFFEE2UL) != 0) {
-        if (which == 0x01) queue_put_byte6(REG16(0x00FFFEFEUL), value);
-        else               queue_put_byte5(REG16(0x00FFFEFEUL), value);
-    } else {
-        if (which == 0x01) REG8(0x00FFFEFCUL) = value;
-        else               REG8(0x00FFFEFBUL) = value;
-    }
-}
 
 void stitch_size_screen(u8 fresh)
 {
@@ -2218,17 +2208,21 @@ void stitch_size_screen(u8 fresh)
         }
     }
 
-    if (REG8(0x001158BAUL) != 0) answer = touch_hit(0x0001, 0x0007, &value, &index);
-    else                         answer = touch_hit(0x0001, 0x0005, &value, &index);
+    /* H'218AC0. Six boxes with the second number, four without; V2 has
+     * seven and five. */
+    if (REG8(0x001158BAUL) != 0) answer = touch_hit(0x0001, 0x0006, &value, &index);
+    else                         answer = touch_hit(0x0001, 0x0004, &value, &index);
 
     if (answer != 0x03) return;
 
     message_show_held(index);
 
+    /* H'218B2C onwards. Each arm writes H'FFFEFC or H'FFFEFB and nothing
+     * else: V2 hands the new value to the queue record through H'222B40
+     * when H'FFFEE2 is up, and this build never asks. */
     if (value == 0x0018) {
         if ((signed char)REG8(0x00FFFEFCUL) >= (signed char)0xCF) {
             REG8(0x00FFFEFCUL) = (u8)(REG8(0x00FFFEFCUL) - 1);
-            size_number_store(0x01, REG8(0x00FFFEFCUL));
             offset_number_draw(REG8(0x00FFFEFCUL),
                                (u8)(REG8(0x001158BAUL) != 0 ? 0x01 : 0x03));
         }
@@ -2238,7 +2232,6 @@ void stitch_size_screen(u8 fresh)
     if (value == 0x0017) {
         if ((signed char)REG8(0x00FFFEFCUL) <= (signed char)0x31) {
             REG8(0x00FFFEFCUL) = (u8)(REG8(0x00FFFEFCUL) + 1);
-            size_number_store(0x01, REG8(0x00FFFEFCUL));
             offset_number_draw(REG8(0x00FFFEFCUL),
                                (u8)(REG8(0x001158BAUL) != 0 ? 0x01 : 0x03));
         }
@@ -2248,7 +2241,6 @@ void stitch_size_screen(u8 fresh)
     if (value == 0x0015) {
         if ((signed char)REG8(0x00FFFEFBUL) >= (signed char)0xED) {
             REG8(0x00FFFEFBUL) = (u8)(REG8(0x00FFFEFBUL) - 1);
-            size_number_store(0x02, REG8(0x00FFFEFBUL));
             offset_number_draw(REG8(0x00FFFEFBUL), 0x02);
         }
         return;
@@ -2257,39 +2249,30 @@ void stitch_size_screen(u8 fresh)
     if (value == 0x0016) {
         if ((signed char)REG8(0x00FFFEFBUL) <= (signed char)0x13) {
             REG8(0x00FFFEFBUL) = (u8)(REG8(0x00FFFEFBUL) + 1);
-            size_number_store(0x02, REG8(0x00FFFEFBUL));
             offset_number_draw(REG8(0x00FFFEFBUL), 0x02);
         }
         return;
     }
 
-    if (value == 0x007F) {
-        REG8(0x00FFFEFCUL) = 0x00;
-        REG8(0x00FFFEFBUL) = 0x00;
-        size_number_store(0x01, REG8(0x00FFFEFCUL));
-        size_number_store(0x02, REG8(0x00FFFEFBUL));
-
+    /* H'218C00. Key H'84, not V2's H'7F, and it puts the two numbers back
+     * to the copies the lay-out took rather than to nought. */
+    if (value == 0x0084) {
         if (REG8(0x001158BAUL) != 0) {
+            REG8(0x00FFFEFCUL) = REG8(0x0011AF96UL);
+            REG8(0x00FFFEFBUL) = REG8(0x0011AF97UL);
             offset_number_draw(REG8(0x00FFFEFCUL), 0x01);
             offset_number_draw(REG8(0x00FFFEFBUL), 0x02);
         } else {
+            REG8(0x00FFFEFCUL) = REG8(0x0011AF96UL);
             offset_number_draw(REG8(0x00FFFEFCUL), 0x03);
         }
         return;
     }
 
+    /* H'218C5A. One way out, and it pops nothing: V2 has two -- H'19 pops
+     * the stack and raises H'1158DE while the queue is showing, and H'1A
+     * pops and puts both numbers back from its own copies first. */
     if (value == 0x0019) {
-        screen_stack_pop();
-        if (REG8(0x00FFFEE2UL) != 0) REG8(0x001158DEUL) = 0x01;
-        screen_from_slot(0x01);
-        REG8(0x0011A662UL) = 0x01;
-        return;
-    }
-
-    if (value == 0x001A) {
-        screen_stack_pop();
-        size_number_store(0x01, REG8(0x0011B184UL));
-        size_number_store(0x02, REG8(0x0011B185UL));
         screen_from_slot(0x01);
         REG8(0x0011A662UL) = 0x01;
     }

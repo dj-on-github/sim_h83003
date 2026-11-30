@@ -301,8 +301,10 @@ void item_flags_clear(void)
         rom_flash_write(&b, field, 1);
     }
 
+    /* H'201370. V1 ends by loading the variant's parameters; the bit this
+     * put up in H'115C82 is V2's. */
     FLASH_BUSY &= (u8)~0x20;
-    REG8(0x00115C82UL) |= 0x02;
+    sew_variant_load();
 }
 
 /* H'210D7E. The run length in field H'14 of the descriptor the item lists
@@ -337,29 +339,47 @@ void user_items_reset(void)
     display_init_223010();
 }
 
-/* H'218FEE. The factory beep settings -- nine pairs, "does it beep" and "how
- * many times", in the order message_beep indexes them. Built in a local and
- * written as one H'12-byte block. */
+/* H'218FEE. The factory beep settings -- eight pairs, "does it beep" and
+ * "how many times", in the order message_beep indexes them. Built in a
+ * local and written as one H'10-byte block.
+ *
+ * EIGHT identical pairs of H'00, H'01 and nothing else: the frame is H'10
+ * bytes, the loop runs to seven and the write is H'10 long. V2 has nine
+ * pairs in an H'12-byte block and then overwrites five of them, which is
+ * where its H'02s and H'03 come from. */
 void beep_defaults_write(void)
 {
-    u8 d[0x12];
+    u8 d[0x10];
     int i;
 
-    for (i = 0; i <= 8; i++) {
+    for (i = 0; i <= 7; i++) {
         d[2 * i]     = 0x00;
         d[2 * i + 1] = 0x01;
     }
-    d[0x06] = 0x01; d[0x07] = 0x02;
-    d[0x0A] = 0x00; d[0x0B] = 0x03;
-    d[0x0C] = 0x01; d[0x0D] = 0x02;
-    d[0x0E] = 0x01; d[0x0F] = 0x02;
-    d[0x10] = 0x01; d[0x11] = 0x02;
 
-    rom_flash_write(d, 0x0057B0F4UL, 0x12);
+    rom_flash_write(d, 0x0057B0F4UL, 0x10);
+}
+
+/* H'218F9A. The item list put back to one entry and written to flash: the
+ * H'802 bytes at H'11A6D2 zeroed, the count and the first entry both set
+ * to one, and the block programmed at H'57A800.
+ *
+ * V2's settings_save calls stitch_records_clear here instead -- the first
+ * byte of each of 1024 records at H'57C6D6 -- and the C had that call.
+ * H'218F9A is nothing like it. */
+void item_list_reset(void)
+{
+    mem_set(0x0011A6D2UL, 0x00, 0x0802);
+    REG16(0x0011A6D2UL) = 0x0001;
+    REG16(0x0011A6D4UL) = 0x0001;
+    rom_flash_write((const void *)0x0011A6D2UL, 0x0057A800UL, 0x0802);
 }
 
 /* H'201A16. The first byte of each of 1024 ten-byte records at H'57C6D6,
- * zeroed. This one does run the whole 1024: BHI, not BCC. */
+ * zeroed. This one does run the whole 1024: BHI, not BCC.
+ *
+ * Nothing in this build calls it: V2's only caller is settings_save, and
+ * V1's calls item_list_reset there. */
 void stitch_records_clear(void)
 {
     u8  zero = 0x00;
@@ -384,6 +404,8 @@ void queue_clear_to_flash(void)
     rom_flash_write((const void *)0x0011EA8CUL, 0x0056B2D6UL, 0x0400);
 }
 
+/* H'218DC0. One call before the flash is held busy, not two: V2 asks
+ * user_items_reset as well. */
 void settings_save(u8 clear_queue)
 {
     u8  b;
@@ -391,7 +413,6 @@ void settings_save(u8 clear_queue)
     int i;
 
     item_flags_clear();
-    user_items_reset();
 
     FLASH_BUSY |= 0x20;
 
@@ -404,12 +425,12 @@ void settings_save(u8 clear_queue)
     b = 0x01;   rom_flash_write(&b, 0x0057B0F2UL, 1);
 
     beep_defaults_write();
-    stitch_records_clear();
+    item_list_reset();
 
     if (clear_queue != 0) queue_clear_to_flash();
 
     rom_flash_write((const void *)0x0057FF8AUL, 0x0057FF94UL, 2);
-    b = 0x08;   rom_flash_write(&b, 0x0057B0F3UL, 1);
+    /* H'218F54. One write, of H'01: V2 writes H'08 there first. */
     b = 0x01;   rom_flash_write(&b, 0x0057B0F3UL, 1);
     b = 0x32;   rom_flash_write(&b, 0x0057FF92UL, 1);
 
