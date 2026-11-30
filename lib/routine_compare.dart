@@ -199,6 +199,22 @@ class CaseInputs {
         // take different paths and the case fails. An unsound sequence is
         // therefore loud, not silent -- which is why it is safe to try one
         // and read the answer.
+        //
+        // But it is only sound where NOTHING reads the byte between the
+        // routine's entry and the loop that waits on it, and that is a
+        // sharper condition than it sounds. Seven service_dispatch cases
+        // were written, passed alone, passed after twenty of their own
+        // neighbours, and one of them FAILED in a run of eight thousand:
+        // the booted machine is cached and handed from case to case, its
+        // peripheral state drifts, and how often loop_tick() and
+        // service_readings() read H'FFFEC5 before the switch drifts with
+        // it. The index then reaches the switch off by one and the two
+        // sides, drifting differently, part company. They were backed out.
+        //
+        // So: check a sequence case in a LONG run, not only on its own.
+        // module_switches_toggle's and module_switches_ask's pass that
+        // test -- byte for byte identical either way -- because
+        // link_wait_idle's reads are its own logic's.
         cpu.externalInputs.add(_SequencedInput(
           name: name,
           base: at,
