@@ -609,52 +609,41 @@ than a case. It is the third of the three shapes that cost a routine its
 coverage without costing it a failing case -- the other two being the wait
 for a module that is not there and the arm behind an uninitialised local.
 
-## An open difference: display_init on an H'AA machine
+## A case with no boot, and a pointer that has not been filled in yet
 
-Two cases added at the end of this session fail, and they are the first
-real disagreement outside screen_body_2B:
-
-    display_init (the splash on, the machine with one)
-    display_init (the splash off, the machine with one)
-
-Both set H'57FF80 to H'AA -- the machine WITH the module -- and both end
-with two bytes different:
+Four cases on display_init, two of them failing on the same two bytes:
 
     H'11A6C1: original 01, rebuild 3D
     H'11AEDF: original 01, rebuild 3D
 
-which is the one value `selected` written to H'11A6C0 and H'11AEDE at the
-end of the routine: `first_item_of_category(0x02, MENU_LIST)`. The
-original answers 1, which is what that routine returns when it finds
-nothing; the rebuild answers H'3D.
+which is `first_item_of_category(0x02, MENU_LIST)` -- the original
+answering 1, which is what that routine returns when it finds nothing,
+and the rebuild answering H'3D. Nine cases on first_item_of_category with
+a hand-built list, and three on scan_items running the whole four-list
+walk, all under H'AA, H'B4 and a configuration that is neither, agree;
+tool/case_state_diff says the two sides are level over the list, over
+H'110D1E and over H'57FF80. The two routines agree in isolation and the
+inputs agree.
 
-What has been ruled out, each by its own case or by reading:
+The cause is the case, and it is one worth knowing: `"boot"` defaults to
+NOUGHT, and display_init's cases had no `boot` key. So the machine is at
+reset, H'110D1E -- the item table's pointer -- is H'FFFFFFFF as it stands
+in the image, and the walk reads records at H'FFFFFFFF plus H'18 times the
+index. That wraps into the on-chip registers and RAM, where the two sides
+genuinely differ, and the categories it finds there are whatever each
+build left behind.
 
-  * first_item_of_category itself. Nine cases drive it with a hand-built
-    list under H'AA, H'B4 and a configuration that is neither, and all
-    nine agree. V1's H'20F1AA tests for H'B4 and reads the record's
-    longword at +4 when it matches and at +0 otherwise, which is what the
-    C does.
-  * scan_items and build_item_list. Three cases run the whole four-list
-    walk under the same three configurations and all three agree. V1's
-    H'20EA8A tests for H'AA and reads +0 when it matches and +4
-    otherwise -- the mirror of the test above, and what item_wanted does.
-    The category thresholds H'0F, H'11, H'10 and H'0F are already V1's.
-  * the splash. The case with it off fails the same way.
-  * the starting state. tool/case_state_diff says the two sides are level
-    over H'119E48 (the list), H'110D1E (the item table pointer) and
-    H'57FF80 itself.
-  * display_init_223010. V1's H'21D61C is the same H'802 bytes from
-    H'57A800 to H'11A6D2 with no configuration test in it.
+With `"boot": 1900000`, the same value every other case in the file uses,
+all four pass.
 
-So the two routines agree in isolation and the inputs are the same, and
-yet the answer differs when display_init runs them in order. The likely
-place is the pointer overrun the note above list_base describes -- the
-second list is long enough to write over H'11A650, its own base, and
-under H'AA the lists are longer than under H'B4, so the overrun lands
-somewhere else. That is the thing to measure next: the final contents of
-H'119E48 and the three pointers, on both sides, for this case.
+The general shape: a case whose routine reads a table through a POINTER
+needs the boot that fills the pointer in, and nothing says so when it does
+not have one. It is not enough for the two sides to start level -- they
+did, at H'FFFFFFFF -- because what the pointer reaches may be the code
+region, where they differ for good reason. Two things to check when a case
+disagrees on a value that comes out of a table:
 
-The cases are left failing on purpose. A difference that is understood
-down to two bytes and written up is worth more in the tally than one
-that has been deleted.
+  * does the case have a `boot`, and is it the file's usual one?
+  * where does the pointer actually point? tool/peek on both images at
+    the pointer's address, after the case's own boot count, answers it in
+    one line.

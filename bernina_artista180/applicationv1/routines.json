@@ -197585,6 +197585,7 @@
   },
   {
    "name": "display_init (the splash on, the machine with no module)",
+   "boot": 1900000,
    "original": {
     "addr": "20D99E"
    },
@@ -197602,6 +197603,7 @@
   },
   {
    "name": "display_init (the splash on, the machine with one)",
+   "boot": 1900000,
    "original": {
     "addr": "20D99E"
    },
@@ -197619,6 +197621,7 @@
   },
   {
    "name": "display_init (the splash off, the setting on)",
+   "boot": 1900000,
    "original": {
     "addr": "20D99E"
    },
@@ -197633,6 +197636,7 @@
   },
   {
    "name": "display_init (the splash off, the setting off)",
+   "boot": 1900000,
    "original": {
     "addr": "20D99E"
    },
@@ -198091,6 +198095,7 @@
   },
   {
    "name": "display_init (the splash off, the machine with one)",
+   "boot": 1900000,
    "original": {
     "addr": "20D99E"
    },
@@ -198108,6 +198113,7 @@
   },
   {
    "name": "display_init (the splash off, the machine with no module)",
+   "boot": 1900000,
    "original": {
     "addr": "20D99E"
    },
