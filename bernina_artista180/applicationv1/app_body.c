@@ -3474,26 +3474,45 @@ static void plain_screen_lay_out(u32 block)
 
 /* H'2219BC, screen H'41: the picker strip on its own.
  *
- * H'11A662 is the second flag, set when something else has changed the list
- * out from under the screen: the strip is laid out again and the cursor put
- * back, but the background is left alone.
+ * The arm lays the background out itself rather than through
+ * plain_screen_lay_out: the four-long descriptor is copied out of H'11475A,
+ * the back buffer is wiped before the picture is unpacked (the other way
+ * round from H'1F), and the picker is sent to H'FFFF with the cursor shown
+ * before the strip is drawn.
+ *
+ * There is no second flag here. The port carried V2's H'11A662 arm and its
+ * picker_cursor(3) over, and gave the two plain passes mode H'03; V1 has
+ * neither -- the tail is picker_strip_screen(0) and nothing else, so an
+ * unchanged pass draws no strip at all. That is what put colour H'45 all
+ * over frame A in every one of the seven cases.
  */
 void screen_body_41(void)
 {
     if (REG8(0x0011A661UL) != 0) {
-        plain_screen_lay_out(0x0011475AUL);
+        u32 src = 0x0011475AUL;
+        u32 dst = 0x0011A666UL;
+        u8 n;
+
+        for (n = 4; n != 0; n--) {
+            REG32(dst) = REG32(src);
+            src += 4;
+            dst += 4;
+        }
+
+        hitbox_reset_all();
+        lcd_buffer_fill(LCD_FRAME_B, 0x00);
+        image_load(REG32(0x0011A666UL), LCD_SCRATCH);
+        region_copy(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
+                    REG16(0x0011A66EUL), REG16(0x0011A670UL),
+                    REG16(0x0011A66CUL), LCD_SCRATCH, LCD_FRAME_A);
+        picker_goto(0xFFFF);
+        picker_cursor(0x01);
         REG8(0x0011A661UL) = 0x00;
         picker_arrows(0x0012, 0x0013, 0x01);
         picker_strip_screen(0x0001);
     }
 
-    if (REG8(0x0011A662UL) != 0) {
-        picker_strip_screen(0x0002);
-        picker_cursor(0x03);
-        REG8(0x0011A662UL) = 0x00;
-    }
-
-    picker_strip_screen(0x0003);
+    picker_strip_screen(0x0000);
     picker_arrows(0x0012, 0x0013, 0x00);
 }
 
