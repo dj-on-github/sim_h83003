@@ -1917,7 +1917,10 @@ void screen_body_00(void)
  * the H'2244E0 beside it is V2's. Kept as a helper of the port's because
  * four places want it, and it keeps no address rather than a wrong one.
  *
- * The two category menus, H'05 and H'06, and the two beside them.
+ * The two category menus, H'05 and H'06, and the two beside them. Their
+ * four blocks are H'112C66, H'112D4E, H'112E12 and H'112E22 -- the port had
+ * V2's H'1170EE, H'1171B2 and H'1171C2 on the last three, and V1 names none
+ * of those three anywhere.
  *
  * All four are the same shape: the background is unpacked into the scratch
  * buffer and the piece of it the four words at H'11A66A describe is copied
@@ -1965,7 +1968,7 @@ void screen_body_05(void)
 /* H'21E7A6, screen H'06. */
 void screen_body_06(void)
 {
-    menu_screen_lay_out(0x001170EEUL);
+    menu_screen_lay_out(0x00112D4EUL);
     (void)menu_ten_categories();
 }
 
@@ -1973,14 +1976,14 @@ void screen_body_06(void)
  * own backgrounds and their own press handlers. */
 void screen_body_25(void)
 {
-    menu_screen_lay_out(0x001171B2UL);
+    menu_screen_lay_out(0x00112E12UL);
     menu_category();
 }
 
 /* H'21E936, screen H'26. */
 void screen_body_26(void)
 {
-    menu_screen_lay_out(0x001171C2UL);
+    menu_screen_lay_out(0x00112E22UL);
     (void)menu_five_categories();
 }
 
@@ -3286,24 +3289,24 @@ void screen_body_0C(void)
         region_copy(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
                     REG16(0x0011A66EUL), REG16(0x0011A670UL),
                     REG16(0x0011A66CUL), LCD_SCRATCH, LCD_FRAME_A);
-        item_preview(REG16(0x00FFFEE0UL));
-
-        REG8(0x0011A661UL) = 0x00;
-        REG8(0x0011A662UL) = 0x01;
-    }
-
-    if (REG8(0x0011A662UL) != 0) {
+        /* H'21EE62 to H'21EEE0. There is no H'11A662 arm and no
+         * item_preview: the five calls V2 puts behind that flag are in
+         * THIS arm, and H'11A662 is never written. The boxes come from
+         * H'111B62 over the run H'01 to H'08, not from V2's H'115EEC over
+         * H'07 to H'08. */
         bar_width((u16)REG8(0x00FFFEE7UL), 0x01, LCD_FRAME_A, 0x03);
         bar_length((u16)REG8(0x00FFFEE4UL), 0x01, LCD_FRAME_A, 0x03);
-        hitbox_fill_from_list(0x0007, 0x0008, 0x0001, 0x00115EECUL);
+        hitbox_fill_from_list(0x0001, 0x0008, 0x0001, 0x00111B62UL);
         width_strip_draw(0x01);
         panel_strip_draw(0x0001, 0x0001, 0x01);
-        REG8(0x0011A662UL) = 0x00;
+
+        REG8(0x0011A661UL) = 0x00;
     }
 
     bar_width((u16)REG8(0x00FFFEE7UL), 0x00, LCD_FRAME_A, 0x03);
     bar_length((u16)REG8(0x00FFFEE4UL), 0x00, LCD_FRAME_A, 0x03);
-    panel_strip_draw(0x0007, 0x0008, 0x00);
+    /* H'21EF34. Boxes H'06 and H'07 in the tail, not V2's H'07 and H'08. */
+    panel_strip_draw(0x0006, 0x0007, 0x00);
     width_strip_draw(0x00);
     (void)needle_choice_screen();
 }
@@ -5016,7 +5019,10 @@ void stitch_number_screen(u8 arrived)
 void screen_body_09(void)
 {
     if (REG8(0x0011A661UL) != 0) {
-        u32 src = 0x00115DE2UL;
+        /* H'21EC0A: the block is H'111A7C, not V2's H'115DE2, which V1
+         * names nowhere. H'21ECCA: the run of boxes filled from the list is
+         * H'01 to H'0E, not V2's H'01 to H'0D. */
+        u32 src = 0x00111A7CUL;
         u32 dst = 0x0011A666UL;
         u8 n;
 
@@ -5034,7 +5040,7 @@ void screen_body_09(void)
         region_copy(REG16(0x0011A66AUL), REG16(0x0011A66CUL),
                     REG16(0x0011A66EUL), REG16(0x0011A670UL),
                     REG16(0x0011A66CUL), LCD_SCRATCH, LCD_FRAME_A);
-        hitbox_fill_from_list(0x0001, 0x000D, 0x0001, 0x00111A5EUL);
+        hitbox_fill_from_list(0x0001, 0x000E, 0x0001, 0x00111A5EUL);
         REG8(0x0011A661UL) = 0x00;
         stitch_number_screen(0x01);
     }
