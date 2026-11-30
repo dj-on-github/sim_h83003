@@ -1593,17 +1593,20 @@ void module_switches_show(void)
     module_link_wake();
     if (link_wait_idle() == 0) return;
 
+    /* H'2363F8. Both arms send message H'03 and differ only in the sub-code
+     * -- H'14 to turn them off and H'10 to turn them on. V2's first arm
+     * sends message H'0E with bit 0 of H'11EEC4 up instead, and its second
+     * waits H'1388 afterwards; neither is here. */
     if (REG8(0x00110CD3UL) != 0) {
         REG8(0x00110CD3UL) = 0x00;
-        REG8(0x0011EEC3UL) = 0x0E;
-        REG8(0x0011EEC4UL) |= 0x01;
+        REG8(0x0011EEC3UL) = 0x03;
+        REG8(0x00115C4EUL) = 0x14;
         link_send_start();
     } else {
         REG8(0x00110CD3UL) = 0x01;
         REG8(0x0011EEC3UL) = 0x03;
         REG8(0x00115C4EUL) = 0x10;
         link_send_start();
-        link_delay(0x1388);
     }
 
     module_lamp_pair((u8)((REG8(0x00110C8FUL) & 0x01) == 0x01 ? 0x01 : 0x00));
@@ -3704,18 +3707,27 @@ void module_hoop_outline(void)
  * H'110C8F bit 0, which V1's arm at H'227C26 turns back on.
  */
 
-/* H'22CC56. The marks inside the hoop's rectangle: a dashed cross through
- * the middle, and for two of the hoops something more.
+/* UNREACHABLE in this build, and kept only as transcription.
  *
- * The rectangle is worked out the same way H'22CC56 does it, and the middle
- * and the quarter are then plain integer division of the sides. Every dash
- * is a line two pixels long, five apart down the cross and eight apart on
- * the quarter lines.
+ * The marks inside the hoop's rectangle: a dashed cross through the middle,
+ * and for two of the hoops something more. The rectangle is worked out the
+ * same way module_hoop_outline does it, and the middle and the quarter are
+ * then plain integer division of the sides. Every dash is a line two pixels
+ * long, five apart down the cross and eight apart on the quarter lines.
  *
  * Hoop H'AC gets four more dashed lines, one a quarter in from each side.
  * Hoops H'07 and H'03 get a dashed circle instead, of the quarter's radius:
- * thirty-six chords of five degrees, ten degrees apart, which is why this is
- * the only drawing routine in the machine that needs a sine.
+ * thirty-six chords of five degrees, ten degrees apart, which is why this
+ * would be the only drawing routine in the machine that needs a sine.
+ *
+ * It is not in V1. H'22CC56, which its eight cases named, is
+ * module_hoop_outline -- the two shared an address, and the original there
+ * tests H'110C8C against H'07 straight after working the rectangle out and
+ * then draws the eight straight lines of the outline. Nor is the routine
+ * anywhere else: CMP.B #H'AC does not occur once in V1's image, and the
+ * only CMP.W #H'0168 is a rotation wrap in a screen handler. The one place
+ * V2 calls it, the tail of module_design_outline, is H'235CE0 in V1, and
+ * that goes straight from H'22CC56 to the H'110CC2 test.
  */
 void module_hoop_marks(void)
 {
@@ -3990,8 +4002,9 @@ void module_design_outline(void)
     draw_line(REG16(0x0011EF18UL), REG16(0x0011EF1AUL),
               REG16(0x0011EF1CUL), REG16(0x0011EF1EUL), LCD_FRAME_A, 0x03);
 
+    /* H'235CE0. V2 draws the marks inside the hoop here as well; this
+     * build has no such routine. */
     module_hoop_outline();
-    module_hoop_marks();
 
     /* The two states that are sewing are the only ones that want the size
      * put up with it. */

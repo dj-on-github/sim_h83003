@@ -807,22 +807,31 @@ void finish_22950C(void)
     REG16(0x001158CCUL) = 0x0000;
 }
 
-/* H'211092. Five more table addresses, then 27 longwords copied out of the
- * table at H'11500E into H'115906. Entry zero is not copied; the loop runs
- * from one. */
+/* NOT IN THIS BUILD, and the body is gone rather than retargeted. V2's
+ * H'211092 writes five table addresses and then copies 27 longwords out of
+ * one of them into H'115906.
+ *
+ * It is the same finding as the six slots at H'119E40 above, one table
+ * further on, and it was doing harm rather than nothing:
+ *
+ *   - H'11B0B8, H'11B0BC, H'11B0C0 and H'11B0C4 -- slots 7 to 10 -- do not
+ *     occur once in V1's image. The four stores were writing V2 addresses
+ *     into V1 RAM, which is what screen_back_out saw: its first act is to
+ *     clear H'11AFE4 for H'7D2 bytes, so all four longwords came back as
+ *     changed in the rebuild and unchanged in the original, where they had
+ *     been nought all along.
+ *   - H'11A666 -- slot 6 -- is read 55 times in V1 and written never. It is
+ *     not a table pointer there at all: H'21A1EC reads four longwords from
+ *     it into H'11A676 and H'11A686, which is a screen being saved.
+ *   - The loop wrote over H'11590A to H'115975, which in this build is the
+ *     slot records themselves -- PAT_A(H'0C) of slot 0 onwards.
+ *
+ * V2's display_init, which is the only caller, has no counterpart in V1's
+ * code map. The three readers of slot 6 and the two of slots 8 and 10 are
+ * reading V2 addresses too, and where V1 keeps what they want is open.
+ */
 void build_tables(void)
 {
-    int i;
-
-    TABLE_SLOT_6 = TABLE_11510E;
-    TABLE_SLOT_7 = TABLE_3D4250;
-    TABLE_SLOT_8 = TABLE_1150D6;
-    TABLE_SLOT_9 = TABLE_115066;
-    TABLE_SLOT_10 = TABLE_115122;
-
-    for (i = 1; i <= 0x1B; i++) {
-        REG32(0x00115906UL + 4 * i) = REG32(TABLE_SLOT_9 + 4 * i);
-    }
 }
 
 /* H'20C590. A run-length picture, unpacked into a buffer.

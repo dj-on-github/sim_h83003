@@ -27,18 +27,6 @@ isr_motors_12 feed state=05 target=20
 isr_motors_12 feed state=08 target=20
 isr_motors_12 feed state=09 target=20
 isr_motors_12 needle state=05 target=20
-isr_sci0_txi msg=02 i=00
-isr_sci0_txi msg=02 i=02
-isr_sci0_txi msg=02 i=10
-isr_sci0_txi msg=05 sub=02 i=01
-isr_sci0_txi msg=05 sub=04 i=01
-isr_sci0_txi msg=05 sub=04 i=09
-isr_sci0_txi msg=05 sub=0C i=00
-isr_sci0_txi msg=07 i=00
-isr_sci0_txi msg=0C i=00
-isr_sci0_txi msg=0C i=10
-isr_sci0_txi msg=0E i=01
-isr_sci0_txi state=06
 item_flags_clear
 item_preview cat=01
 item_preview cat=04
@@ -53,8 +41,6 @@ link_claim owner=07 held=00
 link_claim owner=07 held=03
 link_claim owner=07 held=07
 main_menu_screen
-menu_four_screens
-menu_four_ways
 menu_repick
 menu_six_categories
 menu_three_lists
@@ -72,7 +58,6 @@ module_colour_bitmap index=01 second
 module_colour_bitmap index=02 third, moved
 module_colour_bitmap index=03 fourth
 module_colour_check
-module_design_outline
 module_edge_service H'FFFEF7=02
 module_edge_service H'FFFEF7=04
 module_edge_service H'FFFEF7=06
@@ -81,7 +66,6 @@ module_edge_service H'FFFEF7=FF
 module_home_request asked, at five, latch set
 module_hoop_home
 module_hoop_leave
-module_hoop_marks
 module_link_lost
 module_measure_second
 module_pick_screen
@@ -128,7 +112,6 @@ plot_pixel x=3 y=0 colour=3
 plot_pixel x=4 y=0 colour=3
 plot_pixel x=7 y=0 colour=1
 plot_pixel x=8 y=0 colour=3
-queue_add_entry
 queue_advance
 queue_delete_entry
 queue_edit_press
@@ -152,7 +135,6 @@ queue_strip_screen
 redraw_pattern
 scan_items
 screen_back_one
-screen_back_out
 screen_body_08
 screen_body_30
 screen_body_3A

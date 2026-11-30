@@ -418,13 +418,24 @@ void pattern_flags_clear_all(void)
     pattern_take_up(n);
 }
 
-/* H'21C9E4. A screen handed over, with three ways of getting there.
+/* NOT PLACED. A screen handed over, with three ways of getting there.
  *
  * While H'1158DE is up the change is only asked for -- dialog 3 puts the
  * question -- and the only preparation done is for screen H'41. Otherwise
  * H'41 and H'12 both go to the screen properly and everything else only
  * makes itself current, which is what leaves the screen change to whoever
- * asked for it. */
+ * asked for it.
+ *
+ * The six cases that named H'21C9E4 were exercising screen_back_out, which
+ * is the routine there; they are dropped. Where V1 keeps this one, if it
+ * keeps one, is open, and the evidence is against it: H'11588E is written
+ * in exactly two places in V1's image, both inside the H'21C9xx pair, and
+ * both write a flag -- nought in screen_back_out and one at the tail of
+ * pattern_strip_restore. Nothing in the build ever puts a screen number
+ * there, which is the first thing this routine does. The eleven readers
+ * treat it as a flag too.
+ *
+ * Its three call sites are left as they are rather than guessed at. */
 void screen_hand_over(u8 screen)
 {
     REG8(0x0011588EUL) = screen;
@@ -750,24 +761,26 @@ u16 hitbox_run_scroll(u16 first, u16 last)
 
 /* H'21C9E4. Backing out of a sub-screen to the one it was opened from.
  *
- * Four screens know how to do this and the rest do nothing at all. Each
- * names the screen it goes back to -- H'07 and H'45 go to H'02 or H'30
- * depending on which of the two is showing, H'34 and H'36 to H'35 or H'33,
- * H'04 to H'03, H'47 to H'46 -- and then repaints the two panels the
- * sub-screen covered and puts its strip of boxes back into their menu
- * states. H'47 only clears the wide panel and has no boxes to put back.
+ * Four screens know how to do this and the rest do nothing at all. Each is
+ * named by the screen it is *going back to*, not by the one being left:
+ * H'02 and H'30, H'33 and H'35, H'03, and H'46. V2's four arms name H'07
+ * and H'45, H'34 and H'36, H'04 and H'47 -- the screen on the way in -- and
+ * each works out which of a pair to return to from H'115883. V1 asks
+ * nothing: it puts the argument into H'115883 at the end, once, on the way
+ * out of any of the four. The repaints and the boxes are the same either
+ * side; H'46 only clears the wide panel and has no boxes to put back.
  *
- * H'115883 is written before H'219FD4 is called, so what is put away is the
- * screen being *returned to*, not the one being left. That is in the
- * original. */
+ * Two more of V2's are not here -- screen_leave on the screen returned to,
+ * and H'11588E put back up -- and two of V1's are not V2's: finish_22950C,
+ * and H'FFFF into H'FFFEFE. */
 void screen_back_out(u8 screen)
 {
     picker_cursor(0x00);
+    finish_22950C();
     REG8(0x0011588EUL) = 0x00;
+    REG16(0x00FFFEFEUL) = 0xFFFF;
 
-    if (screen == 0x07 || screen == 0x45) {
-        REG8(0x00115883UL) = (u8)((REG8(0x00115883UL) == 0x07) ? 0x02 : 0x30);
-
+    if (screen == 0x02 || screen == 0x30) {
         draw_rect(0x002D, 0x009F, 0x00EB, 0x00C1, LCD_FRAME_A, 2, 1);
         hitbox_set_state(0x001F, 0x0020, 0x02, 0);
         draw_rect(0x0115, 0x009D, 0x013B, 0x00C3, LCD_FRAME_A, 0, 1);
@@ -777,9 +790,7 @@ void screen_back_out(u8 screen)
         hitbox_redraw_run(0x000B, 0x000F);
         hitbox_set_state(0x0012, 0x0015, 0x03, 0);
         hitbox_redraw_run(0x0012, 0x0015);
-    } else if (screen == 0x34 || screen == 0x36) {
-        REG8(0x00115883UL) = (u8)((REG8(0x00115883UL) == 0x36) ? 0x35 : 0x33);
-
+    } else if (screen == 0x33 || screen == 0x35) {
         draw_rect(0x002D, 0x009F, 0x00EB, 0x00C1, LCD_FRAME_A, 2, 1);
         hitbox_set_state(0x001A, 0x001B, 0x02, 0);
         draw_rect(0x0115, 0x009D, 0x013B, 0x00C3, LCD_FRAME_A, 0, 1);
@@ -789,9 +800,7 @@ void screen_back_out(u8 screen)
         hitbox_redraw_run(0x0007, 0x0008);
         hitbox_set_state(0x000F, 0x0012, 0x03, 0);
         hitbox_redraw_run(0x000F, 0x0012);
-    } else if (screen == 0x04) {
-        REG8(0x00115883UL) = 0x03;
-
+    } else if (screen == 0x03) {
         draw_rect(0x002D, 0x009F, 0x00EB, 0x00C1, LCD_FRAME_A, 2, 1);
         hitbox_set_state(0x0024, 0x0025, 0x02, 0);
         draw_rect(0x0115, 0x009D, 0x013B, 0x00C3, LCD_FRAME_A, 0, 1);
@@ -800,16 +809,13 @@ void screen_back_out(u8 screen)
         hitbox_redraw_run(0x0010, 0x0014);
         hitbox_set_state(0x001B, 0x001E, 0x03, 0);
         hitbox_redraw_run(0x001B, 0x001E);
-    } else if (screen == 0x47) {
-        REG8(0x00115883UL) = 0x46;
-
+    } else if (screen == 0x46) {
         draw_rect(0x0004, 0x009D, 0x013B, 0x00EC, LCD_FRAME_A, 0, 1);
     } else {
         return;
     }
 
-    screen_leave(REG8(0x00115883UL), 0x01);
-    REG8(0x0011588EUL) = 0x01;
+    REG8(0x00115883UL) = screen;
 }
 
 /* ---- what a press does --------------------------------------------------

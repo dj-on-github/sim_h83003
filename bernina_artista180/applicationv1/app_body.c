@@ -457,8 +457,18 @@ void menu_category(void)
         REG16(0x0011A6C0UL) = first_item_of_category(0x14, REG32(0x0011A650UL));
 }
 
-/* H'217DB6. Four ways out: three screens by number and H'1A to come back off
- * the stack to H'27. */
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Four ways out: three screens by number and H'1A to come back off the
+ * stack to H'27.
+ *
+ * Nothing in this build calls it, and its first box goes to screen H'4B --
+ * a screen V1 has not got. V1's screen_switch is called with sixty-four
+ * different screen numbers across the image and H'4B is not one of them;
+ * the dispatch stops at H'42. Its seven cases named H'217DB6, which shared
+ * the address with setting_toggle_C7 and is that routine: the original
+ * there lays a two-box toggle out from H'57B0F3 before its hit test. The
+ * cases are dropped. */
 void menu_four_ways(void)
 {
     u16 value = 0, index = 0;
@@ -1241,20 +1251,17 @@ u8 menu_four_screens(void)
 {
     u16 value = 0, index = 0;
 
-    if (touch_hit(0x0001, 0x0004, &value, &index) != 0x03) return 0x00;
+    /* H'215864. Three boxes, not four, and the keys are H'57 to H'59 where
+     * V2's are H'52 to H'54 -- the same five the panel codes have moved by.
+     * V2 has a fourth arm on H'1A that pops the stack and goes back to the
+     * screen H'11A660 remembers; H'2158D4 answers nought and returns. */
+    if (touch_hit(0x0001, 0x0003, &value, &index) != 0x03) return 0x00;
     message_show_held(index);
 
-    if (value == 0x0052) { screen_switch(0x2D, 0x01, 0x00); return 0x01; }
-    if (value == 0x0053) { screen_switch(0x39, 0x01, 0x00); return 0x00; }
-    if (value == 0x0054) { screen_switch(0x0F, 0x01, 0x00); return 0x00; }
+    if (value == 0x0057) { screen_switch(0x2D, 0x01, 0x00); return 0x01; }
+    if (value == 0x0058) { screen_switch(0x39, 0x01, 0x00); return 0x00; }
+    if (value == 0x0059) { screen_switch(0x0F, 0x01, 0x00); return 0x00; }
 
-    if (value == 0x001A) {
-        if (REG8(0x00110D04UL) & 0x80) return 0x00;
-        screen_stack_pop();
-        screen_mark_repaint(REG8(0x0011A660UL));
-        REG16(0x0011A6C0UL) = REG16(0x0011A6CCUL);
-        screen_switch(REG8(0x0011A660UL), 0x01, 0x00);
-    }
     return 0x00;
 }
 

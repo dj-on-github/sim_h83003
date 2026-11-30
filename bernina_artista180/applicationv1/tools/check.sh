@@ -58,6 +58,11 @@ if [ -n "$1" ]; then
         --rebuilt "$IMG" $CAPARG --only "$1"
 else
     out=$(mktemp)
+    # The count is taken BEFORE the run, not after: editing routines.json
+    # while a run is in flight made tally.py compare the cases the run saw
+    # against the cases the file now holds and call a finished run partial.
+    want=$(python3 -c "import json,sys; print(len(json.load(open(sys.argv[1]))['cases']))" \
+           bernina_artista180/applicationv1/routines.json)
     dart run tool/compare_routines.dart \
         bernina_artista180/applicationv1/routines.json \
         --rebuilt "$IMG" $CAPARG > "$out" 2>&1 || true
@@ -68,8 +73,6 @@ else
     # output. One case naming a symbol the build no longer defined once
     # aborted a run at case 1440 of 5355, and a kill later stopped one at
     # 4614, and both times the tally printed the partial count as the answer.
-    want=$(python3 -c "import json,sys; print(len(json.load(open(sys.argv[1]))['cases']))" \
-           bernina_artista180/applicationv1/routines.json)
     python3 bernina_artista180/applicationv1/tools/tally.py "$out" "$want" \
         bernina_artista180/applicationv1/analysis/failing_routines.txt
     cp "$out" /tmp/appv1_cmp.txt
