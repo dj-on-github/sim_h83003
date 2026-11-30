@@ -554,45 +554,49 @@ void motors_off_stepped(void)
     motor_4_off();
 }
 
-void motor_1_pos_FC(void) { REG8(0xFFFED3UL) = 0xFC; REG8(0x00115CA0UL) = 0xFC; }
-void motor_2_pos_FC(void) { REG8(0xFFFED5UL) = 0xFC; REG8(0x00115CA1UL) = 0xFC; }
-void motor_3_pos_FC(void) { REG8(0xFFFED7UL) = 0xFC; REG8(0x00115CA2UL) = 0xFC;
+/* H'208776 */ void motor_1_pos_FC(void) { REG8(0xFFFED3UL) = 0xFC; REG8(0x00115CA0UL) = 0xFC; }
+/* H'20878A */ void motor_2_pos_FC(void) { REG8(0xFFFED5UL) = 0xFC; REG8(0x00115CA1UL) = 0xFC; }
+/* H'20879E */ void motor_3_pos_FC(void) { REG8(0xFFFED7UL) = 0xFC; REG8(0x00115CA2UL) = 0xFC;
                             REG8(0x00115CA3UL) = 0xFC; }
-void motor_4_pos_FC(void) { REG8(0xFFFED1UL) = 0xFC; REG8(0x00115CA4UL) = 0xFC; }
+/* H'2087B8 */ void motor_4_pos_FC(void) { REG8(0xFFFED1UL) = 0xFC; REG8(0x00115CA4UL) = 0xFC; }
 
+/* H'2087CC */
 void motors_pos_FC(void)
 {
     motor_1_pos_FC(); motor_2_pos_FC(); motor_3_pos_FC(); motor_4_pos_FC();
 }
 
-void motor_1_pos_FD(void) { REG8(0x00115CA0UL) = 0xFD; }
-void motor_2_pos_FD(void) { REG8(0xFFFED5UL) = 0xFD; REG8(0x00115CA1UL) = 0xFD; }
-void motor_3_pos_FD(void) { REG8(0xFFFED7UL) = 0xFD; REG8(0x00115CA2UL) = 0xFD;
+/* H'2087D6 */ void motor_1_pos_FD(void) { REG8(0x00115CA0UL) = 0xFD; }
+/* H'2087E4 */ void motor_2_pos_FD(void) { REG8(0xFFFED5UL) = 0xFD; REG8(0x00115CA1UL) = 0xFD; }
+/* H'2087F8 */ void motor_3_pos_FD(void) { REG8(0xFFFED7UL) = 0xFD; REG8(0x00115CA2UL) = 0xFD;
                             REG8(0x00115CA3UL) = 0xFD; }
-void motor_4_pos_FD(void) { REG8(0xFFFED1UL) = 0xFD; REG8(0x00115CA4UL) = 0xFD; }
+/* H'208812 */ void motor_4_pos_FD(void) { REG8(0xFFFED1UL) = 0xFD; REG8(0x00115CA4UL) = 0xFD; }
 
+/* H'208826 */
 void motors_pos_FD(void)
 {
     motor_1_pos_FD(); motor_2_pos_FD(); motor_3_pos_FD(); motor_4_pos_FD();
 }
 
-void motor_1_pos_FE(void) { REG8(0x00115CA0UL) = 0xFE; }
-void motor_2_pos_FE(void) { REG8(0xFFFED5UL) = 0xFE; REG8(0x00115CA1UL) = 0xFE; }
-void motor_3_pos_FE(void) { REG8(0xFFFED7UL) = 0xFE; REG8(0x00115CA2UL) = 0xFE;
+/* H'208830 */ void motor_1_pos_FE(void) { REG8(0x00115CA0UL) = 0xFE; }
+/* H'20883E */ void motor_2_pos_FE(void) { REG8(0xFFFED5UL) = 0xFE; REG8(0x00115CA1UL) = 0xFE; }
+/* H'208852 */ void motor_3_pos_FE(void) { REG8(0xFFFED7UL) = 0xFE; REG8(0x00115CA2UL) = 0xFE;
                             REG8(0x00115CA3UL) = 0xFE; }
-void motor_4_pos_FE(void) { REG8(0xFFFED1UL) = 0xFE; REG8(0x00115CA4UL) = 0xFE; }
+/* H'20886C */ void motor_4_pos_FE(void) { REG8(0xFFFED1UL) = 0xFE; REG8(0x00115CA4UL) = 0xFE; }
 
+/* H'208880 */
 void motors_pos_FE(void)
 {
     motor_1_pos_FE(); motor_2_pos_FE(); motor_3_pos_FE(); motor_4_pos_FE();
 }
 
-void motor_1_pos_FF(void) { REG8(0xFFFED3UL) = 0xFF; REG8(0x00115CA0UL) = 0xFF; }
-void motor_2_pos_FF(void) { REG8(0xFFFED5UL) = 0xFF; REG8(0x00115CA1UL) = 0xFF; }
-void motor_3_pos_FF(void) { REG8(0xFFFED7UL) = 0xFF; REG8(0x00115CA2UL) = 0xFF;
+/* H'20888A */ void motor_1_pos_FF(void) { REG8(0xFFFED3UL) = 0xFF; REG8(0x00115CA0UL) = 0xFF; }
+/* H'20889E */ void motor_2_pos_FF(void) { REG8(0xFFFED5UL) = 0xFF; REG8(0x00115CA1UL) = 0xFF; }
+/* H'2088B2 */ void motor_3_pos_FF(void) { REG8(0xFFFED7UL) = 0xFF; REG8(0x00115CA2UL) = 0xFF;
                             REG8(0x00115CA3UL) = 0xFF; }
-void motor_4_pos_FF(void) { REG8(0xFFFED1UL) = 0xFF; REG8(0x00115CA4UL) = 0xFF; }
+/* H'2088CC */ void motor_4_pos_FF(void) { REG8(0xFFFED1UL) = 0xFF; REG8(0x00115CA4UL) = 0xFF; }
 
+/* H'2088E0 */
 void motors_pos_FF(void)
 {
     motor_1_pos_FF(); motor_2_pos_FF(); motor_3_pos_FF(); motor_4_pos_FF();
@@ -792,31 +796,52 @@ void motors_cycle_all(void)
     motor_preset(REG8(0x00119DE1UL));
 }
 
-/* H'209828 and its three neighbours. Wait for one motor to say it is ready,
- * then put it in state 5. Nothing bounds these: they spin until the stepper
- * interrupt writes the byte. */
+/* H'209828, H'20985C, H'209890 and H'2098C4. Wait for one motor to say it is
+ * ready, then put it in state 5. Nothing bounds these: they spin until the
+ * stepper interrupt writes the byte.
+ *
+ * H'20983E and the three like it: each then CLEARS FOUR of its motor's six
+ * step-counter bytes -- +1, +0, +4 and +3 of the block at H'119DEA, and the
+ * blocks are six apart. The port had the spin and the state byte and stopped
+ * there, which left the counters standing. */
 void motor_1_wait_ready(void)
 {
     while (REG8(0xFFFED2UL) != 0x01) { }
     REG8(0xFFFED2UL) = 0x05;
+    REG8(0x00119DEBUL) = 0x00;
+    REG8(0x00119DEAUL) = 0x00;
+    REG8(0x00119DEEUL) = 0x00;
+    REG8(0x00119DEDUL) = 0x00;
 }
 
 void motor_2_wait_ready(void)
 {
     while (REG8(0xFFFED4UL) != 0x01) { }
     REG8(0xFFFED4UL) = 0x05;
+    REG8(0x00119DF1UL) = 0x00;
+    REG8(0x00119DF0UL) = 0x00;
+    REG8(0x00119DF4UL) = 0x00;
+    REG8(0x00119DF3UL) = 0x00;
 }
 
 void motor_3_wait_ready(void)
 {
     while (REG8(0xFFFED6UL) != 0x01) { }
     REG8(0xFFFED6UL) = 0x05;
+    REG8(0x00119DF7UL) = 0x00;
+    REG8(0x00119DF6UL) = 0x00;
+    REG8(0x00119DFAUL) = 0x00;
+    REG8(0x00119DF9UL) = 0x00;
 }
 
 void motor_4_wait_ready(void)
 {
     while (REG8(0xFFFED0UL) != 0x01) { }
     REG8(0xFFFED0UL) = 0x05;
+    REG8(0x00119DFCUL) = 0x00;
+    REG8(0x00119DFBUL) = 0x00;
+    REG8(0x00119DFFUL) = 0x00;
+    REG8(0x00119DFEUL) = 0x00;
 }
 
 /* ---- the foot lift ----------------------------------------------------

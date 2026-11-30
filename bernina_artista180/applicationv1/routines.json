@@ -148534,6 +148534,145 @@
    "rebuilt": {
     "symbol": "_module_design_outline"
    }
+  },
+  {
+   "name": "motor_1_wait_ready (the motor already ready)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED2:1": "01",
+    "119DEA:6": "5A"
+   },
+   "original": {
+    "addr": "209828"
+   },
+   "rebuilt": {
+    "symbol": "_motor_1_wait_ready"
+   },
+   "steps": 200000
+  },
+  {
+   "name": "motor_1_wait_ready (the counters standing high)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED2:1": "01",
+    "119DEA:6": "FF"
+   },
+   "original": {
+    "addr": "209828"
+   },
+   "rebuilt": {
+    "symbol": "_motor_1_wait_ready"
+   },
+   "steps": 200000
+  },
+  {
+   "name": "motor_2_wait_ready (the motor already ready)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED4:1": "01",
+    "119DF0:6": "5A"
+   },
+   "original": {
+    "addr": "20985C"
+   },
+   "rebuilt": {
+    "symbol": "_motor_2_wait_ready"
+   },
+   "steps": 200000
+  },
+  {
+   "name": "motor_2_wait_ready (the counters standing high)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED4:1": "01",
+    "119DF0:6": "FF"
+   },
+   "original": {
+    "addr": "20985C"
+   },
+   "rebuilt": {
+    "symbol": "_motor_2_wait_ready"
+   },
+   "steps": 200000
+  },
+  {
+   "name": "motor_3_wait_ready (the motor already ready)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED6:1": "01",
+    "119DF6:6": "5A"
+   },
+   "original": {
+    "addr": "209890"
+   },
+   "rebuilt": {
+    "symbol": "_motor_3_wait_ready"
+   },
+   "steps": 200000
+  },
+  {
+   "name": "motor_3_wait_ready (the counters standing high)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED6:1": "01",
+    "119DF6:6": "FF"
+   },
+   "original": {
+    "addr": "209890"
+   },
+   "rebuilt": {
+    "symbol": "_motor_3_wait_ready"
+   },
+   "steps": 200000
+  },
+  {
+   "name": "motor_4_wait_ready (the motor already ready)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED0:1": "01",
+    "119DFB:6": "5A"
+   },
+   "original": {
+    "addr": "2098C4"
+   },
+   "rebuilt": {
+    "symbol": "_motor_4_wait_ready"
+   },
+   "steps": 200000
+  },
+  {
+   "name": "motor_4_wait_ready (the counters standing high)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED0:1": "01",
+    "119DFB:6": "FF"
+   },
+   "original": {
+    "addr": "2098C4"
+   },
+   "rebuilt": {
+    "symbol": "_motor_4_wait_ready"
+   },
+   "steps": 200000
+  },
+  {
+   "name": "service_motor_home (every motor ready)",
+   "boot": 1900000,
+   "fill": {
+    "FFFED2:1": "01",
+    "FFFED4:1": "01",
+    "FFFED6:1": "01",
+    "FFFED0:1": "01",
+    "FFFEC5:1": "00",
+    "119DEA:20": "77"
+   },
+   "original": {
+    "addr": "2091D6"
+   },
+   "rebuilt": {
+    "symbol": "_service_motor_home"
+   },
+   "steps": 2000000
   }
  ],
  "fills": {

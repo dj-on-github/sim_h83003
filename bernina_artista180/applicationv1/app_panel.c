@@ -2742,8 +2742,11 @@ u8 panel_marks_screen(u8 fresh)
     return 0x00;
 }
 
-/* H'236812 and the six beside it. The hoop nudged one step, one routine per
- * direction.
+/* H'2367C6, H'236812, H'236850, H'23689C, H'2368DA, H'236916, H'236962 and
+ * H'2369A0. The hoop nudged one step, one routine per direction. They do not
+ * sit in direction order: the address on each wrapper below says which is
+ * which, and the direction number it passes is the message's own.
+ *
  *
  * All seven are the same: the link waited for, the module told which way to
  * go through H'115C49, and the offsets moved to match. The direction number
@@ -2769,13 +2772,13 @@ static void module_hoop_nudge(u8 dir, signed char dx, signed char dy)
     hoop_offsets_draw();
 }
 
-void module_hoop_up(void)         { module_hoop_nudge(0x01,  0, -1); }
-void module_hoop_up_right(void)   { module_hoop_nudge(0x02,  1, -1); }
-void module_hoop_right(void)      { module_hoop_nudge(0x03,  1,  0); }
-void module_hoop_down_right(void) { module_hoop_nudge(0x04,  1,  1); }
-void module_hoop_down(void)       { module_hoop_nudge(0x05,  0,  1); }
-void module_hoop_down_left(void)  { module_hoop_nudge(0x06, -1,  1); }
-void module_hoop_left(void)       { module_hoop_nudge(0x07, -1,  0); }
+/* H'236812 */ void module_hoop_up(void)         { module_hoop_nudge(0x01,  0, -1); }
+/* H'236850 */ void module_hoop_up_right(void)   { module_hoop_nudge(0x02,  1, -1); }
+/* H'2368DA */ void module_hoop_right(void)      { module_hoop_nudge(0x03,  1,  0); }
+/* H'2369A0 */ void module_hoop_down_right(void) { module_hoop_nudge(0x04,  1,  1); }
+/* H'236962 */ void module_hoop_down(void)       { module_hoop_nudge(0x05,  0,  1); }
+/* H'236916 */ void module_hoop_down_left(void)  { module_hoop_nudge(0x06, -1,  1); }
+/* H'23689C */ void module_hoop_left(void)       { module_hoop_nudge(0x07, -1,  0); }
 
 /* H'2135FA. One of three pictures down the left edge, in its "on" or "off"
  * form. */
