@@ -110,12 +110,33 @@ H'115896 and paint different boxes. The routine itself has twelve cases of
 its own, all passing, because a case that enters it directly finds H'FFFF
 in the slot on both sides.
 
-Four bytes differ in each of the three, and all four follow from the one
-index: H'115896 and H'115897 are the index itself, and H'10C41A and
-H'117972 are the two box bytes the two values pick. Nothing is excluded to
-make them pass -- there is no value to match, and hiding the difference
-would hide the one place left in the tree where the two builds really do
-behave differently.
+Four bytes differ in each of the three. Two of them are the index word
+itself: H'115896 and H'115897 are where `message_show_held` stores its
+argument. The other two, H'10C41A and H'117972, are each written once by a
+single instruction on ONE side only -- H'20E0FE on the original's side and
+nothing at all on the rebuild's for the first, the other way about for the
+second -- and they follow from the same garbage. By what path is NOT
+established: deriving them from `hitbox_set_state`'s stride gives
+H'0DD448 and H'0E89A0, and neither side writes those, so the arithmetic
+that would explain them is not the arithmetic that produces them. An
+earlier version of this paragraph said flatly that they were "the two box
+bytes the two values pick", which is more than has been shown.
+
+Nothing is EXCLUDED to make them pass. Instead the three cases pin the
+difference: `"expectDiffer"` names those four addresses and the value the
+ORIGINAL leaves at each, and a case passes only when the differing set is
+exactly those four with exactly those values on V1's side. So the other
+29,883 bytes each of those cases writes are asserted as they always should
+have been, the four are recorded in the spec rather than re-derived from a
+failure every run, and a fifth address -- or a change in V1's side --
+fails. The rebuild's values are printed but not pinned, because gcc's frame
+garbage moves with codegen while V1's cannot move at all.
+
+The garbage also cannot be equalised, which was tested rather than
+assumed: filling the whole frame region with H'00, and again with H'5A,
+leaves both values exactly as they were, so what each side reads is written
+during the routine by its own drawing and not left lying in the stack
+beforehand.
 
 ### Reading the figures
 

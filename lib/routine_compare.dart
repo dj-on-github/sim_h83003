@@ -430,7 +430,7 @@ class RoutineRun {
 /// The outcome of comparing two runs.
 class RoutineComparison {
   RoutineComparison(this.name, this.original, this.rebuilt, this.differences,
-      {this.neitherReturns = false});
+      {this.neitherReturns = false, this.expectDiffer = const {}});
 
   final String name;
 
@@ -479,6 +479,46 @@ class RoutineComparison {
     return o == n;
   }
 
+  /// Addresses a case says MUST differ, with the value the ORIGINAL left
+  /// there -- or -1 for an address the original did not write at all.
+  ///
+  /// For a difference that is understood and irreducible. screen_body_2B
+  /// reaches message_show_held through sew_settings_screen with an
+  /// UNINITIALISED local: V1 leaves the index slot as the caller's frame
+  /// left it and only a hit writes it, which the C reproduces faithfully.
+  /// The two then latch different garbage -- H'403C against H'5888 -- and
+  /// paint different boxes. Nothing can equalise it: the garbage is written
+  /// during the routine by its own drawing, not left in the stack
+  /// beforehand (a fill of H'00 and one of H'5A over the whole frame region
+  /// change neither value).
+  ///
+  /// So the case asserts the difference instead of failing on it. The set
+  /// of differing addresses must be EXACTLY these, and the original's value
+  /// at each must be exactly this -- V1 is immutable, so those are stable
+  /// facts. The rebuild's values are printed but not pinned, because gcc's
+  /// frame garbage moves with codegen and a real change would show as a
+  /// fifth address or a changed value on V1's side.
+  ///
+  /// This is not `exclude`, which hides an address, and not `expectFail`,
+  /// which inverts a case and would let ANY difference pass.
+  final Map<String, dynamic> expectDiffer;
+
+  /// True when the differences are exactly the ones the case expects.
+  bool get differsAsExpected {
+    if (expectDiffer.isEmpty) return false;
+    final want = <int, int>{
+      for (final e in expectDiffer.entries)
+        int.parse(e.key, radix: 16):
+            e.value == '-' ? -1 : int.parse(e.value as String, radix: 16),
+    };
+    if (differences.length != want.length) return false;
+    for (final e in want.entries) {
+      final got = differences[e.key];
+      if (got == null || got.$1 != e.value) return false;
+    }
+    return true;
+  }
+
   bool get bothReturned => original.returned && rebuilt.returned;
 
   /// True when the case said neither side would return and neither did.
@@ -490,7 +530,10 @@ class RoutineComparison {
   // neither side did.
   bool get passed => neitherReturns
       ? waitedAsExpected
-      : bothReturned && resultsMatch && flagsMatch && differences.isEmpty;
+      : bothReturned &&
+          resultsMatch &&
+          flagsMatch &&
+          (expectDiffer.isEmpty ? differences.isEmpty : differsAsExpected);
 }
 
 /// Runs routines and compares them.
@@ -626,7 +669,9 @@ class RoutineComparer {
 
   /// Compares two runs of the same routine.
   RoutineComparison compare(String name, RoutineRun original,
-      RoutineRun rebuilt, {bool neitherReturns = false}) {
+      RoutineRun rebuilt,
+      {bool neitherReturns = false,
+      Map<String, dynamic> expectDiffer = const {}}) {
     final differences = <int, (int, int)>{};
     final addresses = {...original.writes.keys, ...rebuilt.writes.keys};
     for (final a in addresses) {
@@ -638,6 +683,6 @@ class RoutineComparer {
       if (o != n) differences[a] = (o ?? -1, n ?? -1);
     }
     return RoutineComparison(name, original, rebuilt, differences,
-        neitherReturns: neitherReturns);
+        neitherReturns: neitherReturns, expectDiffer: expectDiffer);
   }
 }

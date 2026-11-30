@@ -343,6 +343,8 @@ void main(List<String> args) {
   var passed = 0, failed = 0, skipped = 0;
   // Passes that are cases waiting for ever on purpose.
   var waited = 0;
+  // Passes that are expected, pinned differences.
+  var differed = 0;
 
   for (final raw in spec['cases'] as List) {
     final c = raw as Map<String, dynamic>;
@@ -474,9 +476,14 @@ void main(List<String> args) {
         rebuiltSide, seed, afterSeed: inputs.applyTo);
     // A case may say both sides are expected to sit in a wait for ever.
     final neitherReturns = c['neitherReturns'] == true;
-    final result =
-        comparer.compare(name, a, b, neitherReturns: neitherReturns);
+    // A case may say which addresses MUST differ, for a difference that is
+    // understood and cannot be equalised.
+    final expectDiffer =
+        c['expectDiffer'] as Map<String, dynamic>? ?? const {};
+    final result = comparer.compare(name, a, b,
+        neitherReturns: neitherReturns, expectDiffer: expectDiffer);
     if (neitherReturns && result.passed) waited++;
+    if (expectDiffer.isNotEmpty && result.passed) differed++;
 
     if (Platform.environment['COMPARE_SHOW_FLAGS'] != null) {
       print('  [flags] $name original=${flagNames(a.flags ?? 0)} '
@@ -504,6 +511,10 @@ void main(List<String> args) {
       continue;
     }
     print('  FAIL  $name');
+    if (expectDiffer.isNotEmpty) {
+      print('        the case expects ${expectDiffer.length} addresses to '
+          'differ and ${result.differences.length} did');
+    }
     if (neitherReturns) {
       // The case said neither side would come back, so the news is that
       // one of them did.
@@ -558,6 +569,10 @@ void main(List<String> args) {
   if (waited > 0) {
     print('$waited of the passes are cases that wait for ever, as they say '
         'they will');
+  }
+  if (differed > 0) {
+    print('$differed of the passes are cases whose difference is pinned and '
+        'came out exactly as pinned');
   }
   exit(failed == 0 ? 0 : 1);
 }

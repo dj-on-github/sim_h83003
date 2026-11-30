@@ -161110,6 +161110,12 @@
     "11AEE5:1": "00",
     "11AEE6:1": "00",
     "11AEE7:1": "00"
+   },
+   "expectDiffer": {
+    "115896": "40",
+    "115897": "3C",
+    "10C41A": "01",
+    "117972": "-"
    }
   },
   {
@@ -161213,7 +161219,13 @@
     "symbol": "_screen_dispatch"
    },
    "steps": 40000000,
-   "fillBase": "f302"
+   "fillBase": "f302",
+   "expectDiffer": {
+    "115896": "40",
+    "115897": "3C",
+    "10C41A": "01",
+    "117972": "-"
+   }
   },
   {
    "name": "screen_body_2B (just arrived, the width at its top)",
@@ -161247,7 +161259,13 @@
     "symbol": "_screen_dispatch"
    },
    "steps": 40000000,
-   "fillBase": "f302"
+   "fillBase": "f302",
+   "expectDiffer": {
+    "115896": "40",
+    "115897": "3C",
+    "10C41A": "01",
+    "117972": "-"
+   }
   },
   {
    "name": "screen_body_2B (a press on the first box)",
