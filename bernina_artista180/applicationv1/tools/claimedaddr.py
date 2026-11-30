@@ -144,12 +144,17 @@ def main():
                 if code:
                     a = code[0]
                     kind, why = classify(d, a)
+                    # The "comment says so" test reads EVERY block since the
+                    # last line of code, not just the one the address came
+                    # out of: the UNREACHABLE note is nearly always a
+                    # paragraph of its own above the address line.
                     rows.append((kind, os.path.basename(path), i + 1,
                                  m.group(1), a, why,
-                                 'NOT PLACED' in text or
-                                 'UNREACHABLE' in text or
-                                 'NO V1 ADDRESS' in text or
-                                 'ADDRESS IS RIGHT' in text))
+                                 'NOT PLACED' in every or
+                                 'UNREACHABLE' in every or
+                                 'NOT AN ENTRY' in every or
+                                 'NO V1 ADDRESS' in every or
+                                 'ADDRESS IS RIGHT' in every))
             if s and not s.startswith('*'):
                 blocks = []
     order = {'filler': 0, 'rts': 1, 'v2code': 2, 'unreached': 3,

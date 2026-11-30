@@ -1153,6 +1153,11 @@ void pattern_defaults_load(void)
 
 /* H'2023DC. The companion of pattern_variant_flag: the same search, but for
  * the variants whose bit 6 is clear, and a different default table. */
+/* NOT PLACED. H'2023DC is the address applicationv2's comment for this routine
+ * claims, which means the port's model never translated it -- and the two
+ * images put almost nothing in the same place, so it is V2's. In V1 it is
+ * a bare BRA into H'2024F8. tools/v2addr.py is what finds these. */
+
 u8 pattern_variant_flag_b(u16 n)
 {
     u8 out = 0;

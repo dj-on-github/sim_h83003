@@ -922,3 +922,47 @@ runs. The two shapes they come in:
 Neither costs coverage: screen_touch, screen_action and module_busy all run
 every byte they have. What it costs is the meaning of the figures, which is
 why the tool exists.
+
+## Seven addresses the translation never touched
+
+This tree was made by copying ../applicationv2 and translating the
+addresses. A doc comment that still names the SAME address as V2's comment
+for the same routine is one the translation missed -- and since the two
+images put almost nothing in the same place, such an address is V2's.
+tools/v2addr.py compares the two trees' claims directly.
+
+tools/claimedaddr.py already catches the ones that land outside V1's code
+or on filler. These are the ones that land on real V1 code, so nothing else
+sees them:
+
+    item_preview_pattern   H'212960   the middle of a routine that loads
+                                      H'119E40 and stores through it
+    module_number_label    H'230BEC   a run of POP.W, so somebody's tail
+    pattern_variant_flag_b H'2023DC   a bare BRA into H'2024F8
+    queue_record_set       H'206732   two stores into H'119DC0 and H'119DBF
+    stitch_params_set      H'206732   the same address, claimed twice
+    picker_pos_low         H'22B38C   a word store into H'110C8A, in the
+                                      link code
+    module_panel_screen    H'22EBCC   corrected to H'227520, which is
+                                      where its own cases call it
+
+Three cases named picker_pos_low's address and none of them returned, which
+is how that one was noticed by hand; six queue getters went the same way
+earlier. The tool finds them in a second instead.
+
+Two things the tool needed before it was worth reading, and both are the
+same mistake read twice:
+
+  * the address has to come out of the comment block IMMEDIATELY above the
+    routine, not the first one since the last line of code. A section
+    header -- "Seven routines from the top of H'21DD14" -- was otherwise
+    read as a claim about every routine under it, which is how
+    module_is_idle's own H'242C44 stayed hidden.
+  * the "comment says so" test has to read EVERY block, because the
+    UNREACHABLE note is nearly always a paragraph of its own above the
+    address line. Without that, 46 routines that say exactly what is wrong
+    with their address were reported as saying nothing.
+
+A comment naming a SECOND code address is left alone: "H'207278, not V2's
+H'209FB0" is config_to_eeprom's, where the V2 address is in the text only
+to say what it is not.

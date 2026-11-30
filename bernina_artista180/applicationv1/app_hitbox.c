@@ -56,6 +56,11 @@ void item_preview_stitch(u16 item)
 
 /* H'212960. A whole-pattern picture: the same scratch buffer, copied out the
  * right way up and put further to the right. */
+/* NOT PLACED. H'212960 is the address applicationv2's comment for this routine
+ * claims, which means the port's model never translated it -- and the two
+ * images put almost nothing in the same place, so it is V2's. In V1 it is
+ * the middle of a routine that loads H'119E40 and stores through it. tools/v2addr.py is what finds these. */
+
 void item_preview_pattern(u16 item)
 {
     short sy, dy, sx, dx;

@@ -5447,7 +5447,7 @@ static void module_panel_start(u16 index)
         if (REG8(0x00110CCCUL) == 0) REG8(0x00110CDFUL) = 0x01;
 }
 
-/* H'22EBCC. Screen H'23's press: the module's sewing panel, seven boxes.
+/* H'227520. Screen H'23's press: the module's sewing panel, seven boxes.
  *
  * V3's has eleven, and the four it has on top of these are a second way out,
  * the two keys that walk the three speed bytes at H'114DBE, and the one that
@@ -5471,6 +5471,10 @@ static void module_panel_start(u16 index)
  *
  * V3 dispatches this screen with an if-chain and this build with a jump
  * table of seven, which is why so little of it lines up.
+ *
+ * H'227520, which is where the cases call it. The H'22EBCC this comment
+ * used to open with is the address applicationv2's comment claims, so the
+ * port never translated it; tools/v2addr.py is what noticed.
  */
 void module_panel_screen(void)
 {
@@ -6488,6 +6492,11 @@ void module_stitch_marks_clear(void)
  * anything but nought -- the character at H'6D in this font put in a second
  * box sixty-two pixels to its left. H'11EEF9 is cleared first so that a
  * shorter number cannot leave a digit of the last one behind it. */
+/* NOT PLACED. H'230BEC is the address applicationv2's comment for this routine
+ * claims, which means the port's model never translated it -- and the two
+ * images put almost nothing in the same place, so it is V2's. In V1 it is
+ * a run of POP.W instructions, so the tail of something else. tools/v2addr.py is what finds these. */
+
 void module_number_label(short n, u16 x0, u16 y0, u16 x1, u16 y1, u16 mark)
 {
     REG8(0x0011EEF9UL) = 0x00;

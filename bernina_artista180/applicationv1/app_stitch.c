@@ -224,6 +224,11 @@ u8 stitch_param_7(u16 n, u8 use_working)
  * The leading argument is a mark: when it is set, something elsewhere is
  * told the pattern has been edited.
  */
+/* NOT PLACED. H'206732 is the address applicationv2's comment for this routine
+ * claims, which means the port's model never translated it -- and the two
+ * images put almost nothing in the same place, so it is V2's. In V1 it is
+ * two stores into H'119DC0 and H'119DBF, and queue_record_set claims the same address. tools/v2addr.py is what finds these. */
+
 void stitch_params_set(u8 mark, u16 n,
                        u8 f1, u8 v1, u8 f2, u8 v2, u8 f3, u8 v3,
                        u8 f4, u8 v4, u8 f5, u8 v5, u8 f6, u8 v6,
