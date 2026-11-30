@@ -133887,7 +133887,7 @@
    "fillBase": "f576"
   },
   {
-   "name": "screen_body_18 (just arrived)",
+   "name": "screen_body_18 (just arrived, the lists empty)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -133903,8 +133903,12 @@
    },
    "fillBase": "f427",
    "fill": {
-    "115892:1": "01"
-   }
+    "115892:1": "01",
+    "119E48:2A": "00",
+    "11171A:22": "00",
+    "111734:22": "00"
+   },
+   "steps": 40000000
   },
   {
    "name": "screen_body_18 (a plain pass)",

@@ -754,13 +754,55 @@ knowing about:
     hitbox_fill_from_list does not draw a bitmap for. hitbox_reset_all
     runs first and puts the styles back, so this sets nothing.
 
-What has NOT been tried is pinning H'11A666, the four longwords the block
-copies the picture descriptor into, and whatever the pattern branch reaches
-through ITEM_TABLE + H'18 * pattern + 8. Both are candidates; the stack
-says the draw is the direct call from hitbox_fill_from_list rather than
-the one under hitbox_set_state, which points at the second.
+### What unlocked one of them, and why the first try failed
 
-Until then these nine are a known population and their lay-out arms are
+screen_body_18 now runs all 502 of its bytes and its lay-out case passes.
+The sink was the pattern branch of hitbox_fill_from_list, which takes the
+bitmap from ITEM_TABLE + H'18 * pattern + 8 -- a longword nobody had set
+up -- so an EMPTY list, where every box falls into the grey arm and
+nothing is drawn, makes the whole block cheap.
+
+The first attempt at that did nothing, and the reason is a property of the
+fills worth knowing: every base sets its lists up BYTE BY BYTE after its
+own blanket zero. f427 has
+
+    119E48:40  00        <- the blanket
+    ...
+    119E49:1   14        <- the length, twenty
+    119E4A:1   00
+    119E4B:1   02        <- the entries
+    ...
+
+and composeFill keeps a key the base already has IN ITS PLACE. So adding
+`119E48:40` again to a case replaces the blanket where it stands, near the
+front, and the per-byte set-up after it puts the list straight back. The
+key has to be one the base does NOT have, so that it lands at the END:
+
+    "119E48:2A": "00"
+
+A width the base never uses is enough, and the case is self-explaining.
+
+### The eight that are still out of reach
+
+The same three keys on the other eight move the sink rather than removing
+it. screen_body_30's goes from
+
+    _screen_body_30 _hitbox_fill_from_list _bitmap_draw
+
+to
+
+    _screen_body_30 _panel_strip_choose _hitbox_fill_from_list
+    _hitbox_set_state _hitbox_face _draw_rect _draw_hline
+
+with mem_fill at 51% -- a rectangle being filled over an area no box has.
+The geometry is already zero in those cases (the base's own blanket covers
+it and the per-byte set-up only names a few boxes), and zeroing it again
+changes the run not at all: the profile comes back identical to the step.
+So the area comes from somewhere else -- draw_rect with x1 below x0, most
+likely, which would underflow its loop -- and that is where the next
+attempt should start.
+
+Until then these eight are a known population and their lay-out arms are
 unverified. Do NOT raise their budgets: four hundred million steps on both
 sides is twenty minutes of a full run for one case, and it does not
 finish.
