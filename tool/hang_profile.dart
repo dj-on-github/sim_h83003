@@ -30,7 +30,10 @@ Map<String, int> loadSymbols(String path) {
   final out = <String, int>{};
   for (final line in File(path).readAsLinesSync()) {
     final parts = line.trim().split(RegExp(r'\s+'));
-    if (parts.length == 3) {
+    // Only the text symbols. The debug sections put .LLST2 and
+    // .Ldebug_abbrev0 at dozens of addresses with type N, and a nearest-
+    // symbol lookup that counts them names every routine after one of them.
+    if (parts.length == 3 && (parts[1] == 'T' || parts[1] == 't')) {
       final addr = int.tryParse(parts[0], radix: 16);
       if (addr != null) out[parts[2]] = addr;
     }
@@ -133,7 +136,9 @@ void main(List<String> argv) {
         hi = mid - 1;
       }
     }
-    return best < 0 ? 0 : sorted[best];
+    // No symbol below this pc at all: bucket by page, so a run that has
+    // left the application shows as an address rather than as symbol nought.
+    return best < 0 ? (pc & ~0xFF) : sorted[best];
   }
 
   final c = (spec['cases'] as List)

@@ -3376,6 +3376,13 @@ void module_start_step(u8 code)
             u8 count;
 
             if (module_hoop_sewable() == 0) return;
+            /* H'104071 is NOT one of V1's bytes: V1's H'0FFFF6 is V2's
+             * H'104070 and its H'0FFFF7 is V2's H'104072, so V2's H'104071
+             * has no counterpart and nothing in V1 writes it. Left as it
+             * stands because H'23C0C4, the address this routine claims, is
+             * a run of NOPs in V1 -- the pairing wants settling before the
+             * byte does. module_measure_first, which had the same gate, is
+             * placed and does not. */
             count = (REG8(0x00104071UL) == 0x01) ? REG8(0x000FFFF4UL)
                                                  : REG8(0x000FFFF5UL);
             if (count == 0) return;
@@ -3417,61 +3424,48 @@ void module_start_step(u8 code)
     REG8(0x0011F35BUL) = 0x00;
 }
 
-/* H'23155E and H'2314EC. The two corners of the hoop measured.
+/* H'23155E, screen H'20's box three, and it is ONE INSTRUCTION: RTS.
  *
- * Both send a run of messages with a wait between each, which is why only
- * the ways they turn back are covered by cases: once a message has gone out,
- * only the link's own interrupt ends the wait.
- */
+ * H'227BF0 is the JSR, so the pairing is not in doubt -- the arm that
+ * V2 sends to its own measure-the-second-corner routine goes here, and here
+ * is an empty stub. V1 does the whole measurement in the box-four routine
+ * below and leaves box three doing nothing.
+ *
+ * The port had V2's body: six waits on the link with three messages sent
+ * between them, and a gate on H'104071, which is not one of V1's bytes at
+ * all -- V1's H'0FFFF6 is V2's H'104070 and its H'0FFFF7 is V2's H'104072,
+ * so V2's H'104071 has no counterpart. With the gate reading an address
+ * nothing writes, the C fell into the first wait and stayed there: that is
+ * the "already measured" case's hang, and the wait cannot end in a
+ * comparison run because there is no module to answer. */
 void module_measure_second(void)
 {
-    if (!(REG8(0x00110C8FUL) & 0x02)) return;
-    if (REG8(0x00104071UL) == 0x04) return;
-
-    while (module_link_quiet() == 0) rom_host_service();
-
-    module_box34_pick(0x01);
-    REG8(0x0011EEC3UL) = 0x03;
-    REG8(0x00115C4FUL) = 0x18;
-    link_send_start();
-    while (link_idle3() == 0) rom_host_service();
-
-    REG8(0x0011EEC3UL) = 0x03;
-    REG8(0x00115C4FUL) = 0x06;
-    link_send_start();
-    while (link_idle3() == 0) rom_host_service();
-
-    REG8(0x0011EEC3UL) = 0x03;
-    REG8(0x00115C4FUL) = 0x09;
-    link_send_start();
-    while (link_idle3() == 0) rom_host_service();
-
-    REG8(0x000FFFF6UL) = 0x00;
-    REG8(0x00104071UL) = 0x04;
-    module_colours_show();
-    /* V3 clears H'104077 and H'100039 here. This build has neither: the
-     * store is not in its code and H'100039 is not one of its bytes. */
 }
 
+/* H'2314EC, screen H'20's box four: the hoop measured.
+ *
+ * Which of the two corner boxes is picked is bit 0 of H'110C8F -- set means
+ * box nought, clear means box one -- and then ONE message goes out, code
+ * H'06, with a wait either side of it. The first wait is the two receive
+ * flags; the second adds the H'21 mask on H'110C8E, which is link_idle3.
+ * H'0FFFF6 is put down and the colours are shown.
+ *
+ * V2's is H'241B36 and is a different routine: a gate on bit 1 of H'110C8F,
+ * a gate on H'104071, a link_claim of H'18, codes H'17, H'06 and H'09 with
+ * a wait after each, a test of H'110CB8's top three bits that calls the
+ * other half and claims H'11, and H'104071 left at H'01. The port had all
+ * of it. None of it is here.
+ *
+ * Its three cases are "the original did not return": the original's second
+ * wait cannot end without the link, so they cannot pass whatever the C
+ * does.
+ */
 void module_measure_first(void)
 {
-    if (!(REG8(0x00110C8FUL) & 0x02)) return;
-    if (REG8(0x00104071UL) == 0x01) return;
-    if (!(REG8(0x00110C8FUL) & 0x01)) { (void)link_claim(0x18); return; }
+    module_box34_pick((u8)((REG8(0x00110C8FUL) & 0x01) ? 0x00 : 0x01));
 
-    while (module_link_quiet() == 0) rom_host_service();
-
-    module_box34_pick(0x00);
-    REG8(0x0011EEC3UL) = 0x03;
-    REG8(0x00115C4FUL) = 0x17;
-    link_send_start();
-    while (link_idle3() == 0) rom_host_service();
-
-    if ((u8)(REG8(0x00110CB8UL) & 0xE0) != 0x40) {
-        REG8(0x00104071UL) = 0x01;
-        module_measure_second();
-        (void)link_claim(0x11);
-        return;
+    while (REG8(0x0011EEC0UL) != 0 || REG8(0x0011EED8UL) != 0) {
+        rom_host_service();
     }
 
     REG8(0x0011EEC3UL) = 0x03;
@@ -3479,16 +3473,8 @@ void module_measure_first(void)
     link_send_start();
     while (link_idle3() == 0) rom_host_service();
 
-    REG8(0x0011EEC3UL) = 0x03;
-    REG8(0x00115C4FUL) = 0x09;
-    link_send_start();
-    while (link_idle3() == 0) rom_host_service();
-
     REG8(0x000FFFF6UL) = 0x00;
-    REG8(0x00104071UL) = 0x01;
     module_colours_show();
-    /* V3 clears H'104077 and H'100039 here. This build has neither: the
-     * store is not in its code and H'100039 is not one of its bytes. */
 }
 
 /* H'229546 and H'22829C. The two ways the hoop's own numbers are shown.
@@ -4296,6 +4282,12 @@ void module_screen_tick(void)
             module_hoop_outline();
         }
         module_area_save();
+        /* H'236250 is module_colours_show, box one picked, box nought
+         * picked, and then bit 4 of H'110C8E when H'110CBC is up -- four
+         * things. Everything else here is V2's, H'104071 included, and
+         * H'104071 is not one of V1's bytes at all. Not corrected: the
+         * whole arm wants reading against H'236276 and its neighbours
+         * first, and no case covers it. */
         if (REG8(0x00110C8FUL) & 0x02) {
             if (REG8(0x00104071UL) == 0x01) module_box34_pick(0x00);
             else                            module_box34_pick(0x01);
