@@ -1526,18 +1526,22 @@ void module_link_lost(void)
     if (state == 0x00 || state == 0x05) {
         module_buffers_clear();
 
+        /* H'22870E and H'228754 are both MOV.B #H'01 into H'110CDB, where
+         * V2 calls H'2448D0 with H'05 -- the owner mechanism the C has as
+         * link_claim. Whatever that routine does in V2, what V1 does in
+         * this slot is raise H'110CDB. */
         if (REG8(0x00110C8FUL) & 0x01) {
             REG8(0x00110CB2UL) = 0x01;
             REG8(0x00110CBFUL) = 0x00;
             REG8(0x00110CCCUL) = 0x01;
-            link_claim(0x05);
+            REG8(0x00110CDBUL) = 0x01;
             screen_switch(0x14, 0x01, 0x00);
             REG8(0x00110CD1UL) = 0x01;
             REG8(PAT_B(0x03)) = 0x01;
             REG8(0x00110CC2UL) = 0x03;
         } else {
             REG8(0x00110CB2UL) = 0x01;
-            link_claim(0x05);
+            REG8(0x00110CDBUL) = 0x01;
             REG8(0x00110CBFUL) = 0x00;
             REG8(0x00110CCCUL) = 0x01;
             screen_switch(0x13, 0x01, 0x00);

@@ -28,12 +28,14 @@ u8 module_is_idle(void)
     return 0x01;
 }
 
-/* H'237186. Whether the module will take an order: idle, and the link quiet.
- * The link test is the same one written out twice that H'236360 waits on. */
+/* H'237186. Whether the link is quiet: the same test written out twice and
+ * then a third time, which is what H'236360 waits on.
+ *
+ * TWENTY-THREE instructions, and the first of them reads H'110C8E. V2's
+ * H'247C96 asks H'11A346 and module_is_idle first, so the C answered "not
+ * ready" wherever the module was mid-order; V1 does not read either. */
 u8 module_ready(void)
 {
-    if (REG16(0x0011A346UL) != 0) return 0x00;
-    if (module_is_idle() == 0) return 0x00;
     if ((REG8(0x00110C8EUL) & 0x21) != 0) return 0x00;
     if (REG8(0x0011EEC0UL) != 0) return 0x00;
     if (REG8(0x0011EED8UL) != 0) return 0x00;
@@ -1698,11 +1700,11 @@ u8 module_busy(void)
         if (REG8(0x00110CB3UL) != 0)   busy = 0x01;
         break;
 
+    /* H'234232. Three tests. V2's H'2445E0 asks H'104078 and H'114D71 as
+     * well, and both of those are V2's own step machines. */
     case 0x07:
         if (REG8(0x00110C8EUL) & 0x20) busy = 0x01;
         if (REG8(0x00110CA8UL) != 0)   busy = 0x01;
-        if (REG8(0x000FFFF8UL) != 0)   busy = 0x01;
-        if (REG8(0x00114D71UL) != 0)   busy = 0x01;
         if (module_link_quiet() == 0)  busy = 0x01;
         break;
 
@@ -1723,12 +1725,11 @@ u8 module_busy(void)
         if (REG8(0x00110CBAUL) != 0)   busy = 0x01;
         break;
 
+    /* H'2342B0. One test. V2's H'2446B4 also asks H'114D66 and draws the
+     * switches when it is up; V1 reads neither that byte nor anything else
+     * here, and the state H'0B arm below is the same one test again. */
     case 0x0A:
         if (REG8(0x00110C8EUL) & 0x20) busy = 0x01;
-        if (REG8(0x00110CD3UL) != 0) {
-            module_switches_show();
-            busy = 0x01;
-        }
         break;
 
     default:

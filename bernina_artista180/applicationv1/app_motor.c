@@ -982,8 +982,18 @@ void foot_demand_hold(void)
     REG8(0x00FFFEC1UL) &= (u8)~0x40;
 }
 
+/* H'206BA2. Twenty-three instructions, where V2's H'2098DC is seven: V1
+ * gives the demand back only with the motor stopped and all four step
+ * machines reporting H'01 -- the same four bytes the routine above asks
+ * about -- and V2 gives it back unconditionally. */
 void foot_demand_restore(void)
 {
+    if (REG8(0x00110D04UL) & 0x80) return;
+    if (REG8(0xFFFED0UL) != 0x01) return;
+    if (REG8(0xFFFED2UL) != 0x01) return;
+    if (REG8(0xFFFED4UL) != 0x01) return;
+    if (REG8(0xFFFED6UL) != 0x01) return;
+
     REG8(0x00FFFEC1UL) = REG8(0x00119DC4UL);
     REG8(0x00FFFEF7UL) &= (u8)~0x80;
 }

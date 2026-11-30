@@ -16037,65 +16037,6 @@
    "fillBase": "f233"
   },
   {
-   "name": "link_claim owner=07 held=00",
-   "boot": 1900000,
-   "original": {
-    "addr": "234E36",
-    "regs": {
-     "er6": "07"
-    },
-    "result": "r6l"
-   },
-   "rebuilt": {
-    "symbol": "_link_claim",
-    "regs": {
-     "er0": "07"
-    },
-    "result": "r0l"
-   },
-   "fillBase": "f193"
-  },
-  {
-   "name": "link_claim owner=07 held=03",
-   "boot": 1900000,
-   "fill": {},
-   "original": {
-    "addr": "234E36",
-    "regs": {
-     "er6": "07"
-    },
-    "result": "r6l"
-   },
-   "rebuilt": {
-    "symbol": "_link_claim",
-    "regs": {
-     "er0": "07"
-    },
-    "result": "r0l"
-   },
-   "fillBase": "f193"
-  },
-  {
-   "name": "link_claim owner=07 held=07",
-   "boot": 1900000,
-   "fill": {},
-   "original": {
-    "addr": "234E36",
-    "regs": {
-     "er6": "07"
-    },
-    "result": "r6l"
-   },
-   "rebuilt": {
-    "symbol": "_link_claim",
-    "regs": {
-     "er0": "07"
-    },
-    "result": "r0l"
-   },
-   "fillBase": "f193"
-  },
-  {
    "name": "str_append",
    "boot": 1900000,
    "original": {

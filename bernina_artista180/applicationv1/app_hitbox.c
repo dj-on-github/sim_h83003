@@ -524,8 +524,22 @@ u8 screen_leave_check(u16 *out, u8 forced)
     return 0x03;
 }
 
-/* H'234E36. One owner at a time for the module link: the first caller gets
- * it, and anyone else is refused and left in H'11F334. */
+/* NOT PLACED. V2's is H'2448D0, fourteen instructions. H'234E36, which this
+ * carried and which its three cases were running, is an eighty-seven
+ * instruction state machine on H'110CCF and H'110CBA -- not an owner latch
+ * at all -- so the cases have been dropped.
+ *
+ * One slot is known: module_link_lost calls V2's H'2448D0 with H'05 twice,
+ * and at both of V1's matching points -- H'22870E and H'228754 -- V1 writes
+ * H'01 into H'110CDB instead. Whether that holds at the other nineteen call
+ * sites is not known; the sites themselves are at V2's addresses in this
+ * tree, and the two that have been looked at (H'22C6F2 for module_sizes_flag)
+ * are a different routine in V1, so the call sites want placing before the
+ * mechanism can be settled. H'114D71 is one of the 201 addresses
+ * analysis/unplaced_ram.md leaves at V2's value.
+ *
+ * One owner at a time for the module link: the first caller gets it, and
+ * anyone else is refused and left in H'11F334. */
 u8 link_claim(u8 owner)
 {
     if (REG8(0x00114D71UL) != 0 && REG8(0x00114D71UL) != owner) {
