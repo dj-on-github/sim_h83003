@@ -89,6 +89,10 @@ void main(List<String> argv) {
         composeFill(c, spec['fills'] as Map<String, dynamic>? ?? const {}));
     (c['seed'] as Map<String, dynamic>? ?? const {})
         .forEach((k, v) => cpu.writeB(hex(k), hex(v)));
+    // The peripheral inputs, which no fill can set: see CaseInputs. Without
+    // these a trace takes a different path from the comparison it is meant
+    // to explain.
+    CaseInputs.of(c).applyTo(cpu);
     cpus[which] = cpu;
   }
 

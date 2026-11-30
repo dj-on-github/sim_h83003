@@ -171,6 +171,10 @@ void main(List<String> argv) {
     final cpu = boot(path, bootSteps);
     seedFill(
         cpu, composeFill(c, spec['fills'] as Map<String, dynamic>? ?? const {}));
+    // The peripheral inputs, which no fill can set: see CaseInputs. Without
+    // these a trace takes a different path from the comparison it is meant
+    // to explain.
+    CaseInputs.of(c).applyTo(cpu);
     final side = buildSide(c[which] as Map<String, dynamic>, symbols);
     for (final s in seed) {
       cpu.writeB(s.address, s.value);

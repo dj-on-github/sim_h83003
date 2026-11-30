@@ -230,15 +230,13 @@ void _checkRestored(_Booted b) {
   }
 }
 
-H8Cpu load(String path, int boot, Map<String, dynamic> analog,
-    Map<String, dynamic> reading,
-    Map<String, dynamic> serial) {
+H8Cpu load(String path, int boot, CaseInputs inputs) {
   final key = '$path|$boot';
   final cached = bootCache ? _bootCache[key] : null;
   if (cached != null) {
     _restoreBooted(cached);
     if (verifyRestore) _checkRestored(cached);
-    _prepare(cached.cpu, analog, reading, serial);
+    _prepare(cached.cpu, inputs);
     cached.live = <int, int>{};
     cached.cpu.mem.undoLog = cached.live;
     return cached.cpu;
@@ -254,11 +252,11 @@ H8Cpu load(String path, int boot, Map<String, dynamic> analog,
   // timer enables and the counters have been dealt with, not before: with the
   // timers still running, restoring would leave the counters to jump the
   // moment anything read them.
-  _prepare(cpu, const {}, const {}, const {});
+  _prepare(cpu, CaseInputs.none);
   final entry = _Booted(cpu, cpu.saveState());
   if (verifyRestore) entry.pristine = _wholeMemory(cpu);
   if (bootCache) _bootCache[key] = entry;
-  _prepare(cpu, analog, reading, serial);
+  _prepare(cpu, inputs);
   entry.live = <int, int>{};
   cpu.mem.undoLog = entry.live;
   return cpu;
@@ -278,9 +276,7 @@ void _restoreBooted(_Booted b) {
 }
 
 /// What every case needs set before it runs, cached machine or fresh one.
-void _prepare(H8Cpu cpu, Map<String, dynamic> analog,
-    Map<String, dynamic> reading,
-    Map<String, dynamic> serial) {
+void _prepare(H8Cpu cpu, CaseInputs inputs) {
   // Interrupts off before the routine runs. The two images are never at the
   // same point in the boot after the same number of steps -- the rebuild is
   // smaller and gets further -- so one of them may have its timers running
@@ -303,32 +299,13 @@ void _prepare(H8Cpu cpu, Map<String, dynamic> analog,
   // counter and land on the same interval.
   cpu.writeB(0xFFFF60, 0x00);
 
-  // Peripheral inputs, not memory: a routine that reads a converter or a
-  // port pin needs something on the other side of it, and seeding the
-  // result register is no good because the model overwrites it.
-  analog.forEach((channel, value) {
-    cpu.adc.setInput8(int.parse(channel), hex(value));
-  });
-  // "reading": a conversion that has already FINISHED, which is what the
-  // adc_read_sensor_* family actually reads -- each one starts the next
-  // channel and returns the previous channel's answer, so setting the pin
-  // above does nothing for it. The model holds the result register, so this
-  // has to go through the model as well.
-  reading.forEach((channel, value) {
-    cpu.adc.setResult8(int.parse(channel), hex(value));
-  });
-  // The serial receive registers are read-only to the CPU and the model
-  // holds them, so a byte a routine is supposed to have received has to be
-  // put into the model rather than into memory. A borrowed machine has
-  // already had its receive register put back to what the boot left, so only
-  // the cases that ask for a byte need to do anything here.
-  serial.forEach((channel, value) {
-    final ch = int.parse(channel) == 0 ? cpu.sci0 : cpu.sci1;
-    ch.rdr = hex(value);
-  });
-  for (final ch in cpu.sci) {
-    ch.syncToMemory();
-  }
+  // Peripheral inputs, not memory: a routine that reads a converter, a
+  // received byte or a status flag needs something on the other side of it,
+  // and seeding the register is no good because the device holds it. The
+  // four keys and what each one is for are in CaseInputs. A borrowed
+  // machine has already had its devices put back the way the boot left
+  // them, so only the cases that ask for something do anything here.
+  inputs.applyTo(cpu);
 }
 
 void main(List<String> args) {
@@ -488,15 +465,11 @@ void main(List<String> args) {
     final rebuiltSide =
         buildSide(c['rebuilt'] as Map<String, dynamic>, symbols);
 
-    final analog = c['analog'] as Map<String, dynamic>? ?? const {};
-    final reading = c['reading'] as Map<String, dynamic>? ?? const {};
-    final serial = c['serial'] as Map<String, dynamic>? ?? const {};
-    final a =
-        comparer.run(load(originalPath, boot, analog, reading, serial),
-            originalSide, seed);
-    final b =
-        comparer.run(load(rebuiltPath, bootRebuilt, analog, reading, serial),
-            rebuiltSide, seed);
+    final inputs = CaseInputs.of(c);
+    final a = comparer.run(load(originalPath, boot, inputs), originalSide,
+        seed, afterSeed: inputs.applyTo);
+    final b = comparer.run(load(rebuiltPath, bootRebuilt, inputs),
+        rebuiltSide, seed, afterSeed: inputs.applyTo);
     final result = comparer.compare(name, a, b);
 
     if (Platform.environment['COMPARE_SHOW_FLAGS'] != null) {

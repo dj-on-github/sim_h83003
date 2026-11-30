@@ -20,6 +20,7 @@
 
 
 import 'h8300h.dart';
+import 'sci.dart';
 
 /// Where one argument goes.
 sealed class Placement {
@@ -71,6 +72,84 @@ Map<String, dynamic> composeFill(
   base.forEach((k, v) => out[k] = over.containsKey(k) ? over[k] : v);
   over.forEach((k, v) => out.putIfAbsent(k, () => v));
   return out;
+}
+
+/// The peripheral inputs a case asks for, which a fill CANNOT set.
+///
+/// A case puts a machine into the state it wants by writing bytes, and for
+/// plain RAM that is all it takes. A device register is the device's, not
+/// memory's: the serial receive register and the A/D result registers are
+/// read-only to the CPU, and a serial status flag can only be cleared by a
+/// write, never raised. A case that names one of those addresses in its
+/// "fill" sets NOTHING, and -- because both sides then read the same wrong
+/// byte -- it passes. 111 cases in this tree named H'FFFFB5 to say which
+/// byte had arrived and between them tested one value instead of twelve.
+/// tool/deadseed.dart finds that class of case; these four keys are how a
+/// case says it properly.
+///
+///   "analog":  {"CH": "VV"}   the voltage on an A/D pin
+///   "reading": {"CH": "VV"}   a conversion that has already finished
+///   "serial":  {"CH": "VV"}   the byte that has arrived
+///   "ssr":     {"CH": "VV"}   the serial status flags, errors included
+///
+/// CH is the channel number in decimal, VV a hex byte.
+class CaseInputs {
+  const CaseInputs({
+    this.analog = const {},
+    this.reading = const {},
+    this.serial = const {},
+    this.ssr = const {},
+  });
+
+  /// The four keys of one case, or nothing at all for a machine being put
+  /// back the way the boot left it.
+  factory CaseInputs.of(Map<String, dynamic> c) => CaseInputs(
+        analog: c['analog'] as Map<String, dynamic>? ?? const {},
+        reading: c['reading'] as Map<String, dynamic>? ?? const {},
+        serial: c['serial'] as Map<String, dynamic>? ?? const {},
+        ssr: c['ssr'] as Map<String, dynamic>? ?? const {},
+      );
+
+  static const none = CaseInputs();
+
+  final Map<String, dynamic> analog;
+  final Map<String, dynamic> reading;
+  final Map<String, dynamic> serial;
+  final Map<String, dynamic> ssr;
+
+  int get _count =>
+      analog.length + reading.length + serial.length + ssr.length;
+  bool get isEmpty => _count == 0;
+
+  void applyTo(H8Cpu cpu) {
+    int hex(dynamic v) => v is int ? v : int.parse(v as String, radix: 16);
+
+    analog.forEach((channel, value) {
+      cpu.adc.setInput8(int.parse(channel), hex(value));
+    });
+    // A conversion that has already FINISHED, which is what the
+    // adc_read_sensor_* family actually reads -- each one starts the next
+    // channel and returns the previous channel's answer, so setting the pin
+    // above does nothing for it.
+    reading.forEach((channel, value) {
+      cpu.adc.setResult8(int.parse(channel), hex(value));
+    });
+    serial.forEach((channel, value) {
+      _channel(cpu, channel).rdr = hex(value);
+    });
+    // The status register's flags are set by the receiver, and a CPU write
+    // can only clear them, so an error a case wants the handler to see has
+    // to be put into the model.
+    ssr.forEach((channel, value) {
+      _channel(cpu, channel).ssr = hex(value);
+    });
+    for (final ch in cpu.sci) {
+      ch.syncToMemory();
+    }
+  }
+
+  static SciChannel _channel(H8Cpu cpu, String channel) =>
+      int.parse(channel) == 0 ? cpu.sci0 : cpu.sci1;
 }
 
 /// A byte to place in memory before the call, on both sides.
@@ -254,10 +333,21 @@ class RoutineComparer {
   }
 
   /// Calls [side] on an already-prepared machine.
-  RoutineRun run(H8Cpu cpu, RoutineSide side, List<Seed> seed) {
+  ///
+  /// [afterSeed] runs once the seeds are in and before the call. The
+  /// peripheral inputs go there as well as into the machine's preparation,
+  /// because a seed is a write and a blanket one can undo them: the fill
+  /// that zeroes the whole serial register block ends with H'FFFFB4, so a
+  /// case asking for a framing error through "ssr" would have had it
+  /// cleared again a moment later. Applying them last makes the case's own
+  /// request win, and applying them twice costs nothing -- every one of
+  /// them is an assignment.
+  RoutineRun run(H8Cpu cpu, RoutineSide side, List<Seed> seed,
+      {void Function(H8Cpu)? afterSeed}) {
     for (final s in seed) {
       cpu.writeB(s.address, s.value);
     }
+    afterSeed?.call(cpu);
 
     for (var i = 0; i < 4; i++) {
       cpu.mem.poke(stackPointer + i, (sentinel >> (8 * (3 - i))) & 0xFF);

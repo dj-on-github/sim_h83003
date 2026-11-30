@@ -647,3 +647,67 @@ disagrees on a value that comes out of a table:
   * where does the pointer actually point? tool/peek on both images at
     the pointer's address, after the case's own boot count, answers it in
     one line.
+
+## A fill the bus throws away: 111 cases setting one byte between them
+
+The receive interrupt had a hundred and eight cases, every one of them
+naming the byte that had arrived:
+
+    "FFFFB5:1": "5A"
+
+H'FFFFB5 is SCI0's receive data register, and it is READ-ONLY to the CPU.
+The write goes to the serial model, which drops it and then puts its own
+value back into memory, so the fill sets nothing at all: the handler reads
+whatever the boot left there, which is H'00. Three more cases on the error
+interrupt named it with H'0F, H'1F and H'07 -- the three bit counts whose
+whole point is to be told apart -- and all three tested H'00.
+
+Nothing in tools/check.sh can see this. BOTH sides read the same wrong
+byte, so the case passes, and it passes for the same reason every time: it
+is a real comparison of a path neither side was supposed to be on. What
+gave it away was tool/coverage.dart: the arm that answers H'AA to a right
+checksum read as never run, with a case named "state 2, the checksum
+right" sitting in the file. The checksum could not be right, because the
+byte the case put in was not the byte the handler read.
+
+The same goes for H'FFFFB4, the status register, whose flags a CPU write
+can only CLEAR. One case asked for a framing error with `"FFFFB4:1": "30"`
+and got no error.
+
+tool/deadseed.dart is the general check. It boots a machine the way a case
+does and, for every address any case names, writes all-noughts and then
+all-ones through the CPU's own write:
+
+    dart run tool/deadseed.dart bernina_artista180/applicationv1/routines.json
+
+Where the two reads agree, nothing a case writes there sticks. Six
+addresses in this tree are in that state and sixteen more take only part
+of a write -- the timer's reserved bits, mostly, which is not a fault.
+
+The four keys that DO reach a device are in `CaseInputs` in
+lib/routine_compare.dart, which is now the one copy of the rule, read by
+the comparer, the coverage tool and the five trace tools alike:
+
+    "analog":  {"0": "VV"}   the voltage on an A/D pin
+    "reading": {"0": "VV"}   a conversion that has already finished
+    "serial":  {"0": "VV"}   the byte that has arrived
+    "ssr":     {"0": "VV"}   the serial status flags, errors included
+
+They are applied twice: once when the machine is prepared and again after
+the seeds, because a seed is a write and a blanket one undoes them -- the
+fill that zeroes the whole serial register block ends at H'FFFFB4, so an
+"ssr" asking for a framing error would have had it cleared a moment later.
+
+What it was hiding, once the 111 cases were telling the truth: nothing in
+the handler itself, which passed every one of them unchanged. The arms it
+opened up were another matter. rx_msg_07 and rx_blk_sub6 carried V2's test
+of bit 5 of H'110C8F, which raises the length from eight to twelve; V1 has
+no such test, and H'22A8BA and H'22B0C2 are the same five instructions
+with the store straight after. Two new cases found it in a minute. Forty
+more cases took the three interrupt bodies and the six block helpers from
+44-of-62 and 12-of-30 to every byte.
+
+The general shape: a case that names a device register may be setting
+nothing, and it will not fail. Run tool/deadseed.dart over a spec before
+believing a figure that came out of a case family which drives a
+peripheral.

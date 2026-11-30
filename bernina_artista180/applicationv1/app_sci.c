@@ -1329,7 +1329,15 @@ static void rx_blk_sub5(void)
     }
 }
 
-/* Sub-code 6. The eight-or-twelve bytes of machine state. */
+/* Sub-code 6. Eight bytes of machine state into H'110C89. H'22B0C2.
+ *
+ * EIGHT, never twelve. V2's handler raises the length by four when bit 5 of
+ * its H'114D0F is up and puts the bit down again; the port translated that
+ * byte to H'110C8F and kept the test. V1 has no such test: H'22B0C2 asks
+ * whether the index is nought, sets the length to eight if it is, and
+ * otherwise goes straight to the store at H'22B0DA. The same goes for
+ * message 7 below, whose body is identical -- which is why the rebuild
+ * gives the two of them one address. */
 static void rx_blk_sub6(void)
 {
     const u16 i = REG16(0x0011EEE0UL);
@@ -1337,11 +1345,6 @@ static void rx_blk_sub6(void)
     if (i == 0x0000) {
         REG16(0x0011EEE2UL) = 0x0008;
         return;
-    }
-
-    if (REG8(0x00110C8FUL) & 0x20) {
-        REG16(0x0011EEE2UL) = (u16)(REG16(0x0011EEE2UL) + 0x0004);
-        REG8(0x00110C8FUL) &= (u8)~0x20;
     }
     rx_store(0x00110C89UL + i);
 }
@@ -1552,7 +1555,9 @@ static void rx_msg_04(void)
     if (REG16(0x0011EEE0UL) == 0x0000) REG8(0x0011EED8UL) = 0x04;
 }
 
-/* Message 7. The eight-or-twelve bytes of machine state. */
+/* Message 7. Eight bytes of machine state into H'110C89, exactly as
+ * sub-code 6 above: H'22A8BA is the same five instructions as H'22B0C2 and
+ * carries no test of H'110C8F either. */
 static void rx_msg_07(void)
 {
     const u16 i = REG16(0x0011EEE0UL);
@@ -1560,10 +1565,6 @@ static void rx_msg_07(void)
     if (i == 0x0000) {
         REG16(0x0011EEE2UL) = 0x0008;
         return;
-    }
-    if (REG8(0x00110C8FUL) & 0x20) {
-        REG16(0x0011EEE2UL) = (u16)(REG16(0x0011EEE2UL) + 0x0004);
-        REG8(0x00110C8FUL) &= (u8)~0x20;
     }
     rx_store(0x00110C89UL + i);
 }

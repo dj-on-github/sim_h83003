@@ -21995,8 +21995,7 @@
    "boot": 1900000,
    "fill": {
     "11EED8:1": "00",
-    "11EEC0:1": "01",
-    "FFFFB4:1": "30"
+    "11EEC0:1": "01"
    },
    "original": {
     "addr": "22A3C4"
@@ -22007,7 +22006,10 @@
    "serial": {
     "0": "F7"
    },
-   "fillBase": "f174"
+   "fillBase": "f174",
+   "ssr": {
+    "0": "30"
+   }
   },
   {
    "name": "isr_sci0_txi state=02",
@@ -23834,8 +23836,7 @@
    "name": "isr_sci0_eri rx=00 state=04 rdr=0F (4 bits)",
    "boot": 1900000,
    "fill": {
-    "11EED8:1": "00",
-    "FFFFB5:1": "0F"
+    "11EED8:1": "00"
    },
    "original": {
     "addr": "22A3C4"
@@ -23852,8 +23853,7 @@
    "name": "isr_sci0_eri rx=00 state=04 rdr=1F (5 bits)",
    "boot": 1900000,
    "fill": {
-    "11EED8:1": "00",
-    "FFFFB5:1": "1F"
+    "11EED8:1": "00"
    },
    "original": {
     "addr": "22A3C4"
@@ -23870,8 +23870,7 @@
    "name": "isr_sci0_eri rx=00 state=04 rdr=07 (3 bits)",
    "boot": 1900000,
    "fill": {
-    "11EED8:1": "00",
-    "FFFFB5:1": "07"
+    "11EED8:1": "00"
    },
    "original": {
     "addr": "22A3C4"
@@ -179778,8 +179777,7 @@
     "11EEE0:1": "00",
     "11EEE1:1": "00",
     "11EED8:1": "00",
-    "11EEC0:1": "00",
-    "FFFFB5:1": "51"
+    "11EEC0:1": "00"
    },
    "original": {
     "addr": "22A4EC"
@@ -179787,7 +179785,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "51"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (state 0, the line idle at FF)",
@@ -179799,8 +179800,7 @@
     "11EEE0:1": "00",
     "11EEE1:1": "00",
     "11EED8:1": "00",
-    "11EEC0:1": "00",
-    "FFFFB5:1": "FF"
+    "11EEC0:1": "00"
    },
    "original": {
     "addr": "22A4EC"
@@ -179808,7 +179808,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "FF"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (state 0, the line idle at 00)",
@@ -179820,8 +179823,7 @@
     "11EEE0:1": "00",
     "11EEE1:1": "00",
     "11EED8:1": "00",
-    "11EEC0:1": "00",
-    "FFFFB5:1": "00"
+    "11EEC0:1": "00"
    },
    "original": {
     "addr": "22A4EC"
@@ -179829,7 +179831,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "00"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (state 0, the line idle at AA)",
@@ -179841,8 +179846,7 @@
     "11EEE0:1": "00",
     "11EEE1:1": "00",
     "11EED8:1": "00",
-    "11EEC0:1": "00",
-    "FFFFB5:1": "AA"
+    "11EEC0:1": "00"
    },
    "original": {
     "addr": "22A4EC"
@@ -179850,7 +179854,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "AA"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (state 0, an answer with four bits)",
@@ -179862,8 +179869,7 @@
     "11EEE0:1": "00",
     "11EEE1:1": "00",
     "11EED8:1": "00",
-    "11EEC0:1": "04",
-    "FFFFB5:1": "0F"
+    "11EEC0:1": "04"
    },
    "original": {
     "addr": "22A4EC"
@@ -179871,7 +179877,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "0F"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (state 0, an answer with one bit)",
@@ -179883,8 +179892,7 @@
     "11EEE0:1": "00",
     "11EEE1:1": "00",
     "11EED8:1": "00",
-    "11EEC0:1": "04",
-    "FFFFB5:1": "01"
+    "11EEC0:1": "04"
    },
    "original": {
     "addr": "22A4EC"
@@ -179892,7 +179900,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "01"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (state 0, an answer with seven bits)",
@@ -179904,8 +179915,7 @@
     "11EEE0:1": "00",
     "11EEE1:1": "00",
     "11EED8:1": "00",
-    "11EEC0:1": "04",
-    "FFFFB5:1": "7F"
+    "11EEC0:1": "04"
    },
    "original": {
     "addr": "22A4EC"
@@ -179913,7 +179923,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "7F"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (state 0, mid-message)",
@@ -179925,8 +179938,7 @@
     "11EEE0:1": "00",
     "11EEE1:1": "00",
     "11EED8:1": "00",
-    "11EEC0:1": "02",
-    "FFFFB5:1": "51"
+    "11EEC0:1": "02"
    },
    "original": {
     "addr": "22A4EC"
@@ -179934,7 +179946,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "51"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (state 2, the checksum right)",
@@ -179945,8 +179960,7 @@
     "11EEDE:1": "33",
     "11EEE0:1": "00",
     "11EEE1:1": "00",
-    "11EED8:1": "02",
-    "FFFFB5:1": "33"
+    "11EED8:1": "02"
    },
    "original": {
     "addr": "22A4EC"
@@ -179954,7 +179968,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "33"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (state 2, the checksum wrong)",
@@ -179965,8 +179982,7 @@
     "11EEDE:1": "33",
     "11EEE0:1": "00",
     "11EEE1:1": "00",
-    "11EED8:1": "02",
-    "FFFFB5:1": "44"
+    "11EED8:1": "02"
    },
    "original": {
     "addr": "22A4EC"
@@ -179974,7 +179990,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "44"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (state 4, the checksum right)",
@@ -179985,8 +180004,7 @@
     "11EEDE:1": "33",
     "11EEE0:1": "00",
     "11EEE1:1": "00",
-    "11EED8:1": "04",
-    "FFFFB5:1": "33"
+    "11EED8:1": "04"
    },
    "original": {
     "addr": "22A4EC"
@@ -179994,7 +180012,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "33"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (state 4, the checksum wrong)",
@@ -180005,8 +180026,7 @@
     "11EEDE:1": "33",
     "11EEE0:1": "00",
     "11EEE1:1": "00",
-    "11EED8:1": "04",
-    "FFFFB5:1": "44"
+    "11EED8:1": "04"
    },
    "original": {
     "addr": "22A4EC"
@@ -180014,7 +180034,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "44"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (state 3, ignored)",
@@ -180025,8 +180048,7 @@
     "11EEDE:1": "00",
     "11EEE0:1": "00",
     "11EEE1:1": "00",
-    "11EED8:1": "03",
-    "FFFFB5:1": "33"
+    "11EED8:1": "03"
    },
    "original": {
     "addr": "22A4EC"
@@ -180034,7 +180056,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "33"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (state 1, message H'01)",
@@ -180049,8 +180074,7 @@
     "11EEDB:1": "01",
     "11EEDC:1": "02",
     "11EEE2:1": "00",
-    "11EEE3:1": "08",
-    "FFFFB5:1": "5A"
+    "11EEE3:1": "08"
    },
    "original": {
     "addr": "22A4EC"
@@ -180058,7 +180082,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (state 1, message H'02)",
@@ -180073,8 +180100,7 @@
     "11EEDB:1": "02",
     "11EEDC:1": "02",
     "11EEE2:1": "00",
-    "11EEE3:1": "08",
-    "FFFFB5:1": "5A"
+    "11EEE3:1": "08"
    },
    "original": {
     "addr": "22A4EC"
@@ -180082,7 +180108,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (state 1, message H'03)",
@@ -180097,8 +180126,7 @@
     "11EEDB:1": "03",
     "11EEDC:1": "02",
     "11EEE2:1": "00",
-    "11EEE3:1": "08",
-    "FFFFB5:1": "5A"
+    "11EEE3:1": "08"
    },
    "original": {
     "addr": "22A4EC"
@@ -180106,7 +180134,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (state 1, message H'04)",
@@ -180121,8 +180152,7 @@
     "11EEDB:1": "04",
     "11EEDC:1": "02",
     "11EEE2:1": "00",
-    "11EEE3:1": "08",
-    "FFFFB5:1": "5A"
+    "11EEE3:1": "08"
    },
    "original": {
     "addr": "22A4EC"
@@ -180130,7 +180160,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (state 1, message H'05)",
@@ -180145,8 +180178,7 @@
     "11EEDB:1": "05",
     "11EEDC:1": "02",
     "11EEE2:1": "00",
-    "11EEE3:1": "08",
-    "FFFFB5:1": "5A"
+    "11EEE3:1": "08"
    },
    "original": {
     "addr": "22A4EC"
@@ -180154,7 +180186,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (state 1, message H'06)",
@@ -180169,8 +180204,7 @@
     "11EEDB:1": "06",
     "11EEDC:1": "02",
     "11EEE2:1": "00",
-    "11EEE3:1": "08",
-    "FFFFB5:1": "5A"
+    "11EEE3:1": "08"
    },
    "original": {
     "addr": "22A4EC"
@@ -180178,7 +180212,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (state 1, message H'07)",
@@ -180193,8 +180230,7 @@
     "11EEDB:1": "07",
     "11EEDC:1": "02",
     "11EEE2:1": "00",
-    "11EEE3:1": "08",
-    "FFFFB5:1": "5A"
+    "11EEE3:1": "08"
    },
    "original": {
     "addr": "22A4EC"
@@ -180202,7 +180238,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (state 1, message H'08)",
@@ -180217,8 +180256,7 @@
     "11EEDB:1": "08",
     "11EEDC:1": "02",
     "11EEE2:1": "00",
-    "11EEE3:1": "08",
-    "FFFFB5:1": "5A"
+    "11EEE3:1": "08"
    },
    "original": {
     "addr": "22A4EC"
@@ -180226,7 +180264,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (state 1, message H'09)",
@@ -180241,8 +180282,7 @@
     "11EEDB:1": "09",
     "11EEDC:1": "02",
     "11EEE2:1": "00",
-    "11EEE3:1": "08",
-    "FFFFB5:1": "5A"
+    "11EEE3:1": "08"
    },
    "original": {
     "addr": "22A4EC"
@@ -180250,7 +180290,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (state 1, message H'0A)",
@@ -180265,8 +180308,7 @@
     "11EEDB:1": "0A",
     "11EEDC:1": "02",
     "11EEE2:1": "00",
-    "11EEE3:1": "08",
-    "FFFFB5:1": "5A"
+    "11EEE3:1": "08"
    },
    "original": {
     "addr": "22A4EC"
@@ -180274,7 +180316,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (state 1, message H'0B)",
@@ -180289,8 +180334,7 @@
     "11EEDB:1": "0B",
     "11EEDC:1": "02",
     "11EEE2:1": "00",
-    "11EEE3:1": "08",
-    "FFFFB5:1": "5A"
+    "11EEE3:1": "08"
    },
    "original": {
     "addr": "22A4EC"
@@ -180298,7 +180342,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (state 1, message H'0C)",
@@ -180313,8 +180360,7 @@
     "11EEDB:1": "0C",
     "11EEDC:1": "02",
     "11EEE2:1": "00",
-    "11EEE3:1": "08",
-    "FFFFB5:1": "5A"
+    "11EEE3:1": "08"
    },
    "original": {
     "addr": "22A4EC"
@@ -180322,7 +180368,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (state 1, message H'0D)",
@@ -180337,8 +180386,7 @@
     "11EEDB:1": "0D",
     "11EEDC:1": "02",
     "11EEE2:1": "00",
-    "11EEE3:1": "08",
-    "FFFFB5:1": "5A"
+    "11EEE3:1": "08"
    },
    "original": {
     "addr": "22A4EC"
@@ -180346,7 +180394,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (state 1, message H'0E)",
@@ -180361,8 +180412,7 @@
     "11EEDB:1": "0E",
     "11EEDC:1": "02",
     "11EEE2:1": "00",
-    "11EEE3:1": "08",
-    "FFFFB5:1": "5A"
+    "11EEE3:1": "08"
    },
    "original": {
     "addr": "22A4EC"
@@ -180370,7 +180420,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'01, byte 1)",
@@ -180386,7 +180439,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -180395,7 +180447,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'01, byte 2)",
@@ -180411,7 +180466,6 @@
     "11EEE1:1": "02",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -180420,7 +180474,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'01, byte 5)",
@@ -180436,7 +180493,6 @@
     "11EEE1:1": "05",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -180445,7 +180501,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'02, byte 1)",
@@ -180461,7 +180520,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -180470,7 +180528,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'02, byte 2)",
@@ -180486,7 +180547,6 @@
     "11EEE1:1": "02",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -180495,7 +180555,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'02, byte 5)",
@@ -180511,7 +180574,6 @@
     "11EEE1:1": "05",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -180520,7 +180582,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'03, byte 1)",
@@ -180536,7 +180601,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -180545,7 +180609,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'03, byte 2)",
@@ -180561,7 +180628,6 @@
     "11EEE1:1": "02",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -180570,7 +180636,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'03, byte 5)",
@@ -180586,7 +180655,6 @@
     "11EEE1:1": "05",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -180595,7 +180663,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'04, byte 1)",
@@ -180611,7 +180682,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -180620,7 +180690,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'04, byte 2)",
@@ -180636,7 +180709,6 @@
     "11EEE1:1": "02",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -180645,7 +180717,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'04, byte 5)",
@@ -180661,7 +180736,6 @@
     "11EEE1:1": "05",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -180670,7 +180744,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'05, byte 1)",
@@ -180686,7 +180763,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -180695,7 +180771,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'05, byte 2)",
@@ -180711,7 +180790,6 @@
     "11EEE1:1": "02",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -180720,7 +180798,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'05, byte 5)",
@@ -180736,7 +180817,6 @@
     "11EEE1:1": "05",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -180745,7 +180825,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'06, byte 1)",
@@ -180761,7 +180844,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -180770,7 +180852,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'06, byte 2)",
@@ -180786,7 +180871,6 @@
     "11EEE1:1": "02",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -180795,7 +180879,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'06, byte 5)",
@@ -180811,7 +180898,6 @@
     "11EEE1:1": "05",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -180820,7 +180906,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'07, byte 1)",
@@ -180836,7 +180925,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -180845,7 +180933,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'07, byte 2)",
@@ -180861,7 +180952,6 @@
     "11EEE1:1": "02",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -180870,7 +180960,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'07, byte 5)",
@@ -180886,7 +180979,6 @@
     "11EEE1:1": "05",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -180895,7 +180987,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'08, byte 1)",
@@ -180911,7 +181006,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -180920,7 +181014,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'08, byte 2)",
@@ -180936,7 +181033,6 @@
     "11EEE1:1": "02",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -180945,7 +181041,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'08, byte 5)",
@@ -180961,7 +181060,6 @@
     "11EEE1:1": "05",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -180970,7 +181068,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'09, byte 1)",
@@ -180986,7 +181087,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -180995,7 +181095,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'09, byte 2)",
@@ -181011,7 +181114,6 @@
     "11EEE1:1": "02",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -181020,7 +181122,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'09, byte 5)",
@@ -181036,7 +181141,6 @@
     "11EEE1:1": "05",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -181045,7 +181149,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'0A, byte 1)",
@@ -181061,7 +181168,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -181070,7 +181176,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'0A, byte 2)",
@@ -181086,7 +181195,6 @@
     "11EEE1:1": "02",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -181095,7 +181203,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'0A, byte 5)",
@@ -181111,7 +181222,6 @@
     "11EEE1:1": "05",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -181120,7 +181230,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'0B, byte 1)",
@@ -181136,7 +181249,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -181145,7 +181257,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'0B, byte 2)",
@@ -181161,7 +181276,6 @@
     "11EEE1:1": "02",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -181170,7 +181284,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'0B, byte 5)",
@@ -181186,7 +181303,6 @@
     "11EEE1:1": "05",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -181195,7 +181311,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'0C, byte 1)",
@@ -181211,7 +181330,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -181220,7 +181338,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'0C, byte 2)",
@@ -181236,7 +181357,6 @@
     "11EEE1:1": "02",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -181245,7 +181365,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'0C, byte 5)",
@@ -181261,7 +181384,6 @@
     "11EEE1:1": "05",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -181270,7 +181392,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'0D, byte 1)",
@@ -181286,7 +181411,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -181295,7 +181419,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'0D, byte 2)",
@@ -181311,7 +181438,6 @@
     "11EEE1:1": "02",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -181320,7 +181446,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'0D, byte 5)",
@@ -181336,7 +181465,6 @@
     "11EEE1:1": "05",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -181345,7 +181473,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'0E, byte 1)",
@@ -181361,7 +181492,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -181370,7 +181500,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'0E, byte 2)",
@@ -181386,7 +181519,6 @@
     "11EEE1:1": "02",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -181395,7 +181527,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message H'0E, byte 5)",
@@ -181411,7 +181546,6 @@
     "11EEE1:1": "05",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "115C6E:1": "03"
    },
    "original": {
@@ -181420,7 +181554,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "module_machine_running",
@@ -181463,7 +181600,6 @@
     "11EEE1:1": "00",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -181473,7 +181609,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'01, byte 1)",
@@ -181489,7 +181628,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -181499,7 +181637,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'01, byte 3)",
@@ -181515,7 +181656,6 @@
     "11EEE1:1": "03",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -181525,7 +181665,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'02, byte 0)",
@@ -181541,7 +181684,6 @@
     "11EEE1:1": "00",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -181551,7 +181693,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'02, byte 1)",
@@ -181567,7 +181712,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -181577,7 +181721,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'02, byte 3)",
@@ -181593,7 +181740,6 @@
     "11EEE1:1": "03",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -181603,7 +181749,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'03, byte 0)",
@@ -181619,7 +181768,6 @@
     "11EEE1:1": "00",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -181629,7 +181777,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'03, byte 1)",
@@ -181645,7 +181796,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -181655,7 +181805,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'03, byte 3)",
@@ -181671,7 +181824,6 @@
     "11EEE1:1": "03",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -181681,7 +181833,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'04, byte 0)",
@@ -181697,7 +181852,6 @@
     "11EEE1:1": "00",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -181707,7 +181861,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'04, byte 1)",
@@ -181723,7 +181880,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -181733,7 +181889,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'04, byte 3)",
@@ -181749,7 +181908,6 @@
     "11EEE1:1": "03",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -181759,7 +181917,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'05, byte 0)",
@@ -181775,7 +181936,6 @@
     "11EEE1:1": "00",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -181785,7 +181945,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'05, byte 1)",
@@ -181801,7 +181964,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -181811,7 +181973,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'05, byte 3)",
@@ -181827,7 +181992,6 @@
     "11EEE1:1": "03",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -181837,7 +182001,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'06, byte 0)",
@@ -181853,7 +182020,6 @@
     "11EEE1:1": "00",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -181863,7 +182029,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'06, byte 1)",
@@ -181879,7 +182048,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -181889,7 +182057,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'06, byte 3)",
@@ -181905,7 +182076,6 @@
     "11EEE1:1": "03",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -181915,7 +182085,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'07, byte 0)",
@@ -181931,7 +182104,6 @@
     "11EEE1:1": "00",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -181941,7 +182113,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'07, byte 1)",
@@ -181957,7 +182132,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -181967,7 +182141,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'07, byte 3)",
@@ -181983,7 +182160,6 @@
     "11EEE1:1": "03",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -181993,7 +182169,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'08, byte 0)",
@@ -182009,7 +182188,6 @@
     "11EEE1:1": "00",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -182019,7 +182197,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'08, byte 1)",
@@ -182035,7 +182216,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -182045,7 +182225,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'08, byte 3)",
@@ -182061,7 +182244,6 @@
     "11EEE1:1": "03",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -182071,7 +182253,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'09, byte 0)",
@@ -182087,7 +182272,6 @@
     "11EEE1:1": "00",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -182097,7 +182281,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'09, byte 1)",
@@ -182113,7 +182300,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -182123,7 +182309,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'09, byte 3)",
@@ -182139,7 +182328,6 @@
     "11EEE1:1": "03",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -182149,7 +182337,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'0A, byte 0)",
@@ -182165,7 +182356,6 @@
     "11EEE1:1": "00",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -182175,7 +182365,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'0A, byte 1)",
@@ -182191,7 +182384,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -182201,7 +182393,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'0A, byte 3)",
@@ -182217,7 +182412,6 @@
     "11EEE1:1": "03",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -182227,7 +182421,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'0B, byte 0)",
@@ -182243,7 +182440,6 @@
     "11EEE1:1": "00",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -182253,7 +182449,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'0B, byte 1)",
@@ -182269,7 +182468,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -182279,7 +182477,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'0B, byte 3)",
@@ -182295,7 +182496,6 @@
     "11EEE1:1": "03",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -182305,7 +182505,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'0C, byte 0)",
@@ -182321,7 +182524,6 @@
     "11EEE1:1": "00",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -182331,7 +182533,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'0C, byte 1)",
@@ -182347,7 +182552,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -182357,7 +182561,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'0C, byte 3)",
@@ -182373,7 +182580,6 @@
     "11EEE1:1": "03",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -182383,7 +182589,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'0D, byte 0)",
@@ -182399,7 +182608,6 @@
     "11EEE1:1": "00",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -182409,7 +182617,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'0D, byte 1)",
@@ -182425,7 +182636,6 @@
     "11EEE1:1": "01",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -182435,7 +182645,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_rxi_body (message 5, sub H'0D, byte 3)",
@@ -182451,7 +182664,6 @@
     "11EEE1:1": "03",
     "11EEE2:1": "00",
     "11EEE3:1": "06",
-    "FFFFB5:1": "5A",
     "11EED9:1": "01",
     "11EEDA:1": "02"
    },
@@ -182461,7 +182673,10 @@
    "rebuilt": {
     "symbol": "_isr_sci0_rxi_body"
    },
-   "steps": 2000000
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
   },
   {
    "name": "isr_sci0_txi_body (message H'01, byte 0)",
@@ -198162,6 +198377,1094 @@
    },
    "steps": 200000000,
    "uncapped": true
+  },
+  {
+   "name": "isr_sci0_rxi_body (message 5, sub H'06, the last byte)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "00",
+    "11EED8:1": "01",
+    "11EEDB:1": "05",
+    "11EEDC:1": "06",
+    "11EEE0:1": "00",
+    "11EEE1:1": "08",
+    "11EEE2:1": "00",
+    "11EEE3:1": "08",
+    "11EED9:1": "01",
+    "11EEDA:1": "02",
+    "110C8F:1": "00"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (message 5, sub H'06, the twelve-byte form)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "00",
+    "11EED8:1": "01",
+    "11EEDB:1": "05",
+    "11EEDC:1": "06",
+    "11EEE0:1": "00",
+    "11EEE1:1": "01",
+    "11EEE2:1": "00",
+    "11EEE3:1": "08",
+    "11EED9:1": "01",
+    "11EEDA:1": "02",
+    "110C8F:1": "20"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (message H'07, the last byte)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "00",
+    "11EED8:1": "01",
+    "11EEDB:1": "07",
+    "11EEDC:1": "02",
+    "11EEE0:1": "00",
+    "11EEE1:1": "08",
+    "11EEE2:1": "00",
+    "11EEE3:1": "08",
+    "115C6E:1": "03",
+    "110C8F:1": "00"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (message H'07, the twelve-byte form)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "00",
+    "11EED8:1": "01",
+    "11EEDB:1": "07",
+    "11EEDC:1": "02",
+    "11EEE0:1": "00",
+    "11EEE1:1": "01",
+    "11EEE2:1": "00",
+    "11EEE3:1": "08",
+    "115C6E:1": "03",
+    "110C8F:1": "20"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (message H'03, the last byte)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "00",
+    "11EED8:1": "01",
+    "11EEDB:1": "03",
+    "11EEDC:1": "02",
+    "11EEE0:1": "00",
+    "11EEE1:1": "0C",
+    "11EEE2:1": "00",
+    "11EEE3:1": "0C",
+    "115C6E:1": "03"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (message H'0D, the last byte)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "00",
+    "11EED8:1": "01",
+    "11EEDB:1": "0D",
+    "11EEDC:1": "02",
+    "11EEE0:1": "00",
+    "11EEE1:1": "14",
+    "11EEE2:1": "00",
+    "11EEE3:1": "14",
+    "115C6E:1": "03"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (message 5, sub H'01, the last byte)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "00",
+    "11EED8:1": "01",
+    "11EEDB:1": "05",
+    "11EEDC:1": "01",
+    "11EEE0:1": "00",
+    "11EEE1:1": "08",
+    "11EEE2:1": "00",
+    "11EEE3:1": "06",
+    "11EED9:1": "01",
+    "11EEDA:1": "02"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (message 5, sub H'02, the last byte)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "00",
+    "11EED8:1": "01",
+    "11EEDB:1": "05",
+    "11EEDC:1": "02",
+    "11EEE0:1": "00",
+    "11EEE1:1": "08",
+    "11EEE2:1": "00",
+    "11EEE3:1": "06",
+    "11EED9:1": "01",
+    "11EEDA:1": "02"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (message 5, sub H'07, the last byte)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "00",
+    "11EED8:1": "01",
+    "11EEDB:1": "05",
+    "11EEDC:1": "07",
+    "11EEE0:1": "00",
+    "11EEE1:1": "08",
+    "11EEE2:1": "00",
+    "11EEE3:1": "06",
+    "11EED9:1": "01",
+    "11EEDA:1": "02"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (message 5, sub H'01, a full block, more to come)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "00",
+    "11EED8:1": "01",
+    "11EEDB:1": "05",
+    "11EEDC:1": "01",
+    "11EEE0:1": "02",
+    "11EEE1:1": "02",
+    "11EEE2:1": "02",
+    "11EEE3:1": "00",
+    "11EED9:1": "01",
+    "11EEDA:1": "02"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (message 5, sub H'05, the last byte)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "00",
+    "11EED8:1": "01",
+    "11EEDB:1": "05",
+    "11EEDC:1": "05",
+    "11EEE0:1": "00",
+    "11EEE1:1": "09",
+    "11EEE2:1": "00",
+    "11EEE3:1": "06",
+    "11EED9:1": "01",
+    "11EEDA:1": "02"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (message 5, sub H'0B, the last byte)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "00",
+    "11EED8:1": "01",
+    "11EEDB:1": "05",
+    "11EEDC:1": "0B",
+    "11EEE0:1": "00",
+    "11EEE1:1": "08",
+    "11EEE2:1": "00",
+    "11EEE3:1": "06",
+    "11EED9:1": "01",
+    "11EEDA:1": "02"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (message 5, sub H'01, a length of nought)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "00",
+    "11EED8:1": "01",
+    "11EEDB:1": "05",
+    "11EEDC:1": "01",
+    "11EEE0:1": "00",
+    "11EEE1:1": "02",
+    "11EEE2:1": "00",
+    "11EEE3:1": "00",
+    "11EED9:1": "01",
+    "11EEDA:1": "02"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "00"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (message 5, sub H'03, a length over the cap)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "00",
+    "11EED8:1": "01",
+    "11EEDB:1": "05",
+    "11EEDC:1": "03",
+    "11EEE0:1": "00",
+    "11EEE1:1": "02",
+    "11EEE2:1": "3F",
+    "11EEE3:1": "00",
+    "11EED9:1": "01",
+    "11EEDA:1": "02"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "FF"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (message 5, sub H'0B, a block past the buffer)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "00",
+    "11EED8:1": "01",
+    "11EEDB:1": "05",
+    "11EEDC:1": "0B",
+    "11EEE0:1": "00",
+    "11EEE1:1": "02",
+    "11EEE2:1": "60",
+    "11EEE3:1": "00",
+    "11EED9:1": "7F",
+    "11EEDA:1": "02"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "00"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (message 5, sub H'08, the last byte)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "00",
+    "11EED8:1": "01",
+    "11EEDB:1": "05",
+    "11EEDC:1": "08",
+    "11EEE0:1": "00",
+    "11EEE1:1": "08",
+    "11EEE2:1": "00",
+    "11EEE3:1": "06",
+    "11EED9:1": "01",
+    "11EEDA:1": "02"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (message 5, sub H'08, a full block, more to come)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "00",
+    "11EED8:1": "01",
+    "11EEDB:1": "05",
+    "11EEDC:1": "08",
+    "11EEE0:1": "02",
+    "11EEE1:1": "02",
+    "11EEE2:1": "02",
+    "11EEE3:1": "00",
+    "11EED9:1": "01",
+    "11EEDA:1": "02"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (message H'01, the last byte)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "00",
+    "11EED8:1": "01",
+    "11EEDB:1": "01",
+    "11EEDC:1": "02",
+    "11EEE0:1": "00",
+    "11EEE1:1": "13",
+    "11EEE2:1": "00",
+    "11EEE3:1": "12",
+    "115C6E:1": "03"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (message H'02, the last byte)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "00",
+    "11EED8:1": "01",
+    "11EEDB:1": "02",
+    "11EEDC:1": "02",
+    "11EEE0:1": "00",
+    "11EEE1:1": "0C",
+    "11EEE2:1": "00",
+    "11EEE3:1": "0B",
+    "115C6E:1": "03"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (message H'0C, the last byte)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "00",
+    "11EED8:1": "01",
+    "11EEDB:1": "0C",
+    "11EEDC:1": "02",
+    "11EEE0:1": "00",
+    "11EEE1:1": "11",
+    "11EEE2:1": "00",
+    "11EEE3:1": "0F",
+    "115C6E:1": "03"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (message H'08, byte 3)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "00",
+    "11EED8:1": "01",
+    "11EEDB:1": "08",
+    "11EEDC:1": "02",
+    "11EEE0:1": "00",
+    "11EEE1:1": "03",
+    "11EEE2:1": "00",
+    "11EEE3:1": "06",
+    "115C6E:1": "03"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (message H'0B, byte 3)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "00",
+    "11EED8:1": "01",
+    "11EEDB:1": "0B",
+    "11EEDC:1": "02",
+    "11EEE0:1": "00",
+    "11EEE1:1": "03",
+    "11EEE2:1": "00",
+    "11EEE3:1": "06",
+    "115C6E:1": "03"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (message H'0B, byte 4)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "00",
+    "11EED8:1": "01",
+    "11EEDB:1": "0B",
+    "11EEDC:1": "02",
+    "11EEE0:1": "00",
+    "11EEE1:1": "04",
+    "11EEE2:1": "00",
+    "11EEE3:1": "06",
+    "115C6E:1": "03"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "5A"
+   }
+  },
+  {
+   "name": "isr_sci0_txi msg=05 sub=01 i=02 (a length of nought)",
+   "boot": 1900000,
+   "fill": {
+    "11EEC9:1": "02",
+    "11EECA:1": "00",
+    "11EECB:1": "00"
+   },
+   "original": {
+    "addr": "228F82"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_txi_body"
+   },
+   "fillBase": "f008"
+  },
+  {
+   "name": "isr_sci0_txi msg=05 sub=01 i=09 (the last byte)",
+   "boot": 1900000,
+   "fill": {
+    "11EEC9:1": "09",
+    "11EECA:1": "00",
+    "11EECB:1": "07"
+   },
+   "original": {
+    "addr": "228F82"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_txi_body"
+   },
+   "fillBase": "f008"
+  },
+  {
+   "name": "isr_sci0_txi msg=05 sub=05 i=09 (the last byte)",
+   "boot": 1900000,
+   "fill": {
+    "11EEC9:1": "09",
+    "11EEC4:1": "05",
+    "11EECA:1": "00",
+    "11EECB:1": "06"
+   },
+   "original": {
+    "addr": "228F82"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_txi_body"
+   },
+   "fillBase": "f008"
+  },
+  {
+   "name": "isr_sci0_rxi_body (the frame done, message H'01)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "33",
+    "11EEE0:1": "00",
+    "11EEE1:1": "00",
+    "11EED8:1": "04",
+    "11EEDB:1": "01"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "33"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (the frame done, message H'03, a direction answered)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "33",
+    "11EEE0:1": "00",
+    "11EEE1:1": "00",
+    "11EED8:1": "04",
+    "11EEDB:1": "03",
+    "11EEDC:1": "01",
+    "115C49:1": "01"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "33"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (the frame done, message H'03, nothing to answer)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "33",
+    "11EEE0:1": "00",
+    "11EEE1:1": "00",
+    "11EED8:1": "04",
+    "11EEDB:1": "03",
+    "11EEDC:1": "01",
+    "115C49:1": "00"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "33"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (the frame done, message H'03, sub H'0C)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "33",
+    "11EEE0:1": "00",
+    "11EEE1:1": "00",
+    "11EED8:1": "04",
+    "11EEDB:1": "03",
+    "11EEDC:1": "0C",
+    "115C49:1": "01"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "33"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (the frame done, message H'04)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "33",
+    "11EEE0:1": "00",
+    "11EEE1:1": "00",
+    "11EED8:1": "04",
+    "11EEDB:1": "04",
+    "11EEDC:1": "07"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "33"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (the frame done, message H'05)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "33",
+    "11EEE0:1": "00",
+    "11EEE1:1": "00",
+    "11EED8:1": "04",
+    "11EEDB:1": "05"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "33"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (the frame done, message H'09)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "33",
+    "11EEE0:1": "00",
+    "11EEE1:1": "00",
+    "11EED8:1": "04",
+    "11EEDB:1": "09"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "33"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (the frame done, message H'0A)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "33",
+    "11EEE0:1": "00",
+    "11EEE1:1": "00",
+    "11EED8:1": "04",
+    "11EEDB:1": "0A"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "33"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (the frame done, message H'0D, sub H'01)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "33",
+    "11EEE0:1": "00",
+    "11EEE1:1": "00",
+    "11EED8:1": "04",
+    "11EEDB:1": "0D",
+    "11EEDC:1": "01"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "33"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (the frame done, message H'0D, sub H'02)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "33",
+    "11EEE0:1": "00",
+    "11EEE1:1": "00",
+    "11EED8:1": "04",
+    "11EEDB:1": "0D",
+    "11EEDC:1": "02"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "33"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (the frame done, message H'0D, sub H'03)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "33",
+    "11EEE0:1": "00",
+    "11EEE1:1": "00",
+    "11EED8:1": "04",
+    "11EEDB:1": "0D",
+    "11EEDC:1": "03"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "33"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (the frame done, message H'02)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "33",
+    "11EEE0:1": "00",
+    "11EEE1:1": "00",
+    "11EED8:1": "04",
+    "11EEDB:1": "02"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "33"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (the frame done, message H'06)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "33",
+    "11EEE0:1": "00",
+    "11EEE1:1": "00",
+    "11EED8:1": "04",
+    "11EEDB:1": "06"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "33"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (the frame done, message H'07)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "33",
+    "11EEE0:1": "00",
+    "11EEE1:1": "00",
+    "11EED8:1": "04",
+    "11EEDB:1": "07"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "33"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (the frame done, message H'08)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "33",
+    "11EEE0:1": "00",
+    "11EEE1:1": "00",
+    "11EED8:1": "04",
+    "11EEDB:1": "08"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "33"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (the frame done, message H'0B)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "33",
+    "11EEE0:1": "00",
+    "11EEE1:1": "00",
+    "11EED8:1": "04",
+    "11EEDB:1": "0B"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "33"
+   }
+  },
+  {
+   "name": "isr_sci0_rxi_body (the frame done, message H'0C)",
+   "boot": 1900000,
+   "fill": {
+    "FFFF72:1": "FF",
+    "FFFF73:1": "FF",
+    "11EEDE:1": "33",
+    "11EEE0:1": "00",
+    "11EEE1:1": "00",
+    "11EED8:1": "04",
+    "11EEDB:1": "0C"
+   },
+   "original": {
+    "addr": "22A4EC"
+   },
+   "rebuilt": {
+    "symbol": "_isr_sci0_rxi_body"
+   },
+   "steps": 2000000,
+   "serial": {
+    "0": "33"
+   }
   }
  ],
  "fills": {
