@@ -1233,7 +1233,7 @@ void ms_counters_tick(void)
     REG16(0x00110D2AUL) = (u16)(REG16(0x00110D2AUL) + 1);
     REG16(0x00110D2CUL) = (u16)(REG16(0x00110D2CUL) + 1);
     REG16(0x00110D24UL) = (u16)(REG16(0x00110D24UL) + 1);
-    REG16(0x00110D26UL) = (u16)(REG16(0x00110D26UL) + 2);
+    REG16(0x00110D26UL) = (u16)(REG16(0x00110D26UL) + 1);   /* V2: +2 */
     REG16(0x00110D2EUL) = (u16)(REG16(0x00110D2EUL) - 1);
 
     if (REG8(0x00119DB6UL) != 0) {
@@ -1397,9 +1397,7 @@ void beep_tick(void)
 
 /* H'207B9E. Where the needle is, off three sensors: bit 0 of port C's input
  * register and bits 1 and 2 of the H'080000 latch, packed into H'FFFEC0.
- * While the machine is running, the ticks spent in each phase are counted,
- * and the count at the moment phase 5 arrives from phase 1 is left at
- * H'114D90 -- which is how long one stitch took. */
+ * That is the whole routine. */
 void sew_position_sense(void)
 {
     u8 code = 0;
@@ -1408,14 +1406,10 @@ void sew_position_sense(void)
     if (REG8(0x080000UL) & 0x02) code |= 0x02;
     if (REG8(0x080000UL) & 0x04) code |= 0x01;
 
-    if (REG8(0x00110D04UL) & 0x80) {
-        REG16(0x0011A53AUL) = (u16)(REG16(0x0011A53AUL) + 1);
-        if (REG8(0xFFFEC0UL) == 0x05 && code == 0x01) {
-            REG16(0x00114D90UL) = REG16(0x0011A53AUL);
-            REG16(0x0011A53AUL) = 0x0000;
-        }
-    }
-
+    /* H'207BC2. The code and nothing else: V2 counts the ticks spent in
+     * each phase while bit 7 of its H'114D7E is up and leaves the count at
+     * the moment phase 5 arrives from phase 1 in H'114D90. V1's routine is
+     * thirteen instructions and has no such block. */
     REG8(0xFFFEC0UL) = code;
 }
 

@@ -843,13 +843,14 @@ u8 variant_screen(void)
  * and box H'51 the second, each once -- H'11AFD8 and H'11AFD9 say which
  * have been taken -- and each beeps.
  *
- * With both in hand the line is worked out and written to flash. The
- * crosses sit at H'28.8 and H'28.8 + H'F0 across, and H'28.8 and
- * H'28.8 + H'A0 down, which is where the H'F0 and H'A0 come from; H'28.8
- * is 40.5, the half pixel putting the cross on a pixel centre.
+ * With both in hand the line is worked out and written to flash. The span
+ * between the crosses is H'FD across and H'A2 down, and the first cross
+ * sits at 31.5 across and 41.5 down -- the half pixel putting it on a pixel
+ * centre. V2's crosses are 40.5 and 40.5 and its span H'F0 by H'A0.
  *
- * Afterwards the screen goes to H'4A, or to H'17 if bit 7 of H'FFFEC4 is
- * up -- the flag that says the panel was reached from the service menu. */
+ * Afterwards the screen goes to H'17, always: V2 pops the stack first and
+ * chooses between H'4A and H'17 on bit 7 of H'FFFEC4. And neither cross
+ * beeps here. */
 u8 touch_cal_screen(void)
 {
     u16 value = 0, index = 0;
@@ -865,17 +866,17 @@ u8 touch_cal_screen(void)
     if (REG8(0x0011AFD8UL) != 0 && REG8(0x0011AFD9UL) != 0) {
         float scale;
 
-        scale = 240.0f / (float)(long)(short)(u16)
+        scale = 253.0f / (float)(long)(short)(u16)
                     (REG16(0x0011AFD4UL) - REG16(0x0011AFD0UL));
         TOUCH_CAL_X_SCALE = f2u(scale);
 
-        scale = 160.0f / (float)(long)(short)(u16)
+        scale = 162.0f / (float)(long)(short)(u16)
                     (REG16(0x0011AFD6UL) - REG16(0x0011AFD2UL));
         TOUCH_CAL_Y_SCALE = f2u(scale);
 
-        TOUCH_CAL_X_OFFSET = f2u(40.5f -
+        TOUCH_CAL_X_OFFSET = f2u(31.5f -
             (float)(long)(short)REG16(0x0011AFD0UL) * u2f(TOUCH_CAL_X_SCALE));
-        TOUCH_CAL_Y_OFFSET = f2u(40.5f -
+        TOUCH_CAL_Y_OFFSET = f2u(41.5f -
             (float)(long)(short)REG16(0x0011AFD2UL) * u2f(TOUCH_CAL_Y_SCALE));
 
         FLASH_BUSY |= 0x20;
@@ -888,33 +889,27 @@ u8 touch_cal_screen(void)
         REG8(0x0011AFD8UL) = 0x00;
         REG8(0x0011AFD9UL) = 0x00;
         REG8(0x001158BEUL) = 0x01;
-        screen_stack_pop();
-
-        if (!(REG8(0x00FFFEC4UL) & 0x80)) {
-            screen_switch(0x4A, 0x01, 0x00);
-        } else {
-            REG8(0xFFFEC5UL) = 0x00;
-            screen_switch(0x17, 0x01, 0x00);
-        }
+        REG8(0xFFFEC5UL) = 0x00;
+        screen_switch(0x17, 0x01, 0x00);
         return 0x00;
     }
 
     if (touch_hit(0x0001, 0x0002, &value, &index) != 0x03) return 0x00;
 
-    if (value == 0x0050) {
+    /* H'21CFCE. Boxes H'55 and H'56, where V2's are H'50 and H'51 -- the
+     * same five the panel codes have moved by -- and neither beeps. */
+    if (value == 0x0055) {
         if (REG8(0x0011AFD8UL) == 0) {
             REG16(0x0011AFD0UL) = REG16(0x0011A6BAUL);
             REG16(0x0011AFD2UL) = REG16(0x0011A6BCUL);
-            beep(0x001E, 0x0064, 0x01);
             REG8(0x0011AFD8UL) = 0x01;
         }
         return 0x00;
     }
-    if (value == 0x0051) {
+    if (value == 0x0056) {
         if (REG8(0x0011AFD9UL) == 0) {
             REG16(0x0011AFD4UL) = REG16(0x0011A6BAUL);
             REG16(0x0011AFD6UL) = REG16(0x0011A6BCUL);
-            beep(0x001E, 0x0064, 0x01);
             REG8(0x0011AFD9UL) = 0x01;
         }
     }

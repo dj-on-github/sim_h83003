@@ -64459,7 +64459,7 @@
    "fillBase": "f002"
   },
   {
-   "name": "queue_put_params (rec 0, pattern 3FE)",
+   "name": "queue_put_number (rec 0, pattern 3FE)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -64480,7 +64480,7 @@
     }
    },
    "rebuilt": {
-    "symbol": "_queue_put_params",
+    "symbol": "_queue_put_number",
     "regs": {
      "er0": "0",
      "er1": "3FE"
@@ -64489,7 +64489,7 @@
    "fillBase": "f211"
   },
   {
-   "name": "queue_put_params (rec 1, pattern 5)",
+   "name": "queue_put_number (rec 1, pattern 5)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -64510,7 +64510,7 @@
     }
    },
    "rebuilt": {
-    "symbol": "_queue_put_params",
+    "symbol": "_queue_put_number",
     "regs": {
      "er0": "1",
      "er1": "5"
@@ -64519,7 +64519,7 @@
    "fillBase": "f211"
   },
   {
-   "name": "queue_put_params (rec 2, pattern 100)",
+   "name": "queue_put_number (rec 2, pattern 100)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -64540,7 +64540,7 @@
     }
    },
    "rebuilt": {
-    "symbol": "_queue_put_params",
+    "symbol": "_queue_put_number",
     "regs": {
      "er0": "2",
      "er1": "100"
@@ -64549,7 +64549,7 @@
    "fillBase": "f211"
   },
   {
-   "name": "queue_put_params (rec 0, pattern 1)",
+   "name": "queue_put_number (rec 0, pattern 1)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -64570,7 +64570,7 @@
     }
    },
    "rebuilt": {
-    "symbol": "_queue_put_params",
+    "symbol": "_queue_put_number",
     "regs": {
      "er0": "0",
      "er1": "1"
@@ -64651,7 +64651,7 @@
    "fillBase": "f211"
   },
   {
-   "name": "queue_put_params (kind 01)",
+   "name": "queue_put_number (kind 01)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -64672,7 +64672,7 @@
     }
    },
    "rebuilt": {
-    "symbol": "_queue_put_params",
+    "symbol": "_queue_put_number",
     "regs": {
      "er0": "0",
      "er1": "3FE"
@@ -64681,7 +64681,7 @@
    "fillBase": "f325"
   },
   {
-   "name": "queue_put_params (kind 01, rec 1)",
+   "name": "queue_put_number (kind 01, rec 1)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -64702,7 +64702,7 @@
     }
    },
    "rebuilt": {
-    "symbol": "_queue_put_params",
+    "symbol": "_queue_put_number",
     "regs": {
      "er0": "1",
      "er1": "3FE"
@@ -64711,7 +64711,7 @@
    "fillBase": "f325"
   },
   {
-   "name": "queue_put_params (kind 02, alt mode)",
+   "name": "queue_put_number (kind 02, alt mode)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -64736,7 +64736,7 @@
     }
    },
    "rebuilt": {
-    "symbol": "_queue_put_params",
+    "symbol": "_queue_put_number",
     "regs": {
      "er0": "0",
      "er1": "3FE"
@@ -64745,7 +64745,7 @@
    "fillBase": "f325"
   },
   {
-   "name": "queue_put_params (kind 01, catalogue says otherwise)",
+   "name": "queue_put_number (kind 01, catalogue says otherwise)",
    "boot": 1900000,
    "seed": {
     "110D1E": "00",
@@ -64771,7 +64771,7 @@
     }
    },
    "rebuilt": {
-    "symbol": "_queue_put_params",
+    "symbol": "_queue_put_number",
     "regs": {
      "er0": "0",
      "er1": "3FE"

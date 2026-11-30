@@ -65,7 +65,7 @@ void beep_pair_store(u16 v)
     REG8(0x0011B7B7UL) = (u8)(v >> 8);
 }
 
-void queue_put_number(u16 rec, u16 v)          /* H'228DE2: ten bits, bytes 0-1 */
+void queue_put_number(u16 rec, u16 v)          /* H'222870: ten bits, bytes 0-1 */
 {
     REG8(QREC(rec) + 0) = (u8)v;
     REG8(QREC(rec) + 1) = (u8)(REG8(QREC(rec) + 1) & 0xFC);
@@ -154,9 +154,21 @@ void queue_put_high4(u16 rec, u8 v)            /* H'222AF2: byte 7 bits 4-7 */
     REG8(QREC(rec) + 7) = (u8)(REG8(QREC(rec) + 7) | (u8)(v << 4));
 }
 
-/* H'222870. Six of a pattern's parameters read out of the catalogue and put
- * into a queue record, one getter and one setter each. Every getter is
- * called with its "use the working copy" flag set. */
+/* UNREACHABLE in this build, and kept only as transcription.
+ *
+ * Six of a pattern's parameters read out of the catalogue and put into a
+ * queue record, one getter and one setter each. Every getter is called with
+ * its "use the working copy" flag set.
+ *
+ * V1 has no such routine: queue_record_fill, its only caller, writes the
+ * six fields itself and takes them off the panel ports -- H'FFFEEA,
+ * H'FFFEE7, H'FFFEE4, H'FFFEEC, H'FFFEFB and H'FFFEFC -- rather than out
+ * of the catalogue, and the two sentinel arms write the number alone.
+ *
+ * Its eight cases named H'222870, which is queue_put_number: the original
+ * there writes the low byte to byte 0 and the top two bits to byte 1, and
+ * takes the same (rec, number) pair the cases pass. They are repointed to
+ * queue_put_number, which is what they were really exercising. */
 void queue_put_params(u16 rec, u16 pattern)
 {
     queue_put_mid4 (rec, stitch_param_4(pattern, 0x01));
@@ -180,10 +192,16 @@ void queue_number_bump(void)
  * into the record and into its parameters, clears the flag, and stops. The
  * record is zeroed first either way.
  *
- * Otherwise the pattern number goes in, then the six parameters, then eight
- * more fields straight off the panel ports, and finally the byte H'222BAE
- * answered at the top -- which is why that call comes first and its answer
- * is carried all the way down. */
+ * Otherwise the pattern number goes in and then THIRTEEN fields straight
+ * off the panel ports, and finally the byte H'222BAE answered at the top --
+ * which is why that call comes first and its answer is carried all the way
+ * down.
+ *
+ * V2 writes six of those thirteen through a routine of its own that reads
+ * them out of the pattern's catalogue entry instead, and calls it a fourth
+ * time in each sentinel arm; V1 has neither the routine nor the catalogue
+ * read. The order is V1's: byte 1's middle four bits go in before its two
+ * flag bits, where V2's helper puts them in afterwards. */
 void queue_record_fill(u16 rec)
 {
     const u8 off = queue_entry_offset(rec);
@@ -192,26 +210,29 @@ void queue_record_fill(u16 rec)
 
     if (REG8(0x001158E2UL) != 0) {
         queue_put_number(rec, 0x03FF);
-        queue_put_params(rec, 0x03FF);
         REG8(0x001158E2UL) = 0x00;
         return;
     }
 
     if (REG8(0x001158E3UL) != 0) {
         queue_put_number(rec, 0x03FE);
-        queue_put_params(rec, 0x03FE);
         REG8(0x001158E3UL) = 0x00;
         return;
     }
 
     queue_put_number(rec, REG16(0x00FFFEE0UL));
-    queue_put_bit6(rec, (u8)(REG8(0x00FFFEF6UL) & 0x40));
-    queue_put_bit7(rec, (u8)(REG8(0x00FFFEF6UL) & 0x80));
-    queue_put_params(rec, (u16)(REG16(0x00FFFEE0UL) + (u16)off));
-    queue_put_low2(rec, (u8)(REG8(0x00FFFEF5UL) & 0x03));
-    queue_put_bit3(rec, (u8)(REG8(0x00FFFEF5UL) & 0x10));
+    queue_put_mid4 (rec, REG8(0x00FFFEEAUL));
+    queue_put_bit6 (rec, (u8)(REG8(0x00FFFEF6UL) & 0x40));
+    queue_put_bit7 (rec, (u8)(REG8(0x00FFFEF6UL) & 0x80));
+    queue_put_byte2(rec, REG8(0x00FFFEE7UL));
+    queue_put_byte3(rec, REG8(0x00FFFEE4UL));
+    queue_put_low6 (rec, REG8(0x00FFFEECUL));
+    queue_put_byte5(rec, REG8(0x00FFFEFBUL));
+    queue_put_byte6(rec, REG8(0x00FFFEFCUL));
+    queue_put_low2 (rec, (u8)(REG8(0x00FFFEF5UL) & 0x03));
+    queue_put_bit3 (rec, (u8)(REG8(0x00FFFEF5UL) & 0x10));
     queue_put_high4(rec, (u8)((u8)(REG8(0x00FFFEF9UL) >> 4) & 0x0F));
-    queue_put_top3(rec, (u8)(REG8(0x00FFFEF5UL) & 0x04));
+    queue_put_top3 (rec, (u8)(REG8(0x00FFFEF5UL) & 0x04));
     queue_put_byte10(rec, off);
 }
 

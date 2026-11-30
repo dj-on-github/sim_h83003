@@ -1033,18 +1033,19 @@ void module_ask_time(u8 *step)
 }
 
 /* ---- the colour picture ------------------------------------------------
- * The module's pattern data at H'100C87 is a run of records, each two words
- * of size followed by that many bytes, and H'22E77A draws the one belonging
- * to a colour as a one-bit-per-pixel stencil.
+ * The module's pattern data at H'100C87 is one flat bitmap per colour,
+ * H'0FFFFC bytes across by H'0FFFFD rows, and H'22E77A draws the one
+ * belonging to a colour as a one-bit-per-pixel stencil.
  */
 
-/* H'23726A. Walks [index] records forward from H'100C87 and reads the four
- * words at the head of the one it lands on, handing back the address just
- * past them. Every word is big-endian and put together a byte at a time.
+/* NOT PLACED, and nothing in this build calls it. V2's H'23726A walks
+ * [index] records forward from H'100C87 and reads the four words at the
+ * head of the one it lands on, handing back the address just past them.
+ * Every word is big-endian and put together a byte at a time.
  *
- * The record's length is its first two words multiplied together plus eight,
- * and the running offset is kept in sixteen bits, so a long enough list
- * wraps -- which is what the caller's limit check is there to catch. */
+ * V2's data is a run of such records; V1's is the flat array above, and its
+ * module_colour_bitmap multiplies the two sizes by the index instead of
+ * walking anything. */
 const u8 *module_colour_record(u16 *w, u16 *h, u16 *px, u16 *py, u8 index)
 {
     const u8 *p = (const u8 *)0x00100C87UL;
@@ -1068,30 +1069,31 @@ const u8 *module_colour_record(u16 *w, u16 *h, u16 *px, u16 *py, u8 index)
 
 /* H'22E77A. The colour's outline drawn over the panel. The panel is fetched
  * back from the third store first, so what was there is rubbed out, and then
- * the record's bytes are walked bit by bit -- most significant first -- with
- * a pixel put down wherever a bit is set.
+ * the bytes are walked bit by bit -- most significant first -- with a pixel
+ * put down wherever a bit is set.
  *
- * Where it goes is the record's own two words, shifted by the hoop offset in
- * H'0FFFFC and H'0FFFFD: eight times the first less four times the hoop's x,
- * plus H'88, and the second less half the hoop's y, plus H'8B.
+ * The bitmap is a FLAT array at H'100C87: H'0FFFFC bytes across by
+ * H'0FFFFD rows, one of those for every colour, so the index multiplies
+ * the two. V2 reads the shape out of a record of its own and offsets the
+ * drawing by the record's two words; V1 has no such record and no such
+ * offset -- where it goes is H'88 less four times the hoop's x and H'8B
+ * less half its y, and nothing else.
  *
- * Reading past H'110C86 sets bit H'2000 of H'110C8A and skips the byte. That
- * is the only guard: the record itself is trusted. */
+ * An offset past H'FFFF sets bit H'2000 of H'110C8A and skips the byte.
+ * That is the only guard. */
 void module_colour_bitmap(u8 index)
 {
-    const u16 vx = (u16)((short)(u16)((u16)REG8(0x000FFFFCUL) << 3) / (short)2);
-    const u16 vy = (u16)((u16)REG8(0x000FFFFDUL) / 2);
-    u16 w = 0, h = 0, px = 0, py = 0;
-    const u8 *data;
-    u16 x0, y0, row, col;
+    const u16 w  = (u16)REG8(0x000FFFFCUL);
+    const u16 h  = (u16)REG8(0x000FFFFDUL);
+    const u16 vx = (u16)((short)(u16)((u16)w << 3) / (short)2);
+    const u16 vy = (u16)(h / 2);
+    const u16 x0 = (u16)(0x0088 - vx);
+    const u16 y0 = (u16)(0x008B - vy);
+    const u32 base = (u32)w * (u32)h * (u32)index;
+    u16 row, col;
 
     REG16(0x0011EF2CUL) = 0x0000;
     REG16(0x0011EF2EUL) = 0x0000;
-
-    data = module_colour_record(&w, &h, &px, &py, index);
-
-    x0 = (u16)((u16)((u16)(px << 1) << 2) - vx + 0x0088);
-    y0 = (u16)(py - vy + 0x008B);
 
     region_copy(0x0026, 0x002C, 0x00EA, 0x00EA, 0x002C,
                 0x000ED600UL, LCD_FRAME_A);
@@ -1100,16 +1102,16 @@ void module_colour_bitmap(u8 index)
         u16 xbit = 0;
 
         for (col = 0; col < w; col++) {
-            const u32 at = (u32)data + (u32)(u16)((u16)(w * row) + col);
+            const u32 off = base + (u32)w * (u32)row + (u32)col;
             u8 bits, mask;
             u16 k;
 
-            if (at > 0x00110C86UL) {
+            if (off > 0x0000FFFFUL) {
                 REG16(0x00110C8AUL) |= 0x2000;
                 continue;
             }
 
-            bits = REG8(at);
+            bits = REG8(0x00100C87UL + off);
             mask = 0x80;
             for (k = 0; k < 8; k++) {
                 if ((u8)(mask & bits) == mask)

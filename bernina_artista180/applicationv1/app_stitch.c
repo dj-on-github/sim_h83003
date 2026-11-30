@@ -313,7 +313,9 @@ u8 stitch_length_shown(void)
     const short scaled =
         (short)((short)(0x0F * (u16)REG8(0x00115D88UL)) + 0x0032);
 
-    return (u8)(bus_byte_10() + (u8)((short)scaled / 100));
+    /* H'20481C. The quotient is the answer: V2 adds the block byte to it on
+     * the way out. */
+    return (u8)((short)scaled / 100);
 }
 
 /* H'204824. Seventeen instructions: scale, store, and raise two bits. V2

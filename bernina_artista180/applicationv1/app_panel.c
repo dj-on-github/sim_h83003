@@ -62,63 +62,51 @@ u8 message_wait_screen(void)
     return 0x00;
 }
 
-/* H'21850C. The presser-foot pressure, H'00 to H'10, shown on the balance
- * bar. H'11B180 is the value being edited and H'11B17E the one to go back
- * to; the byte in flash is at H'57FF8F.
+/* H'21850C. The presser-foot pressure, H'00 to H'27, in the byte at
+ * H'FFFEEC, with a copy in H'11AF94 for the key that puts it back.
  *
- * Box H'17 puts one on as far as H'10, H'18 takes one off as far as zero,
- * H'7F goes to the middle at eight, H'19 accepts and H'1A cancels. Accepting
- * leaves the screen *before* it writes the flash, and copies the value into
- * a local first because the flash writer takes an address to copy from. */
+ * Four boxes, not five: H'17 puts one on as far as H'27, H'18 takes one off
+ * as far as zero, H'84 puts the copy back, and H'19 leaves. V2 keeps the
+ * value in a word at H'11B180, draws it on the balance bar at every change,
+ * takes it from and writes it back to flash at H'57B0F3, and has a fifth
+ * box H'1A to cancel. None of that is here.
+ *
+ * The two calls the H'84 and H'19 arms make, H'20158E and H'20127C, are not
+ * reconstructed: both work off H'115CB2 -- one through the variant table at
+ * H'115CC4, the other through byte H'17 of the item descriptor -- and
+ * neither has a counterpart in the C yet. They stand as stubs rather than
+ * being left out, so the shape of the arms is visible. */
+STUB(params_reload_20158E, 20158E)
+STUB(pattern_publish_20127C, 20127C)
+
 u8 foot_pressure_screen(u8 first_pass)
 {
     u16 value = 0, index = 0;
 
-    if (first_pass != 0) {
-        const u16 v = (u16)REG8(0x0057B0F3UL);
+    if (first_pass != 0) REG8(0x0011AF94UL) = REG8(0x00FFFEECUL);
 
-        screen_stack_push();
-        REG16(0x0011B180UL) = v;
-        REG16(0x0011B17EUL) = v;
-        balance_bar_draw(v);
-    }
-
-    if (touch_hit(0x0001, 0x0005, &value, &index) != 0x03) return 0x00;
+    if (touch_hit(0x0001, 0x0004, &value, &index) != 0x03) return 0x00;
     message_show_held(index);
 
     if (value == 0x0017) {
-        if ((short)REG16(0x0011B180UL) < 0x0010) {
-            REG16(0x0011B180UL) = (u16)(REG16(0x0011B180UL) + 1);
-            balance_bar_draw(REG16(0x0011B180UL));
+        if (REG8(0x00FFFEECUL) < 0x28) {
+            REG8(0x00FFFEECUL) = (u8)(REG8(0x00FFFEECUL) + 1);
         }
         return 0x00;
     }
     if (value == 0x0018) {
-        if ((short)REG16(0x0011B180UL) > 0) {
-            REG16(0x0011B180UL) = (u16)(REG16(0x0011B180UL) - 1);
-            balance_bar_draw(REG16(0x0011B180UL));
+        if (REG8(0x00FFFEECUL) != 0) {
+            REG8(0x00FFFEECUL) = (u8)(REG8(0x00FFFEECUL) - 1);
         }
         return 0x00;
     }
-    if (value == 0x007F) {
-        REG16(0x0011B180UL) = 0x0008;
-        balance_bar_draw(REG16(0x0011B180UL));
+    if (value == 0x0084) {
+        params_reload_20158E();
+        REG8(0x00FFFEECUL) = REG8(0x0011AF94UL);
         return 0x00;
     }
     if (value == 0x0019) {
-        u8 out;
-
-        screen_stack_pop();
-        screen_switch(0x27, 0x01, 0x00);
-        FLASH_BUSY |= 0x20;
-        out = REG8(0x0011B181UL);
-        rom_flash_write(&out, 0x0057B0F3UL, 1);
-        FLASH_BUSY &= (u8)~0x20;
-        return 0x00;
-    }
-    if (value == 0x001A) {
-        screen_stack_pop();
-        REG16(0x0011B180UL) = REG16(0x0011B17EUL);
+        pattern_publish_20127C();
         screen_switch(0x27, 0x01, 0x00);
     }
     return 0x00;
