@@ -9,7 +9,11 @@
 // loop.
 //
 //   dart run tool/hang_profile.dart <spec.json> <case name>
-//        [--steps N] [--side original|rebuilt] [--top N]
+//        [--steps N] [--side original|rebuilt] [--top N] [--raw]
+//
+// --raw counts each program counter on its own instead of bucketing by
+// routine, which is what says which instruction a two-instruction loop is
+// sitting on.
 //
 // Names come from the symbol file, so they are right for the rebuilt side
 // and absent for the original's, which prints bare addresses instead.
@@ -105,6 +109,7 @@ void main(List<String> argv) {
     exit(2);
   }
   var steps = 2000000, top = 15;
+  var raw = false;
   var sides = ['rebuilt'];
   final rest = <String>[];
   for (var i = 0; i < argv.length; i++) {
@@ -113,6 +118,8 @@ void main(List<String> argv) {
         steps = int.parse(argv[++i]);
       case '--top':
         top = int.parse(argv[++i]);
+      case '--raw':
+        raw = true;
       case '--side':
         sides = argv[++i] == 'both' ? ['original', 'rebuilt'] : [argv[++i - 1]];
       default:
@@ -194,7 +201,9 @@ void main(List<String> argv) {
       }
       final was = cpu.pc;
       final call = isCall(cpu, was);
-      final base = which == 'rebuilt' ? baseOf(was) : (was & ~0xFF);
+      final base = raw
+          ? was
+          : (which == 'rebuilt' ? baseOf(was) : (was & ~0xFF));
       tally[base] = (tally[base] ?? 0) + 1;
       cpu.step();
       n++;
@@ -205,9 +214,11 @@ void main(List<String> argv) {
     final rows = tally.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     for (final r in rows.take(top)) {
-      final label = which == 'rebuilt'
-          ? (names[r.key] ?? h6(r.key))
-          : '${h6(r.key)}..';
+      final label = raw
+          ? h6(r.key)
+          : (which == 'rebuilt'
+              ? (names[r.key] ?? h6(r.key))
+              : '${h6(r.key)}..');
       print('  ${(r.value * 100 / n).toStringAsFixed(1).padLeft(5)}%'
           '  ${r.value.toString().padLeft(9)}  $label');
     }

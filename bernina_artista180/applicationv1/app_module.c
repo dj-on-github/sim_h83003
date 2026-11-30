@@ -1670,10 +1670,14 @@ u8 module_busy(void)
         REG8(0x0011EF36UL) = 0x00;
         break;
 
+    /* H'23410A and H'234138. The byte V2 reads here as H'114D71 is V1's
+     * H'110CDB -- the link's owner latch, which V1 writes directly at
+     * seven sites and reads at three instead of going through a
+     * link_claim. H'234116 and H'234144 are two of the three. */
     case 0x02:
     case 0x03:
         if (REG8(0x00110C8EUL) & 0x20) busy = 0x01;
-        if (REG8(0x00114D71UL) != 0)   busy = 0x01;
+        if (REG8(0x00110CDBUL) != 0)   busy = 0x01;
         if (REG8(0x00110CBBUL) != 0)   busy = 0x01;
         if (REG8(0x00110CB2UL) != 0)   busy = 0x01;
         break;
@@ -1685,24 +1689,29 @@ u8 module_busy(void)
         if (REG8(0x00110CA8UL) != 0)   busy = 0x01;
         if (REG8(0x00110C8DUL) & 0x01) busy = 0x01;
         if (REG8(0x00110C8DUL) & 0x02) busy = 0x01;
-        if (REG8(0x00114D71UL) != 0)   busy = 0x01;
+        /* H'23419C reads H'110CBA, not the owner latch: the byte V2's
+         * link_claim leaves the refused owner in. Cases H'08 and H'09 read
+         * the same one. */
+        if (REG8(0x00110CBAUL) != 0)   busy = 0x01;
         if (REG8(0x00FFFEC6UL) == 0 && module_link_quiet() == 0) busy = 0x01;
         /* V3 also asks whether H'110C98 has reached H'0A. This build does
          * not, and screen four is the panel, so the check would hold the
          * whole of it busy. */
         break;
 
+    /* H'2341E8. H'110CBA again. */
     case 0x05:
         if (REG8(0x00110C8EUL) & 0x20) busy = 0x01;
         REG8(0x00110CCBUL) = 0x00;
         REG8(0x00110CCAUL) = 0x00;
-        if (REG8(0x00114D71UL) != 0)   busy = 0x01;
+        if (REG8(0x00110CBAUL) != 0)   busy = 0x01;
         break;
 
+    /* H'234210. Three things, and H'110CCB is not one of them: bit 5,
+     * H'110CCA down, H'110CB3. The owner test the port had here is V2's. */
     case 0x06:
         if (REG8(0x00110C8EUL) & 0x20) busy = 0x01;
         REG8(0x00110CCAUL) = 0x00;
-        if (REG8(0x00114D71UL) != 0)   busy = 0x01;
         if (REG8(0x00110CB3UL) != 0)   busy = 0x01;
         break;
 
@@ -3252,19 +3261,19 @@ void module_slots_clear(void)
         REG16(0x00119F74UL + e) = 0x0000;
         REG8(0x001158FEUL + e) = 0x32;
         REG8(0x001158FFUL + e) = 0x32;
-        REG8(0x00119F68UL + e) = 0x32;
-        REG8(0x00119F69UL + e) = 0x32;
-        REG8(0x00119F6AUL + e) = 0x5F;
+        REG8(0x00115900UL + e) = 0x32;
+        REG8(0x00115901UL + e) = 0x32;
+        REG8(0x00115902UL + e) = 0x5F;
         REG8(0x00115903UL + e) = 0x00;
         REG8(0x00115904UL + e) = 0x24;
-        REG8(0x00119F6DUL + e) = 0x32;
-        REG8(0x00119F6EUL + e) = 0x32;
+        REG8(0x00115905UL + e) = 0x32;
+        REG8(0x00115906UL + e) = 0x32;
         /* H'23F82C. The last three go to H'01, H'5A and H'02 here, where V3
          * leaves all three at nought -- the same three bytes
          * module_state_clear fills the same way. */
-        REG8(0x00119F6FUL + e) = 0x01;
-        REG8(0x00119F70UL + e) = 0x5A;
-        REG8(0x00119F71UL + e) = 0x02;
+        REG8(0x00115907UL + e) = 0x01;
+        REG8(0x00115908UL + e) = 0x5A;
+        REG8(0x00115909UL + e) = 0x02;
     }
 
     REG8(0x0011A34CUL) = 0x00;
@@ -5331,9 +5340,11 @@ static void module_pair_up(u32 first, u32 second, u8 which)
  * anything to report. None of that is here. */
 static u8 module_sizes_key_ready(void)
 {
-    if (module_home_request() != 0) return 0x00;
-    if (module_fault_report(0x82) != 0) return 0x00;
-    return 0x01;
+    /* One call. Every one of V1's twelve value arms opens with
+     * BSR H'2287C6 and nothing else -- H'22668A, H'22678A, H'22689C and
+     * the rest -- and module_fault_report is V2's H'2448F8, an address V1
+     * has no code at. */
+    return (u8)(module_home_request() != 0 ? 0x00 : 0x01);
 }
 
 /* H'226568. Screen H'16's press: the two percentages and the two pairs.
@@ -5378,9 +5389,8 @@ void module_sizes_screen(void)
         REG8(0x00110CA8UL) = 0x01;
         return;
 
-    case 0x0008:                            /* H'22E2AA, V3's H'0C */
+    case 0x0008:                            /* H'226CFE, V3's H'0C */
         if (module_home_request() != 0) return;
-        if (module_fault_report(0x82) != 0) return;
         if (REG8(0x00110C9CUL) != 0) return;
         if (module_link_quiet() == 0) return;
 
@@ -5406,8 +5416,9 @@ void module_sizes_screen(void)
         embroidery_panel_save_b();
         REG8(0x00110CA8UL) = 0x03;
         REG8(0x00110CBDUL) = 0x00;
+        /* H'2274FE is the last store: no pattern_mark_ready, which is
+         * V2's H'2408C6, an address V1 has no code at. */
         REG8(0x00110CC8UL) = 0x01;
-        pattern_mark_ready();
         return;
 
     default:
@@ -5425,13 +5436,13 @@ void module_sizes_screen(void)
     case 0x0006: module_pct_middle(0x001158FFUL, 0x0011EEB8UL, 0x01); break;
     case 0x0007: module_pct_up(0x001158FFUL, 0x01); break;
 
-    case 0x0009: module_pair_down(0x00119F68UL, 0x00119F69UL, 0x02); break;
-    case 0x000A: module_pair_middle(0x00119F68UL, 0x00119F69UL, 0x02); break;
-    case 0x000B: module_pair_up(0x00119F68UL, 0x00119F69UL, 0x02); break;
+    case 0x0009: module_pair_down(0x00115900UL, 0x00115901UL, 0x02); break;
+    case 0x000A: module_pair_middle(0x00115900UL, 0x00115901UL, 0x02); break;
+    case 0x000B: module_pair_up(0x00115900UL, 0x00115901UL, 0x02); break;
 
-    case 0x000C: module_pair_down(0x00119F6DUL, 0x00119F6EUL, 0x03); break;
-    case 0x000D: module_pair_middle(0x00119F6DUL, 0x00119F6EUL, 0x03); break;
-    case 0x000E: module_pair_up(0x00119F6DUL, 0x00119F6EUL, 0x03); break;
+    case 0x000C: module_pair_down(0x00115905UL, 0x00115906UL, 0x03); break;
+    case 0x000D: module_pair_middle(0x00115905UL, 0x00115906UL, 0x03); break;
+    case 0x000E: module_pair_up(0x00115905UL, 0x00115906UL, 0x03); break;
 
     default: break;
     }
