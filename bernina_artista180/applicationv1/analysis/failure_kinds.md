@@ -892,7 +892,7 @@ mechanism app_press.c already says is absent.
 
 With all of that and the peripheral keys in the grouping, the count is
 
-    7,932 cases, 418 of them in 197 groups, so 221 redundant
+    7,932 cases, 420 of them in 199 groups, so 221 redundant
 
 and what is left is mostly screen_action's 38, which are two truthful
 names for one case rather than a claim that is false.
