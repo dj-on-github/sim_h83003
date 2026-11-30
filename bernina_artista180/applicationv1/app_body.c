@@ -173,39 +173,38 @@ void picker_strip_restore(void)
 
 /* H'217860. The demonstration screen: five pictures shown one after another,
  * a second each. H'11AF7C counts round them, and which set of five depends
- * on whether H'57FF80 says this is a H'B4 machine -- with picture nought
- * coming out of the configuration block rather than the table.
+ * on whether H'57FF80 says this is a H'B4 machine.
  *
- * [fresh] just puts the counter back to nought. A press of H'77 leaves for
- * screen H'17 with the foot switch position cleared. */
+ * [fresh] just puts the counter back to nought. A press of KEY_CLR leaves
+ * for screen H'17 with the foot switch position cleared.
+ *
+ * Every picture comes out of the table: H'2178C2 and H'2178EA index it with
+ * the counter whatever the counter is. V2's H'21C05C and H'21C0A8 take
+ * picture nought out of the configuration block at H'11A666 instead, and
+ * that pointer is not one in this build -- the decoder ran away on it, which
+ * is why the two picture-nought cases hung. */
 void demo_screen_step(u8 fresh)
 {
     u16 code = 0;
 
     if (fresh != 0) { REG16(0x0011AF7CUL) = 0x0000; return; }
 
-    if (screen_leave_check(&code, 0x00) == 0x03) {
-        if (code == KEY_CLR) {
-            REG8(0x00FFFEC5UL) = 0x00;
-            screen_switch(0x17, 0x01, 0x00);
-        }
+    /* H'21788E: a hit that is not KEY_CLR falls through to the picture
+     * rather than returning, which V2's H'21C030 does not. */
+    if (screen_leave_check(&code, 0x00) == 0x03 && code == KEY_CLR) {
+        REG8(0x00FFFEC5UL) = 0x00;
+        screen_switch(0x17, 0x01, 0x00);
         return;
     }
 
     if (REG8(0x0057FF80UL) == 0xB4) {
-        if (REG16(0x0011AF7CUL) == 0)
-            image_load(REG32(REG32(0x0011A666UL) + 0x10), LCD_SCRATCH);
-        else
-            image_load(REG32(0x001113CEUL
-                             + (u32)(long)(short)(u16)
-                               (REG16(0x0011AF7CUL) << 2)), LCD_SCRATCH);
+        image_load(REG32(0x001113CEUL
+                         + (u32)(long)(short)(u16)
+                           (REG16(0x0011AF7CUL) << 2)), LCD_SCRATCH);
     } else {
-        if (REG16(0x0011AF7CUL) == 0)
-            image_load(REG32(REG32(0x0011A666UL) + 0x14), LCD_SCRATCH);
-        else
-            image_load(REG32(0x001113BAUL
-                             + (u32)(long)(short)(u16)
-                               (REG16(0x0011AF7CUL) << 2)), LCD_SCRATCH);
+        image_load(REG32(0x001113BAUL
+                         + (u32)(long)(short)(u16)
+                           (REG16(0x0011AF7CUL) << 2)), LCD_SCRATCH);
     }
 
     region_copy(0x0000, 0x0000, 0x013F, 0x00EF, 0x0000,
