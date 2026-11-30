@@ -32,13 +32,17 @@ The figures that say how far that has got:
 | of those, covered to the byte | 913 of the 934 |
 | bytes no case runs, in the 21 that are short | 250, of which 126 are the module link routines below |
 
-Of the 209 routines no case enters at all, 165 say in their own comment why
--- UNREACHABLE, NOT AN ENTRY, NOT PLACED -- and twenty-nine of those were
-found by `tools/claimedaddr.py` only after its comment scanner was fixed to
-read the block above the routine rather than the section header above that.
-Their doc comments were naming a V2 address: H'242C44 for module_is_idle,
-H'242CD8 for stop_key_down, and twenty-seven more, all of them past
-H'23C940 where V1's code ends.
+No case enters 205 of the symbols at all. Thirty-six of those are not
+routines -- switch tables, constant pools, gcc clones, libgcc -- and all
+169 that are say in their own comment why: UNREACHABLE, NOT AN ENTRY, NOT
+PLACED, NOT ENTERED BY ANY CASE. `tools/unentered.py` is what checks that,
+so the figure here can be re-measured rather than believed.
+
+Twenty-nine of them were found by `tools/claimedaddr.py` only after its
+comment scanner was fixed to read the block above the routine rather than
+the section header above that. Their doc comments were naming a V2
+address: H'242C44 for module_is_idle, H'242CD8 for stop_key_down, and
+twenty-seven more, all of them past H'23C940 where V1's code ends.
 
 The 126 bytes are five routines in the module link family --
 module_switches_toggle 52, module_settings_screen 30, module_present_edge
