@@ -21,6 +21,12 @@ The image it measures is a copy, so this is safe to run while a full
 tools/check.sh is in flight -- the thing that must never be shared is the
 image a run is reading.
 
+The step cap matters and is easy to be fooled by. Marking stops when the
+budget does, so a case that has not finished leaves everything after its
+last call reading as never run -- which looks exactly like an untested
+arm. This defaults to twenty million; raise it with --steps if a routine
+has cases that draw more than one screenful.
+
 What comes out is a byte range, not an instruction: a run starts at the
 first byte no case reached, which is an instruction boundary only when the
 run begins where a branch landed.  Feed the address to
@@ -42,7 +48,13 @@ root = os.path.dirname(here)          # .../applicationv1
 repo = os.path.dirname(os.path.dirname(root))
 
 def main(argv):
-    names, every, want_all, steps = [], None, False, None
+    # 20 million, not tool/coverage.dart's own four: a case that draws a
+    # whole screen costs seven million steps, and with the lower cap the
+    # marking stops in the middle of it and every address past the call
+    # reads as never run. screen_body_3A looked like 266 of 336 bytes for
+    # that reason alone and is 336 of 336 once the budget is real. Only a
+    # routine's own cases run here, so the cost is seconds either way.
+    names, every, want_all, steps = [], None, False, '20000000'
     i = 0
     while i < len(argv):
         a = argv[i]

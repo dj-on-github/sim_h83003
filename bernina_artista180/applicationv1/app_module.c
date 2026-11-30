@@ -1923,6 +1923,15 @@ void module_switches_toggle(void)
     }
 }
 
+/* ONCE A MESSAGE HAS GONE OUT, NO CASE GETS ANY FURTHER. link_send_start
+ * puts H'01 in H'11EEC0 and only the SCI receive handler puts it back, so
+ * the link_wait_idle after the first send spends its hundred passes and
+ * answers nought whatever else is true. Everything past that point in the
+ * four routines below -- about three hundred bytes between them -- is
+ * verified by reading the original and by nothing else. The alternative
+ * would be a harness that answers the link, which is a simulator feature
+ * rather than a case.
+ */
 /* H'2366F8. The hoop sent home: the offsets forgotten, the module told to
  * take the frame off and then to find its own zero, with a second of grace
  * after each. Answers 1 only if the link stayed quiet the whole way. */

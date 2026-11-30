@@ -124209,6 +124209,30 @@
    }
   },
   {
+   "name": "screen_body_3A (just arrived, a picture that exists)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "21DD14"
+   },
+   "rebuilt": {
+    "symbol": "_screen_dispatch"
+   },
+   "fillBase": "f573",
+   "fill": {
+    "115892:1": "01",
+    "111DD4:1": "00",
+    "111DD5:1": "3D",
+    "111DD6:1": "62",
+    "111DD7:1": "D8"
+   }
+  },
+  {
    "name": "screen_body_3A (a plain pass)",
    "boot": 1900000,
    "seed": {

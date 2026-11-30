@@ -462,6 +462,15 @@ coverage run costs. Two things to know about reading its output:
   * A run's address is the first byte no case reached, which is an
     instruction boundary only when the run starts where a branch landed.
     Disassemble it before believing you know which arm it is.
+  * The step cap is part of the answer. Marking stops when the budget
+    does, so a case that has not finished leaves every address after its
+    last call reading as never run, which looks exactly like an untested
+    arm. screen_body_3A read 266 of 336 bytes under a four-million cap
+    and 336 of 336 under twenty million: its one case costs seven
+    million steps drawing a whole screen. tools/armgaps.py now asks for
+    twenty million by default; the whole-spec runs are cheaper per case
+    and ask for less, so their figures are a floor rather than a
+    measurement.
   * A case belongs to a routine in two ways: it calls it by symbol, or it
     is NAMED after it and enters through something else. Every screen body
     is in the second group -- gcc inlines the body into screen_dispatch --
@@ -517,3 +526,32 @@ harness does not supply.
 
 Worth doing again after any change to a delay: "did not return" and "will
 never return" look identical in the tally and want opposite work.
+
+## A case that sets a byte the routine writes before it reads it
+
+screen_action carried 178 cases, and not one of them had ever reached the
+help dispatch. Every one set H'115887, the screen the help is being asked
+about -- and screen_action's fourth statement is
+
+    if (from != 0x08 && from != 0x3E) screen_remember(0x04);
+
+which copies H'115883 into H'115887. So the switch always saw H'115883's
+value, the cases' H'115887 was gone before it was read, and 178 cases
+measured one arm of a sixteen-way dispatch between them.
+
+Nothing about that shows up in a run. The cases pass, because the C does
+the same pointless thing as the original; coverage is what says so, and it
+said screen_action ran 449 of its 464 bytes with every help arm among the
+missing. Rewritten against H'115883, the same sixty-two cases take it to
+464 of 464 and help_pick to 142 of 142.
+
+The general shape is worth watching for, because it is invisible from the
+case file: a case sets the byte the routine's own name is about, the
+routine derives that byte from another one first, and the case is a
+different test from the one it is called. Two ways to notice it --
+
+  * coverage. An arm no case reaches is the symptom; the cause is often
+    this.
+  * the step count. A case that turns back early is cheap, and a screen's
+    press handler that costs the same forty steps for sixteen different
+    values is not reaching sixteen different arms.
