@@ -24,8 +24,8 @@ The figures that say how far that has got:
 
 | | |
 | --- | --- |
-| comparison cases | 7,971 |
-| of those, passing | see `tools/check.sh`; the last full run was 7,932 of 7,971 |
+| comparison cases | 7,973 |
+| of those, passing | see `tools/check.sh`; the last full run was 7,934 of 7,973 |
 | cases that disagree | 3, all of them screen_body_2B, and explained below |
 | cases whose ORIGINAL never returns | 36. Twenty-six of them now have a twin that uses `held` to satisfy the wait and passes; the originals are kept because what they record is true -- the machine really does sit there until an interrupt it is not getting |
 | routines a case enters | 934 of the 1,139 in the symbol file |
@@ -61,6 +61,31 @@ the four cases that mark where it stops being honest.
 The rest is still read instruction by instruction in the original instead,
 which is how module_hoop_home's one real difference was found.
 
+### Two calls the C was not making
+
+The reason for reaching past those waits is that code no case can enter is
+code nothing checks. Two real differences came out of it, and both were
+calls the C simply did not make:
+
+* `module_sew_screen`'s box H'01 arm never called `embroidery_panel_save`.
+  Its own comment said H'22815C "is not placed, so it is not written", and
+  that sentence was stale -- H'22815C is `embroidery_panel_save` in
+  app_press.c, whose comment names it alongside H'228118. The four
+  stitch-screen cases disagreed on 4,858 bytes of frame buffer the moment a
+  case could reach that far.
+* `stitch_size_screen` was missing its whole clear-key block. V1 runs
+  `screen_leave_check` at H'218A5C on both paths through the routine and
+  redraws the offset numbers when the code is H'7C; the C went straight
+  from the fresh block to the touch test.
+
+The second was found statically, by `tools/missedcall.py`, which reads V1's
+instructions at every claimed address and asks whether the C body names
+the routines V1 calls from there. It reports 3 routines of 680 now, two of
+them written up as false and `screen_touch` the one lead left open. The
+same pass also merged `buffer_fill`, a second C name for H'20B5A6, into
+`lcd_buffer_fill`, and corrected `config_to_eeprom`'s comment, which opened
+with V2's H'209FB0 while its own last line gave the right answer.
+
 The three disagreements are one routine and one cause.
 `sew_settings_screen` reaches `message_show_held` with an UNINITIALISED
 local, which is what H'218458 does -- H'21847C leaves the index slot as
@@ -74,8 +99,8 @@ Four bytes differ in each of the three, and all four follow from the one
 index: H'115896 and H'115897 are the index itself, and H'10C41A and
 H'117972 are the two box bytes the two values pick. Nothing is excluded to
 make them pass -- there is no value to match, and hiding the difference
-would hide the one place in the tree where the two builds really do behave
-differently.
+would hide the one place left in the tree where the two builds really do
+behave differently.
 
 ### Reading the figures
 
