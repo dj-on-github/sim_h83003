@@ -192,22 +192,16 @@ void diag_screen(u16 a, u8 b, u8 c)
     number_draw((u8)(int)((4.4833002f - raw) / 0.04422f), 0x00DF, 0x00BE);
 }
 
-/* H'205DCA. The keys, then the diagnostics screen if it has been asked for,
- * and then the host link.
+/* H'205DCA. The keys, then the host link. THREE instructions.
  *
- * The way in is a key combination: bit 1 of H'FFFEC1 with bit 5 of H'FFFEDC
- * raises H'11A377, and once it is up the screen is drawn on every pass from
- * then on. There is no way back out of it in this routine. */
+ * V2's H'208146 is twenty-four: the way into its diagnostics screen is a key
+ * combination -- bit 1 of H'FFFEC1 with bit 5 of H'FFFEDC -- which raises
+ * H'11A377, and from then on the screen is drawn on every pass. V1 has no
+ * such arm and does not read or write H'11A377 anywhere in this routine;
+ * diag_screen above is reached from the service dispatch instead. */
 void key_and_diag(void)
 {
     key_scan_step();
-
-    if (REG8(0x0011A377UL) == 0x01) {
-        diag_screen(REG16(0x0011A380UL), REG8(0x0011A382UL), REG8(0x0011A383UL));
-    } else if ((REG8(0xFFFEC1UL) & 0x02) && (REG8(0xFFFEDCUL) & 0x20)) {
-        REG8(0x0011A377UL) = 0x01;
-    }
-
     rom_host_service();
 }
 
@@ -873,60 +867,51 @@ void foot_offset_apply(void)
     REG8(0x00110D0CUL) |= 0x02;
 }
 
-/* H'208DF2. One step up on each stop that is still moving. Three passes with
- * no movement and that stop is called done -- bit 3 for the first, bit 4 for
- * the second. H'FFFEEA counts the steps for the screen, wrapping at ten. */
+/* H'208DF2. One step up on each of the two foot-lift stops.
+ *
+ * Each stop is three arms. Below H'09 it simply steps and its two flags come
+ * down -- that arm is V1's own, and the whole routine hangs off it. Past
+ * H'09 and not yet flagged, it steps, the step goes to the EEPROM and the
+ * no-movement count is cleared. Flagged, or already at H'FF, the count goes
+ * up instead, and three passes without movement raise bit 3 (bit 4 for the
+ * second stop).
+ *
+ * V2's H'20BC4E has no H'09 arm, and it counts the steps for the screen in
+ * H'FFFEEA at the end; H'208EF2 returns with nothing of the sort.
+ */
+static void foot_ramp_one(u32 pos, u32 count, u8 addr, u8 moving, u8 done)
+{
+    u8 v = REG8(pos);
+
+    if (v < 0x09) {
+        REG8(pos) = (u8)(v + 1);
+        REG8(0x00110D0CUL) &= (u8)~moving;
+        REG8(0x00110D0CUL) &= (u8)~done;
+        return;
+    }
+
+    if (!(REG8(0x00110D0CUL) & moving) && REG8(pos) < 0xFF) {
+        v = (u8)(REG8(pos) + 1);
+        REG8(pos) = v;
+        eeprom_write_verify(addr, v);
+        REG8(count) = 0x00;
+        return;
+    }
+
+    v = (u8)(REG8(count) + 1);
+    REG8(count) = v;
+    if (v >= 0x03) {
+        REG8(0x00110D0CUL) |= done;
+    } else {
+        REG8(0x00110D0CUL) &= (u8)~moving;
+        REG8(0x00110D0CUL) &= (u8)~done;
+    }
+}
+
 void foot_ramp(void)
 {
-    u8 moved = 0;
-    u8 v;
-
-    if (!(REG8(0x00110D0CUL) & 0x01)) {
-        v = REG8(0xFFFEF3UL);
-        if (v < 0xFF) {
-            v = (u8)(v + 1);
-            moved = 0x01;
-            REG8(0xFFFEF3UL) = v;
-            eeprom_write_verify(0xA9, v);
-            REG8(0x00119DE3UL) = 0x00;
-        }
-    } else {
-        v = (u8)(REG8(0x00119DE3UL) + 1);
-        REG8(0x00119DE3UL) = v;
-        if (v >= 0x03) {
-            REG8(0x00110D0CUL) |= 0x08;
-        } else {
-            REG8(0x00110D0CUL) &= (u8)~0x01;
-            REG8(0x00110D0CUL) &= (u8)~0x08;
-        }
-    }
-
-    if (!(REG8(0x00110D0CUL) & 0x02)) {
-        v = REG8(0xFFFEF4UL);
-        if (v < 0xFF) {
-            v = (u8)(v + 1);
-            moved = 0x01;
-            REG8(0xFFFEF4UL) = v;
-            eeprom_write_verify(0xAA, v);
-            REG8(0x00119DE4UL) = 0x00;
-        }
-    } else {
-        v = (u8)(REG8(0x00119DE4UL) + 1);
-        REG8(0x00119DE4UL) = v;
-        if (v >= 0x03) {
-            REG8(0x00110D0CUL) |= 0x10;
-        } else {
-            REG8(0x00110D0CUL) &= (u8)~0x02;
-            REG8(0x00110D0CUL) &= (u8)~0x10;
-        }
-    }
-
-    if (moved != 0) {
-        const u8 n = REG8(0xFFFEEAUL);
-
-        REG8(0xFFFEEAUL) = (u8)(n + 1);
-        if (n >= 0x0A) REG8(0xFFFEEAUL) = 0x00;
-    }
+    foot_ramp_one(0xFFFEF3UL, 0x00119DE3UL, 0xA9, 0x01, 0x08);
+    foot_ramp_one(0xFFFEF4UL, 0x00119DE4UL, 0xAA, 0x02, 0x10);
 }
 
 /* H'208FAA. The calibration's state: ramp while there is somewhere to go,

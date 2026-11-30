@@ -461,8 +461,12 @@ void buffer_fill(u32 dest, u8 value)
  * settings out of, which is why those copies read zero until this runs.
  *
  * The original writes each byte separately. The runs of zeros are loops here
- * because nothing observes the order, and H'FFFF0E is skipped in both: it is
- * the one byte in the range this routine does not touch.
+ * because nothing observes the order.
+ *
+ * Four of the values are V2's and not V1's: H'FFFEC3 and H'FFFEC6 are
+ * nought here where V2 puts H'05 and H'04, H'FFFEF2 is H'18 where V2 leaves
+ * it at nought, and H'FFFF00 is a pair of zero bytes where V2 writes the
+ * word H'1000. V1 also clears H'FFFF0E, which V2 steps over.
  */
 void input_state_init(void)
 {
@@ -471,10 +475,10 @@ void input_state_init(void)
     REG8(0xFFFEC0UL) = 0x00;
     REG8(0xFFFEC1UL) = 0x50;
     REG8(0xFFFEC2UL) = 0x00;
-    REG8(0xFFFEC3UL) = 0x05;
+    REG8(0xFFFEC3UL) = 0x00;
     REG8(0xFFFEC4UL) = 0x00;
     REG8(0xFFFEC5UL) = 0x00;
-    REG8(0xFFFEC6UL) = 0x04;
+    REG8(0xFFFEC6UL) = 0x00;
 
     for (a = 0xFFFEC7UL; a <= 0xFFFECDUL; a++) REG8(a) = 0x00;
     REG16(0xFFFECEUL) = 0x0000;
@@ -491,11 +495,12 @@ void input_state_init(void)
     REG8(0xFFFEE3UL) = 0x00;
 
     /* H'FFFEF0 and H'FFFEF1 are the AN4 and AN6 samples. */
-    for (a = 0xFFFEEEUL; a <= 0xFFFEFDUL; a++) REG8(a) = 0x00;
+    for (a = 0xFFFEEEUL; a <= 0xFFFEF1UL; a++) REG8(a) = 0x00;
+    REG8(0xFFFEF2UL) = 0x18;
+    for (a = 0xFFFEF3UL; a <= 0xFFFEFDUL; a++) REG8(a) = 0x00;
 
     REG16(0xFFFEFEUL) = 0xFFFF;
-    REG16(0xFFFF00UL) = 0x1000;
-    for (a = 0xFFFF02UL; a <= 0xFFFF0DUL; a++) REG8(a) = 0x00;
+    for (a = 0xFFFF00UL; a <= 0xFFFF0EUL; a++) REG8(a) = 0x00;
     REG8(0xFFFF0FUL) = 0x00;
 }
 
