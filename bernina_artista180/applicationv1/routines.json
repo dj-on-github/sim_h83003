@@ -1661,6 +1661,78 @@
    "fillBase": "f624"
   },
   {
+   "name": "adc_sequence_step (channel 2)",
+   "boot": 1900000,
+   "fill": {
+    "119DCC:1": "02"
+   },
+   "original": {
+    "addr": "207464"
+   },
+   "rebuilt": {
+    "symbol": "_adc_sequence_step"
+   },
+   "analog": {
+    "0": "11",
+    "1": "22",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "fillBase": "f444"
+  },
+  {
+   "name": "adc_sequence_step (channel 5)",
+   "boot": 1900000,
+   "fill": {
+    "119DCC:1": "05"
+   },
+   "original": {
+    "addr": "207464"
+   },
+   "rebuilt": {
+    "symbol": "_adc_sequence_step"
+   },
+   "analog": {
+    "0": "11",
+    "1": "22",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "fillBase": "f444"
+  },
+  {
+   "name": "adc_sequence_step (channel 7)",
+   "boot": 1900000,
+   "fill": {
+    "119DCC:1": "07"
+   },
+   "original": {
+    "addr": "207464"
+   },
+   "rebuilt": {
+    "symbol": "_adc_sequence_step"
+   },
+   "analog": {
+    "0": "11",
+    "1": "22",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "fillBase": "f444"
+  },
+  {
    "name": "adc_read_sensor_a",
    "boot": 1900000,
    "original": {
@@ -13087,6 +13159,84 @@
    "fillBase": "f485"
   },
   {
+   "name": "screen_remember (slot 1)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "21A102",
+    "regs": {
+     "er6": "01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_remember",
+    "regs": {
+     "er0": "1"
+    }
+   },
+   "fillBase": "f485"
+  },
+  {
+   "name": "screen_remember (slot 3)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "21A102",
+    "regs": {
+     "er6": "03"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_remember",
+    "regs": {
+     "er0": "3"
+    }
+   },
+   "fillBase": "f485"
+  },
+  {
+   "name": "screen_remember (slot 4)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "21A102",
+    "regs": {
+     "er6": "04"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_screen_remember",
+    "regs": {
+     "er0": "4"
+    }
+   },
+   "fillBase": "f485"
+  },
+  {
    "name": "read_pixel",
    "boot": 1900000,
    "seed": {
@@ -16912,6 +17062,36 @@
     }
    },
    "fillBase": "f805"
+  },
+  {
+   "name": "image_load (three words -- two runs through the loop)",
+   "boot": 1900000,
+   "seed": {},
+   "original": {
+    "addr": "20C590",
+    "regs": {
+     "er6": "116000"
+    },
+    "stack": {
+     "4": "4:0E8010"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_image_load",
+    "regs": {
+     "er0": "116000",
+     "er1": "0E8010"
+    }
+   },
+   "fillBase": "f805",
+   "fill": {
+    "116000:1": "00",
+    "116001:1": "03",
+    "116002:1": "04",
+    "116003:1": "AA",
+    "116004:1": "03",
+    "116005:1": "55"
+   }
   },
   {
    "name": "beep_defaults_write",
@@ -244349,6 +244529,32 @@
     "FFFEFC:01": "2A",
     "FFFEFB:01": "1B"
    }
+  },
+  {
+   "name": "stitch_size_screen (the first pass, bit 2 of H'FFFEE2 up -- two numbers)",
+   "boot": 1900000,
+   "fill": {
+    "FFFEE2:01": "04"
+   },
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "2189D6",
+    "regs": {
+     "er6": "01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_stitch_size_screen",
+    "regs": {
+     "er0": "01"
+    }
+   },
+   "fillBase": "f562"
   },
   {
    "name": "screen_touch (screen 34, the key H'72, the stroke preview)",
