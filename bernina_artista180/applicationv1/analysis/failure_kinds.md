@@ -875,9 +875,27 @@ kind at nought, which is what lets the arm store the value at all. Before
 that the touch in both bases -- (H'4C, H'60) and (H'AC, H'74) -- was below
 every box in the table, so all 284 were the no-hit path. They all pass.
 
-With those done and the peripheral keys in the grouping, the count is
+Four more families have had the state they are named for put in:
+module_slot_changed's five (the base left all four slot bytes at nought
+against a snapshot, so every one took the FIRST test), queue_strip_arrows'
+four (the two arrow flags and nothing else, so the cursor was always at
+nought), module_hoop_fits' eight, and screen_action's three "cfg=AA",
+which the base already was -- they are cfg=B4 now, which is the other
+machine.
 
-    7,949 cases, 458 of them in 210 groups, so 248 redundant
+And seventeen cases have been dropped, because the byte each was named for
+is not in this build: fourteen module_busy ones for H'114DB9, H'1040B8,
+H'11A63D and H'114D62, whose fill bases turned out to be byte-for-byte
+copies of f114 since the port's model had nothing to translate those
+addresses to; and three "touch_hit remote host=CA" ones, for a V3
+mechanism app_press.c already says is absent.
+
+With all of that and the peripheral keys in the grouping, the count is
+
+    7,932 cases, 418 of them in 197 groups, so 221 redundant
+
+and what is left is mostly screen_action's 38, which are two truthful
+names for one case rather than a claim that is false.
 
 The clearest were module_hoop_fits's eight. "centred, fits", "centred,
 flipped", "turned, fits", "pushed right", "pushed left", "pushed down",

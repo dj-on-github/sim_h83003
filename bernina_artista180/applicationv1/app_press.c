@@ -664,6 +664,11 @@ static u8 hitbox_press(u32 e, u16 value, u16 index, u32 seen)
  * V3 one maps to, nothing calls it, and the three bytes it works through do
  * not exist in this build's RAM. That is why they are three of the addresses
  * the shift model could not place.
+ *
+ * Three cases called "touch_hit remote host=CA box=00/02/09" were carried
+ * with it, and since there are no bytes to set they were the same run as
+ * the no-touch case three times over. Dropped; the one that remains is
+ * "touch_hit (no touch at all)".
  */
 
 /* H'20DD0C. */
