@@ -27,11 +27,11 @@ TO=${3:-9999}
 
 MUT_SNAPSHOT=$(mktemp -d "${TMPDIR:-/tmp}/mut-snapshot.XXXXXX")
 export MUT_SNAPSHOT
-cp bernina_artista180/application/*.c bernina_artista180/application/*.h \
+cp bernina_artista180/applicationv3/*.c bernina_artista180/applicationv3/*.h \
    "$MUT_SNAPSHOT/"
 
 cleanup() {
-  cp "$MUT_SNAPSHOT"/*.c "$MUT_SNAPSHOT"/*.h bernina_artista180/application/
+  cp "$MUT_SNAPSHOT"/*.c "$MUT_SNAPSHOT"/*.h bernina_artista180/applicationv3/
   ( cd bernina_artista180/application && make -s ) >/dev/null 2>&1 || true
   rm -rf "$MUT_SNAPSHOT"
 }

@@ -158,7 +158,7 @@ reliable way to tell the two ROMs apart over the wire.
     # burning firmware through the V2 ROM
     python3 tool/burn_test.py \
         bernina_artista180/MemoryDump-SewingMachine-NMMV02.08-2026-08-26_20-18-31.bin \
-        bernina_artista180/application/app.bin --channel 1
+        bernina_artista180/applicationv3/app.bin --channel 1
 
 `v2boot.bin` is the 8,960 bytes lifted out of the dump and `v2boot.lst` its
 disassembly, both kept so the comparisons above can be re-run without

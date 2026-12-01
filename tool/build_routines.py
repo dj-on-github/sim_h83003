@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds bernina_artista180/application/routines.json from its two parts.
+"""Builds $APPDIR/routines.json (default applicationv3) from its two parts.
 
     python3 tool/gen_cases.py          # the generated cases -> /tmp/newcases.json (8 min)
     python3 tool/build_routines.py     # hand_cases.json + those -> routines.json
@@ -19,8 +19,11 @@ import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import spec_fills
 
-HAND = 'bernina_artista180/application/hand_cases.json'
-OUT = 'bernina_artista180/application/routines.json'
+# Which application tree, since there is now more than one. Same variable
+# gen_cases.py takes, and both steps must be run with the same value.
+APPDIR = os.environ.get('APPDIR', 'bernina_artista180/applicationv3')
+HAND = APPDIR + '/hand_cases.json'
+OUT = APPDIR + '/routines.json'
 NEW = '/tmp/newcases.json'
 if not os.path.exists(NEW):
     sys.exit("%s missing: run python3 tool/gen_cases.py first" % NEW)
@@ -31,6 +34,7 @@ clash = [c['name'] for c in d['cases'] if c['name'] in names]
 if clash:
     sys.exit("%d hand-written case name(s) are also generated: %s" % (len(clash), clash[:5]))
 d['cases'] = d['cases'] + newc
+
 spec_fills.factor(d)
 json.dump(d, open(OUT, 'w'), separators=(',', ':'))
 print("%s: %d hand-written + %d generated = %d cases, %.1f MB"

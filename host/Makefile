@@ -8,7 +8,7 @@
 # Tested against the simulator rather than only against hardware:
 #
 #   python3 ../tool/burn_test.py ../bernina_artista180/Bernina180_20260816.bin \
-#           ../bernina_artista180/application/app.bin
+#           ../bernina_artista180/applicationv3/app.bin
 #
 # which makes a pty pair, points this at the slave -- a serial port as far as
 # open() and termios are concerned -- and relays the master to

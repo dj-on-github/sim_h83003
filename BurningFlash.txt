@@ -59,7 +59,7 @@ Burning the Application
 
 The command
 
-python3 tool/burn_test.py bernina_artista180/Bernina180_20260816.bin bernina_artista180/application/app.bin
+python3 tool/burn_test.py bernina_artista180/Bernina180_20260816.bin bernina_artista180/applicationv3/app.bin
 
 Two arguments: the machine image to boot (any full dump — its boot ROM is what answers the protocol) and the application binary to burn.
 
@@ -81,7 +81,7 @@ Options
 
 To burn and verify in one go:
 
-> python3 tool/burn_test.py bernina_artista180/Bernina180_20260816.bin bernina_artista180/application/app.bin --out /tmp/after.bin
+> python3 tool/burn_test.py bernina_artista180/Bernina180_20260816.bin bernina_artista180/applicationv3/app.bin --out /tmp/after.bin
 
 then compare /tmp/after.bin at H'200000 against app.bin.
 
@@ -91,7 +91,7 @@ Using the TCP path in SCI
 > Open TCP port 5555 in SCI tab in simulator
 
 > socat pty,raw,echo=0,link=/tmp/artista TCP:localhost:5555 &
-> ./host/artista180_burn_application -w 120 /tmp/artista bernina_artista180/application/app.bin
+> ./host/artista180_burn_application -w 120 /tmp/artista bernina_artista180/applicationv3/app.bin
 
 > Run the simulator
 
@@ -101,5 +101,5 @@ The script runs the burner for you — there's no mode that just sets up the por
 
 For real hardware there's tool/serial_bridge.dart, which joins the simulator to an actual serial port through libserialport — but that's for putting the simulated machine on a real wire. To burn a real machine you'd point the burner straight at its port:
 
-./host/artista180_burn_application /dev/cu.usbserial-XXXX bernina_artista180/application/app.bin
+./host/artista180_burn_application /dev/cu.usbserial-XXXX bernina_artista180/applicationv3/app.bin
 

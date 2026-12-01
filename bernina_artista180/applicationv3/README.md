@@ -303,7 +303,7 @@ So each routine is checked on its own. `tool/compare_routines.dart` calls the
 original and its replacement with equivalent inputs and compares what each
 one did:
 
-    dart run tool/compare_routines.dart bernina_artista180/application/routines.json \
+    dart run tool/compare_routines.dart bernina_artista180/applicationv3/routines.json \
         --rebuilt merged.bin
 
 "Equivalent inputs" has to be spelled out per routine, because the two do not
@@ -1162,7 +1162,7 @@ that is the two main loops.
 **506 cases now pass over 239 routines**, from
 
 ```
-dart run tool/compare_routines.dart bernina_artista180/application/routines.json \
+dart run tool/compare_routines.dart bernina_artista180/applicationv3/routines.json \
   --rebuilt <merged image>
 ``` Each can now be
 written and checked on its own, in any order, without waiting for the

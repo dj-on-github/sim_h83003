@@ -3,7 +3,7 @@
 Run from the repository root, against the output of a full suite run:
 
     dart run tool/compare_routines.dart \
-        bernina_artista180/application/routines.json > /tmp/full.txt
+        bernina_artista180/applicationv3/routines.json > /tmp/full.txt
     python3 tool/blind_cases.py /tmp/full.txt
 
 A case passes when the two images wrote the same bytes and, if the case asks
@@ -33,7 +33,7 @@ import json
 import re
 import sys
 
-SPEC = 'bernina_artista180/application/routines.json'
+SPEC = 'bernina_artista180/applicationv3/routines.json'
 PASS = re.compile(r'  pass  (.*?)  \((\d+) vs (\d+) steps, (\d+) bytes written\)')
 
 

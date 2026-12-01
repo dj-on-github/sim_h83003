@@ -21,14 +21,14 @@ export PATH="$HOME/opt/h8300-elf/bin:$PATH"
 build() {
   ( cd bernina_artista180/application &&
     rm -f "${1%.c}.o" app.elf app.bin app.sym && make -s ) >/dev/null 2>&1
-  ./bernina_artista180/application/mergeapp \
-      -a bernina_artista180/application/app.bin \
+  ./bernina_artista180/applicationv3/mergeapp \
+      -a bernina_artista180/applicationv3/app.bin \
       -m bernina_artista180/Bernina180_20260816.bin \
       -o /tmp/app_merged.bin >/dev/null
 }
 
 restore() {
-  cp "$MUT_SNAPSHOT/$1" "bernina_artista180/application/$1"
+  cp "$MUT_SNAPSHOT/$1" "bernina_artista180/applicationv3/$1"
   build "$1"
 }
 trap 'restore "$1"' EXIT INT TERM

@@ -16,7 +16,7 @@ import json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import spec_fills
 
-base = json.load(open('bernina_artista180/application/routines.json'))
+base = json.load(open('bernina_artista180/applicationv3/routines.json'))
 pat = re.compile(sys.argv[1])
 
 spec = dict(base)

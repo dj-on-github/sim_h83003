@@ -16,7 +16,7 @@ import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import spec_fills
 
-P = 'bernina_artista180/application/routines.json'
+P = 'bernina_artista180/applicationv3/routines.json'
 # Read expanded and write factored: the file on disk shares one base fill per
 # distinct key order, and everything in here works on whole fills.
 d = spec_fills.load(P)

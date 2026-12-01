@@ -1,12 +1,13 @@
 """The comparison-case generator.
 
-Builds every case in bernina_artista180/application/routines.json that was not
+Builds every case in $APPDIR/routines.json (default applicationv3) that was not
 written by hand: the fill for each one, the register and stack set-up for the
 original and for the rebuild, and the name it is reported under.
 
 Run from the repository root:
 
-    python3 tool/gen_cases.py
+    python3 tool/gen_cases.py                                  # applicationv3
+    APPDIR=bernina_artista180/applicationv5 python3 tool/gen_cases.py
 
 It writes the cases to /tmp/newcases.json; the merge step folds them into
 routines.json, replacing any case of the same name and leaving the hand-written
@@ -21,7 +22,11 @@ import json, collections, sys, os
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-P='bernina_artista180/application/routines.json'
+# The application directory, since there is now more than one: `application`
+# became `applicationv3` and `applicationv5` is the dual-protocol build.
+# Override with APPDIR=bernina_artista180/applicationv5.
+APPDIR=os.environ.get('APPDIR', 'bernina_artista180/applicationv3')
+P=APPDIR+'/routines.json'
 import spec_fills
 d=spec_fills.load(P)          # fills expanded: BASE below wants a whole one
 cases=d['cases']

@@ -54,8 +54,11 @@ mergeapp: mergeapp.c
 # tool/gen_cases.py makes -- eight minutes' work, so this is not part of
 # `all`. Run it once after a fresh checkout, and again after editing
 # hand_cases.json or gen_cases.py.
+# APPDIR names this tree, because there is more than one now; this is the
+# default, so the plain form still works here.
 routines.json: hand_cases.json ../../tool/gen_cases.py ../../tool/build_routines.py
-	cd ../.. && python3 tool/gen_cases.py && python3 tool/build_routines.py
+	cd ../.. && APPDIR=bernina_artista180/applicationv3 python3 tool/gen_cases.py \
+	        && APPDIR=bernina_artista180/applicationv3 python3 tool/build_routines.py
 
 clean: ; rm -f *.o app.elf app.bin app.sym mergeapp
 .PHONY: all clean
