@@ -308,7 +308,7 @@ clean run.
 | | |
 | --- | --- |
 | `--partial`, any case | 11 routines short, 46 bytes, every one argued |
-| `--own`, the routine's own cases | 38 of the 748 routines that have cases, and all 38 settled: 27 closed, 5 already argued dead, 4 a tail-call epilogue, 2 a thunk. Nothing aimable is left |
+| `--own`, the routine's own cases | **11** of the 748 routines that have cases, measured. It was 38: 27 are closed, and the 11 that are left are the 5 `--partial` already argues dead, 4 a bare RTS after a tail-call JMP, and 2 a thunk. Nothing aimable is left |
 
 `message_beep` is the shape of it: its two cases are called "message_beep"
 and "message_beep (silent)" and both had a message that makes no noise, so

@@ -2072,7 +2072,21 @@ which is what a case should do.
 
 ### The whole list, settled
 
-All 38 are accounted for, and every one that can be aimed at has been:
+All 38 are accounted for, and every one that can be aimed at has been.
+A fresh --own pass over all 8,053 cases MEASURES eleven, which is the
+figure below rather than an argument for it:
+
+    38      0/    38     8 cases  _isr_sci0_eri          thunk
+    38      0/    38   129 cases  _isr_sci0_txi          thunk
+    12    428/   440    11 cases  _draw_hline            argued dead
+    10    234/   244     6 cases  _menu_repick           argued dead
+     8    216/   224     9 cases  _module_thumb_page_on  argued dead
+     2    140/   142     3 cases  _adc_convert_polled    argued dead
+     2     28/    30     2 cases  _sew_variant_service   tail-call RTS
+     2     48/    50     2 cases  _motor_1_cycle         tail-call RTS
+     2     46/    48     2 cases  _motor_2_cycle         tail-call RTS
+     2    102/   104     6 cases  _motors_cycle_all      tail-call RTS
+     2   1936/  1938    85 cases  _isr_motors_12_body    argued dead
 
     27  closed, each verified at N of N by tools/armgaps.py
      5  already argued dead, and they are the same five that --partial
