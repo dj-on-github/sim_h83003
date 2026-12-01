@@ -108,6 +108,24 @@ two arms that are not mirror images: the up arm asks `module_hoop_fits`
 after it moves the bytes and puts them back when the answer is no.
 `analysis/failure_kinds.md` has it.
 
+Since then one more has been found, and the way it was found is the point.
+`rx_blk_sub4` biased the bulk payload's offset by **nine** where H'22AE54
+is `ADD.L #H'FFFFFFF9` -- minus **seven** -- so every payload byte of every
+bulk block landed two bytes low. V2's and V3's constant is minus nine and
+the port brought it across; the terminator test two lines down was
+corrected during the hand pass and this was not. It is now `off -= 7`.
+
+Nothing above could see it. The second bullet's "covered to the byte"
+covers the 337 routines that have symbols, and `rx_blk_sub4` is a static
+gcc inlines, so its arm is pooled into `_isr_sci0_rxi_body` for every
+coverage figure this tree takes; and a wrong **constant** is invisible to
+`staleaddr.py`, `v2addr.py`, `claimedaddr.py` and the data map alike, since
+none of them looks at anything but addresses. What found it was running the
+ROM: `../applicationv5/tools/v1_differential.dart --also-v1`, which drives
+V1.47's own interrupt bodies beside this build's and compares the
+destination each one computes. `analysis/inherited_from_v2.md` section 9
+has it, and it is the only one of the nine kinds there that is a number.
+
 ### Three calls the C was getting wrong
 
 The reason for reaching past those waits is that code no case can enter is

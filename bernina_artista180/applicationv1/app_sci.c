@@ -1287,7 +1287,29 @@ static void rx_blk_sub4(void)
      * H'22AE1E multiplies H'0FFFFC by H'0FFFFD, sign-extends that to a
      * longword and multiplies it by H'11EEED; V2 adds the word at H'11F0CA
      * instead. And H'22AEC2 compares the index less SIX with the length,
-     * where V2 uses eight. */
+     * where V2 uses eight.
+     *
+     * The offset's bias is SEVEN, and that is the same six-or-eight
+     * difference one step along: H'22AE54 is
+     *
+     *     7A 15 FF FF FF F9    ADD.L #H'FFFFFFF9,ER5
+     *
+     * and H'FFFFFFF9 is minus SEVEN. V2's and V3's are H'FFFFFFF7, minus
+     * nine, which is their nine-byte header against V1's seven. This line
+     * read 9 until it was measured -- the port carried V2's constant over,
+     * the terminator above was corrected to six during the hand pass and
+     * this was not, and the low nibble of the immediate reads as a 9 if it
+     * is not decoded as two's complement. Every payload byte of every bulk
+     * block landed two bytes low.
+     *
+     * The suite did not catch it: 8,053 of 8,053 passed with the offset
+     * wrong, so no case both executes this arm and compares what it
+     * writes. What caught it was running this beside the ROM --
+     * ../applicationv5/tools/v1_differential.dart --also-v1, where the ROM
+     * puts the first payload byte at
+     * base + H'0FFFFC x H'0FFFFD x H'11EEED + 0 for index seven and this
+     * put it two below. tx_blk_sub4's own bias, above, was already seven.
+     * analysis/inherited_from_v2.md section 9 has the whole of it. */
     switch (i) {
     case 0x0000: return;
     case 0x0001: rx_length_high(); return;
@@ -1306,7 +1328,7 @@ static void rx_blk_sub4(void)
     off = (u32)REG8(0x0011EED9UL);
     for (n = 0; n < 9; n++) off <<= 1;
     off += (u32)(u16)i;
-    off -= 9;
+    off -= 7;
     base += off;
 
     at  = REG32(0x0011EEE8UL) + base;

@@ -629,3 +629,74 @@ in the "unreached" class for exactly that reason.
 All twenty-five call sites are gone and the six routines carry the
 UNREACHABLE note. No case moved: a case that reached a push would have
 failed, because the C wrote H'119E9B where the original wrote nothing.
+
+## 9. An immediate that came across: rx_blk_sub4's offset bias
+
+Every kind above is an address, a case or a width. This one is a number,
+and it is the only kind no tool in `tools/` can see.
+
+`rx_blk_sub4` works out where a payload byte of the bulk block goes:
+
+    off = block << 9;
+    off += index;
+    off -= BIAS;
+
+and the C had `off -= 9` where the ROM has seven. H'22AE54 is
+
+    7A 15 FF FF FF F9    ADD.L #H'FFFFFFF9,ER5
+
+and **H'FFFFFFF9 is minus seven**, not minus nine. V2's and V3's are
+H'FFFFFFF7, which is minus nine, and that is the right number for them:
+their header is nine bytes where V1's is seven. The port brought V2's
+constant over with everything else.
+
+The correction is the same step as the terminator test two lines down,
+which the hand pass **did** make: H'22AEC2 is `ADD.W #H'FFFA`, minus six,
+against V2's and V3's `ADD.W #H'FFF8`, minus eight, and the C has `i - 6`
+correctly. `tx_blk_sub4`'s own bias, in the same file, was already seven.
+So the mistake was not a misreading of the protocol -- the protocol was
+read right twice in the same routine -- but one line of the three the hand
+pass had to touch, left behind. The low nibble of the immediate reading as
+a 9 is the reason it survived a re-read.
+
+Every payload byte of every bulk block landed two bytes low.
+
+### Why 8,053 passing cases did not catch it
+
+The suite says so itself, and this is the measurement rather than an
+argument: the tree passed 8,053 of 8,053 with every bulk payload byte going
+two bytes low. The harness compares every write both sides make, so a case
+that executed this arm and compared what it wrote could not have passed. So
+either no case executes it or every case that does excludes the bytes it
+writes.
+
+Reaching it takes a frame set up well past the header: a length, a plane,
+three geometry bytes, a base pointer and a block number, carried far enough
+that the index has got to seven. The seven table entries at H'22AD82 take
+indices nought to six and the cases stop inside those.
+
+**No per-routine figure isolates it.** `rx_blk_sub4` is static and gcc
+inlines it: there is no `_rx_blk_sub4` in `app.sym`, only
+`_isr_sci0_rxi_body`, so every coverage number for the arm is pooled with
+the whole receive interrupt -- the entered list, the `--partial` bytes and
+the `--own` figure alike. `tools/unentered.py` reports nothing because the
+body *is* entered. A gap inside an inlined static is the blind spot of all
+four tools at once, and `tool/coverage.dart --map _isr_sci0_rxi_body` is
+the only one of them that would point at it.
+
+### What found it
+
+`../applicationv5/tools/v1_differential.dart` -- a test built for another
+tree, which runs V1.47's own interrupt bodies out of `../artista180_v1_flat.bin`
+alongside a rebuild's and compares the state block field by field. It drives
+sub-code 4 as a received frame with the base pointer on both sides aimed at
+one absolute address, so the destination each side computes is directly
+comparable. At index seven, with a 3 x 2 block and plane 1, V1.47 wrote to
+H'130006 and this tree wrote to H'130004.
+
+**The lesson is the lesson of this whole document, one step further on.** A
+constant that came across unchanged is as suspect as an address that did,
+and there is no `staleaddr.py` for constants: an immediate is not in the
+data map, does not appear in `functions.txt`, and `grep` cannot tell V2's
+nine from a nine that belongs here. The only thing that catches one is
+running the ROM.
