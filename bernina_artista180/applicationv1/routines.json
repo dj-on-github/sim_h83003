@@ -8349,6 +8349,30 @@
    "fillBase": "f744"
   },
   {
+   "name": "panel_service (a chunk to load, and running)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205A4C"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service"
+   },
+   "fillBase": "f744",
+   "fill": {
+    "119DB0:1": "00",
+    "119DB1:1": "05",
+    "110D04:1": "80"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
    "name": "stop_countdown_set (no repeat)",
    "boot": 1900000,
    "seed": {
@@ -14147,6 +14171,166 @@
    "fillBase": "f273"
   },
   {
+   "name": "bitmap_draw (both ends ragged inside one byte)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20C5FA",
+    "regs": {
+     "er6": "0001"
+    },
+    "stack": {
+     "4": "2:0002",
+     "6": "2:0002",
+     "8": "2:0003",
+     "0A": "4:000E1000",
+     "0E": "4:00040000"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_bitmap_draw",
+    "regs": {
+     "er0": "1",
+     "er1": "2",
+     "er2": "2"
+    },
+    "stack": {
+     "4": "4:00000003",
+     "8": "4:000E1000",
+     "0C": "4:00040000"
+    }
+   },
+   "fillBase": "f273"
+  },
+  {
+   "name": "bitmap_draw (the whole width -- x1 - x0 is H'13F)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20C5FA",
+    "regs": {
+     "er6": "0000"
+    },
+    "stack": {
+     "4": "2:0002",
+     "6": "2:013F",
+     "8": "2:0003",
+     "0A": "4:000E1000",
+     "0E": "4:00040000"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_bitmap_draw",
+    "regs": {
+     "er0": "0",
+     "er1": "2",
+     "er2": "13F"
+    },
+    "stack": {
+     "4": "4:00000003",
+     "8": "4:000E1000",
+     "0C": "4:00040000"
+    }
+   },
+   "fillBase": "f273"
+  },
+  {
+   "name": "bitmap_draw (one pixel)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20C5FA",
+    "regs": {
+     "er6": "0001"
+    },
+    "stack": {
+     "4": "2:0002",
+     "6": "2:0001",
+     "8": "2:0002",
+     "0A": "4:000E1000",
+     "0E": "4:00040000"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_bitmap_draw",
+    "regs": {
+     "er0": "1",
+     "er1": "2",
+     "er2": "1"
+    },
+    "stack": {
+     "4": "4:00000002",
+     "8": "4:000E1000",
+     "0C": "4:00040000"
+    }
+   },
+   "fillBase": "f273"
+  },
+  {
+   "name": "bitmap_draw (ragged left only, several bytes)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20C5FA",
+    "regs": {
+     "er6": "0001"
+    },
+    "stack": {
+     "4": "2:0002",
+     "6": "2:000B",
+     "8": "2:0003",
+     "0A": "4:000E1000",
+     "0E": "4:00040000"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_bitmap_draw",
+    "regs": {
+     "er0": "1",
+     "er1": "2",
+     "er2": "B"
+    },
+    "stack": {
+     "4": "4:00000003",
+     "8": "4:000E1000",
+     "0C": "4:00040000"
+    }
+   },
+   "fillBase": "f273"
+  },
+  {
    "name": "bitmap_draw_mirrored (plain)",
    "boot": 1900000,
    "seed": {
@@ -16965,6 +17149,36 @@
     }
    },
    "fillBase": "f794"
+  },
+  {
+   "name": "picker_goto (the position below H'1158CC)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "20",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "222182",
+    "regs": {
+     "er6": "0003"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_picker_goto",
+    "regs": {
+     "er0": "3"
+    }
+   },
+   "fillBase": "f191",
+   "fill": {
+    "1158CC:1": "00",
+    "1158CD:1": "20"
+   }
   },
   {
    "name": "dialog_number_draw",
@@ -205275,6 +205489,27 @@
    "uncapped": true
   },
   {
+   "name": "sew_params_to_working (the alternate mode -- w + 3, kind two)",
+   "boot": 1900000,
+   "original": {
+    "addr": "204860",
+    "regs": {
+     "er6": "01"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_sew_params_to_working",
+    "regs": {
+     "er0": "01"
+    }
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "fill": {
+    "115D95:1": "40"
+   }
+  },
+  {
    "name": "pattern_settings_write (arg 00)",
    "boot": 1900000,
    "original": {
@@ -224631,6 +224866,29 @@
    "fillBase": "f743",
    "fill": {
     "115C8B:1": "20"
+   },
+   "steps": 40000000,
+   "uncapped": true
+  },
+  {
+   "name": "panel_service_running (H'115C82 bits 7 and 0 both up)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "205954"
+   },
+   "rebuilt": {
+    "symbol": "_panel_service_running"
+   },
+   "fillBase": "f743",
+   "fill": {
+    "115C8B:1": "00",
+    "115C82:1": "81"
    },
    "steps": 40000000,
    "uncapped": true
@@ -244177,6 +244435,28 @@
     "11EEC0": "00",
     "11EED8": "00",
     "110C8E": "00"
+   }
+  },
+  {
+   "name": "module_send_0B (one turn of the wait, then the link goes quiet)",
+   "boot": 1900000,
+   "original": {
+    "addr": "231E98",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_send_0B",
+    "result": "r0l"
+   },
+   "steps": 40000000,
+   "uncapped": true,
+   "held": {
+    "110C8E": [
+     "22",
+     "00"
+    ],
+    "11EEC0": "00",
+    "11EED8": "00"
    }
   },
   {

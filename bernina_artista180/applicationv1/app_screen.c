@@ -337,6 +337,15 @@ static void rle_step(rle_state *r)
  * the pixels after the last one. H'11A6xx is not involved; this is pure
  * geometry.
  */
+/* TWENTY BYTES OF THIS ARE REACHED ONLY FROM A CALLER. H'207B22..H'207B32
+ * and H'207CA2..H'207CA6 in the rebuild are run by the suite -- they are
+ * not in coverage.dart --partial's list -- but by no case that names
+ * bitmap_draw. Five sets of arguments were tried and none of them takes
+ * the arm: both ends ragged inside one byte (sh0 = 1, sh1 = 2, mid = 0),
+ * the whole width, one pixel, ragged left over several bytes, and a
+ * negative top. So the geometry that gets there is produced inside the
+ * application rather than chosen, and the honest note is that it has not
+ * been aimed at rather than that it cannot be. */
 void bitmap_draw(u16 x0, u16 y0, u16 x1, u16 y1, const u8 *src, u32 dst)
 {
     u16 lead = 0, trail = 0, mid;
