@@ -210605,6 +210605,23 @@
    "uncapped": true
   },
   {
+   "name": "module_hoop_fits (the centre pushed off the hoop -- it does not fit)",
+   "boot": 1900000,
+   "original": {
+    "addr": "232E20",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_module_hoop_fits",
+    "result": "r0l"
+   },
+   "fillBase": "f121",
+   "fill": {
+    "115913:1": "80",
+    "115914:1": "80"
+   }
+  },
+  {
    "name": "module_turn_fits (the centre off right and down)",
    "boot": 1900000,
    "fillBase": "f121",
@@ -245854,6 +245871,126 @@
    },
    "fillBase": "f405",
    "steps": 40000000
+  },
+  {
+   "name": "screen_touch (screen 7F -- above H'36)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "0E203F:1": "01",
+    "FFFED9:1": "7C",
+    "FFFEDA:1": "10",
+    "0E2183:1": "02",
+    "115883:1": "02",
+    "115883:01": "7F"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f003"
+  },
+  {
+   "name": "screen_touch (screen 03)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "0E203F:1": "01",
+    "FFFED9:1": "7C",
+    "FFFEDA:1": "10",
+    "0E2183:1": "02",
+    "115883:1": "02",
+    "115883:01": "03"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f003"
+  },
+  {
+   "name": "screen_touch (screen 2F -- above four and below H'30)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "0E203F:1": "01",
+    "FFFED9:1": "7C",
+    "FFFEDA:1": "10",
+    "0E2183:1": "02",
+    "115883:1": "02",
+    "115883:01": "2F"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f003"
+  },
+  {
+   "name": "screen_touch (screen 01 -- the fall-through nothing reached)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "fill": {
+    "0E203F:1": "01",
+    "FFFED9:1": "7C",
+    "FFFEDA:1": "10",
+    "0E2183:1": "02",
+    "115883:1": "02",
+    "115883:01": "01"
+   },
+   "original": {
+    "addr": "21AA82",
+    "result": "r6l"
+   },
+   "rebuilt": {
+    "symbol": "_screen_touch",
+    "result": "r0l"
+   },
+   "fillBase": "f003"
   },
   {
    "name": "module_switches_toggle [no stop pending, the send answering after one pass]",
