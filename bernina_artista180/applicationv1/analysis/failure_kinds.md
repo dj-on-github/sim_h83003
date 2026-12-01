@@ -2070,8 +2070,51 @@ and 129 cases to their names, and nothing is wrong with either -- every one
 of those cases is named after the thunk and enters the `_body` directly,
 which is what a case should do.
 
-So of the 38: sixteen closed, four tail-call epilogues, two thunks, and
-sixteen left, none of them more than 24 bytes.
+### The whole list, settled
+
+All 38 are accounted for:
+
+    26  closed, each verified at N of N by tools/armgaps.py
+     5  already argued dead, and they are the same five that --partial
+        reports: draw_hline's colour 1, menu_repick's `first == 0',
+        module_thumb_page_on's two arms, adc_convert_polled's spin and
+        isr_motors_12_body's INC
+     4  a bare RTS after a tail-call JMP (motor_1_cycle, motor_2_cycle,
+        motors_cycle_all, sew_variant_service)
+     2  a thunk (isr_sci0_eri, isr_sci0_txi)
+     1  bitmap_draw, NOT closed and left honest
+
+bitmap_draw's twenty bytes are run by the suite -- they are not in
+--partial's list -- but by no case that names bitmap_draw, and five sets of
+arguments failed to reach them: both ends ragged inside one byte, the whole
+width, one pixel, ragged left over several bytes, and the negative top that
+was already there. The geometry that gets there is produced inside the
+application rather than chosen. The comment above the routine says that,
+rather than claiming the arm cannot be reached.
+
+### What the closing cost, and what it caught
+
+Fifty-odd new cases for 26 routines, all passing, and not one of them
+turned up a difference in the C. That is worth saying plainly: the arms
+were unaimed, not wrong. What the exercise DID catch is three faults in the
+spec and in the tools, every one of which made a case weaker than it looked
+-- the repeat-count fill, the overwritten fill, and the one below.
+
+**A fill can name the wrong slot.** module_hoop_fits reads the hoop centre
+at a16 + 9 where a16 is H'1158FE + H'0C * H'115C6E, and H'115C6E is ONE in
+its fill base -- so the offsets are H'115913 and H'115914. Two of its cases
+fill H'115907 and H'115908, which are slot NOUGHT's and which the routine
+never reads. They pass because the bytes they do set are the right ones for
+the rest of the state.
+
+And three attempts at that one routine, each wrong for its own reason, are
+the clearest illustration of why a step count is the thing to watch:
+
+  * a hoop of one does not make a design miss it. With a zero pattern
+    extent every corner lands on hoopx/2 and the tests still pass.
+  * the wrong slot's bytes changed nothing, and the step count said so.
+  * H'FF for the offset is -1 scaled by ten, which moves the centre by ten
+    against a hoop H'3E8 wide. H'80 is -128 and moves it by 1,280.
 
 And the trap that fooled me before I had the full answer: `--every` makes a
 SAMPLE, and a sample is not a smaller version of the answer. At
