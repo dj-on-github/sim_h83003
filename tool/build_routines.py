@@ -35,6 +35,35 @@ if clash:
     sys.exit("%d hand-written case name(s) are also generated: %s" % (len(clash), clash[:5]))
 d['cases'] = d['cases'] + newc
 
+# Pinned differences this tree expects, if it has any.
+#
+# A tree that is not a byte-for-byte reconstruction has cases that must
+# differ from the original, and the difference belongs to the build rather
+# than to the case: applicationv5 displays its own version string, so the
+# three screens that draw it differ by the pixels of one digit. Putting that
+# in gen_cases.py would put one tree's property in a generator both trees
+# run; putting it in hand_cases.json would not reach the generated cases.
+# So it lives beside the tree, in $APPDIR/expect_differ.json, and is folded
+# in here as each case's expectDiffer map -- which compare_routines reads as
+# a strict pin, not as an exclusion.
+#
+# An entry naming a case that does not exist is an error rather than a
+# no-op, so a pin cannot go stale unnoticed when a case is renamed.
+EXPECT = APPDIR + '/expect_differ.json'
+if os.path.exists(EXPECT):
+    want = json.load(open(EXPECT))['expectDiffer']
+    byname = {}
+    for c in d['cases']:
+        byname.setdefault(c['name'], []).append(c)
+    missing = [n for n in want if n not in byname]
+    if missing:
+        sys.exit("%s names %d case(s) that are not in the spec: %s"
+                 % (EXPECT, len(missing), missing[:5]))
+    for n, pins in want.items():
+        for c in byname[n]:
+            c['expectDiffer'] = pins
+    print("%s: %d case(s) pinned as expected to differ" % (EXPECT, len(want)))
+
 spec_fills.factor(d)
 json.dump(d, open(OUT, 'w'), separators=(',', ':'))
 print("%s: %d hand-written + %d generated = %d cases, %.1f MB"

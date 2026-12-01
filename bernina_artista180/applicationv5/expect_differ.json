@@ -1,0 +1,57 @@
+{
+ "note": "Cases this tree expects to differ from the original, with the original's value at every address that may differ. build_routines.py folds these into routines.json as each case's expectDiffer map, which compare_routines treats as a strict pin: the difference must be exactly these addresses with exactly these original values, so an extra difference or a changed one still fails. It is not exclude, which would hide an address, and not expectFail, which would let any difference pass. The file lives in the application tree rather than in gen_cases.py because what it records is a property of this build, not of the case.",
+ "why": "applicationv5 displays NMMV05.01. These three screens draw the version out of the identity block at H'200100, so one digit of one glyph differs and the pixel rows it covers differ with it. Everything else about the screens is unchanged, which is what the pin asserts. Verified by rebuilding with the displayed version set back to NMMV03.01: all three cases then pass with no difference at all -- see MODULE_V1_SUPPORT.md section 5. config_block_check does NOT read this block any more; it has config_stamp, so the displayed version costs these forty-five pixels and nothing else.",
+ "expectDiffer": {
+  "screen_body_4B (just arrived)": {
+   "041886": "0F",
+   "041887": "F0",
+   "041888": "00",
+   "0418D6": "FF",
+   "0418D8": "00",
+   "041927": "0F",
+   "041928": "C0",
+   "041975": "C3",
+   "041976": "C0",
+   "041977": "03",
+   "041978": "C0",
+   "0419C6": "00",
+   "0419C7": "03",
+   "0419C8": "C0",
+   "041A16": "00",
+   "041A17": "03",
+   "041A18": "C0",
+   "041A66": "00",
+   "041A67": "0F",
+   "041AB5": "F0",
+   "041AB6": "03",
+   "041AB7": "FC",
+   "041AB8": "00",
+   "041B05": "F0",
+   "041B06": "03",
+   "041B07": "FF",
+   "041B08": "00",
+   "041B57": "03",
+   "041B58": "C0",
+   "041C96": "F0",
+   "041C98": "F0"
+  },
+  "screen_body_1E (just arrived)": {
+   "040740": "C0",
+   "040741": "FC",
+   "040791": "03",
+   "0407E0": "30",
+   "0407E1": "03",
+   "040830": "30",
+   "040831": "3C"
+  },
+  "screen_body_1E (a plain pass)": {
+   "040740": "C0",
+   "040741": "FC",
+   "040791": "03",
+   "0407E0": "30",
+   "0407E1": "03",
+   "040830": "30",
+   "040831": "3C"
+  }
+ }
+}
