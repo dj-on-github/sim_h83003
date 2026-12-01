@@ -2189,6 +2189,32 @@
    "fillBase": "f448"
   },
   {
+   "name": "key_scan_compare (the other two banks, and the second reading)",
+   "boot": 1900000,
+   "fill": {
+    "119DBB:1": "FF",
+    "119DBD:1": "FF",
+    "119DC1:1": "60"
+   },
+   "analog": {
+    "0": "40",
+    "1": "50",
+    "2": "33",
+    "3": "44",
+    "4": "55",
+    "5": "66",
+    "6": "77",
+    "7": "88"
+   },
+   "original": {
+    "addr": "2066BC"
+   },
+   "rebuilt": {
+    "symbol": "_key_scan_compare"
+   },
+   "fillBase": "f448"
+  },
+  {
    "name": "key_scan_step (first pass)",
    "boot": 1900000,
    "analog": {
@@ -3526,6 +3552,32 @@
     }
    },
    "fillBase": "f654"
+  },
+  {
+   "name": "sew_display_scale (both clamped to H'64)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "200E96",
+    "regs": {
+     "er6": "60"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_sew_display_scale",
+    "regs": {
+     "er0": "60"
+    }
+   },
+   "fillBase": "f653",
+   "fill": {
+    "115D97:1": "60"
+   }
   },
   {
    "name": "sew_counters_tick",
@@ -165003,6 +165055,45 @@
    }
   },
   {
+   "name": "module_thumb_draw (wide, the first bit away from the left edge)",
+   "boot": 1900000,
+   "steps": 40000000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "0E",
+    "110D20": "90",
+    "110D21": "00"
+   },
+   "original": {
+    "addr": "230144",
+    "regs": {
+     "er6": "008A"
+    },
+    "stack": {
+     "4": "2:0003",
+     "6": "2:0001",
+     "8": "4:000E3000"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_module_thumb_draw",
+    "regs": {
+     "er0": "008A",
+     "er1": "0003",
+     "er2": "0001"
+    },
+    "stack": {
+     "4": "4:000E3000"
+    }
+   },
+   "fillBase": "f005",
+   "fill": {
+    "0E3000:AF": "00",
+    "0E3000:1": "08",
+    "0E3005:1": "E0"
+   }
+  },
+  {
    "name": "module_strip_scroll (left by ten)",
    "boot": 1900000,
    "steps": 60000000,
@@ -187778,6 +187869,23 @@
     "symbol": "_service_motor_cycle"
    },
    "steps": 2000000
+  },
+  {
+   "name": "service_motor_cycle (one turn of the eight-step sequence)",
+   "boot": 1900000,
+   "original": {
+    "addr": "20923C"
+   },
+   "rebuilt": {
+    "symbol": "_service_motor_cycle"
+   },
+   "steps": 2000000,
+   "held": {
+    "FFFEC5": [
+     "03",
+     "00"
+    ]
+   }
   },
   {
    "name": "service_motor_home",
