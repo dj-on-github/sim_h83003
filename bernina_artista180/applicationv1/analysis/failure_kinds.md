@@ -2072,9 +2072,9 @@ which is what a case should do.
 
 ### The whole list, settled
 
-All 38 are accounted for:
+All 38 are accounted for, and every one that can be aimed at has been:
 
-    26  closed, each verified at N of N by tools/armgaps.py
+    27  closed, each verified at N of N by tools/armgaps.py
      5  already argued dead, and they are the same five that --partial
         reports: draw_hline's colour 1, menu_repick's `first == 0',
         module_thumb_page_on's two arms, adc_convert_polled's spin and
@@ -2082,15 +2082,35 @@ All 38 are accounted for:
      4  a bare RTS after a tail-call JMP (motor_1_cycle, motor_2_cycle,
         motors_cycle_all, sew_variant_service)
      2  a thunk (isr_sci0_eri, isr_sci0_txi)
-     1  bitmap_draw, NOT closed and left honest
 
-bitmap_draw's twenty bytes are run by the suite -- they are not in
---partial's list -- but by no case that names bitmap_draw, and five sets of
-arguments failed to reach them: both ends ragged inside one byte, the whole
-width, one pixel, ragged left over several bytes, and the negative top that
-was already there. The geometry that gets there is produced inside the
-application rather than chosen. The comment above the routine says that,
-rather than claiming the arm cannot be reached.
+### bitmap_draw, and guessing against reading
+
+bitmap_draw was the last of the 27 and the only one that resisted. Its two
+gaps are H'207B22 and H'207CA2, and FIVE sets of arguments missed them:
+both ends ragged inside one byte, the whole width, one pixel, ragged left
+over several bytes, and the negative top that was already there. Each guess
+came from reading the C and reasoning about which arm it was -- and the C
+reads as four cases on (sh0, sh1), so the reasoning felt sound every time.
+
+What settled it in one go was reading the BRANCH MAP off the listing and
+matching each gap address to its arm:
+
+    sh0 == 0, sh1 == 3   H'207AF0   covered
+    sh0 == 0, sh1 != 3   H'207B22   NOT covered  -> x0 = 0, x1 = 1
+    sh0 != 0, sh1 == 3   H'207B32   covered
+    sh0 != 0, sh1 != 3   H'207B02   and mid decides: nought at H'207B0C
+                                    (covered), otherwise H'207B16, where a
+                                    mid of ONE is decremented to nought and
+                                    H'207CA2 is that case -> x0 = 1, x1 = 5
+
+The shift is x & 3 and nothing else, because H'140 * y is a multiple of
+four -- which is why these are aimable at all, and the sort of fact that
+has to come off pixel_address rather than out of the head.
+
+The guess that is worth keeping as a warning is x0 = 1, x1 = 2. It looks
+exactly like "both ends ragged inside one byte" and it is the H'207B0C arm,
+which was already covered. A plausible description of an arm is not the
+same as the arm.
 
 ### What the closing cost, and what it caught
 

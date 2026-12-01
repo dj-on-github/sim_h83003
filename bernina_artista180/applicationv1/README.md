@@ -24,8 +24,8 @@ The figures that say how far that has got:
 
 | | |
 | --- | --- |
-| comparison cases | 8,051 |
-| of those, passing | see `tools/check.sh`; the last full run was **8,051 of 8,051** |
+| comparison cases | 8,053 |
+| of those, passing | see `tools/check.sh`; the last full run was **8,051 of 8,051**, before the two bitmap_draw cases |
 | cases whose difference is PINNED | 3, all of them screen_body_2B's, and explained below. `"expectDiffer"` names the four addresses that must differ and the value the ORIGINAL leaves at each, so the case passes only on exactly that difference and fails on a fifth address or a changed value |
 | cases that wait for ever and say so | 36, marked `"neitherReturns": true`. Both sides hang in them, which is agreement rather than disagreement, so they PASS now and fail if either side ever returns. Most also have a twin that uses `held` to satisfy the wait and compare the code beyond it |
 | routines a case enters | 932 of the 1,137 in the symbol file |
@@ -308,7 +308,7 @@ clean run.
 | | |
 | --- | --- |
 | `--partial`, any case | 11 routines short, 46 bytes, every one argued |
-| `--own`, the routine's own cases | 38 of the 748 routines that have cases. All 38 settled: 26 closed, 5 already argued dead, 4 a tail-call epilogue, 2 a thunk, and one -- bitmap_draw -- left open and said so |
+| `--own`, the routine's own cases | 38 of the 748 routines that have cases, and all 38 settled: 27 closed, 5 already argued dead, 4 a tail-call epilogue, 2 a thunk. Nothing aimable is left |
 
 `message_beep` is the shape of it: its two cases are called "message_beep"
 and "message_beep (silent)" and both had a message that makes no noise, so

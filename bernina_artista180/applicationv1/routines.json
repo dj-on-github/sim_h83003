@@ -14331,6 +14331,86 @@
    "fillBase": "f273"
   },
   {
+   "name": "bitmap_draw (aligned left, ragged right -- trail only)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20C5FA",
+    "regs": {
+     "er6": "0000"
+    },
+    "stack": {
+     "4": "2:0002",
+     "6": "2:0001",
+     "8": "2:0003",
+     "0A": "4:000E1000",
+     "0E": "4:00040000"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_bitmap_draw",
+    "regs": {
+     "er0": "0",
+     "er1": "2",
+     "er2": "1"
+    },
+    "stack": {
+     "4": "4:00000003",
+     "8": "4:000E1000",
+     "0C": "4:00040000"
+    }
+   },
+   "fillBase": "f273"
+  },
+  {
+   "name": "bitmap_draw (ragged both, two adjacent bytes -- mid falls to nought)",
+   "boot": 1900000,
+   "seed": {
+    "110D1E": "00",
+    "110D1F": "50",
+    "110D20": "00",
+    "110D21": "00"
+   },
+   "exclude": [
+    "FFFF95:3"
+   ],
+   "original": {
+    "addr": "20C5FA",
+    "regs": {
+     "er6": "0001"
+    },
+    "stack": {
+     "4": "2:0002",
+     "6": "2:0005",
+     "8": "2:0003",
+     "0A": "4:000E1000",
+     "0E": "4:00040000"
+    }
+   },
+   "rebuilt": {
+    "symbol": "_bitmap_draw",
+    "regs": {
+     "er0": "1",
+     "er1": "2",
+     "er2": "5"
+    },
+    "stack": {
+     "4": "4:00000003",
+     "8": "4:000E1000",
+     "0C": "4:00040000"
+    }
+   },
+   "fillBase": "f273"
+  },
+  {
    "name": "bitmap_draw_mirrored (plain)",
    "boot": 1900000,
    "seed": {
