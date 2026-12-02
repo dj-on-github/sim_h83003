@@ -51,3 +51,12 @@ bernina_artista180/artista180_v1_flat.bin
 
 # cached disassemblies made by applicationv1/tools
 bernina_artista180/applicationv1/.asmcache/
+
+# Merged images: an application's app.bin spliced into a full memory dump by
+# its own mergeapp, so derived from two files the repo already holds and
+# stale the moment either is rebuilt. Three were committed before this rule
+# and a .gitignore does not untrack a tracked file, so mergedapp.bin,
+# applicationv2/mergedapp.bin and v5merged.bin stay as they are -- and
+# v5merged.bin still says NMMV03.01, so it predates applicationv5 and is
+# not that tree's image despite the name.
+*merged*.bin
