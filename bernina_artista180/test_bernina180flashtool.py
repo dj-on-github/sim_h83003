@@ -777,6 +777,33 @@ class Burn(Base):
                         "it should stop rather than send the rest")
         self.assertEqual(m.resets, 0)
 
+    def test_a_bank_with_no_autoselect_is_refused_with_the_reason(self):
+        """What a real 180's data flash does, and why a refusal is right.
+
+        Bank H'50 answered H'00 H'0E before and after the autoselect on the
+        bench, so flash_identify calls it H'0A -- and yet the machine writes
+        that region itself through boot ROM slot 3, which never identifies.
+        A device whose program command works and whose autoselect does not
+        is out of every download command's reach, and 'PS' would answer 'O'
+        to every page while writing nothing, so stopping is the only honest
+        thing to do. The refusal says all of that rather than just stopping.
+        """
+        path = self.write_dump("source.bin", dump_with(data=body(2, 0x200)))
+        m = self.machine(powered=False)
+        del m.sewing.devices[0x50]       # reads back, takes no commands
+        self.power_cycle_shortly(m)
+        said = self.fails(self.run_tool(m, "burndata", path, "--trim",
+                                        "--yes", "-w", "20"))
+        self.assertIn("H'000ADC", said, "it should name the routine the "
+                                        "machine writes that region with")
+        self.assertIn("flash_write_block", said)
+        self.assertIn("'PS'", said, "and why the one command that would not "
+                                    "refuse is no use either")
+        self.assertIn("no download path to bank H'50", said)
+        self.assertIn("Nothing was written", said)
+        self.assertEqual(len(m.sewing.pages), 0)
+        self.assertEqual(m.resets, 0)
+
     def test_the_download_is_ended_rather_than_abandoned(self):
         path = self.write_dump("source.bin", dump_with(app=body(1, 0x200)))
         m = self.machine(powered=False)
@@ -869,6 +896,17 @@ class FlashId(Base):
         self.assertIn("put back", said)
         self.assertEqual(m.sewing.mem.fixed[0x205555], 0x11)
         self.assertEqual(m.sewing.mem.fixed[0x202AAA], 0x22)
+
+    def test_a_bank_with_no_autoselect_is_told_from_memory(self):
+        """The distinction the bench needed: memory, or flash without one."""
+        m = self.machine(powered=False)
+        del m.sewing.devices[0x20]       # reads back, stores no command
+        self.power_cycle_shortly(m)
+        said = self.ok(self.run_tool(m, "flashid", "--bank=20", "-w", "20"))
+        self.assertIn("(unchanged)", said)
+        self.assertIn("more likely flash with no autoselect", said)
+        self.assertNotIn("memory rather than a flash device", said)
+        self.assertIn("H'000ADC", said)
 
     def test_the_boot_bank_is_refused(self):
         m = self.machine(powered=True)

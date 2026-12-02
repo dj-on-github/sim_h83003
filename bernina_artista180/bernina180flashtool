@@ -65,6 +65,14 @@ so the next character the host sends collects it as if it were its own echo.
 burnapp and burndata therefore identify the bank themselves before they
 begin, and say what it is.
 
+A bank that answers nothing at all is not the same as a bank that cannot be
+written. The machine writes its own data flash through boot ROM vector slot 3
+-- flash_write_block at H'000ADC -- which page-loads, patches and
+page-programs and never identifies anything, which is why the artista 180's
+data flash at H'500000 takes the machine's own settings and refuses every
+download command. 'PS' is the one that would not refuse it, and it would
+write nothing while answering 'O', so nothing here uses 'PS'.
+
 ---- which processor is listening -------------------------------------------
 
 There are two ways in, and they are not interchangeable.
@@ -143,8 +151,8 @@ ROM_CODES = {
     0x08: ("device H'AD", "'PB' only, a byte at a time with its own unlock"),
     0x09: ("device H'D5", "'PB' only, a byte at a time with its own unlock"),
     0x0A: ("not flash",
-           "the bank did not decode the command at all: ordinary memory, or "
-           "nothing driving the device's write enable"),
+           "nothing answered the autoselect command. That is not the same as "
+           "a bank that cannot be written -- see below"),
 }
 
 # 'M' has one page programmer and takes only the Atmel H'1F/H'A4. 'PB' picks
@@ -920,6 +928,46 @@ def rom_flash_code(mfr, dev, unchanged):
     return code
 
 
+def not_flash_note(base):
+    """Why an H'0A bank is refused, and why that is not the same as unwritable.
+
+    The machine writes its own data flash all the time: app_flash.c saves
+    settings through rom_flash_write, which is boot ROM vector slot 3 --
+    flash_write_block at H'000ADC -- and that routine page-loads, patches and
+    page-programs with the ordinary H'AA/H'55/H'A0 unlock and never
+    identifies anything. So the program command can work on a device whose
+    autoselect does not, and on an artista 180's data flash that is exactly
+    what happens.
+
+    It does the download commands no good, because every one of them checks
+    the identify before it will write, and the one that does not refuse H'0A
+    is worse than the ones that do.
+    """
+    return (
+        "H'0A says nothing answered the autoselect command. It does not say "
+        "the region cannot be written:",
+        "  the machine writes its own data flash through boot ROM vector "
+        "slot 3, flash_write_block at H'000ADC, which page-loads, patches "
+        "and page-programs with the ordinary H'AA/H'55/H'A0 unlock and never "
+        "identifies anything at all.",
+        "The download commands are another matter. Every one of them checks "
+        "the identify first, so a device whose program command works but "
+        "whose autoselect does not is out of reach:",
+        "  'M' and 'Z' want the Atmel H'1F/H'A4 and refuse anything else.",
+        "  'PB' wants one of the five codes it has a programmer for.",
+        "  'PS' is the one that does not refuse: it routes H'0A to the path "
+        "that writes the page straight at the address with no flash command "
+        "at all, which a protected array ignores. It would answer 'O' to "
+        "every page and change nothing, so this tool will not use it.",
+        "So there is no download path to bank H'%02X on this ROM, and a "
+        "silent no-op would be worse than stopping here." % (base >> 16),
+        "`%s flashid --bank=%02X` tells the two cases apart: if the command "
+        "bytes were stored, the bank is memory; if nothing stored them and "
+        "nothing answered, it is more likely flash without an autoselect."
+        % (PROGRAM, base >> 16),
+    )
+
+
 def read_flash_id(link, base):
     """flash_identify by hand, through 'w' and 'r'.
 
@@ -1244,9 +1292,15 @@ def cmd_flashid(args, settings):
                   % ("yes" if found["after"] == found["before"] else
                      "NO -- it still reads H'%02X H'%02X"
                      % (found["after"][0], found["after"][1])))
-            if any(found["stored"]):
+            if found["code"] == 0x0A and any(found["stored"]):
                 print("  the command bytes were stored, so this bank is "
                       "memory rather than a flash device")
+            elif found["code"] == 0x0A:
+                print("  nothing stored them either, so this is more likely "
+                      "flash with no autoselect than memory")
+            elif any(found["stored"]):
+                print("  the command bytes were stored, which a flash device "
+                      "should not do")
             if found["restored"]:
                 print("  put back          %s"
                       % " ".join("H'%06X" % a for a in found["restored"]))
@@ -1254,6 +1308,10 @@ def cmd_flashid(args, settings):
                 found["code"], ("unknown code", "not a code this ROM returns"))
             print("  the ROM makes it  H'%02X, %s" % (found["code"], what))
             print("                    %s" % consequence)
+            if found["code"] == 0x0A:
+                print("")
+                for line in not_flash_note(base):
+                    print("  %s" % line)
             print("")
 
         if args.no_start:
@@ -1408,6 +1466,11 @@ def burn_region(args, region, settings):
                 "H'1F/H'A4 part; this bank is %s. Nothing was written. Leave "
                 "--digits off to use 'PB', which has a programmer for more "
                 "of them." % what)
+        if code == 0x0A:
+            for line in not_flash_note(first):
+                say(line)
+            raise ToolError("no download command in this ROM can write bank "
+                            "H'%02X. Nothing was written." % (first >> 16))
         if not args.digits and code not in PAGE_CODES:
             raise ToolError(
                 "no download command in this ROM will write a bank that is "
