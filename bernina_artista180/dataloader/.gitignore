@@ -1,0 +1,6 @@
+# The intermediates. loader.bin is kept because it is what the tool's LOADER
+# literal is checked against, and loader.lst because reading it against the
+# ROM's entry points is how the loader is reviewed.
+loader.o
+loader.elf
+__pycache__/

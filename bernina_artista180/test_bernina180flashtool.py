@@ -63,7 +63,9 @@ class FlashRom(harness.Rom):
         self.stream_base = None
         self.drop_at = None          # an address to quietly not store
         self.devices = {0x20: (0x1F, 0xA4), 0x50: (0x1F, 0xA4)}
-        self.ram_banks = set()
+        # The H8/3003's own 4K of RAM is at the top of bank H'FF, which is
+        # where the staged loader goes.
+        self.ram_banks = {0xFF}
         self.autoselect = set()
         self.unlock = {}
         self.pages = bytearray()     # what a 'PB' download delivered
@@ -71,6 +73,46 @@ class FlashRom(harness.Rom):
         self.fail_page_at = None     # a page whose status comes back 'V'
         self.raw_window = False      # taking the 256 bytes of a page
         self.m_refuses = False       # 'M' says 'V' whatever the device is
+        self.records = []            # (address, page) the loader was given
+        self.loader_runs = True      # whether a jump to it goes anywhere
+
+    # ---- the staged loader
+
+    def go(self):
+        """'G': jump to the longword at H'200004.
+
+        What a real machine does next depends entirely on what is there, and
+        the only part of that this can model is whether the bytes at the
+        address are the loader bernina180flashtool carries. If they are, it
+        speaks the loader's protocol. If they are not, nothing comes back --
+        which is what a jump into the wrong place looks like from the host.
+        """
+        where = 0
+        for i in range(4):
+            where = (where << 8) | self.mem[(0x200004 + i) & 0xFFFFFF]
+        where &= 0xFFFFFF
+        want = flashtool.LOADER
+        got = bytes(self.mem[(where + i) & 0xFFFFFF]
+                    for i in range(len(want)))
+        if not self.loader_runs or got != want:
+            self.state = None
+            return b""
+        self.state = ("lwait",)
+        return b"O" + b"E"
+
+    def write_block(self, addr, page):
+        """flash_write_block at H'000ADC, which asks the device nothing.
+
+        It loads the page into the RAM buffer, copies the block over it and
+        programs it back. No identify, no unlock sequence, no command byte:
+        this is the entry point the application's own settings go through,
+        and it is why a bank that answers no autoselect can be written at
+        all.
+        """
+        for i, value in enumerate(page):
+            if addr + i == self.drop_at:
+                continue            # a byte that quietly does not program
+            self.mem.fixed[(addr + i) & 0xFFFFFF] = value
 
     def pb_takes(self, mfr, dev):
         """Whether 'PB' has a programmer for this device.
@@ -128,6 +170,8 @@ class FlashRom(harness.Rom):
         return super().finish(letter, digits)
 
     def idle(self, ch):
+        if ch == b"G":
+            return ch + self.go()
         if ch == b"M":
             self.state = ("maddr", b"")
             return ch
@@ -172,6 +216,38 @@ class FlashRom(harness.Rom):
             self.streamed.append(value)
             self.state = ("mdata", addr + 1, b"")
             return ch
+        if self.state is not None and self.state[0] == "lwait":
+            if ch != b"Y":
+                # The loader returns, and the return lands back in the
+                # service routine, which comes round to idle.
+                self.state = None
+                return b"O"
+            self.state = ("laddr", b"")
+            self.raw_window = True
+            return b"Y"
+        if self.state is not None and self.state[0] == "laddr":
+            digits = self.state[1] + ch
+            if len(digits) < 3:
+                self.state = ("laddr", digits)
+                return b""
+            self.state = ("ldata", int.from_bytes(digits, "big"), bytearray())
+            return b""
+        if self.state is not None and self.state[0] == "ldata":
+            _, addr, buf = self.state
+            buf.append(c)
+            if len(buf) < 256:
+                self.state = ("ldata", addr, buf)
+                return b""
+            self.raw_window = False
+            self.write_block(addr, buf)
+            self.records.append((addr, bytes(buf)))
+            # Then it reads the page back out of the flash and compares.
+            back = bytes(self.mem[(addr + i) & 0xFFFFFF] for i in range(256))
+            if back != bytes(buf):
+                self.state = None
+                return b"N"
+            self.state = ("lwait",)
+            return b"O" + b"E"
         if self.state is not None and self.state[0] == "pkind":
             if ch == b"B":
                 self.state = ("pbank", b"")
@@ -433,6 +509,16 @@ class Pieces(Base):
     def test_listports_runs(self):
         r = self.run_tool(None, "listports")
         self.assertIn(r.returncode, (0, 1), r.stderr.decode())
+
+    def test_the_loader_in_the_tool_is_what_its_source_builds(self):
+        """The tool carries the loader's bytes because it has to run where
+        there is no cross compiler. dataloader/loader.bin is what they came
+        from; `make -C dataloader blob` makes new ones."""
+        built = os.path.join(HERE, "dataloader", "loader.bin")
+        if not os.path.exists(built):
+            self.skipTest("dataloader/loader.bin has not been built")
+        with open(built, "rb") as f:
+            self.assertEqual(flashtool.LOADER, f.read())
 
     def test_help_describes_every_command(self):
         r = self.run_tool(None, "--help")
@@ -793,7 +879,7 @@ class Burn(Base):
         del m.sewing.devices[0x50]       # reads back, takes no commands
         self.power_cycle_shortly(m)
         said = self.fails(self.run_tool(m, "burndata", path, "--trim",
-                                        "--yes", "-w", "20"))
+                                        "--rom-only", "--yes", "-w", "20"))
         self.assertIn("H'000ADC", said, "it should name the routine the "
                                         "machine writes that region with")
         self.assertIn("flash_write_block", said)
@@ -813,6 +899,154 @@ class Burn(Base):
         self.assertIsNone(m.sewing.state,
                           "the last 'E' has to be turned down, or the ROM is "
                           "left waiting for another page")
+
+
+# ---- the loader, for the banks the ROM will not write -----------------------
+
+class Staged(Base):
+    """The staged loader: RAM, four bytes of entry table, and 'G'.
+
+    The fake cannot run H8 code, so what it checks before it answers the 'G'
+    is that the bytes at the address in H'200004 are the loader the tool
+    carries -- which is the one thing a host can get wrong. From there it
+    speaks the loader's protocol and writes through a model of
+    flash_write_block, which asks the device nothing.
+    """
+
+    def power_cycle_shortly(self, m, delay=0.8):
+        t = threading.Timer(delay, m.power_on)
+        t.daemon = True
+        t.start()
+        return t
+
+    def no_autoselect(self, m):
+        """Bank H'50 as the bench found it: it reads back, and takes no
+        commands, so flash_identify calls it H'0A."""
+        del m.sewing.devices[0x50]
+
+    def entry(self, m):
+        return bytes(m.sewing.mem[0x200000 + i] for i in range(8))
+
+    def test_the_data_flash_is_written_through_the_loader(self):
+        """The whole dance, from one end to the other."""
+        want = body(2, 0x200)
+        path = self.write_dump("source.bin", dump_with(data=want))
+        m = self.machine(powered=False)
+        self.no_autoselect(m)
+        self.power_cycle_shortly(m)
+        before = self.entry(m)
+        r = self.run_tool(m, "burndata", path, "--trim", "--yes", "-w", "20")
+        said = self.ok(r) + r.stderr.decode()
+
+        held = bytes(m.sewing.mem[flashtool.LOADER_ADDR + i]
+                     for i in range(len(flashtool.LOADER)))
+        self.assertEqual(held, flashtool.LOADER,
+                         "every byte of the loader should be in RAM")
+        self.assertEqual([addr for addr, _ in m.sewing.records],
+                         [0x500000, 0x500100],
+                         "each record carries its own address, so the pages "
+                         "need not start at a bank boundary")
+        self.assertEqual(b"".join(page for _, page in m.sewing.records),
+                         want)
+        self.assertEqual(
+            bytes(m.sewing.mem[0x500000 + i] for i in range(len(want))),
+            want, "and the bytes should be in the data flash")
+        self.assertEqual(self.entry(m), before,
+                         "H'200004 should be put back, and H'200000 -- the "
+                         "longword the machine boots from, in the same page "
+                         "-- should never have moved")
+        self.assertIn("flash_write_block at H'000ADC", said,
+                      "and it should say which entry point it went through")
+        self.assertEqual(len(m.sewing.pages), 0,
+                         "no ROM download command should have been used")
+        self.assertEqual(m.resets, 1)
+
+    def test_a_trim_that_is_not_a_whole_page_still_reaches_the_loader(self):
+        """The loader takes whole pages, and nothing has to pad for it.
+
+        A region trimmed at the last byte that is not H'FF rarely ends on a
+        page boundary, and cut_region rounds it up to one before anything
+        sees it -- so the sum the tool works out, the length 'L' is asked
+        for and the pages the loader is handed are all the same thing. The
+        guard in stream_loader is a backstop for that, not a path that runs.
+        """
+        want = body(2, 0x180)            # a page and a half
+        path = self.write_dump("source.bin", dump_with(data=want))
+        m = self.machine(powered=False)
+        self.no_autoselect(m)
+        self.power_cycle_shortly(m)
+        r = self.run_tool(m, "burndata", path, "--trim", "--yes", "-w", "20")
+        said = self.ok(r) + r.stderr.decode()
+        self.assertIn("512 bytes (trimmed)", said)
+        self.assertIn("checksum H'%08X matches" % (sum(want) + 0xFF * 0x80),
+                      said, "the sum is over the rounded-up region, and the "
+                            "machine's own sum of it should agree")
+        self.assertEqual([addr for addr, _ in m.sewing.records],
+                         [0x500000, 0x500100])
+        self.assertEqual(
+            bytes(m.sewing.mem[0x500000 + i] for i in range(0x200)),
+            want + b"\xFF" * 0x80,
+            "and the rest of the last page is the H'FF the image has there")
+        self.assertEqual(m.resets, 1)
+
+    def test_the_loader_reads_each_page_back_and_stops_at_a_bad_one(self):
+        """Its status byte is about the page just sent, unlike 'PB'."""
+        path = self.write_dump("source.bin", dump_with(data=body(2, 0x200)))
+        m = self.machine(powered=False)
+        self.no_autoselect(m)
+        m.sewing.drop_at = 0x500180      # one byte in the second page
+        self.power_cycle_shortly(m)
+        before = self.entry(m)
+        said = self.fails(self.run_tool(m, "burndata", path, "--trim",
+                                        "--yes", "-w", "20"))
+        self.assertIn("did not read back as it was written", said)
+        self.assertIn("H'500100", said, "and it should say which page")
+        self.assertEqual(len(m.sewing.records), 2,
+                         "it should stop at the page that failed")
+        self.assertEqual(self.entry(m), before,
+                         "the entry longword should still be put back")
+        self.assertEqual(m.resets, 0, "and the machine not restarted")
+
+    def test_a_jump_that_goes_nowhere_says_so_and_puts_the_entry_back(self):
+        path = self.write_dump("source.bin", dump_with(data=body(2, 0x100)))
+        m = self.machine(powered=False)
+        self.no_autoselect(m)
+        m.sewing.loader_runs = False
+        self.power_cycle_shortly(m)
+        before = self.entry(m)
+        said = self.fails(self.run_tool(m, "burndata", path, "--trim",
+                                        "--yes", "-w", "20"))
+        self.assertIn("did not announce itself", said)
+        self.assertIn("nothing of the image has been sent", said)
+        self.assertEqual(len(m.sewing.records), 0)
+        self.assertEqual(self.entry(m), before)
+
+    def test_digits_on_a_bank_with_no_autoselect_says_why_not(self):
+        """'M' identifies the bank before it takes a digit, so --digits
+        cannot reach a bank the loader exists for."""
+        path = self.write_dump("source.bin", dump_with(data=body(2, 0x100)))
+        m = self.machine(powered=False)
+        self.no_autoselect(m)
+        self.power_cycle_shortly(m)
+        said = self.fails(self.run_tool(m, "burndata", path, "--trim",
+                                        "--digits", "--yes", "-w", "20"))
+        self.assertIn("--digits is the ROM's 'M' command", said)
+        self.assertIn("Nothing was written", said)
+        self.assertEqual(len(m.sewing.records), 0)
+
+    def test_a_bank_the_rom_can_write_does_not_go_near_the_loader(self):
+        """The application flash identifies, so 'PB' writes it as before."""
+        path = self.write_dump("source.bin", dump_with(app=body(1, 0x200)))
+        m = self.machine(powered=False)
+        self.power_cycle_shortly(m)
+        self.ok(self.run_tool(m, "burnapp", path, "--trim", "--yes", "-w",
+                              "20"))
+        self.assertEqual(len(m.sewing.records), 0)
+        self.assertEqual(len(m.sewing.pages), 0x200)
+        self.assertNotEqual(
+            bytes(m.sewing.mem[flashtool.LOADER_ADDR + i] for i in range(4)),
+            flashtool.LOADER[:4],
+            "and no loader should have been written into RAM")
 
 
 # ---- what the flash says it is ----------------------------------------------

@@ -163,6 +163,46 @@ DIGIT_CODES = (0x01,)
 PAGE_CODES = (0x01, 0x06, 0x07, 0x08, 0x09)
 BYTE_AT_A_TIME_CODES = (0x06, 0x07, 0x08, 0x09)
 
+# ---- the staged loader ------------------------------------------------------
+# No download command in this ROM will write a bank the flash in it does not
+# identify, and the data flash at H'500000 identifies as nothing at all. The
+# machine writes it anyway: the application saves its settings there through
+# vector slot 3, flash_write_block at H'000ADC, which loads the page, patches
+# it, programs it back and never asks what the device is.
+#
+# dataloader/loader.S is that routine driven from the link. It goes into RAM
+# a byte at a time with 'w', which reads every byte straight back; the one
+# flash write needed to reach it is the longword at H'200004, where 'G' looks
+# for somewhere to jump. Nothing else in the machine reads that longword --
+# normal boot and 'S' both use H'200000 -- and it is put back afterwards.
+#
+# These are the bytes dataloader builds. `make -C dataloader check` says
+# whether they still are; `make -C dataloader blob` prints new ones.
+LOADER = bytes.fromhex(
+    "01006df001006df101006df201006df3"
+    "01006df401006df501006df67a370000"
+    "01000ff5fe4f5e000472fe455e000472"
+    "5e00053cae59466efe595e0004721ac4"
+    "5e00053c17560d6c5e00053c0ce45e00"
+    "053c0cec0fd3790201005e00053c68be"
+    "0b031b5246f47a000000010001006df0"
+    "01006df40fd65e000adc0b970b970fd3"
+    "0fc279010100683868201c0846100b03"
+    "0b021b5146f0fe4f5e000472408cfe4e"
+    "5e0004724006fe4f5e0004727a170000"
+    "010001006d7601006d7501006d740100"
+    "6d7301006d7201006d7101006d705470"
+)
+
+# Where it goes. The H8/3003 has 4K of on-chip RAM ending at H'FFFF0F; the
+# ROM puts its stack at the top of it, at H'FFFDF4 growing down, and its
+# flash page buffer above that at H'FFFE10. H'FFF000 is in the headroom
+# between the two, far below anything the service loop's nesting reaches and
+# far above the bottom of the RAM.
+LOADER_ADDR = 0xFFF000
+ENTRY_ALT = 0x200004            # the longword 'G' jumps to, and only 'G'
+ENTRY_PAGE = 0x200000           # which is in the page the machine boots from
+
 VERSION_RE = re.compile(r"^[A-Z]{3}V[0-9]{2}\.[0-9]{2}$")
 
 CONFIG_NAMES = ("bernina180flashtool.yaml", ".bernina180flashtool.yaml")
@@ -748,6 +788,104 @@ class Link(object):
             if not quietly:
                 raise
 
+    # ---- the staged loader
+
+    def go(self):
+        """'G': jump to the longword at H'200004.
+
+        'cmd_go' only sets the state, and the jump happens on the next pass
+        through the service routine. That pass needs no character of its
+        own -- the loop in 'H' calls the service routine over and over, and
+        only the states that want a character wait for one -- so the echo of
+        the 'G' is the last thing the ROM says before whatever is at that
+        address starts talking.
+
+        The jump is a JSR, not a JMP: a routine that returns comes back into
+        the service routine with the link still up.
+        """
+        self.command("G", "go")
+
+    def stream_loader(self, base, data, where=LOADER_ADDR, progress=None,
+                      patience=10.0):
+        """The staged loader's protocol: an address with every page.
+
+        'PB' in shape, so that a trace of the two reads the same way. The
+        loader asks with 'E'; the host answers 'Y' to send a record or
+        anything else to stop; the loader echoes the 'Y'; the host sends
+        three address bytes, high first, and then 256 bytes of data.
+
+        What is not the same is the status byte. 'PB' overlaps programming
+        one page with taking in the next, so its byte belongs to a page
+        already gone by and the last page is never reported on at all. Here
+        the loader programs the page, reads it back out of the flash and
+        compares it before answering, so 'O' means that page is in and 'N'
+        means it is not. An 'N' ends the download where it stands.
+        """
+        if len(data) % PAGE:
+            raise LinkError("the loader takes whole pages, and %d bytes is "
+                            "not a multiple of %d" % (len(data), PAGE))
+
+        ready = self.recv(1, patience)
+        if ready != b"O":
+            raise LinkError(
+                "the loader did not announce itself: wanted 'O' after the "
+                "'G', got %r. Either H'%06X does not hold what was written "
+                "to it or H'%06X does not point at it; nothing of the image "
+                "has been sent." % (ready, where, ENTRY_ALT))
+
+        started = time.monotonic()
+        for off in range(0, len(data), PAGE):
+            here = base + off
+            asked = self.recv(1, patience)
+            if asked != b"E":
+                raise LinkError("wanted 'E' asking for the page at H'%06X, "
+                                "got %r" % (here, asked))
+            self.send("Y")
+            echo = self.recv(1, patience)
+            if echo != b"Y":
+                raise LinkError("the loader did not take 'Y' for the page at "
+                                "H'%06X (got %r)" % (here, echo))
+            self.send(bytes(((here >> 16) & 0xFF, (here >> 8) & 0xFF,
+                             here & 0xFF)) + data[off:off + PAGE])
+            status = self.recv(1, patience)
+            if not status:
+                raise LinkError("nothing came back after the page at H'%06X"
+                                % here)
+            if status == b"N":
+                raise LinkError(
+                    "the page at H'%06X did not read back as it was written. "
+                    "The loader programmed it, compared it and stopped, so "
+                    "nothing past H'%06X was sent."
+                    % (here, here + PAGE - 1))
+            if status != b"O":
+                raise LinkError("wanted 'O' or 'N' after the page at H'%06X, "
+                                "got %r" % (here, status))
+            if progress is not None:
+                progress(off + PAGE, len(data), time.monotonic() - started)
+        self.end_loader()
+        return time.monotonic() - started
+
+    def end_loader(self, quietly=False, patience=10.0):
+        """Turn down the next 'E' and collect the loader's last word.
+
+        It then returns into the service routine, which comes back round to
+        the idle state, so 'L' and 'M' and 'X' all work afterwards without a
+        reset in between.
+        """
+        try:
+            asked = self.recv(1, patience)
+            if asked != b"E":
+                raise LinkError("wanted one last 'E' to turn down, got %r"
+                                % asked)
+            self.send("N")
+            done = self.recv(1, patience)
+            if done != b"O":
+                raise LinkError("the loader did not sign off (wanted 'O', "
+                                "got %r)" % done)
+        except LinkError:
+            if not quietly:
+                raise
+
 
 def local_sum(data):
     return sum(data) & 0xFFFFFFFF
@@ -929,7 +1067,7 @@ def rom_flash_code(mfr, dev, unchanged):
 
 
 def not_flash_note(base):
-    """Why an H'0A bank is refused, and why that is not the same as unwritable.
+    """Why an H'0A bank is beyond the ROM's commands, and writable anyway.
 
     The machine writes its own data flash all the time: app_flash.c saves
     settings through rom_flash_write, which is boot ROM vector slot 3 --
@@ -959,8 +1097,9 @@ def not_flash_note(base):
         "that writes the page straight at the address with no flash command "
         "at all, which a protected array ignores. It would answer 'O' to "
         "every page and change nothing, so this tool will not use it.",
-        "So there is no download path to bank H'%02X on this ROM, and a "
-        "silent no-op would be worse than stopping here." % (base >> 16),
+        "So there is no download path to bank H'%02X on this ROM, and 'PS' "
+        "answering 'O' to every page while writing nothing is worse than "
+        "having none." % (base >> 16),
         "`%s flashid --bank=%02X` tells the two cases apart: if the command "
         "bytes were stored, the bank is memory; if nothing stored them and "
         "nothing answered, it is more likely flash without an autoselect."
@@ -1386,6 +1525,150 @@ def cmd_downloadimage(args, settings):
         link.port.close()
 
 
+def install_loader(link, addr):
+    """Put the loader into RAM with 'w', which reads every byte back.
+
+    'w' stores a byte and then reads it straight back out of the address it
+    stored it at, answering 'O' when the two agree. In flash that proves
+    little -- a command byte reads back as whatever the array decided to say
+    -- but in RAM it is the whole test, and it is why the loader is worth
+    sending as a couple of hundred echoed commands rather than through a
+    download path that would have to be trusted.
+
+    There is a faster way in the same ROM, not used here: 'W' is 'w' with a
+    count of H'FF, which is streaming mode -- one address, then two hex
+    digits a byte with the address walking on by itself and nothing
+    acknowledged until a non-hex character stops it. That is a fifth of the
+    characters, but it reports nothing per byte, so a failure would show
+    only in the read-back at the end and not say where. While H'FFF000
+    being RAM is still an assumption rather than a measurement, the slow
+    way is the one that answers that question.
+    """
+    say("writing the %d-byte loader into RAM at H'%06X" % (len(LOADER), addr))
+    started = time.monotonic()
+    for i, byte in enumerate(LOADER):
+        if not link.write_byte(addr + i, byte):
+            raise ToolError(
+                "H'%06X would not take H'%02X: the ROM read back something "
+                "else. The loader is part way in, nothing has been jumped "
+                "to, and no flash has been touched, so the machine is as it "
+                "was. Is H'%06X RAM on this machine? --loader-addr moves it."
+                % (addr + i, byte, addr))
+        if (i & 0xF) == 0xF:
+            show_progress(i + 1, len(LOADER),
+                          time.monotonic() - started, "loader bytes")
+    show_progress(len(LOADER), len(LOADER),
+                  time.monotonic() - started, "loader bytes")
+
+    # Each 'w' read its own byte back, which says the address took it. This
+    # says they are all still there together, which is a different
+    # question: a region that is decoded but mirrored answers every one of
+    # those writes and keeps only the last.
+    back = link.read_block(addr)[:len(LOADER)]
+    if back != LOADER:
+        at = next(i for i in range(len(LOADER)) if back[i] != LOADER[i])
+        raise ToolError(
+            "the loader does not read back out of RAM as it went in: "
+            "H'%06X is H'%02X and should be H'%02X. Every byte was read back "
+            "as it was written when it was written, so something around "
+            "H'%06X is answering for more than one address. Nothing has been "
+            "jumped to and no flash has been touched. --loader-addr moves it."
+            % (addr + at, back[at], LOADER[at], addr))
+    say("the loader is in, and reads back out of RAM as it went in")
+
+
+def entry_patched(page, addr):
+    """[page] with the loader's address in it, as H'200004 should then read."""
+    out = bytearray(page)
+    at = ENTRY_ALT - ENTRY_PAGE
+    out[at:at + 4] = struct.pack(">I", addr)
+    return bytes(out)
+
+
+def differences(want, got, base, limit=8):
+    """Which bytes of a page are not what they should be, in words."""
+    out = []
+    for i in range(min(len(want), len(got))):
+        if want[i] != got[i]:
+            out.append("H'%06X is H'%02X and should be H'%02X"
+                       % (base + i, got[i], want[i]))
+            if len(out) == limit:
+                out.append("...")
+                break
+    return out
+
+
+def write_entry(link, want, before):
+    """Program four bytes of the entry table, and read the page back.
+
+    H'200004 is four bytes into the application's entry table, and 'M' can
+    rewrite them because bank H'20 is the Atmel part its page programmer is
+    written for. It does it the only way the part allows: the whole 256-byte
+    page is programmed back from the ROM's buffer. H'200000 -- the longword
+    the machine actually boots from -- is in that page, so the page is read
+    before and read again after, and anything that moved besides the four
+    bytes asked for stops everything here.
+    """
+    at = ENTRY_ALT - ENTRY_PAGE
+    link.stream(ENTRY_ALT, want[at:at + 4])
+    got = link.read_block(ENTRY_PAGE)
+    if got == want:
+        return
+    for line in differences(want, got, ENTRY_PAGE):
+        say(line)
+    if got[:4] != before[:4]:
+        raise ToolError(
+            "programming H'%06X moved H'%06X as well, which is the longword "
+            "the machine boots from. It now reads H'%s and the dump it was "
+            "taken from has H'%s. The machine will not start until the "
+            "application flash is written again -- `%s burnapp` with the "
+            "image this came from."
+            % (ENTRY_ALT, ENTRY_PAGE, got[:4].hex().upper(),
+               before[:4].hex().upper(), PROGRAM))
+    raise ToolError(
+        "the page at H'%06X did not come back as it was programmed. H'%06X "
+        "is intact, so the machine still starts, but nothing further will be "
+        "written through the loader."
+        % (ENTRY_PAGE, ENTRY_PAGE))
+
+
+def send_staged(link, args, first, image, progress=None):
+    """Write a region through the loader rather than through the ROM.
+
+    Four things happen to the machine here, in this order: the loader goes
+    into RAM, four bytes of the entry table are programmed to point at it,
+    the region is written, and those four bytes are put back. Only the
+    second and fourth touch flash, and both are in the page at H'200000.
+    """
+    addr = args.loader_addr
+    before = link.read_block(ENTRY_PAGE)
+    say("H'%06X holds H'%s; the page it is in is saved"
+        % (ENTRY_ALT, before[ENTRY_ALT - ENTRY_PAGE:
+                             ENTRY_ALT - ENTRY_PAGE + 4].hex().upper()))
+    install_loader(link, addr)
+
+    say("pointing H'%06X at the loader" % ENTRY_ALT)
+    write_entry(link, entry_patched(before, addr), before)
+    try:
+        say("jumping to it, and sending %d bytes to H'%06X, %d pages -- do "
+            "not switch the machine off"
+            % (len(image), first, len(image) // PAGE))
+        link.go()
+        return link.stream_loader(first, image, where=addr,
+                                  progress=progress)
+    finally:
+        try:
+            say("putting H'%06X back" % ENTRY_ALT)
+            write_entry(link, before, before)
+        except (ToolError, LinkError) as e:
+            say("could not put H'%06X back (%s)" % (ENTRY_ALT, e))
+            say("it still points at the loader, at H'%06X. Nothing in the "
+                "machine reads that longword except the 'G' command -- "
+                "booting and 'S' both use H'%06X -- so the machine starts "
+                "and sews exactly as before, and the next staged write puts "
+                "it right." % (addr, ENTRY_PAGE))
+
+
 def burn_region(args, region, settings):
     name, first, end = region
     data = load_dump(args.file)
@@ -1460,18 +1743,38 @@ def burn_region(args, region, settings):
                 "writes every byte of a page to the same address, so it "
                 "cannot ever have worked, and nothing here will use it. "
                 "Nothing was written.")
-        if args.digits and code not in DIGIT_CODES:
+        # Before the refusals below, because for this one bank they are
+        # answerable: the loader does not ask the device what it is.
+        staged = code == 0x0A
+        if staged:
+            for line in not_flash_note(first):
+                say(line)
+            if args.rom_only:
+                raise ToolError(
+                    "no download command in this ROM can write bank H'%02X. "
+                    "Nothing was written. Leave --rom-only off and the write "
+                    "goes through the staged loader instead, which calls the "
+                    "same entry point the application's own settings go "
+                    "through." % (first >> 16))
+            if args.digits:
+                raise ToolError(
+                    "--digits is the ROM's 'M' command, and 'M' identifies "
+                    "the bank before it takes a digit. Nothing was written. "
+                    "Leave --digits off and the write goes through the "
+                    "staged loader, which does not ask the device what it "
+                    "is.")
+            say("writing it through the staged loader instead: %d bytes of "
+                "H8 code into RAM, four bytes of the entry table programmed "
+                "to reach them, and flash_write_block at H'000ADC -- the "
+                "entry point the application's own settings are saved "
+                "through -- called once a page." % len(LOADER))
+        if not staged and args.digits and code not in DIGIT_CODES:
             raise ToolError(
                 "'M' has one page programmer and it is for the Atmel "
                 "H'1F/H'A4 part; this bank is %s. Nothing was written. Leave "
                 "--digits off to use 'PB', which has a programmer for more "
                 "of them." % what)
-        if code == 0x0A:
-            for line in not_flash_note(first):
-                say(line)
-            raise ToolError("no download command in this ROM can write bank "
-                            "H'%02X. Nothing was written." % (first >> 16))
-        if not args.digits and code not in PAGE_CODES:
+        if not staged and not args.digits and code not in PAGE_CODES:
             raise ToolError(
                 "no download command in this ROM will write a bank that is "
                 "%s. Nothing was written. `%s flashid` has the detail."
@@ -1485,6 +1788,12 @@ def burn_region(args, region, settings):
             if args.digits:
                 estimate = per * 2 * len(image)
                 how = "two echoed round trips a byte"
+            elif staged:
+                estimate = (len(LOADER) * 10 * per
+                            + (len(image) // PAGE)
+                            * (3 * per + (PAGE + 3) * 10.0 / link.port.baud))
+                how = ("ten round trips a byte to install the loader, then "
+                       "three round trips and 259 raw bytes a page")
             else:
                 estimate = (len(image) // PAGE) * (3 * per + PAGE * 10.0
                                                    / link.port.baud)
@@ -1503,7 +1812,9 @@ def burn_region(args, region, settings):
             say("could not time the link (%s); carrying on" % e)
 
         watch = lambda d, t, e: show_progress(d, t, e, "bytes written")
-        if args.digits:
+        if staged:
+            took = send_staged(link, args, first, image, progress=watch)
+        elif args.digits:
             say("streaming %d bytes to H'%06X as hex pairs -- do not switch "
                 "the machine off" % (len(image), first))
             took = link.stream(first, image, progress=watch)
@@ -1573,7 +1884,13 @@ burnapp and burndata send whole pages with the ROM's 'PB' loader: one
 handshake and 256 raw bytes a page, which is minutes rather than the hours
 two echoed round trips a byte come to. They identify the flash first and say
 what it is, because the ROM refuses a device it has no programmer for.
---digits falls back to the old 'M' stream, and
+--digits falls back to the old 'M' stream.
+
+The data flash answers no identify at all, and every download command in the
+ROM refuses it for that. burndata writes it anyway, through a loader of its
+own that goes into RAM and calls flash_write_block at H'000ADC -- the entry
+point the machine saves its own settings through, which identifies nothing.
+dataloader/README.md has the whole of it; --rom-only is the old refusal.
 
     %(prog)s flashid -p /dev/cu.usbserial-BH01192A
 
@@ -1669,6 +1986,14 @@ asks the array what it is without writing anything at all.
                             "a byte, instead of 'PB' a page at a time. "
                             "Hundreds of times slower, and it only works on "
                             "the Atmel H'1F/H'A4 part")
+        s.add_argument("--rom-only", action="store_true",
+                       help="use only this ROM's own download commands, and "
+                            "refuse a bank none of them will write, instead "
+                            "of falling back to the staged loader")
+        s.add_argument("--loader-addr", type=lambda v: int(v, 16),
+                       default=LOADER_ADDR, metavar="HEX",
+                       help="where in RAM the staged loader goes (default "
+                            "%06X)" % LOADER_ADDR)
         s.add_argument("--yes", action="store_true",
                        help="do not ask before writing")
         add_common(s, after=True)
