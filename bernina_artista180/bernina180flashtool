@@ -1,0 +1,1162 @@
+#!/usr/bin/env python3
+"""bernina180flashtool -- read and burn the flash of a Bernina artista 180
+over the machine's PC serial port.
+
+    bernina180flashtool <command> [options]
+
+    listports                 the serial ports this computer has
+    probe                     find the machine and say what it is
+    setbaud {57|115}          move the running machine's link to that rate
+    downloadimage FILE        read the whole 16 MiB space into FILE
+    burnapp FILE              burn application flash out of a 16 MiB dump
+    burndata FILE             burn data flash out of a 16 MiB dump
+
+Options are --port/-p (or defaultport in ~/bernina180flashtool.yaml) and
+--usebaud; see --help.
+
+---- the protocol -----------------------------------------------------------
+
+The boot ROM carries a nineteen-command download protocol on the PC port:
+19200 8N1 to start with, every character the host sends echoed back before the
+next may be sent, addresses as six upper-case hex digits. This tool uses
+
+    RF?         not a command but a read abandoned by a non-hex character:
+                "are you there", and the way back to a known state.
+    R aaaaaa    32 bytes as 64 hex characters, then 'O'.
+    N aaaaaa    256 raw bytes, then 'O'.
+    r aaaaaa    one byte as two hex characters, then 'O'.
+    L aaaaaa nnnnnn   a plain 32-bit sum of the range, eight hex digits, 'O'.
+    V           the BIOS version byte.
+    I           three lines of identification.
+    J dd        dd into the bit-rate register; the machine re-announces
+                itself at the new rate and wants "EB" back.
+    TrME        move the protocol onto the PC port; also ends a module session.
+    YQ          raise the host-confirmed flag. The application answers by
+                joining its two serial ports back to back, so from then on
+                the host is talking to the embroidery module's own boot ROM.
+    H           halt: the application stops and only the link is served.
+    M aaaaaa    stream into flash from that address, two hex digits a byte.
+                Any non-hex character ends the stream and commits the
+                part-filled last page; the ROM answers '?' to it.
+    X           restart.
+
+---- which processor is listening -------------------------------------------
+
+There are two ways in, and they are not interchangeable.
+
+The running application serves reads, writes, TrME/YQ and the rate change.
+probe, setbaud and downloadimage use that: the machine is simply switched on.
+
+Flash programming needs the boot ROM, because 'M' and 'H' are the ROM's and
+because the ROM runs from its own flash device at H'000000 -- not the one
+being rewritten. The ROM only answers in the window at reset: it sends "BOS",
+polls both channels for "EB", and hands over to the application if nothing
+answers. So burnapp and burndata ask for the machine to be switched off and
+on while they wait. A reset also puts the link back to 19200, whatever
+setbaud did before it, so those two raise the rate again themselves.
+
+Written against host/artista180_burn_application.c and host/artista180download
+in this repository, which between them have the tested sequences.
+"""
+
+import argparse
+import errno
+import fcntl
+import glob
+import os
+import re
+import select
+import struct
+import sys
+import termios
+import time
+
+PROGRAM = "bernina180flashtool"
+
+# baud = phi / (32 * (BRR + 1)) with phi = 11059200; exact for all of these.
+BRR = {19200: 0x11, 38400: 0x08, 57600: 0x05, 115200: 0x02}
+DEFAULT_RATE = 19200            # what the boot ROM comes up at
+PROBE_RATES = (19200, 57600, 115200)
+RATE_WORDS = {"19": 19200, "57": 57600, "115": 115200}
+SETBAUD_WORDS = {"57": 57600, "115": 115200}
+
+PAGE = 0x100
+SPACE_END = 0x1000000           # the H8/3003's 16 MiB address space
+ERASED = 0xFF                   # what flash reads as with nothing in it
+
+# What does not forget, as host/artista180download has it: (name, first, end).
+APP_REGION = ("application flash", 0x200000, 0x400000)
+DATA_REGION = ("data flash", 0x500000, 0x600000)
+
+IDENTITY_ADDR = 0x200100        # the application's identity block
+IDENTITY_LEN = 96
+SENTINEL_ADDR = 0x57FF80        # reads B4 A5 in the sewing machine's own space
+SENTINEL_SEWING = 0xB4
+CARD_STATUS_ADDR = 0xFFFED9     # in the module: bit 0 set with a card in
+
+VERSION_RE = re.compile(r"^[A-Z]{3}V[0-9]{2}\.[0-9]{2}$")
+
+CONFIG_NAMES = ("bernina180flashtool.yaml", ".bernina180flashtool.yaml")
+
+ATTEMPTS = 10                   # per page, before giving up on a download
+
+
+class ToolError(Exception):
+    """Something the user needs to be told about, without a traceback."""
+
+
+class LinkError(ToolError):
+    """The exchange did not go as the protocol says it should."""
+
+
+def say(msg):
+    sys.stderr.write("%s\n" % msg)
+    sys.stderr.flush()
+
+
+def hexs(value, digits):
+    return "%0*X" % (digits, value)
+
+
+# ---- the configuration file -------------------------------------------------
+
+def read_config():
+    """defaultport out of ~/bernina180flashtool.yaml.
+
+    PyYAML if it is installed, and a plain "key: value" reader if it is not --
+    the one setting this file holds does not need a YAML parser, and requiring
+    one would make the tool refuse to start on a machine that has none.
+    """
+    for name in CONFIG_NAMES:
+        path = os.path.join(os.path.expanduser("~"), name)
+        if not os.path.exists(path):
+            continue
+        try:
+            with open(path, "r") as f:
+                text = f.read()
+        except OSError as e:
+            say("%s: cannot read %s (%s); carrying on without it"
+                % (PROGRAM, path, e.strerror))
+            return {}, path
+        try:
+            import yaml
+        except ImportError:
+            return _plain_settings(text), path
+        try:
+            loaded = yaml.safe_load(text)
+        except Exception as e:
+            raise ToolError("%s is not valid YAML: %s" % (path, e))
+        if loaded is None:
+            return {}, path
+        if not isinstance(loaded, dict):
+            raise ToolError("%s should hold settings, one per line, such as "
+                            "defaultport: /dev/cu.usbserial-XXXX" % path)
+        return {str(k): v for k, v in loaded.items()}, path
+    return {}, None
+
+
+def _plain_settings(text):
+    out = {}
+    for line in text.splitlines():
+        line = line.split("#", 1)[0].strip()
+        if not line or ":" not in line:
+            continue
+        key, value = line.split(":", 1)
+        value = value.strip().strip("'\"")
+        if value:
+            out[key.strip()] = value
+    return out
+
+
+# ---- the ports --------------------------------------------------------------
+
+def list_ports():
+    """Every device that could be a serial port, most likely first.
+
+    On macOS the /dev/cu.* side is the one to use: /dev/tty.* waits for
+    carrier on open, which a machine that is switched off will never give.
+    """
+    found = []
+    for pattern in ("/dev/cu.usbserial*", "/dev/cu.usbmodem*", "/dev/cu.*",
+                    "/dev/ttyUSB*", "/dev/ttyACM*", "/dev/ttyS[0-9]",
+                    "/dev/ttyAMA*"):
+        for path in sorted(glob.glob(pattern)):
+            if path not in found and not path.endswith(("Bluetooth-Incoming-Port",
+                                                        "debug-console")):
+                found.append(path)
+    return found
+
+
+class PosixPort(object):
+    """A serial port through termios: 8N1, raw, no flow control."""
+
+    def __init__(self, name, baud):
+        self.name = name
+        # O_NONBLOCK so that a port with no carrier does not hold the open.
+        try:
+            self.fd = os.open(name, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+        except OSError as e:
+            hint = ""
+            if e.errno == errno.EACCES:
+                hint = (" -- on Linux the user has to be in the dialout "
+                        "group for this")
+            elif e.errno == errno.EBUSY:
+                hint = " -- something else has the port open"
+            raise ToolError("cannot open %s: %s%s" % (name, e.strerror, hint))
+        self.baud = None
+        self.set_baud(baud)
+        self.assert_modem_lines()
+        self.flush_input()
+
+    def assert_modem_lines(self):
+        """Hold DTR and RTS high.
+
+        Some USB adapters only enable their line drivers while these are
+        asserted, and the machine then never hears anything. Opening the
+        device usually raises them, but not on every driver, so say it.
+        """
+        bits = getattr(termios, "TIOCM_DTR", 0) | getattr(termios, "TIOCM_RTS", 0)
+        if not bits or not hasattr(termios, "TIOCMBIS"):
+            return
+        try:
+            fcntl.ioctl(self.fd, termios.TIOCMBIS, struct.pack("I", bits))
+        except OSError:
+            pass            # a pty has no modem lines; nothing is lost
+
+    def set_baud(self, baud):
+        speed = getattr(termios, "B%d" % baud, None)
+        if speed is None:
+            raise ToolError("this system has no termios setting for %d baud"
+                            % baud)
+        try:
+            attrs = termios.tcgetattr(self.fd)
+            cflag = attrs[2]
+            cflag &= ~(termios.CSIZE | termios.PARENB | termios.CSTOPB
+                       | getattr(termios, "CRTSCTS", 0))
+            cflag |= termios.CS8 | termios.CLOCAL | termios.CREAD
+            cc = attrs[6]
+            cc[termios.VMIN] = 0
+            cc[termios.VTIME] = 0
+            # TCSADRAIN: anything still going out goes at the old rate.
+            termios.tcsetattr(self.fd, termios.TCSADRAIN,
+                              [0, 0, cflag, 0, speed, speed, cc])
+        except termios.error as e:
+            raise ToolError(
+                "%s will not take serial settings (%s) -- it is a file or "
+                "device, but not a serial port. `%s listports` lists the ones "
+                "this computer has."
+                % (self.name, e.args[-1] if e.args else e, PROGRAM))
+        self.baud = baud
+
+    def write(self, data):
+        while data:
+            try:
+                n = os.write(self.fd, data)
+            except BlockingIOError:
+                select.select([], [self.fd], [], 1.0)
+                continue
+            data = data[n:]
+
+    def read(self, count, timeout):
+        """Up to [count] bytes; fewer if [timeout] seconds pass first."""
+        out = bytearray()
+        deadline = time.monotonic() + timeout
+        while len(out) < count:
+            left = deadline - time.monotonic()
+            if left <= 0:
+                break
+            ready, _, _ = select.select([self.fd], [], [], left)
+            if not ready:
+                break
+            try:
+                chunk = os.read(self.fd, count - len(out))
+            except BlockingIOError:
+                continue
+            if not chunk:
+                time.sleep(0.01)    # a pty whose other end has gone
+                continue
+            out += chunk
+        return bytes(out)
+
+    def flush_input(self):
+        try:
+            termios.tcflush(self.fd, termios.TCIFLUSH)
+        except termios.error:
+            pass            # nothing to drop on something that is not a port
+
+    def close(self):
+        os.close(self.fd)
+
+
+def open_port(name, baud):
+    if not name:
+        raise ToolError("no serial port. Give --port, or put\n"
+                        "    defaultport: /dev/cu.usbserial-XXXX\n"
+                        "in ~/bernina180flashtool.yaml. "
+                        "`%s listports` lists them." % PROGRAM)
+    return PosixPort(name, baud)
+
+
+# ---- the protocol -----------------------------------------------------------
+
+class Link(object):
+    """The download protocol, one character at a time.
+
+    Every character the host sends is echoed, and that echo is the only
+    acknowledgement the protocol has: the ROM is a state machine driven one
+    character at a time, and running ahead of the echo desynchronises it.
+    Nothing here sends a second character before the first has come back.
+    """
+
+    def __init__(self, port, trace=False):
+        self.port = port
+        self.trace = trace
+        self.raw_reads = True
+
+    def _note(self, direction, data):
+        if self.trace and data:
+            say("  %s %s" % (direction, data.decode("latin-1")
+                             .encode("unicode_escape").decode("ascii")))
+
+    def send(self, data):
+        if isinstance(data, str):
+            data = data.encode("ascii")
+        self._note("->", data)
+        self.port.write(data)
+
+    def recv(self, count, timeout):
+        got = self.port.read(count, timeout)
+        self._note("<-", got)
+        return got
+
+    def recv_exact(self, count, timeout, what):
+        got = self.recv(count, timeout)
+        if len(got) != count:
+            raise LinkError("%s: %d of %d bytes came back"
+                            % (what, len(got), count))
+        return got
+
+    def put_echoed(self, ch, what):
+        """One character, and the machine's echo of it."""
+        self.send(ch)
+        got = self.recv(1, 2.0)
+        if not got:
+            raise LinkError("%s: sent %r and nothing came back" % (what, ch))
+        if got != ch.encode("ascii"):
+            raise LinkError("%s: sent %r and got %r back" % (what, ch, got))
+
+    def put_hex(self, value, digits, what):
+        for ch in hexs(value, digits):
+            self.put_echoed(ch, what)
+
+    def command(self, text, what="command"):
+        for ch in text:
+            self.put_echoed(ch, what)
+
+    def quiet(self, settle=0.15, limit=3.0):
+        """Reads until nothing has come for [settle] seconds."""
+        deadline = time.monotonic() + limit
+        while time.monotonic() < deadline:
+            if not self.recv(64, settle):
+                return
+
+    def resync(self):
+        """A read abandoned by a non-hex character: back to idle."""
+        self.send("RF?")
+        self.quiet()
+
+    def alive(self, timeout=0.4):
+        """Whether anything is answering, and in step."""
+        self.port.flush_input()
+        self.send("RF?")
+        got = self.recv(3, timeout)
+        if got != b"RF?":
+            self.quiet()
+            return False
+        self.quiet()
+        return True
+
+    # ---- reading
+
+    def read32(self, addr):
+        self.command("R", "read")
+        self.put_hex(addr, 6, "read address")
+        raw = self.recv_exact(64, 10.0, "32-byte read")
+        tail = self.recv(1, 5.0)
+        if tail != b"O":
+            raise LinkError("the read did not finish cleanly (wanted 'O', "
+                            "got %r)" % tail)
+        try:
+            return bytes.fromhex(raw.decode("ascii"))
+        except ValueError:
+            raise LinkError("the read came back as %r, which is not hex" % raw)
+
+    def read_byte(self, addr):
+        self.command("r", "read byte")
+        self.put_hex(addr, 6, "read address")
+        raw = self.recv_exact(2, 5.0, "one-byte read")
+        tail = self.recv(1, 5.0)
+        if tail != b"O":
+            raise LinkError("the byte read did not finish cleanly")
+        return int(raw, 16)
+
+    def read_page(self, addr):
+        """'N': 256 raw bytes, then 'O'."""
+        self.command("N", "page read")
+        self.put_hex(addr, 6, "page address")
+        raw = self.recv_exact(256, 15.0, "256-byte read")
+        tail = self.recv(1, 5.0)
+        if tail != b"O":
+            raise LinkError("the page read did not finish cleanly (wanted "
+                            "'O', got %r)" % tail)
+        return raw
+
+    def read_block(self, addr):
+        """256 bytes: raw if the ROM will, in hex if it will not."""
+        if self.raw_reads:
+            try:
+                return self.read_page(addr)
+            except LinkError:
+                self.resync()
+                if not self.alive():
+                    raise
+                say("falling back to 32-byte hex reads, which are four times "
+                    "slower")
+                self.raw_reads = False
+        out = bytearray()
+        for off in range(0, PAGE, 32):
+            out += self.read32((addr + off) & (SPACE_END - 1))
+        return bytes(out)
+
+    def checksum(self, addr, length):
+        """'L': the machine's own 32-bit sum over a range."""
+        self.command("L", "checksum")
+        self.put_hex(addr, 6, "checksum address")
+        self.put_hex(length, 6, "checksum length")
+        raw = self.recv_exact(8, 20.0, "checksum")
+        tail = self.recv(1, 5.0)
+        if tail != b"O":
+            raise LinkError("the checksum did not finish cleanly (wanted "
+                            "'O', got %r)" % tail)
+        try:
+            return int(raw, 16)
+        except ValueError:
+            raise LinkError("the checksum came back as %r" % raw)
+
+    def version(self):
+        """The BIOS version byte, or None if this ROM has no 'V'."""
+        try:
+            self.command("V", "version")
+        except LinkError:
+            self.resync()
+            return None
+        raw = self.recv(2, 2.0)
+        self.quiet()
+        if len(raw) != 2:
+            return None
+        try:
+            return int(raw, 16)
+        except ValueError:
+            return None
+
+    def identify(self):
+        """The 'I' lines, or an empty list."""
+        try:
+            self.command("I", "identify")
+        except LinkError:
+            self.resync()
+            return []
+        text = bytearray()
+        deadline = time.monotonic() + 3.0
+        while time.monotonic() < deadline:
+            chunk = self.recv(64, 0.3)
+            if not chunk:
+                break
+            text += chunk
+        lines = [l.strip() for l in
+                 text.decode("latin-1").replace("\r", "\n").split("\n")]
+        return [l for l in lines if l]
+
+    # ---- flash
+
+    def halt(self):
+        self.command("H", "halt")
+
+    def restart(self):
+        self.command("X", "restart")
+
+    def stream(self, base, data, progress=None):
+        """'M': two hex digits a byte into flash from [base].
+
+        The ROM keeps the page under the cursor in a RAM buffer and programs
+        it when the address crosses into the next one, so a page costs one
+        programming cycle rather than two hundred and fifty-six. Programming
+        takes real time on the part and the ROM does it with interrupts off
+        between one digit and the next -- nothing announces it, the echo of
+        the next digit simply takes longer -- which is why put_echoed waits
+        seconds rather than milliseconds.
+        """
+        digits = "0123456789ABCDEF"
+        self.command("M", "stream")
+        self.put_hex(base, 6, "stream address")
+        started = time.monotonic()
+        for i, byte in enumerate(data):
+            self.put_echoed(digits[byte >> 4], "data")
+            self.put_echoed(digits[byte & 0xF], "data")
+            if progress is not None and (i & 0xFF) == 0xFF:
+                progress(i + 1, len(data), time.monotonic() - started)
+        # Anything that is not a hex digit ends the stream and commits the
+        # part-filled last page. The ROM answers '?' rather than echoing it.
+        self.send(".")
+        got = self.recv(1, 10.0)
+        if not got:
+            raise LinkError("no answer to the end of the stream")
+        if got != b"?":
+            raise LinkError("wanted '?' ending the stream, got %r" % got)
+        if progress is not None and len(data) % PAGE != 0:
+            progress(len(data), len(data), time.monotonic() - started)
+        return time.monotonic() - started
+
+
+def local_sum(data):
+    return sum(data) & 0xFFFFFFFF
+
+
+def measure_round_trip(link, addr=IDENTITY_ADDR):
+    """Seconds for one character sent and echoed back.
+
+    That is what a stream costs: two characters a byte, each waiting on its
+    echo, so the time is round trips and not the bit rate. On a USB adapter
+    the round trip is the adapter's latency timer rather than the wire, and
+    the difference between 1 ms and 16 ms is the difference between an hour
+    and a day for a full region.
+
+    Timed over the six address digits of a read, which go out one at a time
+    and are echoed one at a time, exactly as stream data is.
+    """
+    link.command("R", "timing")
+    started = time.monotonic()
+    link.put_hex(addr, 6, "timing")
+    per = (time.monotonic() - started) / 6.0
+    link.recv_exact(64, 10.0, "timing read")
+    if link.recv(1, 5.0) != b"O":
+        raise LinkError("the timing read did not finish cleanly")
+    return per
+
+
+# ---- getting hold of the machine --------------------------------------------
+
+def find_running(link, rates=PROBE_RATES, verbose=True):
+    """The rate a switched-on machine is answering at, or None."""
+    for rate in rates:
+        try:
+            link.port.set_baud(rate)
+        except ToolError:
+            continue
+        time.sleep(0.05)
+        if link.alive():
+            return rate
+        if verbose:
+            say("no answer at %d baud" % rate)
+    return None
+
+
+def await_announcement(link, timeout):
+    """Waits for "BOS"."""
+    seen = b""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        seen = (seen + link.recv(1, 0.2))[-3:]
+        if seen == b"BOS":
+            return True
+    return False
+
+
+def claim(link, timeout):
+    """Answers a "BOS" with "EB".
+
+    On the PC port the ROM echoes each character it matches and sends 'Q' for
+    one it does not, starting the match again -- and it throws one waiting
+    byte away before it starts looking, so the first 'E' may need sending
+    twice.
+    """
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        link.send("E")
+        if link.recv(1, 0.25) != b"E":
+            continue
+        link.send("B")
+        if link.recv(1, 0.25) == b"B":
+            return
+    raise LinkError('the machine announced itself but did not take "EB"')
+
+
+def catch_at_reset(link, wait):
+    """The boot window: "BOS" at reset, "EB" to claim it, 'M' to say the ROM
+    has stayed put rather than handing over."""
+    link.port.set_baud(DEFAULT_RATE)
+    link.port.flush_input()
+    say("switch the machine off and on now -- waiting %d seconds for it to "
+        "announce itself" % wait)
+    if not await_announcement(link, wait):
+        raise LinkError('no "BOS" in %d seconds -- is this the right port, '
+                        "and the cable in the machine's PC socket?" % wait)
+    claim(link, 2.0)
+    # 'M': staying in the ROM, waiting to be given an application. 'N':
+    # handing over to the application, which means the claim came too late.
+    deadline = time.monotonic() + 3.0
+    while time.monotonic() < deadline:
+        got = link.recv(1, 0.5)
+        if got == b"M":
+            link.quiet()
+            return
+        if got == b"N":
+            raise LinkError("the machine started its application before the "
+                            "claim landed; switch it off and on again")
+    raise LinkError("the machine took the claim and then said nothing")
+
+
+def change_rate(link, baud, running):
+    """'J': a new bit rate at both ends.
+
+    With the application running the exchange is the one the machine's own PC
+    software uses: TrME first, and "YQ" after the claim, which the application
+    acknowledges with 'O'.
+    """
+    old = link.port.baud
+    link.command(("TrME" if running else "") + "J%02X" % BRR[baud],
+                 "rate change")
+    link.port.set_baud(baud)
+    try:
+        if not await_announcement(link, 5.0):
+            raise LinkError("no announcement at %d baud" % baud)
+        claim(link, 2.0)
+        if running:
+            link.command("YQ", "confirm")
+            link.recv(1, 4.0)           # the 'O'; not insisted on
+        link.quiet()
+        link.resync()
+        return True
+    except LinkError as e:
+        # The ROM gives up on a rate the host does not follow and announces
+        # itself at the default until it is claimed there.
+        say("could not move to %d baud (%s); going back to %d"
+            % (baud, e, DEFAULT_RATE))
+        link.port.set_baud(DEFAULT_RATE)
+        if not await_announcement(link, 15.0):
+            link.port.set_baud(old)
+            if not link.alive(0.5):
+                raise LinkError("lost the machine changing rate; switch it "
+                                "off and on and try again")
+            return False
+        claim(link, 2.0)
+        if running:
+            link.command("YQ", "confirm")
+            link.recv(1, 4.0)
+        link.quiet()
+        link.resync()
+        return False
+
+
+# ---- the embroidery module --------------------------------------------------
+
+def parse_identity(raw):
+    """The identity block: NUL-separated version, language, vendor, date."""
+    fields = []
+    for part in bytes(raw).split(b"\x00"):
+        text = "".join(chr(b) for b in part if 32 <= b < 127).strip()
+        if text:
+            fields.append(text)
+    version = fields[0] if fields and VERSION_RE.match(fields[0]) else None
+    return version, fields
+
+
+def identity(link):
+    raw = bytearray()
+    for off in range(0, IDENTITY_LEN, 32):
+        raw += link.read32(IDENTITY_ADDR + off)
+    return parse_identity(raw)
+
+
+def in_session(link):
+    """Whether the host is talking to the module. In the sewing machine's own
+    address space H'57FF80 reads B4 A5; through the bridge it does not."""
+    return link.read32(SENTINEL_ADDR)[0] != SENTINEL_SEWING
+
+
+def open_session(link):
+    """TrME, then YQ: the application joins its two ports and says 'O'."""
+    link.command("TrMEYQ", "open module session")
+    if link.recv(1, 4.0) != b"O":
+        raise LinkError("the machine did not open a link to the embroidery "
+                        "module -- is the module attached and switched on?")
+    link.quiet()
+    link.resync()
+
+
+def close_session(link):
+    """TrME again: it passes through the bridge both ways and ends it."""
+    for _ in range(3):
+        try:
+            link.resync()
+            link.command("TrME", "close module session")
+            link.quiet()
+            if not in_session(link):
+                return True
+        except LinkError:
+            pass
+        time.sleep(0.5)
+    return False
+
+
+# ---- the image --------------------------------------------------------------
+
+def load_dump(path):
+    """A full 16 MiB memory dump."""
+    try:
+        with open(path, "rb") as f:
+            data = f.read()
+    except OSError as e:
+        raise ToolError("cannot read %s: %s" % (path, e.strerror))
+    if len(data) != SPACE_END:
+        raise ToolError(
+            "%s is %d bytes; burnapp and burndata take a full 16 MiB memory "
+            "dump (%d bytes), the kind `%s downloadimage` writes, and cut the "
+            "region out of it themselves" % (path, len(data), SPACE_END,
+                                             PROGRAM))
+    return data
+
+
+def cut_region(data, region, trim):
+    """The region out of a full dump, optionally without its erased tail."""
+    name, first, end = region
+    piece = bytearray(data[first:end])
+    if all(b == ERASED for b in piece):
+        raise ToolError(
+            "the %s in this dump is blank -- every byte of H'%06X to H'%06X "
+            "is H'FF. Burning that would leave the machine with no %s."
+            % (name, first, end - 1, name))
+    if trim:
+        last = len(piece)
+        while last > 0 and piece[last - 1] == ERASED:
+            last -= 1
+        last = min(len(piece), ((last + PAGE - 1) // PAGE) * PAGE)
+        piece = piece[:last]
+    return bytes(piece)
+
+
+# ---- reporting --------------------------------------------------------------
+
+def show_progress(done, total, elapsed, what):
+    pct = 100.0 * done / total if total else 100.0
+    rate = done / elapsed if elapsed > 0 else 0
+    left = (total - done) / rate if rate > 0 else 0
+    sys.stderr.write("\r  %5.1f%%  %d/%d %s  %s elapsed, %s left      "
+                     % (pct, done, total, what, clock(elapsed), clock(left)))
+    sys.stderr.flush()
+    if done >= total:
+        sys.stderr.write("\n")
+        sys.stderr.flush()
+
+
+def clock(seconds):
+    seconds = int(seconds + 0.5)
+    if seconds < 60:
+        return "%ds" % seconds
+    if seconds < 3600:
+        return "%dm%02ds" % (seconds // 60, seconds % 60)
+    return "%dh%02dm" % (seconds // 3600, (seconds % 3600) // 60)
+
+
+def confirm(question):
+    if not sys.stdin.isatty():
+        raise ToolError("%s needs confirming and this is not a terminal; "
+                        "pass --yes to say so in advance" % question)
+    sys.stderr.write("%s [yes/no] " % question)
+    sys.stderr.flush()
+    return sys.stdin.readline().strip().lower() in ("y", "yes")
+
+
+# ---- the commands -----------------------------------------------------------
+
+def cmd_listports(args, settings):
+    ports = list_ports()
+    if not ports:
+        say("no serial ports found. A USB adapter has to be plugged in, and "
+            "on macOS its driver installed.")
+        return 1
+    default = settings.get("defaultport")
+    for path in ports:
+        mark = "  (defaultport)" if path == default else ""
+        print("%s%s" % (path, mark))
+    return 0
+
+
+def attach(args, need_running=True):
+    """Opens the port and finds the machine. Returns (link, rate)."""
+    start = args.usebaud or DEFAULT_RATE
+    port = open_port(args.port, start)
+    link = Link(port, trace=args.trace)
+    if args.usebaud:
+        if not link.alive():
+            port.close()
+            raise ToolError(
+                "nothing is answering at %d baud on %s. Is the machine "
+                "switched on, and was it left at this rate? Run `%s probe` "
+                "to find the rate it is at." % (args.usebaud, args.port,
+                                                PROGRAM))
+        return link, args.usebaud
+    rate = find_running(link, verbose=args.trace)
+    if rate is None:
+        port.close()
+        raise ToolError(
+            "no response: nothing answered on %s at %s baud. Switch the "
+            "machine on, wait for it to finish starting, and check the cable "
+            "is in its PC socket." % (args.port,
+                                      " or ".join(str(r) for r in PROBE_RATES)))
+    return link, rate
+
+
+def cmd_probe(args, settings):
+    link, rate = attach(args)
+    try:
+        print("port                %s" % args.port)
+        print("rate                %d baud" % rate)
+        ver = link.version()
+        if ver is not None:
+            print("BIOS version byte   H'%02X" % ver)
+        for line in link.identify():
+            print("                    %s" % line)
+        link.resync()
+
+        session = in_session(link)
+        if session:
+            say("a module session was already open; closing it first")
+            if not close_session(link):
+                raise ToolError("could not get the machine back out of its "
+                                "module session; switch it off and on")
+        version, fields = identity(link)
+        print("sewing machine      %s" % (version or "unknown"))
+        for extra in fields[1:]:
+            print("                    %s" % extra)
+
+        # ---- the module, through the bridge
+        try:
+            open_session(link)
+        except LinkError as e:
+            print("embroidery module   none (%s)" % e)
+            return 0
+        try:
+            if not in_session(link):
+                print("embroidery module   none (the session did not take)")
+                return 0
+            mversion, mfields = identity(link)
+            print("embroidery module   %s" % (mversion or "unknown"))
+            for extra in mfields[1:]:
+                print("                    %s" % extra)
+            try:
+                status = link.read_byte(CARD_STATUS_ADDR)
+                print("PC card             %s (status H'%02X)"
+                      % ("present" if status & 1 else "none", status))
+            except LinkError as e:
+                print("PC card             cannot tell (%s)" % e)
+        finally:
+            if not close_session(link):
+                say("warning: the machine is still in a module session. "
+                    "Switch it off and on before using it.")
+        return 0
+    finally:
+        link.port.close()
+
+
+def cmd_setbaud(args, settings):
+    want = SETBAUD_WORDS[args.rate]
+    link, rate = attach(args)
+    try:
+        if rate == want:
+            say("already at %d baud" % want)
+            return 0
+        if in_session(link):
+            raise ToolError("the machine is in a module session; switch it "
+                            "off and on before changing the rate")
+        if change_rate(link, want, running=True):
+            say("the link is at %d baud" % link.port.baud)
+            say("it stays there until the machine is switched off. Pass "
+                "--usebaud=%s to the next command." % args.rate)
+            return 0
+        raise ToolError("the machine would not move to %d baud; it is back "
+                        "at %d" % (want, link.port.baud))
+    finally:
+        link.port.close()
+
+
+def cmd_downloadimage(args, settings):
+    link, rate = attach(args)
+    try:
+        if in_session(link):
+            say("a module session was open; closing it so this reads the "
+                "sewing machine's own space")
+            if not close_session(link):
+                raise ToolError("could not close the module session")
+        try:
+            out = open(args.file, "wb")
+        except OSError as e:
+            raise ToolError("cannot write %s: %s" % (args.file, e.strerror))
+        say("reading H'000000 to H'%06X at %d baud" % (SPACE_END - 1, rate))
+        started = time.monotonic()
+        written = 0
+        with out:
+            for addr in range(0, SPACE_END, PAGE):
+                page = None
+                for attempt in range(ATTEMPTS):
+                    try:
+                        page = link.read_block(addr)
+                        break
+                    except LinkError as e:
+                        if attempt == ATTEMPTS - 1:
+                            raise ToolError(
+                                "gave up reading H'%06X after %d tries: %s. "
+                                "%d bytes are in %s."
+                                % (addr, ATTEMPTS, e, written, args.file))
+                        link.resync()
+                        time.sleep(0.1)
+                out.write(page)
+                written += len(page)
+                if (addr // PAGE) % 64 == 0 or written == SPACE_END:
+                    show_progress(written, SPACE_END,
+                                  time.monotonic() - started, "bytes read")
+        say("wrote %d bytes to %s" % (written, args.file))
+        return 0
+    finally:
+        link.port.close()
+
+
+def burn_region(args, region, settings):
+    name, first, end = region
+    data = load_dump(args.file)
+    image = cut_region(data, region, args.trim)
+    want = local_sum(image)
+    say("%s: %s H'%06X to H'%06X, %d bytes%s, sum H'%08X"
+        % (args.file, name, first, first + len(image) - 1, len(image),
+           " (trimmed)" if args.trim and len(image) < end - first else "",
+           want))
+    if first <= IDENTITY_ADDR < first + len(image):
+        version, fields = parse_identity(
+            image[IDENTITY_ADDR - first:IDENTITY_ADDR - first + IDENTITY_LEN])
+        say("the image says it is %s%s" % (version or "unidentified",
+                                           ", " + ", ".join(fields[1:])
+                                           if fields[1:] else ""))
+        say("nothing checks that against the machine -- a dump from another "
+            "model or generation will be written just as willingly")
+
+    baud = args.usebaud or 115200
+    if not args.yes:
+        if not confirm("Burn this into the %s of the machine on %s? The old "
+                       "contents are gone and an interrupted burn leaves the "
+                       "machine unable to start."
+                       % (name, args.port)):
+            say("nothing was written")
+            return 1
+
+    port = open_port(args.port, DEFAULT_RATE)
+    link = Link(port, trace=args.trace)
+    try:
+        # Flash programming is the boot ROM's, and the ROM only answers in the
+        # window at reset. A reset also puts the link back to 19200, so the
+        # rate is raised again here rather than inherited from setbaud.
+        catch_at_reset(link, args.wait)
+        say("caught the boot ROM")
+        ver = link.version()
+        if ver is not None:
+            say("BIOS version byte H'%02X" % ver)
+        if baud != DEFAULT_RATE:
+            if not change_rate(link, baud, running=False):
+                say("carrying on at %d baud" % link.port.baud)
+            else:
+                say("the link is at %d baud" % link.port.baud)
+
+        # What this is going to cost, while stopping still costs nothing: the
+        # stream has not started, so Ctrl-C here leaves the flash untouched.
+        try:
+            per = measure_round_trip(link)
+            estimate = per * 2 * len(image)
+            say("one character costs %.1f ms on this link, so %d bytes is "
+                "about %s" % (per * 1000, len(image), clock(estimate)))
+            if estimate > 1200 and not args.trim:
+                say("--trim would send only as far as the last byte that is "
+                    "not H'FF, which is usually a small part of the region")
+            if estimate > 1200:
+                say("stopping now is safe -- nothing has been written yet")
+        except LinkError as e:
+            say("could not time the link (%s); carrying on" % e)
+
+        # From here the ROM serves the link and nothing else. It runs from its
+        # own flash device at H'000000, not the one about to be rewritten.
+        say("halting")
+        link.halt()
+
+        say("streaming %d bytes to H'%06X -- do not switch the machine off"
+            % (len(image), first))
+        took = link.stream(
+            first, image,
+            progress=lambda d, t, e: show_progress(d, t, e, "bytes written"))
+        say("streamed in %s" % clock(took))
+
+        got = link.checksum(first, len(image))
+        if got != want:
+            raise ToolError(
+                "the machine's sum of H'%06X+%d is H'%08X and the image's is "
+                "H'%08X -- the burn did not land. The machine has not been "
+                "restarted; try again before switching it off."
+                % (first, len(image), got, want))
+        say("checksum H'%08X matches" % got)
+
+        if args.no_start:
+            say("leaving the machine in the boot ROM (--no-start)")
+        else:
+            say("restarting")
+            link.restart()
+        return 0
+    finally:
+        link.port.close()
+
+
+def cmd_burnapp(args, settings):
+    return burn_region(args, APP_REGION, settings)
+
+
+def cmd_burndata(args, settings):
+    return burn_region(args, DATA_REGION, settings)
+
+
+# ---- the command line -------------------------------------------------------
+
+def build_parser():
+    p = argparse.ArgumentParser(
+        prog=PROGRAM,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        description="Read and burn the flash of a Bernina artista 180 over "
+                    "its PC serial port.",
+        epilog="""\
+To copy one machine's firmware to another:
+
+  on the source machine
+    %(prog)s listports
+    %(prog)s probe -p /dev/cu.usbserial-BH01192A
+    %(prog)s setbaud 115 -p /dev/cu.usbserial-BH01192A
+    %(prog)s downloadimage source.bin -p /dev/cu.usbserial-BH01192A \\
+        --usebaud=115
+
+  on the destination machine
+    %(prog)s probe -p /dev/cu.usbserial-BH01192A
+    %(prog)s burnapp source.bin -p /dev/cu.usbserial-BH01192A --usebaud=115
+    %(prog)s burndata source.bin -p /dev/cu.usbserial-BH01192A --usebaud=115
+
+probe, setbaud and downloadimage talk to the running application, so the
+machine is simply switched on. burnapp and burndata need the boot ROM and ask
+for the machine to be switched off and on while they wait; for them
+--usebaud is the rate to raise the link to for the transfer, because a reset
+puts it back to 19200 whatever setbaud did.
+
+~/bernina180flashtool.yaml may hold
+
+    defaultport: /dev/cu.usbserial-BH01192A
+""")
+    # The same options are taken before the command and after it, because
+    # both read naturally:
+    #     bernina180flashtool -p PORT burnapp image.bin --usebaud=115
+    #     bernina180flashtool burnapp image.bin -p PORT --usebaud=115
+    # On the subparsers they default to SUPPRESS, so an option left off after
+    # the command does not overwrite one given before it with a default.
+    def add_common(parser, after):
+        hidden = argparse.SUPPRESS if after else None
+        parser.add_argument("-p", "--port", metavar="PORT",
+                            default=hidden if after else None,
+                            help=argparse.SUPPRESS if after else
+                            "the serial port the machine is on; the default "
+                            "comes from ~/bernina180flashtool.yaml")
+        parser.add_argument("--usebaud", metavar="RATE",
+                            choices=sorted(RATE_WORDS),
+                            default=hidden if after else None,
+                            help=argparse.SUPPRESS if after else
+                            "use this rate -- 19, 57 or 115 -- instead of "
+                            "looking for the machine at each in turn. For "
+                            "burnapp and burndata it is the rate to raise "
+                            "the link to after the reset")
+        parser.add_argument("--trace", action="store_true",
+                            default=argparse.SUPPRESS if after else False,
+                            help=argparse.SUPPRESS if after else
+                            "show every byte in each direction")
+
+    add_common(p, after=False)
+    sub = p.add_subparsers(dest="command", metavar="<command>")
+
+    s = sub.add_parser("listports", help="list this computer's serial ports")
+    add_common(s, after=True)
+    s.set_defaults(run=cmd_listports)
+
+    s = sub.add_parser("probe", help="find the machine and say what it is")
+    add_common(s, after=True)
+    s.set_defaults(run=cmd_probe)
+
+    s = sub.add_parser("setbaud", help="move the link to a faster rate")
+    s.add_argument("rate", choices=sorted(SETBAUD_WORDS),
+                   help="57 or 115")
+    add_common(s, after=True)
+    s.set_defaults(run=cmd_setbaud)
+
+    s = sub.add_parser("downloadimage",
+                       help="read the whole 16 MiB space into a file")
+    s.add_argument("file", metavar="FILE")
+    add_common(s, after=True)
+    s.set_defaults(run=cmd_downloadimage)
+
+    for name, func, what in (("burnapp", cmd_burnapp, APP_REGION),
+                             ("burndata", cmd_burndata, DATA_REGION)):
+        s = sub.add_parser(name, help="burn %s out of a 16 MiB dump" % what[0])
+        s.add_argument("file", metavar="FILE",
+                       help="a full 16 MiB memory dump; the %s is cut out of "
+                            "it" % what[0])
+        s.add_argument("-w", "--wait", type=float, default=60.0,
+                       metavar="SECS",
+                       help="how long to wait for the machine to be switched "
+                            "off and on (default 60)")
+        s.add_argument("-n", "--no-start", action="store_true",
+                       help="leave the machine in the boot ROM afterwards "
+                            "instead of restarting it")
+        s.add_argument("--trim", action="store_true",
+                       help="stop at the last byte in the region that is not "
+                            "H'FF. Much faster, but it leaves whatever the "
+                            "machine already had above that point")
+        s.add_argument("--yes", action="store_true",
+                       help="do not ask before writing")
+        add_common(s, after=True)
+        s.set_defaults(run=func)
+    return p
+
+
+def main(argv):
+    parser = build_parser()
+    args = parser.parse_args(argv[1:])
+    if getattr(args, "run", None) is None:
+        parser.print_help()
+        return 2
+    settings, config_path = read_config()
+    if args.port is None:
+        args.port = settings.get("defaultport")
+    if args.usebaud is not None:
+        args.usebaud = RATE_WORDS[args.usebaud]
+    if args.trace and config_path:
+        say("settings from %s" % config_path)
+    return args.run(args, settings)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv))
+    except ToolError as e:
+        sys.stderr.write("%s: %s\n" % (PROGRAM, e))
+        sys.exit(1)
+    except KeyboardInterrupt:
+        sys.stderr.write("\n%s: interrupted\n" % PROGRAM)
+        sys.exit(130)
