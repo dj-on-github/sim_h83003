@@ -94,6 +94,34 @@ SENTINEL_ADDR = 0x57FF80        # reads B4 A5 in the sewing machine's own space
 SENTINEL_SEWING = 0xB4
 CARD_STATUS_ADDR = 0xFFFED9     # in the module: bit 0 set with a card in
 
+# The flash array's own command interface, as the boot ROM drives it at
+# H'000782. The three writes are commands, not data: a device that decodes
+# them stores nothing, and the two cells they use keep what they held.
+FLASH_UNLOCK_A = 0x5555
+FLASH_UNLOCK_B = 0x2AAA
+FLASH_CMD_ID = 0x90             # autoselect: manufacturer, then device
+FLASH_CMD_RESET = 0xF0          # back to ordinary read mode
+BANK_MASK = 0x00FF0000          # the ROM identifies a bank, not an address
+
+# What the ROM's flash_identify answers, and what each answer means for the
+# commands that write. Only H'01 can be streamed to with 'M'.
+ROM_CODES = {
+    0x00: ("not recognised",
+           "no command in this ROM will write to it"),
+    0x01: ("Atmel H'1F/H'A4",
+           "'M', 'Z', 'PB' and 'PS' all program this one"),
+    0x02: ("Atmel H'1F/H'13",
+           "'PB' only, and that path writes every byte of a page to the "
+           "same address -- it cannot ever have worked"),
+    0x03: ("Atmel H'1F/H'DA", "no write path in this ROM"),
+    0x04: ("Atmel H'1F/H'D5", "no write path in this ROM"),
+    0x08: ("device H'AD", "'PB' only, a byte at a time with its own unlock"),
+    0x09: ("device H'D5", "'PB' only, a byte at a time with its own unlock"),
+    0x0A: ("not flash",
+           "the bank did not decode the command at all: ordinary memory, or "
+           "nothing driving the device's write enable"),
+}
+
 VERSION_RE = re.compile(r"^[A-Z]{3}V[0-9]{2}\.[0-9]{2}$")
 
 CONFIG_NAMES = ("bernina180flashtool.yaml", ".bernina180flashtool.yaml")
@@ -424,6 +452,22 @@ class Link(object):
             raise LinkError("the byte read did not finish cleanly")
         return int(raw, 16)
 
+    def write_byte(self, addr, value):
+        """'w': one byte, which the ROM then reads straight back.
+
+        'O' means the read-back matched and 'N' that it did not, so 'N' is
+        not in itself a failure: a flash command byte is an 'N' every time,
+        because the device takes it as a command instead of storing it.
+        """
+        self.command("w", "write byte")
+        self.put_hex(addr, 6, "write address")
+        self.put_hex(value, 2, "write data")
+        tail = self.recv(1, 5.0)
+        if tail not in (b"O", b"N"):
+            raise LinkError("the byte write to H'%06X did not finish cleanly "
+                            "(wanted 'O' or 'N', got %r)" % (addr, tail))
+        return tail == b"O"
+
     def read_page(self, addr):
         """'N': 256 raw bytes, then 'O'."""
         self.command("N", "page read")
@@ -523,6 +567,23 @@ class Link(object):
         digits = "0123456789ABCDEF"
         self.command("M", "stream")
         self.put_hex(base, 6, "stream address")
+        # With the address in, and before it will take a single digit of
+        # data, the ROM identifies the flash in that bank and answers 'V' if
+        # it is not the Atmel part its page programmer is written for.
+        # Nothing has been written at that point. The next character sent
+        # would collect that 'V' as if it were its own echo, which reads like
+        # a link fault rather than a refusal, so it is picked up here.
+        early = self.recv(1, 0.5)
+        if early == b"V":
+            raise LinkError(
+                "the machine will not take a stream into H'%06X: the flash "
+                "in that bank did not identify as the Atmel H'1F/H'A4 part "
+                "the ROM's 'M' command programs. Nothing was written. Run "
+                "`%s flashid` to read the device's own identification."
+                % (base, PROGRAM))
+        if early:
+            raise LinkError("the machine answered %r to the stream address "
+                            "H'%06X" % (early, base))
         started = time.monotonic()
         for i, byte in enumerate(data):
             self.put_echoed(digits[byte >> 4], "data")
@@ -680,6 +741,92 @@ def change_rate(link, baud, running):
         link.quiet()
         link.resync()
         return False
+
+
+# ---- what the flash says it is ----------------------------------------------
+
+def rom_flash_code(mfr, dev, unchanged):
+    """What the ROM's flash_identify would make of these two bytes.
+
+    Reproduced from H'000782 including its fall-through: the manufacturer
+    tests run straight on into the device tests under them, which is why a
+    H'1F/H'D5 comes out as H'09 rather than H'04, and why H'06 and H'07 can
+    never be returned at all. Faithful on purpose -- the point of this is to
+    say what the machine will do, not what it ought to.
+    """
+    if unchanged:
+        return 0x0A                     # nothing decoded the command
+    if mfr == 0x33:
+        return 0x00
+    code = 0x00
+    if mfr != 0x01:
+        if mfr != 0x04:
+            if mfr != 0x1F:
+                return 0x00
+            if dev == 0xA4:
+                code = 0x01
+            elif dev == 0x13:
+                code = 0x02
+            elif dev == 0xDA:
+                code = 0x03
+            elif dev == 0xD5:
+                code = 0x04
+        if dev == 0xAD:
+            code = 0x06
+        elif dev == 0xD5:
+            code = 0x07
+    if dev == 0xAD:
+        code = 0x08
+    elif dev == 0xD5:
+        code = 0x09
+    return code
+
+
+def read_flash_id(link, base):
+    """flash_identify by hand, through 'w' and 'r'.
+
+    These are the same three writes the ROM makes itself every time 'M', 'Z'
+    or 'P' runs, so this asks the device nothing it is not asked anyway. On a
+    part that decodes them they are commands and the array is untouched; on
+    one that does not they land as data, and the two cells are read first and
+    put back, which is what the ROM does as well.
+
+    The machine must be halted in the boot ROM. The application lives in the
+    bank this puts into autoselect mode, so doing it to a running machine
+    would leave the CPU fetching identification bytes instead of code.
+    """
+    saved_a = link.read_byte(base + FLASH_UNLOCK_A)
+    saved_b = link.read_byte(base + FLASH_UNLOCK_B)
+    before = (link.read_byte(base), link.read_byte(base + 1))
+
+    stored = (link.write_byte(base + FLASH_UNLOCK_A, 0xAA),
+              link.write_byte(base + FLASH_UNLOCK_B, 0x55),
+              link.write_byte(base + FLASH_UNLOCK_A, FLASH_CMD_ID))
+    ident = (link.read_byte(base), link.read_byte(base + 1))
+
+    link.write_byte(base + FLASH_UNLOCK_A, 0xAA)
+    link.write_byte(base + FLASH_UNLOCK_B, 0x55)
+    link.write_byte(base + FLASH_UNLOCK_A, FLASH_CMD_RESET)
+    after = (link.read_byte(base), link.read_byte(base + 1))
+
+    restored = []
+    for addr, was in ((base + FLASH_UNLOCK_A, saved_a),
+                      (base + FLASH_UNLOCK_B, saved_b)):
+        if link.read_byte(addr) != was:
+            link.write_byte(addr, was)
+            restored.append(addr)
+
+    unchanged = ident == before
+    return {
+        "base": base,
+        "before": before,
+        "ident": ident,
+        "after": after,
+        "stored": stored,
+        "restored": restored,
+        "unchanged": unchanged,
+        "code": rom_flash_code(ident[0], ident[1], unchanged),
+    }
 
 
 # ---- the embroidery module --------------------------------------------------
@@ -902,6 +1049,85 @@ def cmd_probe(args, settings):
         link.port.close()
 
 
+def cmd_flashid(args, settings):
+    """Read the flash's own identification out of one or more banks.
+
+    This is the question behind a burn that stops with 'V': the ROM will only
+    stream into a bank whose device answers H'1F/H'A4, and it says 'V' and
+    gives up if it does not. Nothing here programs anything.
+    """
+    if args.bank is not None:
+        try:
+            banks = [int(args.bank, 16)]
+        except ValueError:
+            raise ToolError("--bank takes two hex digits, such as --bank=20 "
+                            "for H'200000")
+        if not 0 <= banks[0] <= 0xFF:
+            raise ToolError("--bank is one byte: H'00 to H'FF")
+    else:
+        banks = [APP_REGION[1] >> 16, DATA_REGION[1] >> 16]
+    for bank in banks:
+        if bank == 0x00:
+            raise ToolError(
+                "bank H'00 is the boot flash, and the ROM is running out of "
+                "it. Putting it into autoselect mode would leave the CPU "
+                "fetching identification bytes instead of instructions.")
+
+    baud = args.usebaud or 115200
+    port = open_port(args.port, DEFAULT_RATE)
+    link = Link(port, trace=args.trace)
+    try:
+        catch_at_reset(link, args.wait)
+        say("caught the boot ROM")
+        ver = link.version()
+        if ver is not None:
+            say("BIOS version byte H'%02X" % ver)
+        if baud != DEFAULT_RATE and change_rate(link, baud, running=False):
+            say("the link is at %d baud" % link.port.baud)
+        # Halted, the ROM serves the link and nothing else, and it is running
+        # from H'000000 -- a different device from any bank asked about here.
+        say("halting")
+        link.halt()
+
+        for bank in banks:
+            base = bank << 16
+            found = read_flash_id(link, base)
+            name = "application flash" if base == APP_REGION[1] else (
+                "data flash" if base == DATA_REGION[1] else "")
+            print("bank H'%02X            H'%06X%s"
+                  % (bank, base, " -- " + name if name else ""))
+            print("  reads             H'%02X H'%02X"
+                  % (found["before"][0], found["before"][1]))
+            print("  after autoselect  H'%02X H'%02X%s"
+                  % (found["ident"][0], found["ident"][1],
+                     "  (unchanged)" if found["unchanged"] else
+                     "  manufacturer, device"))
+            print("  back in read mode %s"
+                  % ("yes" if found["after"] == found["before"] else
+                     "NO -- it still reads H'%02X H'%02X"
+                     % (found["after"][0], found["after"][1])))
+            if any(found["stored"]):
+                print("  the command bytes were stored, so this bank is "
+                      "memory rather than a flash device")
+            if found["restored"]:
+                print("  put back          %s"
+                      % " ".join("H'%06X" % a for a in found["restored"]))
+            what, consequence = ROM_CODES.get(
+                found["code"], ("unknown code", "not a code this ROM returns"))
+            print("  the ROM makes it  H'%02X, %s" % (found["code"], what))
+            print("                    %s" % consequence)
+            print("")
+
+        if args.no_start:
+            say("leaving the machine in the boot ROM (--no-start)")
+        else:
+            say("restarting")
+            link.restart()
+        return 0
+    finally:
+        link.port.close()
+
+
 def cmd_setbaud(args, settings):
     want = SETBAUD_WORDS[args.rate]
     link, rate = attach(args)
@@ -1091,6 +1317,14 @@ for the machine to be switched off and on while they wait; for them
 --usebaud is the rate to raise the link to for the transfer, because a reset
 puts it back to 19200 whatever setbaud did.
 
+If a burn stops with "did not identify", run
+
+    %(prog)s flashid -p /dev/cu.usbserial-BH01192A
+
+which asks the flash array itself what device it is. The ROM's 'M' command,
+which is what burnapp and burndata stream with, only programs the Atmel
+H'1F/H'A4 part and refuses any other -- before it writes anything.
+
 ~/bernina180flashtool.yaml may hold
 
     defaultport: /dev/cu.usbserial-BH01192A
@@ -1131,6 +1365,21 @@ puts it back to 19200 whatever setbaud did.
     s = sub.add_parser("probe", help="find the machine and say what it is")
     add_common(s, after=True)
     s.set_defaults(run=cmd_probe)
+
+    s = sub.add_parser("flashid",
+                       help="ask the flash what device it is, and whether "
+                            "this ROM can write it")
+    s.add_argument("--bank", metavar="HH",
+                   help="two hex digits: the bank to ask about, such as 20 "
+                        "for H'200000. The default asks the application and "
+                        "data banks")
+    s.add_argument("-w", "--wait", type=float, default=60.0, metavar="SECS",
+                   help="how long to wait for the machine to be switched off "
+                        "and on (default 60)")
+    s.add_argument("-n", "--no-start", action="store_true",
+                   help="leave the machine in the boot ROM afterwards")
+    add_common(s, after=True)
+    s.set_defaults(run=cmd_flashid)
 
     s = sub.add_parser("setbaud", help="move the link to a faster rate")
     s.add_argument("rate", choices=sorted(SETBAUD_WORDS),

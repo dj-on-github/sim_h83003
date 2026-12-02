@@ -48,6 +48,13 @@ class FlashRom(harness.Rom):
     address crosses into the next one; nothing of that is visible from the
     wire, so this just stores each byte as it completes. Any non-hex character
     ends the stream, and the ROM answers '?' to it rather than echoing it.
+
+    The flash command interface is modelled too, because the ROM uses it to
+    decide whether it will stream at all. [devices] maps a bank to the
+    manufacturer and device bytes the array answers with in autoselect mode;
+    'M' refuses a bank that is not the Atmel H'1F/H'A4 part and answers 'V'
+    once the address is in, which is what a real 180 did. A bank in
+    [ram_banks] takes the command bytes as data instead, like memory.
     """
 
     def __init__(self, *args, **kw):
@@ -55,6 +62,51 @@ class FlashRom(harness.Rom):
         self.streamed = bytearray()
         self.stream_base = None
         self.drop_at = None          # an address to quietly not store
+        self.devices = {0x20: (0x1F, 0xA4), 0x50: (0x1F, 0xA4)}
+        self.ram_banks = set()
+        self.autoselect = set()
+        self.unlock = {}
+
+    # ---- the array's command interface
+
+    def flash_write(self, bank, addr, value):
+        """One write seen by the device. True if it was stored as data."""
+        off = addr & 0xFFFF
+        step = self.unlock.get(bank, 0)
+        if off == 0x5555 and value == 0xAA and step == 0:
+            self.unlock[bank] = 1
+            return False
+        if off == 0x2AAA and value == 0x55 and step == 1:
+            self.unlock[bank] = 2
+            return False
+        if off == 0x5555 and step == 2:
+            self.unlock[bank] = 0
+            if value == 0x90:
+                self.autoselect.add(bank)
+            elif value == 0xF0:
+                self.autoselect.discard(bank)
+            return False
+        # Out of sequence: a bare write to a protected array does nothing.
+        self.unlock[bank] = 0
+        return False
+
+    def peek(self, addr):
+        bank = (addr >> 16) & 0xFF
+        if bank in self.autoselect and (addr & 0xFFFF) in (0, 1):
+            return self.devices[bank][addr & 1]
+        return super().peek(addr)
+
+    def finish(self, letter, digits):
+        if letter == b"w":
+            addr = int(digits[:6], 16)
+            value = int(digits[6:], 16)
+            bank = (addr >> 16) & 0xFF
+            if bank in self.ram_banks:
+                self.mem.fixed[addr & 0xFFFFFF] = value
+                return b"O"
+            if bank in self.devices:
+                return b"O" if self.flash_write(bank, addr, value) else b"N"
+        return super().finish(letter, digits)
 
     def idle(self, ch):
         if ch == b"M":
@@ -71,10 +123,17 @@ class FlashRom(harness.Rom):
             digits = self.state[1] + ch
             if len(digits) < 6:
                 self.state = ("maddr", digits)
-            else:
-                self.stream_base = int(digits, 16)
-                self.streamed = bytearray()
-                self.state = ("mdata", self.stream_base, b"")
+                return ch
+            base = int(digits, 16)
+            if self.devices.get((base >> 16) & 0xFF) != (0x1F, 0xA4):
+                # The ROM identifies the bank before it takes any data, and
+                # this is its answer when the part is not the one its page
+                # programmer drives. The echo goes first, then the refusal.
+                self.state = None
+                return ch + b"V"
+            self.stream_base = base
+            self.streamed = bytearray()
+            self.state = ("mdata", self.stream_base, b"")
             return ch
         if self.state is not None and self.state[0] == "mdata":
             _, addr, half = self.state
@@ -527,6 +586,119 @@ class Burn(Base):
                                         "-w", "2"))
         self.assertIn("--yes", said)
         self.assertEqual(len(m.sewing.streamed), 0)
+    def test_a_bank_that_is_not_the_atmel_part_refuses_the_stream(self):
+        """The failure a real 180 gave: 'V' once the address was in.
+
+        The ROM identifies the flash before it will take a digit of data, so
+        nothing is written. The next character the host sends collects that
+        'V' as if it were its own echo, which is why the tool looks for it
+        between the address and the data instead.
+        """
+        path = self.write_dump("source.bin", dump_with(app=body(1, 0x100)))
+        m = self.machine(powered=False)
+        m.sewing.devices[0x20] = (0x01, 0xAD)       # an AMD part, not Atmel
+        self.power_cycle_shortly(m)
+        said = self.fails(self.run_tool(m, "burnapp", path, "--trim", "--yes",
+                                        "-w", "20"))
+        self.assertIn("did not identify", said)
+        self.assertIn("Nothing was written", said)
+        self.assertIn("flashid", said)
+        self.assertEqual(len(m.sewing.streamed), 0)
+        self.assertEqual(m.resets, 0)
+
+
+# ---- what the flash says it is ----------------------------------------------
+
+class FlashId(Base):
+    def power_cycle_shortly(self, m, delay=0.8):
+        t = threading.Timer(delay, m.power_on)
+        t.daemon = True
+        t.start()
+        return t
+
+    def test_the_rom_code_follows_the_rom_including_its_fall_through(self):
+        code = flashtool.rom_flash_code
+        self.assertEqual(code(0x1F, 0xA4, False), 0x01)
+        self.assertEqual(code(0x1F, 0x13, False), 0x02)
+        self.assertEqual(code(0x1F, 0xDA, False), 0x03)
+        # H'1F/H'D5 is tested three times on the way down and ends as H'09,
+        # not the H'04 the first test gives it.
+        self.assertEqual(code(0x1F, 0xD5, False), 0x09)
+        self.assertEqual(code(0x01, 0xAD, False), 0x08)
+        self.assertEqual(code(0x04, 0xD5, False), 0x09)
+        self.assertEqual(code(0x33, 0x00, False), 0x00)
+        self.assertEqual(code(0x90, 0x12, False), 0x00)
+        # Unchanged bytes mean nothing decoded the command at all.
+        self.assertEqual(code(0x1F, 0xA4, True), 0x0A)
+
+    def test_no_rom_code_is_ever_six_or_seven(self):
+        got = set()
+        for mfr in range(0x100):
+            for dev in range(0x100):
+                got.add(flashtool.rom_flash_code(mfr, dev, False))
+        self.assertNotIn(0x06, got)
+        self.assertNotIn(0x07, got)
+
+    def test_it_reads_the_device_out_of_both_banks(self):
+        m = self.machine(powered=False)
+        self.power_cycle_shortly(m)
+        said = self.ok(self.run_tool(m, "flashid", "-w", "20"))
+        self.assertIn("H'200000", said)
+        self.assertIn("H'500000", said)
+        self.assertIn("H'1F H'A4", said)
+        self.assertIn("Atmel H'1F/H'A4", said)
+        self.assertIn("H'01", said)
+        self.assertEqual(m.resets, 1, "nothing was written, so it restarts")
+
+    def test_it_leaves_the_array_in_read_mode(self):
+        m = self.machine(powered=False)
+        self.power_cycle_shortly(m)
+        said = self.ok(self.run_tool(m, "flashid", "--bank=20", "-w", "20"))
+        self.assertIn("back in read mode yes", said)
+        self.assertEqual(m.sewing.autoselect, set(),
+                         "the F0 reset has to put the array back")
+
+    def test_a_part_with_no_write_path_is_named_as_such(self):
+        m = self.machine(powered=False)
+        m.sewing.devices[0x20] = (0x01, 0xAD)
+        self.power_cycle_shortly(m)
+        said = self.ok(self.run_tool(m, "flashid", "--bank=20", "-w", "20"))
+        self.assertIn("H'01 H'AD", said)
+        self.assertIn("H'08", said)
+        self.assertIn("'PB' only", said)
+
+    def test_a_bank_that_does_not_decode_reads_as_not_flash(self):
+        m = self.machine(powered=False)
+        del m.sewing.devices[0x20]
+        m.sewing.ram_banks.add(0x20)
+        self.power_cycle_shortly(m)
+        said = self.ok(self.run_tool(m, "flashid", "--bank=20", "-w", "20"))
+        self.assertIn("(unchanged)", said)
+        self.assertIn("not flash", said)
+        self.assertIn("memory rather than a flash device", said)
+
+    def test_the_unlock_cells_are_put_back_when_they_were_stored(self):
+        m = self.machine(powered=False)
+        del m.sewing.devices[0x20]
+        m.sewing.ram_banks.add(0x20)
+        m.sewing.mem.fixed[0x205555] = 0x11
+        m.sewing.mem.fixed[0x202AAA] = 0x22
+        self.power_cycle_shortly(m)
+        said = self.ok(self.run_tool(m, "flashid", "--bank=20", "-w", "20"))
+        self.assertIn("put back", said)
+        self.assertEqual(m.sewing.mem.fixed[0x205555], 0x11)
+        self.assertEqual(m.sewing.mem.fixed[0x202AAA], 0x22)
+
+    def test_the_boot_bank_is_refused(self):
+        m = self.machine(powered=True)
+        said = self.fails(self.run_tool(m, "flashid", "--bank=00", "-w", "2"))
+        self.assertIn("boot flash", said)
+        self.assertIn("instructions", said)
+
+    def test_a_bank_that_is_not_two_hex_digits_is_refused(self):
+        m = self.machine(powered=True)
+        said = self.fails(self.run_tool(m, "flashid", "--bank=zz", "-w", "2"))
+        self.assertIn("two hex digits", said)
 
 
 if __name__ == "__main__":
