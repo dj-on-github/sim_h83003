@@ -66,6 +66,25 @@ class FlashRom(harness.Rom):
         self.ram_banks = set()
         self.autoselect = set()
         self.unlock = {}
+        self.pages = bytearray()     # what a 'PB' download delivered
+        self.page_base = None
+        self.fail_page_at = None     # a page whose status comes back 'V'
+        self.raw_window = False      # taking the 256 bytes of a page
+        self.m_refuses = False       # 'M' says 'V' whatever the device is
+
+    def pb_takes(self, mfr, dev):
+        """Whether 'PB' has a programmer for this device.
+
+        Written from the ROM's own tests rather than from the tool's table,
+        so that the two disagreeing shows up as a failure here: the Atmel
+        H'1F/H'A4 gets the page programmer, and the H'AD and H'D5 devices of
+        the three manufacturers it tests get the byte-at-a-time one.
+        """
+        if mfr not in (0x01, 0x04, 0x1F):
+            return False
+        if mfr == 0x1F and dev == 0xA4:
+            return True
+        return dev in (0xAD, 0xD5)
 
     # ---- the array's command interface
 
@@ -112,6 +131,9 @@ class FlashRom(harness.Rom):
         if ch == b"M":
             self.state = ("maddr", b"")
             return ch
+        if ch == b"P":
+            self.state = ("pkind",)
+            return ch
         return super().idle(ch)
 
     def byte(self, c):
@@ -125,7 +147,8 @@ class FlashRom(harness.Rom):
                 self.state = ("maddr", digits)
                 return ch
             base = int(digits, 16)
-            if self.devices.get((base >> 16) & 0xFF) != (0x1F, 0xA4):
+            if (self.m_refuses
+                    or self.devices.get((base >> 16) & 0xFF) != (0x1F, 0xA4)):
                 # The ROM identifies the bank before it takes any data, and
                 # this is its answer when the part is not the one its page
                 # programmer drives. The echo goes first, then the refusal.
@@ -149,6 +172,54 @@ class FlashRom(harness.Rom):
             self.streamed.append(value)
             self.state = ("mdata", addr + 1, b"")
             return ch
+        if self.state is not None and self.state[0] == "pkind":
+            if ch == b"B":
+                self.state = ("pbank", b"")
+                return b"B"
+            # 'PS', a single sector, is not modelled: nothing sends it.
+            self.state = None
+            return b"N"
+        if self.state is not None and self.state[0] == "pbank":
+            if ch not in b"0123456789ABCDEF":
+                self.state = None
+                return b"?"
+            digits = self.state[1] + ch
+            if len(digits) < 2:
+                self.state = ("pbank", digits)
+                return ch
+            bank = int(digits, 16)
+            mfr, dev = self.devices.get(bank, (None, None))
+            if mfr is None or not self.pb_takes(mfr, dev):
+                self.state = None
+                return ch + b"V"
+            self.page_base = bank << 16
+            self.pages = bytearray()
+            self.state = ("pwait", self.page_base)
+            # Ready, and the first page asked for in the same breath.
+            return ch + b"O" + b"E"
+        if self.state is not None and self.state[0] == "pwait":
+            addr = self.state[1]
+            if ch != b"Y":
+                self.state = None       # anything but 'Y' ends the download
+                return b"N"
+            self.state = ("pdata", addr, bytearray())
+            self.raw_window = True
+            return b"Y"
+        if self.state is not None and self.state[0] == "pdata":
+            _, addr, buf = self.state
+            buf.append(c)
+            if len(buf) < 256:
+                self.state = ("pdata", addr, buf)
+                return b""              # raw bytes are not echoed
+            self.raw_window = False
+            for i, value in enumerate(buf):
+                if addr + i == self.drop_at:
+                    continue        # a byte that quietly does not program
+                self.mem.fixed[(addr + i) & 0xFFFFFF] = value
+            self.pages.extend(buf)
+            status = b"V" if addr == self.fail_page_at else b"O"
+            self.state = ("pwait", addr + 256)
+            return status + b"E"
         return super().byte(c)
 
 
@@ -197,7 +268,11 @@ class StrictMachine(harness.Machine):
                     data = os.read(self.master, 4096)
                 except OSError:
                     continue
-                if (len(data) > 1 and self.mode != "off"
+                # A 'PB' page is 256 raw bytes with no echo at all: the
+                # one place the host is meant to run on, because the ROM is
+                # sitting in a tight receive loop while they arrive.
+                raw = (self.sewing.raw_window or self.modrom.raw_window)
+                if (len(data) > 1 and not raw and self.mode != "off"
                         and self.host_rate() == self.rate):
                     self.overruns += 1
                     self.log.extend(data)
@@ -499,7 +574,7 @@ class Burn(Base):
         t.start()
         return t
 
-    def test_burnapp_streams_the_application_region(self):
+    def test_burnapp_sends_the_application_region_a_page_at_a_time(self):
         app = body(1, 0x200)
         path = self.write_dump("source.bin", dump_with(app=app))
         m = self.machine(powered=False)
@@ -508,9 +583,35 @@ class Burn(Base):
         said = self.ok(r) + r.stderr.decode()
         self.assertIn("checksum", said)
         self.assertIn("matches", said)
+        self.assertEqual(bytes(m.sewing.pages), app)
+        self.assertEqual(m.sewing.page_base, APP_FIRST)
+        self.assertEqual(len(m.sewing.streamed), 0,
+                         "'M' is not the default any more")
+        self.assertEqual(m.resets, 1, "it should restart the machine after")
+
+    def test_digits_still_streams_hex_pairs(self):
+        app = body(1, 0x200)
+        path = self.write_dump("source.bin", dump_with(app=app))
+        m = self.machine(powered=False)
+        self.power_cycle_shortly(m)
+        r = self.run_tool(m, "burnapp", path, "--trim", "--yes", "--digits",
+                          "-w", "20")
+        said = self.ok(r) + r.stderr.decode()
+        self.assertIn("matches", said)
         self.assertEqual(bytes(m.sewing.streamed), app)
         self.assertEqual(m.sewing.stream_base, APP_FIRST)
-        self.assertEqual(m.resets, 1, "it should restart the machine after")
+        self.assertEqual(len(m.sewing.pages), 0)
+
+    def test_a_page_download_leaves_the_bytes_where_they_belong(self):
+        app = body(3, 0x300)
+        path = self.write_dump("source.bin", dump_with(app=app))
+        m = self.machine(powered=False)
+        self.power_cycle_shortly(m)
+        self.ok(self.run_tool(m, "burnapp", path, "--trim", "--yes", "-w",
+                              "20"))
+        landed = bytes(m.sewing.mem.fixed.get(APP_FIRST + i, 0xFF)
+                       for i in range(len(app)))
+        self.assertEqual(landed, app)
 
     def test_burndata_goes_to_the_data_flash(self):
         data = body(2, 0x100)
@@ -519,10 +620,10 @@ class Burn(Base):
         self.power_cycle_shortly(m)
         self.ok(self.run_tool(m, "burndata", path, "--trim", "--yes",
                               "-w", "20"))
-        self.assertEqual(m.sewing.stream_base, DATA_FIRST,
+        self.assertEqual(m.sewing.page_base, DATA_FIRST,
                          "data flash is at H'500000, not the application's "
                          "H'200000")
-        self.assertEqual(bytes(m.sewing.streamed), data)
+        self.assertEqual(bytes(m.sewing.pages), data)
 
     def test_burnapp_raises_the_rate_after_the_reset(self):
         path = self.write_dump("source.bin", dump_with(app=body(1, 0x100)))
@@ -532,7 +633,7 @@ class Burn(Base):
                               "--usebaud=115", "-w", "20"))
         self.assertEqual(m.rate, 115200, "the burn should run at 115200")
         self.assertEqual(m.rate_changes, 1)
-        self.assertEqual(len(m.sewing.streamed), 0x100)
+        self.assertEqual(len(m.sewing.pages), 0x100)
 
     def test_burnapp_at_19200_asks_for_no_rate_change(self):
         path = self.write_dump("source.bin", dump_with(app=body(1, 0x100)))
@@ -586,25 +687,105 @@ class Burn(Base):
                                         "-w", "2"))
         self.assertIn("--yes", said)
         self.assertEqual(len(m.sewing.streamed), 0)
-    def test_a_bank_that_is_not_the_atmel_part_refuses_the_stream(self):
-        """The failure a real 180 gave: 'V' once the address was in.
+    def test_a_part_m_cannot_write_is_taken_by_the_page_path(self):
+        """The failure a real 180 gave, and what to do about it.
 
-        The ROM identifies the flash before it will take a digit of data, so
-        nothing is written. The next character the host sends collects that
-        'V' as if it were its own echo, which is why the tool looks for it
-        between the address and the data instead.
+        'M' has one page programmer and it is for the Atmel H'1F/H'A4; 'PB'
+        picks one from the identify code, so a part 'M' refuses outright is
+        still a part this can burn.
         """
-        path = self.write_dump("source.bin", dump_with(app=body(1, 0x100)))
+        app = body(1, 0x200)
+        path = self.write_dump("source.bin", dump_with(app=app))
         m = self.machine(powered=False)
         m.sewing.devices[0x20] = (0x01, 0xAD)       # an AMD part, not Atmel
         self.power_cycle_shortly(m)
+        r = self.run_tool(m, "burnapp", path, "--trim", "--yes", "-w", "20")
+        said = self.ok(r) + r.stderr.decode()
+        self.assertEqual(bytes(m.sewing.pages), app)
+        self.assertIn("H'01 H'AD", said,
+                      "it should say what the bank answered")
+        self.assertIn("a byte at a time", said)
+        self.assertIn("--usebaud=19", said,
+                      "this path polls nothing between bytes, so the way out "
+                      "of a sum that does not match is a slower link")
+
+    def test_digits_refuses_a_part_it_has_no_programmer_for(self):
+        path = self.write_dump("source.bin", dump_with(app=body(1, 0x100)))
+        m = self.machine(powered=False)
+        m.sewing.devices[0x20] = (0x01, 0xAD)
+        self.power_cycle_shortly(m)
+        said = self.fails(self.run_tool(m, "burnapp", path, "--trim", "--yes",
+                                        "--digits", "-w", "20"))
+        self.assertIn("one page programmer", said)
+        self.assertIn("--digits off", said)
+        self.assertEqual(len(m.sewing.streamed), 0)
+        self.assertEqual(m.resets, 0)
+
+    def test_a_bank_with_no_write_path_at_all_is_refused(self):
+        path = self.write_dump("source.bin", dump_with(app=body(1, 0x100)))
+        m = self.machine(powered=False)
+        m.sewing.devices[0x20] = (0x90, 0x12)       # nothing the ROM knows
+        self.power_cycle_shortly(m)
         said = self.fails(self.run_tool(m, "burnapp", path, "--trim", "--yes",
                                         "-w", "20"))
+        self.assertIn("no download command", said)
+        self.assertEqual(len(m.sewing.pages), 0)
+        self.assertEqual(m.resets, 0)
+
+    def test_the_atmel_13_part_is_refused_rather_than_used(self):
+        """Its only path in this ROM writes every byte to one address."""
+        path = self.write_dump("source.bin", dump_with(app=body(1, 0x100)))
+        m = self.machine(powered=False)
+        m.sewing.devices[0x20] = (0x1F, 0x13)
+        self.power_cycle_shortly(m)
+        said = self.fails(self.run_tool(m, "burnapp", path, "--trim", "--yes",
+                                        "-w", "20"))
+        self.assertIn("cannot ever have worked", said)
+        self.assertEqual(len(m.sewing.pages), 0)
+        self.assertEqual(m.resets, 0)
+
+    def test_a_refusal_the_identify_did_not_predict_is_still_caught(self):
+        """The backstop in the stream itself.
+
+        The ROM sends that 'V' on a state pass of its own, so the next
+        character out collects it as if it were its own echo -- which is
+        what a real 180 did, and it reads like a link fault. Here the
+        identify passes and 'M' refuses anyway.
+        """
+        path = self.write_dump("source.bin", dump_with(app=body(1, 0x100)))
+        m = self.machine(powered=False)
+        m.sewing.m_refuses = True
+        self.power_cycle_shortly(m)
+        said = self.fails(self.run_tool(m, "burnapp", path, "--trim", "--yes",
+                                        "--digits", "-w", "20"))
         self.assertIn("did not identify", said)
         self.assertIn("Nothing was written", said)
         self.assertIn("flashid", said)
         self.assertEqual(len(m.sewing.streamed), 0)
         self.assertEqual(m.resets, 0)
+
+    def test_a_page_that_does_not_program_stops_the_download(self):
+        path = self.write_dump("source.bin", dump_with(app=body(1, 0x400)))
+        m = self.machine(powered=False)
+        m.sewing.fail_page_at = APP_FIRST
+        self.power_cycle_shortly(m)
+        said = self.fails(self.run_tool(m, "burnapp", path, "--trim", "--yes",
+                                        "-w", "20"))
+        self.assertIn("did not program", said)
+        self.assertIn("lags", said)
+        self.assertLess(len(m.sewing.pages), 0x400,
+                        "it should stop rather than send the rest")
+        self.assertEqual(m.resets, 0)
+
+    def test_the_download_is_ended_rather_than_abandoned(self):
+        path = self.write_dump("source.bin", dump_with(app=body(1, 0x200)))
+        m = self.machine(powered=False)
+        self.power_cycle_shortly(m)
+        self.ok(self.run_tool(m, "burnapp", path, "--trim", "--yes", "-w",
+                              "20"))
+        self.assertIsNone(m.sewing.state,
+                          "the last 'E' has to be turned down, or the ROM is "
+                          "left waiting for another page")
 
 
 # ---- what the flash says it is ----------------------------------------------

@@ -8,6 +8,7 @@ over the machine's PC serial port.
     probe                     find the machine and say what it is
     setbaud {57|115}          move the running machine's link to that rate
     downloadimage FILE        read the whole 16 MiB space into FILE
+    flashid                   ask the flash what device it is
     burnapp FILE              burn application flash out of a 16 MiB dump
     burndata FILE             burn data flash out of a 16 MiB dump
 
@@ -35,10 +36,34 @@ next may be sent, addresses as six upper-case hex digits. This tool uses
                 joining its two serial ports back to back, so from then on
                 the host is talking to the embroidery module's own boot ROM.
     H           halt: the application stops and only the link is served.
+    w aaaaaa dd   store one byte and read it straight back: 'O' if the
+                read-back matched, 'N' if it did not. flashid drives the
+                flash array's own command interface with this.
+    PB bb       download into bank bb: 'O' when ready, then for every page
+                'E' to ask, "Y" from the host, 'Y' back, 256 raw bytes, and
+                'O' or 'V'. Answering an 'E' with anything else ends it. This
+                is what a burn uses: one handshake a page rather than two
+                echoed round trips a byte.
     M aaaaaa    stream into flash from that address, two hex digits a byte.
                 Any non-hex character ends the stream and commits the
-                part-filled last page; the ROM answers '?' to it.
+                part-filled last page; the ROM answers '?' to it. Hundreds of
+                times slower than 'PB' and it programs only the one device,
+                so it is behind --digits now.
     X           restart.
+
+---- what the ROM will write ------------------------------------------------
+
+Both write paths identify the flash in the bank first and refuse the whole
+operation with 'V' if they do not recognise it. 'M' has a single page
+programmer and it is for the Atmel H'1F/H'A4; 'PB' picks one from the
+identify code, so it also takes the H'AD and H'D5 devices a byte at a time.
+Its path for the Atmel H'1F/H'13 writes every byte of a page to the same
+address and cannot ever have worked, so nothing here uses it.
+
+That refusal arrives on a state pass of its own, with nothing to prompt it,
+so the next character the host sends collects it as if it were its own echo.
+burnapp and burndata therefore identify the bank themselves before they
+begin, and say what it is.
 
 ---- which processor is listening -------------------------------------------
 
@@ -121,6 +146,14 @@ ROM_CODES = {
            "the bank did not decode the command at all: ordinary memory, or "
            "nothing driving the device's write enable"),
 }
+
+# 'M' has one page programmer and takes only the Atmel H'1F/H'A4. 'PB' picks
+# a programmer from the code, and H'06 to H'09 get the byte-at-a-time one.
+# H'02 is left out of both on purpose: that path writes every byte of a page
+# to the same address, so it has never worked.
+DIGIT_CODES = (0x01,)
+PAGE_CODES = (0x01, 0x06, 0x07, 0x08, 0x09)
+BYTE_AT_A_TIME_CODES = (0x06, 0x07, 0x08, 0x09)
 
 VERSION_RE = re.compile(r"^[A-Z]{3}V[0-9]{2}\.[0-9]{2}$")
 
@@ -601,6 +634,111 @@ class Link(object):
         if progress is not None and len(data) % PAGE != 0:
             progress(len(data), len(data), time.monotonic() - started)
         return time.monotonic() - started
+
+
+    def stream_pages(self, base, data, progress=None, patience=10.0):
+        """'PB': whole pages, raw, one handshake and one status byte each.
+
+        The loader the protocol exists for, and the reason a burn need not
+        take hours. Where 'M' spends two echoed round trips on every byte,
+        this spends three on a whole page and sends the 256 bytes themselves
+        with no echo at all: the ROM sits in a tight receive loop while they
+        arrive, which is the one place in this protocol where the host may
+        run on without waiting.
+
+        A page goes: the machine asks with 'E', the host answers 'Y', the
+        machine echoes it, the host sends 256 bytes, the machine answers 'O'
+        or 'V'. Answering the 'E' with anything else ends the download.
+
+        That status byte lags, and not by accident. The Atmel path overlaps
+        taking one page in with programming the one before, so both the
+        acknowledgement and the busy poll behind it belong to a page already
+        gone by; the AMD path never recomputes it at all and sends 'O'
+        forever. A 'V' therefore means some earlier page did not program,
+        with nothing to say which, and the last page is never reported on.
+        So 'V' is taken as a reason to stop rather than as a verdict on the
+        page just sent, and the 'L' sum afterwards is what actually says
+        whether the burn landed.
+
+        [patience] is for the waits that are not round trips: the AMD path
+        erases a 64K sector between the host's 'Y' and its own echo of it,
+        and the Atmel path programs a page between the status byte and the
+        next 'E'.
+        """
+        if base & 0xFFFF:
+            raise LinkError("'PB' takes a bank number, so a download can "
+                            "only start on a 64K boundary, and H'%06X is not "
+                            "one" % base)
+        if len(data) % PAGE:
+            raise LinkError("'PB' sends whole pages, and %d bytes is not a "
+                            "multiple of %d" % (len(data), PAGE))
+
+        self.command("P", "download")
+        self.put_echoed("B", "download by bank")
+        self.put_hex(base >> 16, 2, "bank")
+
+        ready = self.recv(1, patience)
+        if ready == b"V":
+            raise LinkError(
+                "the machine answered 'V' to a download into bank H'%02X: "
+                "the flash there is not one this ROM has a programmer for. "
+                "Nothing was written. Run `%s flashid` to read the device's "
+                "own identification." % (base >> 16, PROGRAM))
+        if ready != b"O":
+            raise LinkError("wanted 'O' to start the download of bank H'%02X, "
+                            "got %r" % (base >> 16, ready))
+
+        started = time.monotonic()
+        for off in range(0, len(data), PAGE):
+            here = base + off
+            asked = self.recv(1, patience)
+            if asked != b"E":
+                raise LinkError("wanted 'E' asking for the page at H'%06X, "
+                                "got %r" % (here, asked))
+            self.send("Y")
+            echo = self.recv(1, patience)
+            if echo != b"Y":
+                raise LinkError("the machine did not take 'Y' for the page at "
+                                "H'%06X (got %r)" % (here, echo))
+            self.send(data[off:off + PAGE])
+            status = self.recv(1, patience)
+            if not status:
+                raise LinkError("nothing came back after the page at H'%06X"
+                                % here)
+            if status == b"V":
+                self.end_pages(quietly=True)
+                raise LinkError(
+                    "the machine reported a page that did not program, by "
+                    "H'%06X. The status byte lags the page it belongs to, so "
+                    "it does not say which one." % here)
+            if status != b"O":
+                raise LinkError("wanted 'O' or 'V' after the page at H'%06X, "
+                                "got %r" % (here, status))
+            if progress is not None:
+                progress(off + PAGE, len(data),
+                         time.monotonic() - started)
+        self.end_pages()
+        return time.monotonic() - started
+
+    def end_pages(self, quietly=False, patience=10.0):
+        """Stop a 'PB' download: at the next 'E', anything but 'Y'.
+
+        There is no other way out of it. [quietly] is for the path that is
+        already raising about something worse.
+        """
+        try:
+            asked = self.recv(1, patience)
+            if asked != b"E":
+                raise LinkError("wanted one last 'E' to turn down, got %r"
+                                % asked)
+            self.send("N")
+            done = self.recv(1, patience)
+            if done != b"N":
+                raise LinkError("the machine did not acknowledge the end of "
+                                "the download (got %r)" % done)
+        except LinkError:
+            if not quietly:
+                raise
 
 
 def local_sum(data):
@@ -1234,13 +1372,65 @@ def burn_region(args, region, settings):
             else:
                 say("the link is at %d baud" % link.port.baud)
 
-        # What this is going to cost, while stopping still costs nothing: the
-        # stream has not started, so Ctrl-C here leaves the flash untouched.
+        # From here the ROM serves the link and nothing else. It runs from its
+        # own flash device at H'000000, not the one about to be rewritten.
+        say("halting")
+        link.halt()
+
+        # Both write paths are gated on what the array says it is, and both
+        # answer 'V' and give up if they do not like it. Ask first: the
+        # alternative is finding out from a 'V' that arrives in the middle of
+        # a stream, looking like a link fault.
+        found = read_flash_id(link, first)
+        code = found["code"]
+        what = ROM_CODES.get(code, ("unknown code H'%02X" % code, ""))[0]
+        say("the flash in bank H'%02X answers H'%02X H'%02X -- %s"
+            % (first >> 16, found["ident"][0], found["ident"][1], what))
+        if not args.digits and code in BYTE_AT_A_TIME_CODES:
+            # The A4 path hands a whole page to the DMA and then polls; this
+            # one writes each byte as it arrives and polls nothing, so a byte
+            # can land while the device is still busy with the last.
+            say("'PB' programs that one a byte at a time as the page arrives, "
+                "without polling the device in between, so a byte can be "
+                "missed if the link outruns it -- the 'L' sum at the end is "
+                "what catches that, and --usebaud=19 is the thing to try if "
+                "it does not match. It also erases a 64K sector at every "
+                "bank boundary, which is a pause of up to a second each.")
+        if code == 0x02:
+            raise ToolError(
+                "this ROM's only download path for the Atmel H'1F/H'13 part "
+                "writes every byte of a page to the same address, so it "
+                "cannot ever have worked, and nothing here will use it. "
+                "Nothing was written.")
+        if args.digits and code not in DIGIT_CODES:
+            raise ToolError(
+                "'M' has one page programmer and it is for the Atmel "
+                "H'1F/H'A4 part; this bank is %s. Nothing was written. Leave "
+                "--digits off to use 'PB', which has a programmer for more "
+                "of them." % what)
+        if not args.digits and code not in PAGE_CODES:
+            raise ToolError(
+                "no download command in this ROM will write a bank that is "
+                "%s. Nothing was written. `%s flashid` has the detail."
+                % (what, PROGRAM))
+
+        # What this is going to cost, while stopping still costs nothing:
+        # halting and identifying write nothing, so Ctrl-C here leaves the
+        # flash exactly as it was.
         try:
             per = measure_round_trip(link)
-            estimate = per * 2 * len(image)
-            say("one character costs %.1f ms on this link, so %d bytes is "
-                "about %s" % (per * 1000, len(image), clock(estimate)))
+            if args.digits:
+                estimate = per * 2 * len(image)
+                how = "two echoed round trips a byte"
+            else:
+                estimate = (len(image) // PAGE) * (3 * per + PAGE * 10.0
+                                                   / link.port.baud)
+                how = "three round trips and 256 raw bytes a page"
+            say("one character costs %.1f ms on this link; at %s, %d bytes is "
+                "about %s" % (per * 1000, how, len(image), clock(estimate)))
+            if estimate > 1200 and args.digits:
+                say("without --digits this would go a page at a time, which "
+                    "is round trips in thousands rather than millions")
             if estimate > 1200 and not args.trim:
                 say("--trim would send only as far as the last byte that is "
                     "not H'FF, which is usually a small part of the region")
@@ -1249,17 +1439,16 @@ def burn_region(args, region, settings):
         except LinkError as e:
             say("could not time the link (%s); carrying on" % e)
 
-        # From here the ROM serves the link and nothing else. It runs from its
-        # own flash device at H'000000, not the one about to be rewritten.
-        say("halting")
-        link.halt()
-
-        say("streaming %d bytes to H'%06X -- do not switch the machine off"
-            % (len(image), first))
-        took = link.stream(
-            first, image,
-            progress=lambda d, t, e: show_progress(d, t, e, "bytes written"))
-        say("streamed in %s" % clock(took))
+        watch = lambda d, t, e: show_progress(d, t, e, "bytes written")
+        if args.digits:
+            say("streaming %d bytes to H'%06X as hex pairs -- do not switch "
+                "the machine off" % (len(image), first))
+            took = link.stream(first, image, progress=watch)
+        else:
+            say("sending %d bytes to H'%06X, %d pages -- do not switch the "
+                "machine off" % (len(image), first, len(image) // PAGE))
+            took = link.stream_pages(first, image, progress=watch)
+        say("sent in %s" % clock(took))
 
         got = link.checksum(first, len(image))
         if got != want:
@@ -1317,13 +1506,15 @@ for the machine to be switched off and on while they wait; for them
 --usebaud is the rate to raise the link to for the transfer, because a reset
 puts it back to 19200 whatever setbaud did.
 
-If a burn stops with "did not identify", run
+burnapp and burndata send whole pages with the ROM's 'PB' loader: one
+handshake and 256 raw bytes a page, which is minutes rather than the hours
+two echoed round trips a byte come to. They identify the flash first and say
+what it is, because the ROM refuses a device it has no programmer for.
+--digits falls back to the old 'M' stream, and
 
     %(prog)s flashid -p /dev/cu.usbserial-BH01192A
 
-which asks the flash array itself what device it is. The ROM's 'M' command,
-which is what burnapp and burndata stream with, only programs the Atmel
-H'1F/H'A4 part and refuses any other -- before it writes anything.
+asks the array what it is without writing anything at all.
 
 ~/bernina180flashtool.yaml may hold
 
@@ -1410,6 +1601,11 @@ H'1F/H'A4 part and refuses any other -- before it writes anything.
                        help="stop at the last byte in the region that is not "
                             "H'FF. Much faster, but it leaves whatever the "
                             "machine already had above that point")
+        s.add_argument("--digits", action="store_true",
+                       help="send the region with 'M', two echoed hex digits "
+                            "a byte, instead of 'PB' a page at a time. "
+                            "Hundreds of times slower, and it only works on "
+                            "the Atmel H'1F/H'A4 part")
         s.add_argument("--yes", action="store_true",
                        help="do not ask before writing")
         add_common(s, after=True)
