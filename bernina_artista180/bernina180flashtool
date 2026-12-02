@@ -116,6 +116,7 @@ SETBAUD_WORDS = {"57": 57600, "115": 115200}
 PAGE = 0x100
 SPACE_END = 0x1000000           # the H8/3003's 16 MiB address space
 ERASED = 0xFF                   # what flash reads as with nothing in it
+SECTOR = 0x10000                # what download_stream_amd erases in one go
 
 # What does not forget, as host/artista180download has it: (name, first, end).
 APP_REGION = ("application flash", 0x200000, 0x400000)
@@ -179,29 +180,65 @@ BYTE_AT_A_TIME_CODES = (0x06, 0x07, 0x08, 0x09)
 # These are the bytes dataloader builds. `make -C dataloader check` says
 # whether they still are; `make -C dataloader blob` prints new ones.
 LOADER = bytes.fromhex(
-    "01006df001006df101006df201006df3"
-    "01006df401006df501006df67a370000"
-    "01000ff5fe4f5e000472fe455e000472"
-    "5e00053cae59466efe595e0004721ac4"
-    "5e00053c17560d6c5e00053c0ce45e00"
-    "053c0cec0fd3790201005e00053c68be"
-    "0b031b5246f47a000000010001006df0"
-    "01006df40fd65e000adc0b970b970fd3"
-    "0fc279010100683868201c0846100b03"
-    "0b021b5146f0fe4f5e000472408cfe4e"
-    "5e0004724006fe4f5e0004727a170000"
-    "010001006d7601006d7501006d740100"
-    "6d7301006d7201006d7101006d705470"
+    "01006df401006df501006df6fe4f5e00"
+    "04721ad55e00053c17560d6d5e00053c"
+    "0ce55e00053c0ced0ff40fd77a170000"
+    "0300fe455e0004725e00053cae59466c"
+    "fe595e0004721aa25e00053c17560d6a"
+    "5e00053c0ce25e00053c0cea0fd37901"
+    "01005e00053c68be0b031b5146f47a00"
+    "0000010001006df001006df20fd65e00"
+    "0adc0b970b970fd379010100683e6826"
+    "1c6e46100b030b021b5146f0fe4f5e00"
+    "0472408efe4e5e0004724006fe4f5e00"
+    "04720fc701006d7601006d7501006d74"
+    "5470"
 )
 
-# Where it goes. The H8/3003 has 4K of on-chip RAM ending at H'FFFF0F; the
-# ROM puts its stack at the top of it, at H'FFFDF4 growing down, and its
-# flash page buffer above that at H'FFFE10. H'FFF000 is in the headroom
-# between the two, far below anything the service loop's nesting reaches and
-# far above the bottom of the RAM.
-LOADER_ADDR = 0xFFF000
+# The H8/3003 has 512 bytes of on-chip RAM, H'FFFD10 to H'FFFF0F in the
+# 16-Mbyte modes. That is section 15 of the manual, and not the 2K the
+# reconstruction's boot.ld assumes. The boot ROM has nearly all of it: the
+# state block at H'FFFD10, the flash page buffer at H'FFFE10, and the stack
+# starting at H'FFFDF4 and growing down between the two. Nothing of this
+# loader fits there, which two bench runs established the hard way -- first
+# H'FFF000, then H'FFF800, both below the RAM entirely and each refused on
+# its first byte.
+ONCHIP_FIRST = 0xFFFD10
+ONCHIP_END = 0xFFFF0F
+
+# So it goes in external RAM, and `ramprobe` has found where that is on a
+# real machine: H'100000 to H'11FFFF answers a write, 128K at the bottom of
+# area 1, measured one byte per 4K. The size is a whole SRAM device's worth
+# and the span contains every one of the 57 addresses between H'114DC7 and
+# H'11BBAA that the original application stores to, which is the two pieces
+# of evidence agreeing.
+#
+# What that measurement does not say is that every byte between the probes
+# took a write -- 32 bytes 4K apart did. It does not have to: the loader
+# goes in with 'w', which reads each byte back inside the machine, and the
+# workspace is probed at its corners and middle before any of that.
+#
+# H'101000 is where it goes. It is clear of the application's variables,
+# with 78K of measured RAM between the two, so a half-finished loader left
+# behind by a failed run cannot be sitting in anything the application
+# reads when it next starts. A kilobyte is wanted, laid out from there: the
+# code, then the page buffer at the next 256-byte boundary, then the
+# loader's own stack running down from H'400 above. The loader is told
+# where the buffer is and works the rest out. It is never told where it is
+# itself, because every branch in it is relative and every call absolute.
+EXTERNAL_RAM = (0x100000, 0x11FFFF)
+LOADER_ADDR = 0x101000
+WORK_OFFSET = 0x100             # the workspace, clear of the code
+WORK_LEN = 0x300                # 256 of page buffer, then 512 of stack
+LOADER_LEN = WORK_OFFSET + WORK_LEN
 ENTRY_ALT = 0x200004            # the longword 'G' jumps to, and only 'G'
 ENTRY_PAGE = 0x200000           # which is in the page the machine boots from
+
+# What ramprobe writes. Two complementary patterns, because whichever one
+# is tried first is the one a cell or a bus may already be holding.
+PROBE_BYTES = (0x5A, 0xA5)
+# The on-chip registers, which a probe must not write to.
+REGISTERS_FIRST = 0xFFFF1C
 
 VERSION_RE = re.compile(r"^[A-Z]{3}V[0-9]{2}\.[0-9]{2}$")
 
@@ -805,7 +842,8 @@ class Link(object):
         """
         self.command("G", "go")
 
-    def stream_loader(self, base, data, where=LOADER_ADDR, progress=None,
+    def stream_loader(self, base, data, where=LOADER_ADDR,
+                      work=LOADER_ADDR + WORK_OFFSET, progress=None,
                       patience=10.0):
         """The staged loader's protocol: an address with every page.
 
@@ -832,6 +870,13 @@ class Link(object):
                 "'G', got %r. Either H'%06X does not hold what was written "
                 "to it or H'%06X does not point at it; nothing of the image "
                 "has been sent." % (ready, where, ENTRY_ALT))
+
+        # Where its page buffer goes, and its stack H'300 above that. It
+        # asks for this before anything else because until it has the
+        # address it has nowhere to stand: the on-chip RAM is 512 bytes and
+        # the boot ROM's.
+        self.send(bytes(((work >> 16) & 0xFF, (work >> 8) & 0xFF,
+                         work & 0xFF)))
 
         started = time.monotonic()
         for off in range(0, len(data), PAGE):
@@ -1066,6 +1111,70 @@ def rom_flash_code(mfr, dev, unchanged):
     return code
 
 
+def entry_shut(entry):
+    """Why the loader cannot be reached, and what the ways round it are.
+
+    The staged loader needs one thing written in flash: the longword at
+    H'200004, which is what 'G' jumps through. Nothing else will do. The
+    boot ROM has exactly five indirect jumps -- H'000106 through the reset
+    vector, H'00041A through H'200000, H'000424 through H'200004, and two
+    jump tables of its own at H'0010D2 and H'0014F4 -- and not one of them
+    reads an address out of RAM. So there is no door that does not go
+    through the application flash.
+
+    'M' is the only command in this ROM that writes fewer bytes than a
+    whole page, and it takes only the Atmel H'1F/H'A4. When the bank is not
+    that part, the four bytes cost a whole 64K sector: 'PB' takes a bank
+    number rather than an address, and download_stream_amd erases the
+    sector whenever the address is at a 64K boundary, which the first page
+    of a bank always is. Four bytes through 'PB' therefore means erasing
+    H'200000 to H'20FFFF and programming all 256 pages of it back.
+    """
+    code = entry["code"]
+    what = ROM_CODES.get(code, ("unknown code H'%02X" % code, ""))[0]
+    lines = [
+        "the staged loader is reached through the longword at H'%06X, and "
+        "writing it needs 'M', the one command in this ROM that writes "
+        "fewer bytes than a whole page. 'M' takes only the Atmel H'1F/H'A4 "
+        "and bank H'%02X is %s, so it refuses the bank before it takes a "
+        "digit. Nothing was written and no flash has been touched."
+        % (ENTRY_ALT, ENTRY_PAGE >> 16, what),
+        "There is no other door. The boot ROM has five indirect jumps and "
+        "none of them reads an address out of RAM: H'000106 goes through "
+        "the reset vector, H'00041A through H'%06X, H'000424 through "
+        "H'%06X, and the two at H'0010D2 and H'0014F4 are jump tables "
+        "inside the ROM itself." % (ENTRY_PAGE, ENTRY_ALT),
+    ]
+    if code in PAGE_CODES:
+        lines.append(
+            "'PB' will write this bank, but not four bytes of it: it takes a "
+            "bank number rather than an address, and its programmer for this "
+            "part erases a 64K sector whenever the address sits on a 64K "
+            "boundary -- which the first page of a download always does. "
+            "Patching H'%06X that way means erasing H'%06X to H'%06X and "
+            "programming all 256 pages of it back -- read off this machine "
+            "a moment before, so what goes back is what was there. That is "
+            "the sector the machine boots from, so it is its own command "
+            "rather than something a burn does on the way past: `%s "
+            "openentry`. It is paid once -- only 'G' reads "
+            "that longword, booting and 'S' both use H'%06X, so it can "
+            "point into RAM for good and every burn after it writes no "
+            "flash at all to reach the loader."
+            % (ENTRY_ALT, ENTRY_PAGE, ENTRY_PAGE + SECTOR - 1, PROGRAM,
+               ENTRY_PAGE))
+    else:
+        lines.append(
+            "'PB' is no way round it either: %s. With neither command able "
+            "to write bank H'%02X, the loader cannot be reached on this "
+            "machine at all, and the data flash has no path into it."
+            % (ROM_CODES.get(code, ("", "nothing here has a programmer for "
+                                    "it"))[1] or "this ROM has no programmer "
+               "for that part", ENTRY_PAGE >> 16))
+    lines.append("`%s flashid` reads both banks' own identification."
+                 % PROGRAM)
+    return " ".join(lines)
+
+
 def not_flash_note(base):
     """Why an H'0A bank is beyond the ROM's commands, and writable anyway.
 
@@ -1216,20 +1325,84 @@ def close_session(link):
 
 # ---- the image --------------------------------------------------------------
 
-def load_dump(path):
-    """A full 16 MiB memory dump."""
+def load_sector(path):
+    """The 64K at H'200000, from either a full dump or a bare sector file.
+
+    openentry writes the sector it is about to erase to a file first, and
+    that file is 64K rather than 16 MiB -- there is no sense in it being
+    anything else, and it has to be loadable again or it is not a way back.
+    """
     try:
         with open(path, "rb") as f:
             data = f.read()
     except OSError as e:
         raise ToolError("cannot read %s: %s" % (path, e.strerror))
-    if len(data) != SPACE_END:
+    if len(data) == SECTOR:
+        return bytes(data)
+    if len(data) == SPACE_END:
+        return bytes(data[ENTRY_PAGE:ENTRY_PAGE + SECTOR])
+    raise ToolError(
+        "%s is %d bytes. This command takes either the %d-byte sector on its "
+        "own -- the kind it writes itself before erasing -- or a full %d-byte "
+        "dump of the machine, the kind `%s downloadimage` writes."
+        % (path, len(data), SECTOR, SPACE_END, PROGRAM))
+
+
+def load_image(path, region):
+    """A full 16 MiB space to cut [region] out of.
+
+    Either a full dump, or a file that is exactly the region itself -- which
+    is what `downloadimage --region` writes. 16 MiB off this machine at
+    19200 is four hours and the data flash is one of them, so the ranged
+    read is the only practical way to take a copy of it before writing it;
+    and there is no sense in a file this tool writes being one it will not
+    take back. Anything outside the region reads as erased here, because
+    nothing outside the region is used.
+    """
+    name, first, end = region
+    try:
+        with open(path, "rb") as f:
+            data = f.read()
+    except OSError as e:
+        raise ToolError("cannot read %s: %s" % (path, e.strerror))
+    if len(data) == SPACE_END:
+        return bytes(data)
+    if len(data) == end - first:
+        say("%s is %d bytes, which is the %s on its own, so it is taken as "
+            "H'%06X to H'%06X"
+            % (os.path.basename(path), len(data), name, first, end - 1))
+        return (bytes([ERASED]) * first + bytes(data)
+                + bytes([ERASED]) * (SPACE_END - end))
+    raise ToolError(
+        "%s is %d bytes. This takes either a full %d-byte dump of the "
+        "machine, the kind `%s downloadimage` writes, or the %s on its own "
+        "(%d bytes), the kind `%s downloadimage --region` writes."
+        % (path, len(data), SPACE_END, PROGRAM, name, end - first, PROGRAM))
+
+
+def one_bank(digits, region):
+    """[region] narrowed to a single 64K bank, for --bank.
+
+    'PB' takes a bank number rather than an address, so one bank is the
+    smallest thing it can be pointed at anyway -- and on the parts that go
+    through download_stream_amd it is also the unit that gets erased. Being
+    able to name one is what makes it possible to exercise that path
+    somewhere that is not the sector the machine boots from.
+    """
+    name, first, end = region
+    try:
+        n = int(digits, 16)
+    except ValueError:
+        n = -1
+    if not 0 <= n <= 0xFF or len(digits) != 2:
+        raise ToolError("--bank takes two hex digits, such as 28 for "
+                        "H'280000; %r is not two hex digits" % digits)
+    at = n << 16
+    if not first <= at < end:
         raise ToolError(
-            "%s is %d bytes; burnapp and burndata take a full 16 MiB memory "
-            "dump (%d bytes), the kind `%s downloadimage` writes, and cut the "
-            "region out of it themselves" % (path, len(data), SPACE_END,
-                                             PROGRAM))
-    return data
+            "--bank=%02X is H'%06X, and the %s is H'%06X to H'%06X. Nothing "
+            "was written." % (n, at, name, first, end - 1))
+    return ("%s bank H'%02X" % (name, n), at, at + SECTOR)
 
 
 def cut_region(data, region, trim):
@@ -1463,6 +1636,418 @@ def cmd_flashid(args, settings):
         link.port.close()
 
 
+def cmd_ramprobe(args, settings):
+    """Find out where the machine answers a write, one byte per step.
+
+    The staged loader needs a kilobyte of RAM, and on this part that cannot
+    be on-chip: section 15 of the H8/3003 manual gives 512 bytes at
+    H'FFFD10 and the boot ROM has nearly all of them. Where the external
+    RAM is, this reconstruction does not say, so this asks the machine. On
+    one artista 180 the answer was H'100000 to H'11FFFF, measured a byte
+    per 4K, which agrees with the 57 addresses between H'114DC7 and
+    H'11BBAA that the original application stores to -- but that is one
+    machine, and this is how the next one gets asked.
+
+    Each step is read, written with two complementary patterns, and put
+    back as it was, so a probe of live memory changes nothing. The ROM does
+    the read-back itself, inside the machine, which is what makes 'w' worth
+    the round trips.
+
+    Flash answers no, which is the right answer and harmless: a write to a
+    protected array that is not one of its unlock cells does nothing, and
+    the default step never lands on one. The on-chip registers are left
+    alone. Anything else memory-mapped in this machine is not known here,
+    so a fine sweep is something to ask for deliberately with --first and
+    --last rather than the default.
+    """
+    first = args.first if args.first is not None else 0
+    last = args.last if args.last is not None else SPACE_END - 1
+    step = args.step
+    if step < 1:
+        raise ToolError("--step is at least 1")
+    if last < first:
+        raise ToolError("--last is before --first")
+
+    want = [a for a in range(first, last + 1, step) if a < REGISTERS_FIRST]
+    skipped = len([a for a in range(first, last + 1, step)]) - len(want)
+    if not want:
+        raise ToolError("nothing to probe between H'%06X and H'%06X below "
+                        "the on-chip registers at H'%06X"
+                        % (first, last, REGISTERS_FIRST))
+
+    baud = args.usebaud or 115200
+    port = open_port(args.port, DEFAULT_RATE)
+    link = Link(port, trace=args.trace)
+    try:
+        catch_at_reset(link, args.wait)
+        say("caught the boot ROM")
+        if baud != DEFAULT_RATE and change_rate(link, baud, running=False):
+            say("the link is at %d baud" % link.port.baud)
+        # Halted, so the application is not running and its own variables
+        # are nobody's: whatever is probed, nothing is using it.
+        say("halting")
+        link.halt()
+
+        try:
+            per = measure_round_trip(link)
+            say("one character costs %.1f ms; %d steps is about %s"
+                % (per * 1000, len(want), clock(len(want) * 40 * per)))
+        except LinkError as e:
+            say("could not time the link (%s); carrying on" % e)
+        if skipped:
+            say("%d step%s at or above H'%06X left alone -- those are the "
+                "on-chip registers" % (skipped, "" if skipped == 1 else "s",
+                                       REGISTERS_FIRST))
+        if (last >> 16) != (first >> 16):
+            # Worth saying on the machine and not only in the source: a wide
+            # sweep puts a byte into banks nobody here has identified. Flash
+            # ignores it and RAM is put back, but whatever else an artista
+            # 180 has on its bus is not known from the ROM.
+            say("this writes one byte into every step of H'%06X to H'%06X "
+                "and puts each back as it found it. Flash ignores a write "
+                "that is not one of its unlock cells, and no step at H'%X "
+                "lands on one. What is not known from the ROM is what else "
+                "this machine answers at -- a narrower --first and --last "
+                "over somewhere you have reason to suspect writes less."
+                % (first, last, step))
+
+        found = []
+        started = time.monotonic()
+        for n, addr in enumerate(want):
+            found.append((addr, probe_ram(link, addr)))
+            show_progress(n + 1, len(want), time.monotonic() - started,
+                          "addresses probed")
+
+        print("")
+        for addr, ok in found:
+            print("H'%06X  %s" % (addr, "writable" if ok else "-"))
+        print("")
+        spans = runs(found, step)
+        if not spans:
+            print("nothing between H'%06X and H'%06X answered a write."
+                  % (first, last))
+        else:
+            print("writable at step H'%X:" % step)
+            for lo, hi, n in spans:
+                print("  H'%06X to H'%06X%s"
+                      % (lo, hi, "  (one step)" if n == 1 else ""))
+            print("")
+            print("A step that answers says that byte took a write, not that "
+                  "the whole step did. Real memory comes in runs the size of "
+                  "a device; a bus that holds the last value driven onto it "
+                  "answers singly and at random. Narrow a run down with "
+                  "--first, --last and a smaller --step before trusting it.")
+            print("")
+            print("The staged loader wants H'%X contiguous bytes: --step 100 "
+                  "over one of these runs says whether a run really is one."
+                  % LOADER_LEN)
+
+        if args.no_start:
+            say("leaving the machine in the boot ROM (--no-start)")
+        else:
+            say("restarting")
+            link.restart()
+        return 0
+    finally:
+        link.port.close()
+
+
+def cmd_openentry(args, settings):
+    """Program the 64K sector at H'200000 so that 'G' reaches the loader.
+
+    Once per machine, and only on a machine whose application flash is not
+    the Atmel H'1F/H'A4 part. On that part 'M' writes four bytes and burndata
+    does it itself; here nothing in the ROM will write fewer than a whole
+    page, and the page has to come from a bank boundary:
+
+        if ((addr & 0xFFFF) == 0) flash_erase_sector(addr);
+
+    is the first thing download_stream_amd does with the first page of a
+    download, and the first page of a bank always satisfies it. So four
+    bytes cost the sector, and the sector is H'200000 to H'20FFFF -- the one
+    the machine boots from.
+
+    What makes that acceptable is that it is paid once. Only 'G' reads the
+    longword at H'200004; booting and 'S' both go through H'200000. So the
+    longword can be left pointing into RAM for good, and the machine starts
+    and sews exactly as before. Every burndata after this writes no flash to
+    reach the loader at all -- it puts the loader back in RAM, where a power
+    cycle takes it, and jumps.
+
+    The sector is rebuilt from the dump, so the dump has to be this
+    machine's. One 'L' over the 64K says whether it is, and a mismatch stops
+    everything: rewriting from somebody else's dump would replace the
+    application, not four bytes of it.
+    """
+    addr = args.loader_addr
+    if not (EXTERNAL_RAM[0] <= addr
+            and addr + LOADER_LEN - 1 <= EXTERNAL_RAM[1]):
+        say("H'%06X to H'%06X is outside the only external RAM that has been "
+            "measured on an artista 180, which is H'%06X to H'%06X. This "
+            "address is about to be programmed into flash, so it is worth "
+            "being sure of: `%s ramprobe` is what says whether it is memory."
+            % (addr, addr + LOADER_LEN - 1, EXTERNAL_RAM[0], EXTERNAL_RAM[1],
+               PROGRAM))
+
+    # With no FILE the sector comes off the machine, which is the only way
+    # of being certain it is the machine's. A dump is the fallback for a
+    # sector too damaged to read back.
+    was = want = None
+    if args.file is not None:
+        was = load_sector(args.file)
+        want = entry_patched(was, addr)
+        held = struct.unpack(">I", was[4:8])[0]
+        say("%s: H'%06X to H'%06X, %d bytes, with H'%06X changed from "
+            "H'%06X to H'%06X"
+            % (os.path.basename(args.file), ENTRY_PAGE,
+               ENTRY_PAGE + SECTOR - 1, SECTOR, ENTRY_ALT, held, addr))
+        if was == want:
+            raise ToolError(
+                "this dump already has H'%06X as H'%06X, so there is nothing "
+                "to change. If the machine has it too, the door is open and "
+                "`%s burndata` will use it." % (ENTRY_ALT, addr, PROGRAM))
+
+    # Not the fastest rate, deliberately -- and 19200 is DEFAULT_RATE, the
+    # rate the boot ROM comes up at, so this asks for no rate change at all
+    # and the 'J' exchange never happens. download_stream_amd writes each
+    # byte as it arrives and polls nothing in between, so the device is
+    # still programming byte i while byte i+1 lands; a byte lost that way
+    # shows up only in the sum afterwards. At 115200 a byte arrives every
+    # 87us, at 19200 every 520us. This is 64K, once, into the sector the
+    # machine boots from, and the slower rate costs half a minute.
+    baud = args.usebaud or DEFAULT_RATE
+    port = open_port(args.port, DEFAULT_RATE)
+    link = Link(port, trace=args.trace)
+    try:
+        catch_at_reset(link, args.wait)
+        say("caught the boot ROM")
+        if baud != DEFAULT_RATE and change_rate(link, baud, running=False):
+            say("the link is at %d baud" % link.port.baud)
+        if args.usebaud is None:
+            say("staying at %d, the rate the boot ROM comes up at, rather "
+                "than raising the link: this part's 'PB' path writes each "
+                "byte as it arrives and polls the device nothing in "
+                "between, so a byte can be missed if the link outruns it. "
+                "Nothing is written faster than the sector the machine "
+                "boots from can take it. --usebaud raises it anyway."
+                % DEFAULT_RATE)
+        say("halting")
+        link.halt()
+
+        found = read_flash_id(link, ENTRY_PAGE)
+        code = found["code"]
+        what = ROM_CODES.get(code, ("unknown code H'%02X" % code, ""))[0]
+        say("the flash in bank H'%02X answers H'%02X H'%02X -- %s"
+            % (ENTRY_PAGE >> 16, found["ident"][0], found["ident"][1], what))
+        if code in DIGIT_CODES:
+            raise ToolError(
+                "bank H'%02X is the Atmel H'1F/H'A4 part, and 'M' writes "
+                "four bytes of that one. `%s burndata` patches H'%06X itself "
+                "and puts it back afterwards, so no sector needs erasing on "
+                "this machine. Nothing was written."
+                % (ENTRY_PAGE >> 16, PROGRAM, ENTRY_ALT))
+        if code == 0x02:
+            raise ToolError(
+                "this ROM's only download path for the Atmel H'1F/H'13 part "
+                "writes every byte of a page to the same address, so it "
+                "cannot ever have worked, and nothing here will use it. "
+                "Nothing was written.")
+        if code not in PAGE_CODES:
+            raise ToolError(
+                "bank H'%02X is %s, and 'PB' has no programmer for it. With "
+                "neither 'M' nor 'PB' able to write the bank, there is no "
+                "way to point H'%06X anywhere, and the staged loader cannot "
+                "be reached on this machine. Nothing was written."
+                % (ENTRY_PAGE >> 16, what, ENTRY_ALT))
+
+        if was is None:
+            # Read it, and let the ROM's own sum say whether the read is
+            # sound. Nothing is written on the strength of a page that only
+            # the link agrees about.
+            say("reading H'%06X to H'%06X off the machine, %d pages"
+                % (ENTRY_PAGE, ENTRY_PAGE + SECTOR - 1, SECTOR // PAGE))
+            was = read_sector(link, ENTRY_PAGE,
+                              progress=lambda d, t, e: show_progress(
+                                  d, t, e, "bytes read"))
+            theirs = link.checksum(ENTRY_PAGE, SECTOR)
+            if local_sum(was) != theirs:
+                raise ToolError(
+                    "the %d bytes that came back over the link sum to H'%08X "
+                    "and the machine's own 'L' over the same range says "
+                    "H'%08X, so the read is not to be trusted and nothing "
+                    "will be written on it. Try again -- --usebaud=19 is the "
+                    "slowest the link goes."
+                    % (SECTOR, local_sum(was), theirs))
+            want = entry_patched(was, addr)
+            held = struct.unpack(">I", was[4:8])[0]
+            say("the machine's own sector, sum H'%08X, with H'%06X changed "
+                "from H'%06X to H'%06X"
+                % (theirs, ENTRY_ALT, held, addr))
+            if was == want:
+                say("which is to say H'%06X already reads H'%06X: the door "
+                    "is open and there is nothing to write."
+                    % (ENTRY_ALT, addr))
+                if args.no_start:
+                    say("leaving the machine in the boot ROM (--no-start)")
+                else:
+                    say("restarting")
+                    link.restart()
+                return 0
+        else:
+            # The sector is about to be rebuilt from the file, so the file
+            # has to be this machine's. One command answers it.
+            say("checking the dump against the machine over H'%06X to H'%06X"
+                % (ENTRY_PAGE, ENTRY_PAGE + SECTOR - 1))
+            theirs = link.checksum(ENTRY_PAGE, SECTOR)
+            if theirs == local_sum(want):
+                # Already done, on this machine, with this dump.
+                page = link.read_block(ENTRY_PAGE)
+                say("the machine's sector already sums to H'%08X, which is "
+                    "this dump with H'%06X pointing at H'%06X: the door is "
+                    "open and there is nothing to write. H'%06X reads H'%06X."
+                    % (theirs, ENTRY_ALT, addr, ENTRY_ALT,
+                       struct.unpack(">I", page[4:8])[0]))
+                if args.no_start:
+                    say("leaving the machine in the boot ROM (--no-start)")
+                else:
+                    say("restarting")
+                    link.restart()
+                return 0
+            if theirs != local_sum(was) and not args.retry:
+                raise ToolError(
+                    "the machine's H'%06X to H'%06X sums to H'%08X. This "
+                    "dump sums to H'%08X as it stands and H'%08X with H'%06X "
+                    "pointing at H'%06X, and the machine matches neither. "
+                    "Nothing was written.\n"
+                    "Leave FILE off altogether and the sector is read off "
+                    "the machine instead, which cannot be the wrong one: "
+                    "`%s openentry` on its own is the usual way to run this, "
+                    "and a dump is only for a sector too damaged to read "
+                    "back.\n"
+                    "If this dump is this machine's and an earlier run of "
+                    "this command failed part way through, leaving the "
+                    "sector neither as it was nor as it should be, --retry "
+                    "is for that one case."
+                    % (ENTRY_PAGE, ENTRY_PAGE + SECTOR - 1, theirs,
+                       local_sum(was), local_sum(want), ENTRY_ALT, addr,
+                       PROGRAM))
+            if theirs != local_sum(was):
+                say("the machine sums to H'%08X and this dump to H'%08X -- "
+                    "they do not match, and --retry says to write it anyway. "
+                    "That is right only if this dump is this machine's and a "
+                    "previous write left the sector part done."
+                    % (theirs, local_sum(was)))
+            else:
+                say("it matches: H'%08X" % theirs)
+
+        try:
+            per = measure_round_trip(link)
+            pages = SECTOR // PAGE
+            say("one character costs %.1f ms on this link; %d pages at three "
+                "round trips and %d raw bytes each is about %s"
+                % (per * 1000, pages, PAGE,
+                   clock(pages * (3 * per + PAGE * 10.0 / link.port.baud))))
+        except LinkError as e:
+            say("could not time the link (%s); carrying on" % e)
+
+        # Said as it stands, including when --retry means the sums do not
+        # match: this is the last thing read before the sector goes.
+        if args.file is None:
+            standing = ("it is the machine's own sector, read back a moment "
+                        "ago and agreeing with the ROM's own sum, with four "
+                        "bytes changed")
+        elif theirs == local_sum(was):
+            standing = "it is rebuilt from this dump and the sums already match"
+        else:
+            standing = ("the machine does NOT match this dump and --retry "
+                        "says to write it regardless")
+        # While this runs, the machine's own sector exists in exactly one
+        # place: here. A write that stops part way leaves the machine
+        # holding neither the old sector nor the new one, and the only copy
+        # of what was there would go with this process. So it goes to a
+        # file before the erase, and --retry takes that file back.
+        rescue = args.file
+        if args.file is None:
+            rescue = os.path.abspath(
+                "bank20-before-openentry-%s.bin"
+                % time.strftime("%Y%m%d-%H%M%S"))
+            standing += ", and what the machine holds now will be written to "
+            standing += "%s before anything is erased" % rescue
+
+        if not args.yes and not confirm(
+                "Erase H'%06X to H'%06X on the machine on %s and program all "
+                "%d pages back, with H'%06X pointing at H'%06X? That is the "
+                "sector the machine boots from -- %s. Until it finishes the "
+                "machine will not start, and the way back is this command "
+                "again with --retry rather than switching it off"
+                % (ENTRY_PAGE, ENTRY_PAGE + SECTOR - 1, args.port,
+                   SECTOR // PAGE, ENTRY_ALT, addr, standing)):
+            raise ToolError("nothing was written")
+
+        if args.file is None:
+            try:
+                with open(rescue, "wb") as f:
+                    f.write(was)
+            except OSError as e:
+                raise ToolError(
+                    "cannot write %s: %s. That file is the only copy of what "
+                    "the machine holds in bank H'%02X, and the sector should "
+                    "not be erased while this process is the only place it "
+                    "exists. Nothing was written."
+                    % (rescue, e.strerror, ENTRY_PAGE >> 16))
+            say("the sector as the machine holds it now is in %s, sum H'%08X"
+                % (rescue, local_sum(was)))
+
+        say("erasing and programming -- do not switch the machine off")
+        link.stream_pages(ENTRY_PAGE, want,
+                          progress=lambda d, t, e: show_progress(
+                              d, t, e, "bytes programmed"))
+
+        # 'PB' lags its status byte and never reports on the last page, so
+        # the sum is the verdict. The page read-back is on top of it,
+        # because the four bytes are the whole point.
+        got = link.checksum(ENTRY_PAGE, SECTOR)
+        if got != local_sum(want):
+            raise ToolError(
+                "the sector came back summing to H'%08X and it should be "
+                "H'%08X, so something did not program. Do not switch the "
+                "machine off: it is halted in the boot ROM and the sector it "
+                "boots from is part written. This path polls nothing between "
+                "bytes, so the likeliest cause is the link outrunning the "
+                "device. `%s openentry %s --retry --usebaud=19` writes it "
+                "again at the slowest rate, from the sector as it was before "
+                "this run -- --retry because the machine no longer matches "
+                "that file, which is exactly the case it is for. Reading the "
+                "sector off the machine again would only read back the holes. "
+                "If it will not come good either, `%s burnapp` with a full "
+                "dump of this machine rewrites the whole region."
+                % (got, local_sum(want), PROGRAM, rescue, PROGRAM))
+        page = link.read_block(ENTRY_PAGE)
+        if page != want[:PAGE]:
+            for line in differences(want[:PAGE], page, ENTRY_PAGE):
+                say(line)
+            raise ToolError(
+                "the sum matched and the first page did not, which should "
+                "not be possible. Nothing further here; read the region and "
+                "look at it before switching the machine off.")
+        say("the sector is in, sums to H'%08X, and H'%06X reads H'%06X"
+            % (got, ENTRY_ALT,
+               struct.unpack(">I", page[4:8])[0]))
+        say("the door is open and stays open. Only 'G' reads that longword "
+            "-- booting and 'S' both use H'%06X -- so the machine starts and "
+            "sews as before, and `%s burndata` now writes no flash at all to "
+            "reach the loader." % (ENTRY_PAGE, PROGRAM))
+
+        if args.no_start:
+            say("leaving the machine in the boot ROM (--no-start)")
+        else:
+            say("restarting")
+            link.restart()
+        return 0
+    finally:
+        link.port.close()
+
+
 def cmd_setbaud(args, settings):
     want = SETBAUD_WORDS[args.rate]
     link, rate = attach(args)
@@ -1496,11 +2081,16 @@ def cmd_downloadimage(args, settings):
             out = open(args.file, "wb")
         except OSError as e:
             raise ToolError("cannot write %s: %s" % (args.file, e.strerror))
-        say("reading H'000000 to H'%06X at %d baud" % (SPACE_END - 1, rate))
+        first, end = 0, SPACE_END
+        if args.region is not None:
+            _, first, end = (APP_REGION if args.region == "app"
+                             else DATA_REGION)
+        total = end - first
+        say("reading H'%06X to H'%06X at %d baud" % (first, end - 1, rate))
         started = time.monotonic()
         written = 0
         with out:
-            for addr in range(0, SPACE_END, PAGE):
+            for addr in range(first, end, PAGE):
                 page = None
                 for attempt in range(ATTEMPTS):
                     try:
@@ -1516,13 +2106,102 @@ def cmd_downloadimage(args, settings):
                         time.sleep(0.1)
                 out.write(page)
                 written += len(page)
-                if (addr // PAGE) % 64 == 0 or written == SPACE_END:
-                    show_progress(written, SPACE_END,
+                if (addr // PAGE) % 64 == 0 or written == total:
+                    show_progress(written, total,
                                   time.monotonic() - started, "bytes read")
         say("wrote %d bytes to %s" % (written, args.file))
         return 0
     finally:
         link.port.close()
+
+
+def read_sector(link, base, progress=None):
+    """A 64K sector off the machine, a page at a time, with the ROM's own
+    sum as the check on it.
+
+    Reading is the only way to get the sector that is certainly this
+    machine's. A dump is a guess that it has not changed since the dump was
+    taken, and on an artista 180 that has been burned once already the
+    guess is wrong.
+
+    The pages come back over a link whose errors are not all detectable, so
+    the sum the ROM computes internally over the same range decides whether
+    what arrived is what is there. [progress] is called with bytes read.
+    """
+    out = bytearray()
+    started = time.monotonic()
+    for off in range(0, SECTOR, PAGE):
+        for attempt in range(ATTEMPTS):
+            try:
+                out += link.read_block(base + off)
+                break
+            except LinkError as e:
+                if attempt == ATTEMPTS - 1:
+                    raise ToolError(
+                        "gave up reading H'%06X after %d tries: %s. Nothing "
+                        "has been written." % (base + off, ATTEMPTS, e))
+                link.resync()
+                time.sleep(0.1)
+        if progress is not None:
+            progress(len(out), SECTOR, time.monotonic() - started)
+    return bytes(out)
+
+
+def reading(link, addr):
+    """What an address reads as, for a message that has to say. H'?? if even
+    that did not come back."""
+    try:
+        return link.read_byte(addr)
+    except LinkError:
+        return 0
+
+
+def probe_ram(link, addr):
+    """Whether an address holds what is written to it, and leave it as found.
+
+    'w' stores a byte and reads it straight back inside the machine, so the
+    answer is the machine's and not the host's. Both patterns are tried,
+    because whichever went first is the one a cell -- or a bus -- might
+    already have been holding.
+
+    What this cannot tell apart is RAM from a bus that holds the last value
+    driven onto it, which answers every write with the write. The map as a
+    whole is what settles that: real memory comes in runs the size of a
+    device, and bus float does not.
+    """
+    was = None
+    try:
+        was = link.read_byte(addr)
+        for test in PROBE_BYTES:
+            if not link.write_byte(addr, test):
+                return False
+        return True
+    finally:
+        if was is not None:
+            try:
+                link.write_byte(addr, was)
+            except LinkError:
+                pass
+
+
+def runs(found, step):
+    """Spans out of [(addr, ok)] in address order, as (first, last, steps).
+
+    Adjacent means one step apart, not one byte: a sweep at step H'100 that
+    answers at H'100000 and H'100100 found one run of 512 bytes and not two
+    of one. [last] is the last byte the run covers, which is the last probe
+    plus the rest of its step -- a step that answers says that byte took a
+    write, and the step it stands for is the thing being mapped.
+    """
+    out = []
+    for addr, ok in found:
+        if not ok:
+            continue
+        if out and addr == out[-1][0] + out[-1][1] * step:
+            out[-1][1] += 1
+        else:
+            out.append([addr, 1])
+    return [(lo, lo + n * step - 1, n) for lo, n in out]
 
 
 def install_loader(link, addr):
@@ -1540,20 +2219,32 @@ def install_loader(link, addr):
     digits a byte with the address walking on by itself and nothing
     acknowledged until a non-hex character stops it. That is a fifth of the
     characters, but it reports nothing per byte, so a failure would show
-    only in the read-back at the end and not say where. While H'FFF000
-    being RAM is still an assumption rather than a measurement, the slow
-    way is the one that answers that question.
+    only in the read-back at the end and not say where. While the address
+    the loader goes to is a choice rather than a measurement, the slow way
+    is the one that says which byte refused and what it read instead --
+    which is what identified the wrong RAM figure on both bench runs.
     """
-    say("writing the %d-byte loader into RAM at H'%06X" % (len(LOADER), addr))
+    if ONCHIP_FIRST <= addr <= ONCHIP_END:
+        say("H'%06X is in the on-chip RAM, which is 512 bytes from H'%06X "
+            "to H'%06X and almost entirely the boot ROM's: its state block "
+            "is at H'%06X, its flash page buffer at H'FFFE10, and its stack "
+            "starts at H'FFFDF4 and grows down between them. %d bytes of "
+            "loader and H'%X of workspace will not fit. This wants external "
+            "RAM."
+            % (addr, ONCHIP_FIRST, ONCHIP_END, ONCHIP_FIRST, len(LOADER),
+               WORK_LEN))
+    say("writing the %d-byte loader into RAM at H'%06X, with H'%X of "
+        "workspace behind it" % (len(LOADER), addr, WORK_LEN))
     started = time.monotonic()
     for i, byte in enumerate(LOADER):
         if not link.write_byte(addr + i, byte):
             raise ToolError(
-                "H'%06X would not take H'%02X: the ROM read back something "
-                "else. The loader is part way in, nothing has been jumped "
-                "to, and no flash has been touched, so the machine is as it "
-                "was. Is H'%06X RAM on this machine? --loader-addr moves it."
-                % (addr + i, byte, addr))
+                "H'%06X would not take H'%02X -- it reads back as H'%02X. "
+                "The loader is part way in, nothing has been jumped to, and "
+                "no flash has been touched, so the machine is as it was. "
+                "H'%06X is not RAM on this machine: `%s ramprobe` finds "
+                "what is, and --loader-addr puts the loader there."
+                % (addr + i, byte, reading(link, addr + i), addr, PROGRAM))
         if (i & 0xF) == 0xF:
             show_progress(i + 1, len(LOADER),
                           time.monotonic() - started, "loader bytes")
@@ -1601,13 +2292,19 @@ def differences(want, got, base, limit=8):
 def write_entry(link, want, before):
     """Program four bytes of the entry table, and read the page back.
 
-    H'200004 is four bytes into the application's entry table, and 'M' can
-    rewrite them because bank H'20 is the Atmel part its page programmer is
-    written for. It does it the only way the part allows: the whole 256-byte
-    page is programmed back from the ROM's buffer. H'200000 -- the longword
-    the machine actually boots from -- is in that page, so the page is read
-    before and read again after, and anything that moved besides the four
-    bytes asked for stops everything here.
+    H'200004 is four bytes into the application's entry table, and 'M' is
+    the only command in this ROM that will write four bytes of anything --
+    every other one takes a whole page from a bank boundary. 'M' does it the
+    only way a flash part allows: the whole 256-byte page is programmed back
+    from the ROM's buffer. H'200000 -- the longword the machine actually
+    boots from -- is in that page, so the page is read before and read again
+    after, and anything that moved besides the four bytes asked for stops
+    everything here.
+
+    'M' takes only the Atmel H'1F/H'A4, and on the machine this was written
+    for the application flash is not that part: it refused the bank. The
+    caller identifies it before the loader is installed and never gets this
+    far, which is why there is no second opinion here.
     """
     at = ENTRY_ALT - ENTRY_PAGE
     link.stream(ENTRY_ALT, want[at:at + 4])
@@ -1641,10 +2338,77 @@ def send_staged(link, args, first, image, progress=None):
     second and fourth touch flash, and both are in the page at H'200000.
     """
     addr = args.loader_addr
+    work = addr + WORK_OFFSET
+    if not (EXTERNAL_RAM[0] <= addr
+            and addr + LOADER_LEN - 1 <= EXTERNAL_RAM[1]):
+        # Said before the probe rather than after it, because the probe's
+        # refusal names one address and this names the reason. Not itself a
+        # refusal: this is one machine's map, and the address may well be
+        # memory on another. What settles it is the probe below and the
+        # read-back on every byte after that.
+        say("H'%06X to H'%06X is outside the only external RAM that has "
+            "been measured on an artista 180, which is H'%06X to H'%06X. "
+            "Trying it anyway -- the machine gets the last word -- but "
+            "`%s ramprobe` is what says whether this address is memory."
+            % (addr, addr + LOADER_LEN - 1, EXTERNAL_RAM[0], EXTERNAL_RAM[1],
+               PROGRAM))
+    # The page buffer and the loader's own stack live here, and the loader
+    # cannot report on them: it is standing on the stack by the time it can
+    # say anything. So they are tried from this end first, at the corners
+    # and in the middle, and put back as they were.
+    say("checking the workspace at H'%06X to H'%06X" % (work,
+                                                        work + WORK_LEN - 1))
+    for off in (0, 0xFF, 0x100, WORK_LEN // 2, WORK_LEN - 1):
+        if not probe_ram(link, work + off):
+            raise ToolError(
+                "H'%06X does not hold what is written to it, so the "
+                "loader's %s would not survive there. Nothing has been "
+                "written and no flash has been touched. `%s ramprobe` finds "
+                "RAM, and --loader-addr moves the loader and its workspace "
+                "together."
+                % (work + off,
+                   "page buffer" if off < 0x100 else "stack", PROGRAM))
     before = link.read_block(ENTRY_PAGE)
-    say("H'%06X holds H'%s; the page it is in is saved"
-        % (ENTRY_ALT, before[ENTRY_ALT - ENTRY_PAGE:
-                             ENTRY_ALT - ENTRY_PAGE + 4].hex().upper()))
+    at = ENTRY_ALT - ENTRY_PAGE
+    door = struct.unpack(">I", before[at:at + 4])[0]
+    if door == addr:
+        # `openentry` has been here. Nothing in this path touches flash at
+        # all now: the loader goes back into RAM, which a power cycle took,
+        # and 'G' finds it where it has been pointed all along.
+        say("H'%06X already points at H'%06X -- the door `%s openentry` "
+            "left open, and no flash is written to reach the loader"
+            % (ENTRY_ALT, addr, PROGRAM))
+        install_loader(link, addr)
+        say("jumping to it, and sending %d bytes to H'%06X, %d pages -- do "
+            "not switch the machine off"
+            % (len(image), first, len(image) // PAGE))
+        link.go()
+        return link.stream_loader(first, image, where=addr, work=work,
+                                  progress=progress)
+    if EXTERNAL_RAM[0] <= door <= EXTERNAL_RAM[1]:
+        raise ToolError(
+            "H'%06X points at H'%06X, which is RAM, so this machine's door "
+            "is open -- but not at the address the loader is going to, "
+            "H'%06X. The loader has to be where 'G' will jump. Either "
+            "--loader-addr %06X to use the door as it stands, or `%s "
+            "openentry --loader-addr %06X` to move it. Nothing has been "
+            "written."
+            % (ENTRY_ALT, door, addr, door, PROGRAM, addr))
+
+    # Shut. Pointing it at the loader means writing four bytes of flash, and
+    # 'M' is the only command in this ROM that writes fewer than a page --
+    # so the bank has to be the one part 'M' has a programmer for. Asked
+    # here, before the loader goes in: on the machine this was written for,
+    # 'M' refused the bank after the install had already run.
+    entry = read_flash_id(link, ENTRY_PAGE)
+    say("the flash in bank H'%02X answers H'%02X H'%02X -- %s"
+        % (ENTRY_PAGE >> 16, entry["ident"][0], entry["ident"][1],
+           ROM_CODES.get(entry["code"],
+                         ("unknown code H'%02X" % entry["code"], ""))[0]))
+    if entry["code"] not in DIGIT_CODES:
+        raise ToolError(entry_shut(entry))
+
+    say("H'%06X holds H'%06X; the page it is in is saved" % (ENTRY_ALT, door))
     install_loader(link, addr)
 
     say("pointing H'%06X at the loader" % ENTRY_ALT)
@@ -1654,7 +2418,7 @@ def send_staged(link, args, first, image, progress=None):
             "not switch the machine off"
             % (len(image), first, len(image) // PAGE))
         link.go()
-        return link.stream_loader(first, image, where=addr,
+        return link.stream_loader(first, image, where=addr, work=work,
                                   progress=progress)
     finally:
         try:
@@ -1670,8 +2434,15 @@ def send_staged(link, args, first, image, progress=None):
 
 
 def burn_region(args, region, settings):
+    # --bank narrows what gets written; it does not change what the file is
+    # expected to hold, so the file is read against the whole region and the
+    # bank is cut out of that.
+    whole = region
     name, first, end = region
-    data = load_dump(args.file)
+    if getattr(args, "bank", None) is not None:
+        region = one_bank(args.bank, region)
+        name, first, end = region
+    data = load_image(args.file, whole)
     image = cut_region(data, region, args.trim)
     want = local_sum(image)
     say("%s: %s H'%06X to H'%06X, %d bytes%s, sum H'%08X"
@@ -1892,6 +2663,45 @@ own that goes into RAM and calls flash_write_block at H'000ADC -- the entry
 point the machine saves its own settings through, which identifies nothing.
 dataloader/README.md has the whole of it; --rom-only is the old refusal.
 
+Reaching that loader needs the longword at H'200004, and on a machine whose
+application flash is not the Atmel H'1F/H'A4 part, four bytes cost the 64K
+sector they sit in -- the one the machine boots from. openentry pays that
+once: it reads the sector off the machine, checks the read against the ROM's
+own sum of the same range, saves it to a file before erasing anything, puts
+it back with those four bytes changed, and leaves the longword pointing into
+RAM for good. On a machine where none of this has
+run before, it is worth exercising somewhere harmless first:
+
+    %(prog)s flashid
+        what the part actually is, which decides whether any of the rest
+        is possible
+    %(prog)s burnapp DUMP --bank=3E --usebaud=19
+        the same path -- sector erase, 256 pages, no poll between bytes --
+        on a bank of pattern data rather than the one holding the code and
+        the entry table. --usebaud=19 because burnapp otherwise raises the
+        link to 115200
+    %(prog)s openentry
+        the sector that matters, once, read off the machine and put back.
+        No file: a file can be the wrong machine's, and the sector cannot.
+        It stays at 19200 by itself
+    %(prog)s downloadimage data-before.bin --region data
+        a copy of what the machine holds in the data flash. There may well
+        be no other one, and 16 MiB of a machine at 19200 is four hours --
+        so a ranged read or nothing
+    %(prog)s burndata ONEPAGE.bin --bank=5F --trim
+        the loader's first run, and from here on no flash is written to
+        reach it at all. Into a bank the dump shows as erased, with --trim
+        cutting it to the one page that has content: if the loader hangs or
+        lands somewhere else, what was at risk held H'FF. On this machine
+        banks H'51 to H'55 and H'58 to H'5F were all empty
+    %(prog)s burndata data-before.bin
+        and only then the live banks, with the copy as the thing to put
+        back
+
+--bank writes one 64K bank of a region. On the parts that go through
+download_stream_amd a bank is also the unit erased, so it is the smallest
+thing the path can be tried on.
+
     %(prog)s flashid -p /dev/cu.usbserial-BH01192A
 
 asks the array what it is without writing anything at all.
@@ -1952,6 +2762,52 @@ asks the array what it is without writing anything at all.
     add_common(s, after=True)
     s.set_defaults(run=cmd_flashid)
 
+    s = sub.add_parser("ramprobe",
+                       help="find where the machine answers a write")
+    s.add_argument("--first", type=lambda v: int(v, 16), metavar="HEX",
+                   help="where to start (default 000000)")
+    s.add_argument("--last", type=lambda v: int(v, 16), metavar="HEX",
+                   help="where to stop, inclusive (default FFFFFF)")
+    s.add_argument("--step", type=lambda v: int(v, 16), default=0x10000,
+                   metavar="HEX",
+                   help="how far apart the probes are (default 10000, one "
+                        "byte per 64K bank)")
+    s.add_argument("-w", "--wait", type=float, default=60.0, metavar="SECS",
+                   help="how long to wait for the machine to be switched off "
+                        "and on (default 60)")
+    s.add_argument("-n", "--no-start", action="store_true",
+                   help="leave the machine in the boot ROM afterwards")
+    add_common(s, after=True)
+    s.set_defaults(run=cmd_ramprobe)
+
+    s = sub.add_parser("openentry",
+                       help="program H'200004 to reach the staged loader, "
+                            "once, by rewriting its 64K sector")
+    s.add_argument("file", metavar="FILE", nargs="?",
+                   help="optional, and usually left off: a full 16 MiB dump "
+                        "of THIS machine to program the sector back from. "
+                        "Without it the sector is read off the machine "
+                        "itself, which cannot be the wrong one. A dump is "
+                        "for a sector too damaged to read back")
+    s.add_argument("--loader-addr", type=lambda v: int(v, 16),
+                   default=LOADER_ADDR, metavar="HEX",
+                   help="where in RAM the loader will go, and what H'200004 "
+                        "is pointed at (default %06X)" % LOADER_ADDR)
+    s.add_argument("-w", "--wait", type=float, default=60.0, metavar="SECS",
+                   help="how long to wait for the machine to be switched off "
+                        "and on (default 60)")
+    s.add_argument("-n", "--no-start", action="store_true",
+                   help="leave the machine in the boot ROM afterwards")
+    s.add_argument("--retry", action="store_true",
+                   help="write the sector even though the machine does not "
+                        "match the dump. For one case: an earlier openentry "
+                        "that failed part way and left the sector neither as "
+                        "it was nor as it should be")
+    s.add_argument("--yes", action="store_true",
+                   help="do not ask before writing")
+    add_common(s, after=True)
+    s.set_defaults(run=cmd_openentry)
+
     s = sub.add_parser("setbaud", help="move the link to a faster rate")
     s.add_argument("rate", choices=sorted(SETBAUD_WORDS),
                    help="57 or 115")
@@ -1961,6 +2817,11 @@ asks the array what it is without writing anything at all.
     s = sub.add_parser("downloadimage",
                        help="read the whole 16 MiB space into a file")
     s.add_argument("file", metavar="FILE")
+    s.add_argument("--region", choices=("app", "data"), metavar="WHICH",
+                   help="read one region rather than all 16 MiB: app is "
+                        "H'200000 to H'3FFFFF, data is H'500000 to H'5FFFFF. "
+                        "burnapp and burndata take the file either way, so "
+                        "this is how to copy a region before writing it")
     add_common(s, after=True)
     s.set_defaults(run=cmd_downloadimage)
 
@@ -1977,6 +2838,13 @@ asks the array what it is without writing anything at all.
         s.add_argument("-n", "--no-start", action="store_true",
                        help="leave the machine in the boot ROM afterwards "
                             "instead of restarting it")
+        s.add_argument("--bank", metavar="HH",
+                       help="two hex digits: write only this 64K bank of the "
+                            "region, such as 28 for H'280000. 'PB' is "
+                            "pointed at a bank anyway, and on the parts that "
+                            "erase, a bank is the unit erased -- so this is "
+                            "how the path gets exercised somewhere other "
+                            "than the sector the machine boots from")
         s.add_argument("--trim", action="store_true",
                        help="stop at the last byte in the region that is not "
                             "H'FF. Much faster, but it leaves whatever the "

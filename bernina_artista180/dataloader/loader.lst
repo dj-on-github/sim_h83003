@@ -5,86 +5,85 @@ loader.elf:     file format elf32-h8300
 Disassembly of section .text:
 
 00000000 <_start>:
-   0:	01 00 6d f0 	mov.l	er0,@-er7
-   4:	01 00 6d f1 	mov.l	er1,@-er7
-   8:	01 00 6d f2 	mov.l	er2,@-er7
-   c:	01 00 6d f3 	mov.l	er3,@-er7
-  10:	01 00 6d f4 	mov.l	er4,@-er7
-  14:	01 00 6d f5 	mov.l	er5,@-er7
-  18:	01 00 6d f6 	mov.l	er6,@-er7
-  1c:	7a 37 00 00 	sub.l	#0x100,er7
-  20:	01 00 
-  22:	0f f5       	mov.l	er7,er5
-  24:	fe 4f       	mov.b	#0x4f,r6l
-  26:	5e 00 04 72 	jsr	@0x472:24
+   0:	01 00 6d f4 	mov.l	er4,@-er7
+   4:	01 00 6d f5 	mov.l	er5,@-er7
+   8:	01 00 6d f6 	mov.l	er6,@-er7
+   c:	fe 4f       	mov.b	#0x4f,r6l
+   e:	5e 00 04 72 	jsr	@0x472:24
+  12:	1a d5       	sub.l	er5,er5
+  14:	5e 00 05 3c 	jsr	@0x53c:24
+  18:	17 56       	extu.w	r6
+  1a:	0d 6d       	mov.w	r6,e5
+  1c:	5e 00 05 3c 	jsr	@0x53c:24
+  20:	0c e5       	mov.b	r6l,r5h
+  22:	5e 00 05 3c 	jsr	@0x53c:24
+  26:	0c ed       	mov.b	r6l,r5l
+  28:	0f f4       	mov.l	er7,er4
+  2a:	0f d7       	mov.l	er5,er7
+  2c:	7a 17 00 00 	add.l	#0x300,er7
+  30:	03 00 
 
-0000002a <ask>:
-  2a:	fe 45       	mov.b	#0x45,r6l
-  2c:	5e 00 04 72 	jsr	@0x472:24
-  30:	5e 00 05 3c 	jsr	@0x53c:24
-  34:	ae 59       	cmp.b	#0x59,r6l
-  36:	46 6e       	bne	.+110 (0xa6)
-  38:	fe 59       	mov.b	#0x59,r6l
-  3a:	5e 00 04 72 	jsr	@0x472:24
-  3e:	1a c4       	sub.l	er4,er4
-  40:	5e 00 05 3c 	jsr	@0x53c:24
-  44:	17 56       	extu.w	r6
-  46:	0d 6c       	mov.w	r6,e4
+00000032 <ask>:
+  32:	fe 45       	mov.b	#0x45,r6l
+  34:	5e 00 04 72 	jsr	@0x472:24
+  38:	5e 00 05 3c 	jsr	@0x53c:24
+  3c:	ae 59       	cmp.b	#0x59,r6l
+  3e:	46 6c       	bne	.+108 (0xac)
+  40:	fe 59       	mov.b	#0x59,r6l
+  42:	5e 00 04 72 	jsr	@0x472:24
+  46:	1a a2       	sub.l	er2,er2
   48:	5e 00 05 3c 	jsr	@0x53c:24
-  4c:	0c e4       	mov.b	r6l,r4h
-  4e:	5e 00 05 3c 	jsr	@0x53c:24
-  52:	0c ec       	mov.b	r6l,r4l
-  54:	0f d3       	mov.l	er5,er3
-  56:	79 02 01 00 	mov.w	#0x100,r2
+  4c:	17 56       	extu.w	r6
+  4e:	0d 6a       	mov.w	r6,e2
+  50:	5e 00 05 3c 	jsr	@0x53c:24
+  54:	0c e2       	mov.b	r6l,r2h
+  56:	5e 00 05 3c 	jsr	@0x53c:24
+  5a:	0c ea       	mov.b	r6l,r2l
+  5c:	0f d3       	mov.l	er5,er3
+  5e:	79 01 01 00 	mov.w	#0x100,r1
 
-0000005a <take>:
-  5a:	5e 00 05 3c 	jsr	@0x53c:24
-  5e:	68 be       	mov.b	r6l,@er3
-  60:	0b 03       	adds	#1,er3
-  62:	1b 52       	dec.w	#1,r2
-  64:	46 f4       	bne	.-12 (0x5a)
-  66:	7a 00 00 00 	mov.l	#0x100,er0
-  6a:	01 00 
-  6c:	01 00 6d f0 	mov.l	er0,@-er7
-  70:	01 00 6d f4 	mov.l	er4,@-er7
-  74:	0f d6       	mov.l	er5,er6
-  76:	5e 00 0a dc 	jsr	@0xadc:24
-  7a:	0b 97       	adds	#4,er7
-  7c:	0b 97       	adds	#4,er7
-  7e:	0f d3       	mov.l	er5,er3
-  80:	0f c2       	mov.l	er4,er2
-  82:	79 01 01 00 	mov.w	#0x100,r1
+00000062 <take>:
+  62:	5e 00 05 3c 	jsr	@0x53c:24
+  66:	68 be       	mov.b	r6l,@er3
+  68:	0b 03       	adds	#1,er3
+  6a:	1b 51       	dec.w	#1,r1
+  6c:	46 f4       	bne	.-12 (0x62)
+  6e:	7a 00 00 00 	mov.l	#0x100,er0
+  72:	01 00 
+  74:	01 00 6d f0 	mov.l	er0,@-er7
+  78:	01 00 6d f2 	mov.l	er2,@-er7
+  7c:	0f d6       	mov.l	er5,er6
+  7e:	5e 00 0a dc 	jsr	@0xadc:24
+  82:	0b 97       	adds	#4,er7
+  84:	0b 97       	adds	#4,er7
+  86:	0f d3       	mov.l	er5,er3
+  88:	79 01 01 00 	mov.w	#0x100,r1
 
-00000086 <check>:
-  86:	68 38       	mov.b	@er3,r0l
-  88:	68 20       	mov.b	@er2,r0h
-  8a:	1c 08       	cmp.b	r0h,r0l
-  8c:	46 10       	bne	.+16 (0x9e)
-  8e:	0b 03       	adds	#1,er3
-  90:	0b 02       	adds	#1,er2
-  92:	1b 51       	dec.w	#1,r1
-  94:	46 f0       	bne	.-16 (0x86)
-  96:	fe 4f       	mov.b	#0x4f,r6l
-  98:	5e 00 04 72 	jsr	@0x472:24
-  9c:	40 8c       	bra	.-116 (0x2a)
+0000008c <check>:
+  8c:	68 3e       	mov.b	@er3,r6l
+  8e:	68 26       	mov.b	@er2,r6h
+  90:	1c 6e       	cmp.b	r6h,r6l
+  92:	46 10       	bne	.+16 (0xa4)
+  94:	0b 03       	adds	#1,er3
+  96:	0b 02       	adds	#1,er2
+  98:	1b 51       	dec.w	#1,r1
+  9a:	46 f0       	bne	.-16 (0x8c)
+  9c:	fe 4f       	mov.b	#0x4f,r6l
+  9e:	5e 00 04 72 	jsr	@0x472:24
+  a2:	40 8e       	bra	.-114 (0x32)
 
-0000009e <bad>:
-  9e:	fe 4e       	mov.b	#0x4e,r6l
-  a0:	5e 00 04 72 	jsr	@0x472:24
-  a4:	40 06       	bra	.+6 (0xac)
+000000a4 <bad>:
+  a4:	fe 4e       	mov.b	#0x4e,r6l
+  a6:	5e 00 04 72 	jsr	@0x472:24
+  aa:	40 06       	bra	.+6 (0xb2)
 
-000000a6 <stop>:
-  a6:	fe 4f       	mov.b	#0x4f,r6l
-  a8:	5e 00 04 72 	jsr	@0x472:24
+000000ac <stop>:
+  ac:	fe 4f       	mov.b	#0x4f,r6l
+  ae:	5e 00 04 72 	jsr	@0x472:24
 
-000000ac <home>:
-  ac:	7a 17 00 00 	add.l	#0x100,er7
-  b0:	01 00 
-  b2:	01 00 6d 76 	mov.l	@er7+,er6
-  b6:	01 00 6d 75 	mov.l	@er7+,er5
-  ba:	01 00 6d 74 	mov.l	@er7+,er4
-  be:	01 00 6d 73 	mov.l	@er7+,er3
-  c2:	01 00 6d 72 	mov.l	@er7+,er2
-  c6:	01 00 6d 71 	mov.l	@er7+,er1
-  ca:	01 00 6d 70 	mov.l	@er7+,er0
-  ce:	54 70       	rts	
+000000b2 <home>:
+  b2:	0f c7       	mov.l	er4,er7
+  b4:	01 00 6d 76 	mov.l	@er7+,er6
+  b8:	01 00 6d 75 	mov.l	@er7+,er5
+  bc:	01 00 6d 74 	mov.l	@er7+,er4
+  c0:	54 70       	rts	

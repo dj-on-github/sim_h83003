@@ -20,6 +20,7 @@ the region arithmetic and every refusal are what is covered.
 import importlib.util
 import os
 import select
+import struct
 import subprocess
 import sys
 import tempfile
@@ -62,10 +63,21 @@ class FlashRom(harness.Rom):
         self.streamed = bytearray()
         self.stream_base = None
         self.drop_at = None          # an address to quietly not store
+        # An address whose next page read comes back wrong while the ROM's
+        # own 'L' still reports the truth. Page reads and 'L' are the same
+        # memory in here, so an undetected link error has to be staged.
+        self.lie_at = None
         self.devices = {0x20: (0x1F, 0xA4), 0x50: (0x1F, 0xA4)}
-        # The H8/3003's own 4K of RAM is at the top of bank H'FF, which is
-        # where the staged loader goes.
-        self.ram_banks = {0xFF}
+        self.ram_banks = set()
+        # Where a write is answered, as measured on a real machine. The
+        # on-chip RAM is 512 bytes at H'FFFD10 -- section 15 of the H8/3003
+        # manual, not the 2K the reconstruction's boot.ld assumes -- and
+        # two staged burns aimed below it, at H'FFF000 and H'FFF800, were
+        # refused on their first byte. The external range is 128K at the
+        # bottom of area 1, which `ramprobe` found a byte per 4K and which
+        # contains the 57 addresses between H'114DC7 and H'11BBAA that the
+        # original application stores to.
+        self.ram = [(0xFFFD10, 0xFFFF0F), (0x100000, 0x11FFFF)]
         self.autoselect = set()
         self.unlock = {}
         self.pages = bytearray()     # what a 'PB' download delivered
@@ -75,6 +87,7 @@ class FlashRom(harness.Rom):
         self.m_refuses = False       # 'M' says 'V' whatever the device is
         self.records = []            # (address, page) the loader was given
         self.loader_runs = True      # whether a jump to it goes anywhere
+        self.workspace = None        # what it was told to stand on
 
     # ---- the staged loader
 
@@ -97,8 +110,13 @@ class FlashRom(harness.Rom):
         if not self.loader_runs or got != want:
             self.state = None
             return b""
-        self.state = ("lwait",)
-        return b"O" + b"E"
+        # It asks for its workspace before anything else, because until it
+        # has that it has nowhere to stand: the on-chip RAM is 512 bytes
+        # and the boot ROM's, so the page buffer and the loader's own stack
+        # are both in whatever the host names here.
+        self.state = ("lwork", b"")
+        self.raw_window = True
+        return b"O"
 
     def write_block(self, addr, page):
         """flash_write_block at H'000ADC, which asks the device nothing.
@@ -127,6 +145,27 @@ class FlashRom(harness.Rom):
         if mfr == 0x1F and dev == 0xA4:
             return True
         return dev in (0xAD, 0xD5)
+
+    def pb_erases(self, bank):
+        """Whether 'PB' on this bank is the path that erases sectors.
+
+        download_stream_a4 hands a page to the DMA and programs it, and an
+        Atmel page write erases the page it writes. download_stream_amd --
+        the H'AD and H'D5 devices -- has to erase first, and does it a whole
+        64K sector at a time:
+
+            if ((addr & 0xFFFF) == 0) flash_erase_sector(addr);
+
+        on every page, which the first page of a bank always satisfies. So a
+        download that starts at a bank boundary and sends one page leaves
+        the other 65280 bytes erased.
+        """
+        mfr, dev = self.devices.get(bank, (None, None))
+        return mfr is not None and dev in (0xAD, 0xD5)
+
+    def erase_sector(self, addr):
+        for i in range(0x10000):
+            self.mem.fixed[(addr + i) & 0xFFFFFF] = 0xFF
 
     # ---- the array's command interface
 
@@ -158,11 +197,19 @@ class FlashRom(harness.Rom):
         return super().peek(addr)
 
     def finish(self, letter, digits):
+        if letter == b"N" and self.lie_at is not None:
+            at = int(digits[:6], 16)
+            if at <= self.lie_at < at + 256:
+                page = bytearray(self.mem[at + i] for i in range(256))
+                page[self.lie_at - at] ^= 0xFF
+                self.lie_at = None
+                return bytes(page) + b"O"
         if letter == b"w":
             addr = int(digits[:6], 16)
             value = int(digits[6:], 16)
             bank = (addr >> 16) & 0xFF
-            if bank in self.ram_banks:
+            if (bank in self.ram_banks
+                    or any(lo <= addr <= hi for lo, hi in self.ram)):
                 self.mem.fixed[addr & 0xFFFFFF] = value
                 return b"O"
             if bank in self.devices:
@@ -216,6 +263,15 @@ class FlashRom(harness.Rom):
             self.streamed.append(value)
             self.state = ("mdata", addr + 1, b"")
             return ch
+        if self.state is not None and self.state[0] == "lwork":
+            digits = self.state[1] + ch
+            if len(digits) < 3:
+                self.state = ("lwork", digits)
+                return b""
+            self.workspace = int.from_bytes(digits, "big")
+            self.raw_window = False
+            self.state = ("lwait",)
+            return b"E"
         if self.state is not None and self.state[0] == "lwait":
             if ch != b"Y":
                 # The loader returns, and the return lands back in the
@@ -278,6 +334,10 @@ class FlashRom(harness.Rom):
             if ch != b"Y":
                 self.state = None       # anything but 'Y' ends the download
                 return b"N"
+            # Where the ROM does it: after the 'Y' comes in and before the
+            # echo of it goes out.
+            if (addr & 0xFFFF) == 0 and self.pb_erases(addr >> 16):
+                self.erase_sector(addr)
             self.state = ("pdata", addr, bytearray())
             self.raw_window = True
             return b"Y"
@@ -411,8 +471,14 @@ class Base(unittest.TestCase):
         cmd += [str(a) for a in args]
         env = dict(os.environ)
         env["HOME"] = kw.get("home", self.dir)
-        return subprocess.run(cmd, stdout=subprocess.PIPE,
+        # No stdin: `confirm` asks only of a terminal, and a run of these
+        # tests from one must not sit waiting for an answer.
+        # In the scratch directory, not the repository: openentry writes
+        # the sector it is about to erase into the working directory.
+        return subprocess.run(cmd, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, env=env,
+                              cwd=kw.get("cwd", self.dir),
                               timeout=kw.get("timeout", 180))
 
     def ok(self, r):
@@ -426,6 +492,14 @@ class Base(unittest.TestCase):
 
     def path(self, name):
         return os.path.join(self.dir, name)
+
+    def power_cycle_shortly(self, m, delay=0.8):
+        """The off-and-on a burn waits for. power_on re-announces whether or
+        not the machine was already running, so this stands in for both."""
+        t = threading.Timer(delay, m.power_on)
+        t.daemon = True
+        t.start()
+        return t
 
     def write_dump(self, name, image):
         p = self.path(name)
@@ -452,11 +526,36 @@ class Pieces(Base):
         self.assertIsNone(version)
         self.assertEqual(fields, [])
 
-    def test_a_dump_of_the_wrong_size_is_refused(self):
+    def test_a_file_of_the_wrong_size_says_both_sizes_it_takes(self):
         p = self.write_dump("short.bin", b"\x00" * 1024)
         with self.assertRaises(flashtool.ToolError) as caught:
-            flashtool.load_dump(p)
-        self.assertIn("full 16 MiB memory dump", str(caught.exception))
+            flashtool.load_image(p, flashtool.DATA_REGION)
+        said = str(caught.exception)
+        self.assertIn("16777216", said)
+        self.assertIn("1048576", said, "and the data flash on its own")
+
+    def test_a_file_that_is_one_region_is_taken_as_that_region(self):
+        """What `downloadimage --region` writes is what the burns take.
+
+        16 MiB off a machine at 19200 is four hours, so a copy of the data
+        flash before it is written is a ranged read or nothing. A file this
+        tool writes being one it will not read back would make that copy
+        useless.
+        """
+        want = body(3, DATA_END - DATA_FIRST)
+        p = self.write_dump("data.bin", want)
+        image = flashtool.load_image(p, flashtool.DATA_REGION)
+        self.assertEqual(len(image), flashtool.SPACE_END)
+        self.assertEqual(image[DATA_FIRST:DATA_END], want)
+        self.assertEqual(set(image[:DATA_FIRST]), {0xFF},
+                         "nothing outside the region is used")
+        self.assertEqual(set(image[DATA_END:]), {0xFF})
+
+    def test_a_full_dump_is_still_a_full_dump(self):
+        image = dump_with(data=body(4, 0x1000))
+        p = self.write_dump("whole.bin", image)
+        self.assertEqual(flashtool.load_image(p, flashtool.DATA_REGION),
+                         image)
 
     def test_the_region_comes_out_of_the_dump(self):
         app = body(1, 4096)
@@ -641,6 +740,41 @@ class Download(Base):
             f.seek(0x57FF80)
             self.assertEqual(f.read(2), b"\xB4\xA5")
 
+    def test_a_region_is_read_on_its_own(self):
+        """Why --region exists: 16 MiB at 19200 is four hours.
+
+        The data flash is 1 MiB of it, and a copy of what the machine holds
+        there has to exist before the loader writes over it -- the bank H'20
+        rewrite taught that much. A ranged read is the only way to take one
+        in a sitting, and burndata takes the file it writes.
+        """
+        m = self.machine()
+        out = self.path("data.bin")
+        r = self.run_tool(m, "downloadimage", out, "--region", "data",
+                          timeout=900)
+        said = self.ok(r) + r.stderr.decode()
+        self.assertIn("H'500000 to H'5FFFFF", said)
+        self.assertEqual(os.path.getsize(out), DATA_END - DATA_FIRST)
+        with open(out, "rb") as f:
+            got = f.read()
+        self.assertEqual(got, m.sewing_mem.span(DATA_FIRST, DATA_END),
+                         "the file is the region and nothing else")
+
+    def test_a_region_read_is_the_region_the_burn_writes(self):
+        """Read it, then burn it back: the two commands have to agree about
+        what the file is, or the copy is no use."""
+        m = self.machine()
+        out = self.path("data.bin")
+        self.ok(self.run_tool(m, "downloadimage", out, "--region", "data",
+                              timeout=900))
+        before = m.sewing_mem.span(DATA_FIRST, DATA_END)
+        self.power_cycle_shortly(m)
+        r = self.run_tool(m, "burndata", out, "--yes", "--trim", "-w", "20")
+        said = self.ok(r) + r.stderr.decode()
+        self.assertIn("the data flash on its own", said)
+        self.assertEqual(m.sewing_mem.span(DATA_FIRST, DATA_END), before,
+                         "writing back what was read changes nothing")
+
     def test_downloadimage_recovers_from_a_cut_reply(self):
         m = self.machine()
         m.sewing.cut_page_at = 0x000400
@@ -654,11 +788,78 @@ class Download(Base):
 # ---- burning ----------------------------------------------------------------
 
 class Burn(Base):
-    def power_cycle_shortly(self, m, delay=0.8):
-        t = threading.Timer(delay, m.power_on)
-        t.daemon = True
-        t.start()
-        return t
+    def one_bank_dump(self, bank, content):
+        """A dump with content in one bank of the application region."""
+        image = bytearray(dump_with(app=body(1, 0x100)))
+        image[bank << 16:(bank + 1) << 16] = content
+        return bytes(image)
+
+    def test_one_bank_is_written_and_the_rest_of_the_region_is_not(self):
+        """--bank, which exists so that the 'PB' path can be exercised
+        somewhere that is not the sector the machine boots from.
+
+        On this machine bank H'20 is code H'08, which download_stream_amd
+        serves: it erases a 64K sector at a bank boundary and polls nothing
+        between bytes. Neither had ever run on hardware, and the sector that
+        holds H'200004 is the worst place to find out. A bank of pattern
+        data is the same path and costs nothing but a rerun.
+        """
+        want = body(9, 0x10000)
+        path = self.write_dump("src.bin", self.one_bank_dump(0x2E, want))
+        m = self.machine(powered=False)
+        # [devices] is keyed by bank, but a real part covers a whole region:
+        # the ROM issues its unlock at bank+H'5555 and the device decodes
+        # only the low address lines, which is why 'PB' can take a bank
+        # number at all. So both banks answer as the bench found H'20.
+        m.sewing.devices[0x20] = (0x04, 0xAD)
+        m.sewing.devices[0x2E] = (0x04, 0xAD)
+        self.power_cycle_shortly(m)
+        # Before, not "no key in [fixed]": the machine starts out holding
+        # its identity block at H'200100, which it did not learn from us.
+        before = bytes(m.sewing.mem[0x200000 + i] for i in range(0x10000))
+        r = self.run_tool(m, "burnapp", path, "--bank=2E", "--yes", "-w", "20")
+        said = self.ok(r) + r.stderr.decode()
+        self.assertIn("H'2E0000", said)
+        self.assertIn("bank H'2E", said)
+        self.assertEqual(m.sewing.page_base, 0x2E0000,
+                         "the download should start at that bank")
+        self.assertEqual(len(m.sewing.pages), 0x10000,
+                         "all 256 pages of it")
+        self.assertEqual(bytes(m.sewing.mem[0x2E0000 + i]
+                               for i in range(0x10000)), want)
+        # And not a byte of the bank the entry table is in.
+        after = bytes(m.sewing.mem[0x200000 + i] for i in range(0x10000))
+        self.assertEqual(after, before,
+                         "H'200000 to H'20FFFF should be untouched")
+
+    def test_a_bank_outside_the_region_is_refused(self):
+        path = self.write_dump("src.bin", self.one_bank_dump(0x2E,
+                                                             body(9, 0x10000)))
+        said = self.fails(self.run_tool(None, "burnapp", path, "--bank=50",
+                                        "--yes"))
+        self.assertIn("H'500000", said)
+        self.assertIn("application flash is H'200000 to H'3FFFFF", said)
+        self.assertIn("Nothing was written", said)
+
+    def test_a_blank_bank_is_refused_rather_than_written_as_erased(self):
+        """Programming H'FF over an erased sector proves nothing, and the
+        four blank banks of this dump are the ones most tempting to try."""
+        image = bytearray(dump_with(app=body(1, 0x100)))
+        image[0x240000:0x250000] = b"\xFF" * 0x10000
+        path = self.write_dump("src.bin", bytes(image))
+        said = self.fails(self.run_tool(None, "burnapp", path, "--bank=24",
+                                        "--yes"))
+        self.assertIn("blank", said)
+        self.assertIn("H'240000 to H'24FFFF", said)
+
+    def test_a_bank_that_is_not_two_hex_digits_is_refused(self):
+        path = self.write_dump("src.bin", self.one_bank_dump(0x2E,
+                                                             body(9, 0x10000)))
+        for bad in ("2", "2EE", "zz"):
+            said = self.fails(self.run_tool(None, "burnapp", path,
+                                            "--bank=%s" % bad, "--yes"))
+            self.assertIn("two hex digits", said)
+
 
     def test_burnapp_sends_the_application_region_a_page_at_a_time(self):
         app = body(1, 0x200)
@@ -913,11 +1114,6 @@ class Staged(Base):
     flash_write_block, which asks the device nothing.
     """
 
-    def power_cycle_shortly(self, m, delay=0.8):
-        t = threading.Timer(delay, m.power_on)
-        t.daemon = True
-        t.start()
-        return t
 
     def no_autoselect(self, m):
         """Bank H'50 as the bench found it: it reads back, and takes no
@@ -926,6 +1122,76 @@ class Staged(Base):
 
     def entry(self, m):
         return bytes(m.sewing.mem[0x200000 + i] for i in range(8))
+
+    def test_a_bank_20_that_is_not_the_a4_part_stops_before_the_install(self):
+        """What the bench did to the first run that got this far.
+
+        The loader went into RAM at H'101000 and read back byte for byte,
+        and then 'M' refused bank H'20 -- which the commit that added
+        flashid had already established about this machine. Half a minute
+        of install spent on a door that was never going to open. The bank
+        is identified before any of that now.
+        """
+        path = self.write_dump("source.bin", dump_with(data=body(2, 0x100)))
+        m = self.machine(powered=False)
+        self.no_autoselect(m)
+        m.sewing.devices[0x20] = (0x04, 0xAD)       # code H'08: 'PB' only
+        self.power_cycle_shortly(m)
+        before = self.entry(m)
+        said = self.fails(self.run_tool(m, "burndata", path, "--trim",
+                                       "--yes", "-w", "20"))
+        self.assertIn("H'04 H'AD", said, "it should say what the bank is")
+        self.assertIn("H'200004", said)
+        self.assertIn("five indirect jumps", said)
+        self.assertIn("64K sector", said)
+        self.assertIn("openentry", said, "and name the way through")
+        self.assertIn("paid once", said)
+        self.assertIn("no flash has been touched", said)
+        # The point of the change: nothing of the loader went in first.
+        self.assertNotIn("writing the 194-byte loader", said)
+        # Not "nothing was written in that range" -- the workspace probe
+        # writes and restores five bytes of it, which is its job. What must
+        # not be there is the loader.
+        in_ram = bytes(m.sewing.mem[flashtool.LOADER_ADDR + i]
+                       for i in range(len(flashtool.LOADER)))
+        self.assertNotEqual(in_ram, flashtool.LOADER,
+                            "the loader should not have been installed")
+        self.assertEqual(self.entry(m), before)
+        self.assertEqual(len(m.sewing.records), 0)
+        self.assertEqual(m.resets, 0)
+
+    def test_a_bank_20_that_answers_nothing_has_no_path_at_all(self):
+        """Both banks silent: the loader cannot be reached, and saying so is
+        the whole of what this tool can do about it."""
+        path = self.write_dump("source.bin", dump_with(data=body(2, 0x100)))
+        m = self.machine(powered=False)
+        self.no_autoselect(m)
+        del m.sewing.devices[0x20]
+        self.power_cycle_shortly(m)
+        said = self.fails(self.run_tool(m, "burndata", path, "--trim",
+                                       "--yes", "-w", "20"))
+        self.assertIn("cannot be reached on this machine at all", said)
+        self.assertIn("flashid", said)
+        self.assertNotIn("writing the 194-byte loader", said)
+        self.assertEqual(len(m.sewing.records), 0)
+
+    def test_the_default_address_is_inside_the_measured_ram(self):
+        """The default is H'101000, which `ramprobe` found on a machine, so
+        a plain run says nothing about being outside the map.
+        """
+        path = self.write_dump("source.bin", dump_with(data=body(2, 0x100)))
+        m = self.machine(powered=False)
+        self.no_autoselect(m)
+        self.power_cycle_shortly(m)
+        r = self.run_tool(m, "burndata", path, "--trim", "--yes", "-w", "20")
+        said = self.ok(r) + r.stderr.decode()
+        self.assertNotIn("outside the only external RAM", said)
+        self.assertNotIn("on-chip RAM", said)
+        lo, hi = flashtool.EXTERNAL_RAM
+        self.assertTrue(lo <= flashtool.LOADER_ADDR
+                        and (flashtool.LOADER_ADDR + flashtool.LOADER_LEN - 1
+                             <= hi),
+                        "the default and its workspace should fit the map")
 
     def test_the_data_flash_is_written_through_the_loader(self):
         """The whole dance, from one end to the other."""
@@ -1007,6 +1273,67 @@ class Staged(Base):
                          "the entry longword should still be put back")
         self.assertEqual(m.resets, 0, "and the machine not restarted")
 
+    def test_the_workspace_is_tried_before_anything_is_written(self):
+        """What the bench did to the first two attempts at this.
+
+        H'FFF000 and then H'FFF800 were both read off wrong figures for the
+        H8/3003's RAM. It is 512 bytes at H'FFFD10, not 2K at H'FFF710, so
+        both were in the external space below it, where an artista 180 has
+        nothing -- and each was refused on its first byte by a real machine.
+
+        The page buffer and the loader's own stack are the part the loader
+        cannot report on, because it is standing on the stack by the time it
+        can say anything. So the workspace is tried from this end, with
+        write-and-read-back at its corners and middle, before a single byte
+        of the loader goes anywhere.
+        """
+        path = self.write_dump("source.bin", dump_with(data=body(2, 0x100)))
+        m = self.machine(powered=False)
+        self.no_autoselect(m)
+        self.power_cycle_shortly(m)
+        before = self.entry(m)
+        said = self.fails(self.run_tool(m, "burndata", path, "--trim",
+                                       "--loader-addr", "FFF000",
+                                       "--yes", "-w", "20"))
+        # The map note comes first and names the reason; the probe's
+        # refusal follows and names the address.
+        self.assertIn("outside the only external RAM", said)
+        self.assertIn("H'FFF100 does not hold what is written to it", said)
+        self.assertIn("page buffer", said)
+        self.assertIn("ramprobe", said, "and it should say how to find RAM")
+        self.assertIn("Nothing has been written", said)
+        self.assertEqual(self.entry(m), before,
+                         "the entry table should never have been written")
+        self.assertEqual(len(m.sewing.records), 0)
+        self.assertEqual(m.resets, 0)
+
+    def test_code_that_will_not_stay_in_ram_stops_on_the_first_byte(self):
+        """The other half: a workspace that is RAM and code that is not.
+
+        H'0FFF80 puts the workspace inside area 1 and the code across the
+        boundary below it, so the corners pass and the install does not.
+        Every 'w' reads its own byte back inside the machine, so the first
+        one that does not says which address and what it read instead.
+        """
+        path = self.write_dump("source.bin", dump_with(data=body(2, 0x100)))
+        m = self.machine(powered=False)
+        self.no_autoselect(m)
+        self.power_cycle_shortly(m)
+        before = self.entry(m)
+        said = self.fails(self.run_tool(m, "burndata", path, "--trim",
+                                       "--loader-addr", "0FFF80",
+                                       "--yes", "-w", "20"))
+        self.assertIn("H'0FFF80 would not take", said)
+        self.assertIn("reads back as", said, "and say what is there instead")
+        # It is below the measured RAM, so it is named as such before it is
+        # tried -- the note that would have caught both failed bench runs.
+        self.assertIn("outside the only external RAM that has been "
+                      "measured", said)
+        self.assertIn("no flash has been touched", said)
+        self.assertEqual(self.entry(m), before)
+        self.assertEqual(len(m.sewing.records), 0)
+        self.assertEqual(m.resets, 0)
+
     def test_a_jump_that_goes_nowhere_says_so_and_puts_the_entry_back(self):
         path = self.write_dump("source.bin", dump_with(data=body(2, 0x100)))
         m = self.machine(powered=False)
@@ -1052,11 +1379,6 @@ class Staged(Base):
 # ---- what the flash says it is ----------------------------------------------
 
 class FlashId(Base):
-    def power_cycle_shortly(self, m, delay=0.8):
-        t = threading.Timer(delay, m.power_on)
-        t.daemon = True
-        t.start()
-        return t
 
     def test_the_rom_code_follows_the_rom_including_its_fall_through(self):
         code = flashtool.rom_flash_code
@@ -1152,6 +1474,557 @@ class FlashId(Base):
         m = self.machine(powered=True)
         said = self.fails(self.run_tool(m, "flashid", "--bank=zz", "-w", "2"))
         self.assertIn("two hex digits", said)
+
+
+# ---- the map the loader needs, measured rather than argued about -----------
+
+class RamProbe(Base):
+    """`ramprobe`, which exists because reasoning about this part's RAM map
+    was wrong twice: H'FFF000 from a figure of 4K, then H'FFF800 from the
+    reconstruction's boot.ld, and the machine refused both on their first
+    byte. The chip has 512 bytes at H'FFFD10 and the boot ROM has nearly all
+    of them, so the staged loader has to live in external RAM -- and where
+    that is, nothing in the repository says.
+    """
+
+
+    def both(self, r):
+        """Its map goes to stdout and its progress to stderr."""
+        self.assertEqual(r.returncode, 0,
+                         "exit %d\n%s" % (r.returncode, r.stderr.decode()))
+        return r.stdout.decode() + r.stderr.decode()
+
+    def test_it_finds_where_the_machine_answers_and_where_it_does_not(self):
+        """The fake answers in area 1 from H'100000 up, and not below it."""
+        m = self.machine(powered=False)
+        self.power_cycle_shortly(m)
+        said = self.both(self.run_tool(m, "ramprobe", "--first", "0FFF00",
+                                       "--last", "100300", "--step", "100",
+                                       "-w", "20"))
+        self.assertIn("H'0FFF00  -", said)
+        for addr in ("H'100000", "H'100100", "H'100200", "H'100300"):
+            self.assertIn("%s  writable" % addr, said)
+        # Four steps of H'100 that answer are one run of a kilobyte, not
+        # four runs of a byte: what is being mapped is the step.
+        self.assertIn("H'100000 to H'1003FF", said)
+        self.assertNotIn("(one step)", said)
+        # It crosses a bank boundary, so it says what it is about to touch.
+        self.assertIn("writes one byte into every step", said)
+        self.assertEqual(m.resets, 1, "nothing was written, so it restarts")
+
+    def test_a_sweep_inside_one_bank_does_not_warn_about_the_bus(self):
+        """The caution is for a sweep across territory nothing has
+        identified, not for a look at somewhere already known to be RAM.
+        """
+        m = self.machine(powered=False)
+        self.power_cycle_shortly(m)
+        said = self.both(self.run_tool(m, "ramprobe", "--first", "100000",
+                                       "--last", "100300", "--step", "100",
+                                       "-w", "20"))
+        self.assertNotIn("writes one byte into every step", said)
+        self.assertIn("H'100000 to H'1003FF", said)
+
+    def test_a_gap_breaks_a_run_and_a_lone_step_is_named_as_one(self):
+        m = self.machine(powered=False)
+        # A hole in the middle of area 1, the width of one step.
+        m.sewing.ram = [(0x100000, 0x1000FF), (0x100200, 0x1002FF)]
+        self.power_cycle_shortly(m)
+        said = self.both(self.run_tool(m, "ramprobe", "--first", "100000",
+                                       "--last", "100300", "--step", "100",
+                                       "-w", "20"))
+        self.assertIn("H'100100  -", said)
+        self.assertIn("H'100000 to H'1000FF  (one step)", said)
+        self.assertIn("H'100200 to H'1002FF  (one step)", said)
+
+    def test_nothing_answering_is_said_plainly(self):
+        m = self.machine(powered=False)
+        m.sewing.ram = []
+        self.power_cycle_shortly(m)
+        said = self.both(self.run_tool(m, "ramprobe", "--first", "100000",
+                                       "--last", "100100", "--step", "100",
+                                       "-w", "20"))
+        self.assertIn("nothing between H'100000 and H'100100", said)
+        self.assertNotIn("writable at step", said)
+
+    def test_a_probe_leaves_every_byte_as_it_found_it(self):
+        """The point of reading first and restoring in a finally: this is
+        run against a machine whose memory may be holding something.
+        """
+        m = self.machine(powered=False)
+        at = [0x100000, 0x100100, 0x100200]
+        for n, addr in enumerate(at):
+            m.sewing.mem.fixed[addr] = 0x10 + n
+        self.power_cycle_shortly(m)
+        self.both(self.run_tool(m, "ramprobe", "--first", "100000",
+                                "--last", "100200", "--step", "100",
+                                "-w", "20"))
+        for n, addr in enumerate(at):
+            self.assertEqual(m.sewing.peek(addr), 0x10 + n,
+                             "H'%06X came back as something else" % addr)
+        self.assertNotIn(flashtool.PROBE_BYTES[0],
+                         [m.sewing.peek(a) for a in at])
+
+    def test_the_on_chip_registers_are_never_written(self):
+        m = self.machine(powered=False)
+        self.power_cycle_shortly(m)
+        said = self.both(self.run_tool(m, "ramprobe", "--first", "FFFE00",
+                                       "--last", "FFFFFF", "--step", "40",
+                                       "-w", "20"))
+        self.assertIn("left alone", said)
+        self.assertIn("H'%06X" % flashtool.REGISTERS_FIRST, said)
+        for addr in range(flashtool.REGISTERS_FIRST, 0x1000000, 0x40):
+            self.assertNotIn("H'%06X  " % addr, said,
+                             "a register was probed")
+
+    def test_a_range_with_nothing_in_it_is_refused_before_the_link(self):
+        said = self.fails(self.run_tool(None, "ramprobe", "--first", "100300",
+                                        "--last", "100000"))
+        self.assertIn("--last is before --first", said)
+
+    def test_a_step_of_zero_is_refused(self):
+        said = self.fails(self.run_tool(None, "ramprobe", "--step", "0"))
+        self.assertIn("--step is at least 1", said)
+
+    def test_a_range_wholly_inside_the_registers_is_refused(self):
+        said = self.fails(self.run_tool(None, "ramprobe", "--first", "FFFF20",
+                                        "--last", "FFFFFF", "--step", "10"))
+        self.assertIn("nothing to probe", said)
+        self.assertIn("on-chip registers", said)
+
+    def test_runs_are_steps_apart_and_not_bytes_apart(self):
+        """The arithmetic on its own, because the sweep that shows it up is
+        the slow one: a whole bank at step H'100 is 256 round trips.
+        """
+        at_a_byte = [(0x100000, True), (0x100001, True), (0x100003, True)]
+        self.assertEqual(flashtool.runs(at_a_byte, 1),
+                         [(0x100000, 0x100001, 2), (0x100003, 0x100003, 1)])
+        by_pages = [(0x100000, True), (0x100100, True), (0x100200, False),
+                    (0x100300, True)]
+        self.assertEqual(flashtool.runs(by_pages, 0x100),
+                         [(0x100000, 0x1001FF, 2), (0x100300, 0x1003FF, 1)])
+        self.assertEqual(flashtool.runs([], 0x10000), [])
+        self.assertEqual(flashtool.runs([(0, False)], 0x10000), [])
+
+
+# ---- the one-time door into RAM ---------------------------------------------
+
+class OpenEntry(Base):
+    """`openentry`, which exists because of what the bench did to the first
+    run that got as far as the entry patch.
+
+    The loader went into RAM at H'101000 and read back byte for byte, and
+    then 'M' refused bank H'20: the application flash is not the Atmel
+    H'1F/H'A4 part its page programmer is written for. That was already
+    known about the machine -- it is why burnapp uses 'PB' -- and 'M' is
+    still the only command in this ROM that writes fewer bytes than a whole
+    page.
+
+    There is no way round it that does not go through flash. The boot ROM
+    has five indirect jumps and not one reads an address out of RAM. So the
+    four bytes cost a 64K sector, and this is the command that pays it,
+    once, with the sector rebuilt from a dump of the same machine.
+    """
+
+
+    def sector(self, door=0x2003A4, boot=0x200200):
+        """A 64K app sector: an entry table, then code all the way out.
+
+        Full of content on purpose. A sector that were mostly H'FF would
+        read the same whether 256 pages went back or one did, and the whole
+        point of this command is that it has to be all of them.
+        """
+        head = struct.pack(">II", boot, door)
+        return head + body(5, 0x10000 - len(head))
+
+    def amd_part(self, m):
+        """Bank H'20 as the bench found it: H'04 H'AD, which the ROM makes
+        code H'08. Not the A4 part, so 'M' refuses the bank; in the 6-to-9
+        range, so 'PB' sends it to download_stream_amd, which erases a 64K
+        sector at a bank boundary and polls nothing between bytes."""
+        m.sewing.devices[0x20] = (0x04, 0xAD)
+
+    def holding(self, m, sector):
+        """The machine holding what the dump says it holds."""
+        for i, b in enumerate(sector):
+            m.sewing.mem.fixed[APP_FIRST + i] = b
+
+    def longword(self, m, addr):
+        return struct.unpack(
+            ">I", bytes(m.sewing.mem[addr + i] for i in range(4)))[0]
+
+    def test_the_sector_is_rewritten_with_the_door_pointing_at_ram(self):
+        """The whole of it: erase, 256 pages back, four bytes different."""
+        sector = self.sector()
+        path = self.write_dump("dump.bin", dump_with(app=sector))
+        m = self.machine(powered=False)
+        self.amd_part(m)
+        self.holding(m, sector)
+        self.power_cycle_shortly(m)
+        self.ok(self.run_tool(m, "openentry", path, "--yes", "-w", "20"))
+        self.assertEqual(self.longword(m, 0x200004), flashtool.LOADER_ADDR,
+                         "H'200004 should point at the loader")
+        self.assertEqual(self.longword(m, 0x200000), 0x200200,
+                         "the longword the machine boots from must not move")
+        # The erase took the whole 64K, so every byte of it had to be sent
+        # back -- including the last, which a one-page download would have
+        # left as H'FF.
+        want = flashtool.entry_patched(sector, flashtool.LOADER_ADDR)
+        got = bytes(m.sewing.mem[APP_FIRST + i] for i in range(0x10000))
+        self.assertEqual(got, want, "the sector should be back as it was, "
+                                    "bar the four bytes")
+        self.assertEqual(len(m.sewing.pages), 0x10000,
+                         "all 256 pages should have been sent")
+        self.assertEqual(m.sewing.page_base, APP_FIRST)
+        self.assertEqual(m.resets, 1)
+
+    def test_it_says_the_door_stays_open(self):
+        sector = self.sector()
+        path = self.write_dump("dump.bin", dump_with(app=sector))
+        m = self.machine(powered=False)
+        self.amd_part(m)
+        self.holding(m, sector)
+        self.power_cycle_shortly(m)
+        r = self.run_tool(m, "openentry", path, "--yes", "-w", "20")
+        said = self.ok(r) + r.stderr.decode()
+        self.assertIn("H'04 H'AD", said)
+        self.assertIn("the door is open and stays open", said)
+        self.assertIn("H'200000", said, "and why leaving it is harmless")
+        self.assertIn("H'101000", said)
+
+    def test_a_dump_that_is_not_this_machine_is_refused_on_the_sum(self):
+        """The guard that matters most: the sector is programmed back from
+        the file, so the file has to be this machine's. One 'L' says.
+        """
+        sector = self.sector()
+        other = self.sector(boot=0x201111)      # a different machine's
+        path = self.write_dump("dump.bin", dump_with(app=other))
+        m = self.machine(powered=False)
+        self.amd_part(m)
+        self.holding(m, sector)
+        self.power_cycle_shortly(m)
+        said = self.fails(self.run_tool(m, "openentry", path, "--yes",
+                                        "-w", "20"))
+        self.assertIn("matches neither", said)
+        self.assertIn("Nothing was written", said)
+        self.assertIn("Leave FILE off altogether", said)
+        self.assertEqual(self.longword(m, 0x200000), 0x200200,
+                         "nothing should have been touched")
+        self.assertEqual(len(m.sewing.pages), 0)
+
+    def test_the_a4_part_does_not_need_a_sector_erased(self):
+        """Bank H'20 answering H'1F/H'A4 means 'M' writes the four bytes and
+        burndata does it itself; erasing 64K would be gratuitous."""
+        sector = self.sector()
+        path = self.write_dump("dump.bin", dump_with(app=sector))
+        m = self.machine(powered=False)
+        self.holding(m, sector)                 # devices[0x20] stays A4
+        self.power_cycle_shortly(m)
+        said = self.fails(self.run_tool(m, "openentry", path, "--yes",
+                                        "-w", "20"))
+        self.assertIn("burndata", said)
+        self.assertIn("no sector needs erasing", said)
+        self.assertEqual(len(m.sewing.pages), 0)
+
+    def test_a_bank_pb_cannot_write_has_no_door_at_all(self):
+        sector = self.sector()
+        path = self.write_dump("dump.bin", dump_with(app=sector))
+        m = self.machine(powered=False)
+        del m.sewing.devices[0x20]
+        self.holding(m, sector)
+        self.power_cycle_shortly(m)
+        said = self.fails(self.run_tool(m, "openentry", path, "--yes",
+                                        "-w", "20"))
+        self.assertIn("no way to point H'200004 anywhere", said)
+        self.assertIn("cannot be reached on this machine", said)
+        self.assertEqual(len(m.sewing.pages), 0)
+
+    def test_a_machine_whose_door_is_already_open_writes_nothing(self):
+        """Run twice and the second one is a sum and a read, no erase. The
+        sector is already this dump with the four bytes changed, and
+        erasing it again to arrive at the same place would be gratuitous.
+        """
+        sector = self.sector()
+        path = self.write_dump("dump.bin", dump_with(app=sector))
+        m = self.machine(powered=False)
+        self.amd_part(m)
+        self.holding(m, flashtool.entry_patched(sector,
+                                                flashtool.LOADER_ADDR))
+        self.power_cycle_shortly(m)
+        r = self.run_tool(m, "openentry", path, "--yes", "-w", "20")
+        said = self.ok(r) + r.stderr.decode()
+        self.assertIn("the door is open and there is nothing to write", said)
+        self.assertIn("H'101000", said)
+        self.assertEqual(len(m.sewing.pages), 0, "no page should be sent")
+        self.assertEqual(m.resets, 1)
+
+    def test_a_sector_matching_neither_needs_retry_and_says_so(self):
+        """The hole the sum guard would otherwise leave: a write that failed
+        part way leaves the sector matching neither the dump nor the dump
+        patched, which is exactly when it most needs writing again.
+        """
+        sector = self.sector()
+        half = bytearray(flashtool.entry_patched(sector,
+                                                 flashtool.LOADER_ADDR))
+        half[0x8000:] = b"\xFF" * (0x10000 - 0x8000)   # erased, not written
+        path = self.write_dump("dump.bin", dump_with(app=sector))
+        m = self.machine(powered=False)
+        self.amd_part(m)
+        self.holding(m, bytes(half))
+        self.power_cycle_shortly(m)
+        said = self.fails(self.run_tool(m, "openentry", path, "--yes",
+                                        "-w", "20"))
+        self.assertIn("matches neither", said)
+        self.assertIn("--retry is for that one case", said)
+        self.assertEqual(len(m.sewing.pages), 0)
+
+        # And with --retry it goes in, and the sector comes good.
+        m2 = self.machine(powered=False)
+        self.amd_part(m2)
+        self.holding(m2, bytes(half))
+        self.power_cycle_shortly(m2)
+        r = self.run_tool(m2, "openentry", path, "--retry", "--yes",
+                          "-w", "20")
+        said = self.ok(r) + r.stderr.decode()
+        self.assertIn("--retry says to write it anyway", said)
+        want = flashtool.entry_patched(sector, flashtool.LOADER_ADDR)
+        got = bytes(m2.sewing.mem[APP_FIRST + i] for i in range(0x10000))
+        self.assertEqual(got, want)
+
+    def test_it_runs_at_19200_unless_told_otherwise(self):
+        """The 'PB' path for this part polls nothing between bytes, and this
+        is the sector the machine boots from, so the rate is the cautious
+        one by default rather than the fastest.
+        """
+        sector = self.sector()
+        path = self.write_dump("dump.bin", dump_with(app=sector))
+        m = self.machine(powered=False)
+        self.amd_part(m)
+        self.holding(m, sector)
+        self.power_cycle_shortly(m)
+        r = self.run_tool(m, "openentry", path, "--yes", "-w", "20")
+        said = self.ok(r) + r.stderr.decode()
+        self.assertIn("staying at 19200", said)
+        self.assertIn("the rate the boot ROM comes up at", said)
+        self.assertIn("polls the device nothing in", said)
+        # 19200 is DEFAULT_RATE, so there is no rate change to go wrong.
+        self.assertNotIn("could not move to", said)
+
+    # ---- with no FILE at all, which is how it is meant to be run --------
+
+    def test_with_no_file_the_sector_is_read_off_the_machine(self):
+        """The usual way round, and the one the bench forced.
+
+        `openentry v1machineimage.bin` was refused on the sum: the machine's
+        bank H'20 summed to H'005BCACA and the dump to H'0058B782. The dump
+        was taken before the machine was burned, so it is not what the
+        machine holds, and the guard was right.
+
+        But the sector that has to go back is the machine's own sector with
+        four bytes changed, and the machine can be read. The dump was only
+        ever a proxy for it. So with no FILE the 64K is read back, checked
+        against the ROM's own sum over the same range, patched, and
+        programmed -- and no file can be the wrong one because no file is
+        involved.
+        """
+        sector = self.sector(door=0x2003A4, boot=0x200200)
+        m = self.machine(powered=False)
+        self.amd_part(m)
+        self.holding(m, sector)
+        self.power_cycle_shortly(m)
+        r = self.run_tool(m, "openentry", "--yes", "-w", "20")
+        said = self.ok(r) + r.stderr.decode()
+        self.assertIn("reading H'200000", said)
+        self.assertIn("256 pages", said)
+        self.assertIn("the machine's own sector", said)
+        want = flashtool.entry_patched(sector, flashtool.LOADER_ADDR)
+        got = bytes(m.sewing.mem[APP_FIRST + i] for i in range(0x10000))
+        self.assertEqual(got, want)
+        self.assertEqual(self.longword(m, 0x200004), flashtool.LOADER_ADDR)
+        self.assertEqual(self.longword(m, 0x200000), 0x200200,
+                         "the longword the machine boots from must not move")
+        self.assertEqual(len(m.sewing.pages), 0x10000,
+                         "all 256 pages should have gone back")
+        self.assertEqual(m.resets, 1)
+
+    def test_the_sector_is_saved_before_the_erase_and_loads_again(self):
+        """Where the machine's own sector lives while the write happens.
+
+        With no FILE it is read into this process and nowhere else. Between
+        the erase and the last page the machine holds neither the old sector
+        nor the new one, so if the process ended there the only copy of the
+        application would end with it. It goes to a file first, and that
+        file has to be one this same command will take back.
+        """
+        sector = self.sector()
+        m = self.machine(powered=False)
+        self.amd_part(m)
+        self.holding(m, sector)
+
+        # The order is the point: the file has to be there before the erase,
+        # not merely by the time the run ends.
+        at_erase = []
+        erase = m.sewing.erase_sector
+
+        def watched(addr):
+            at_erase.append(sorted(f for f in os.listdir(self.dir)
+                                   if f.startswith("bank20-before-")))
+            return erase(addr)
+
+        m.sewing.erase_sector = watched
+        self.power_cycle_shortly(m)
+        r = self.run_tool(m, "openentry", "--yes", "-w", "20")
+        said = self.ok(r) + r.stderr.decode()
+        kept = [f for f in os.listdir(self.dir)
+                if f.startswith("bank20-before-openentry-")]
+        self.assertEqual(len(kept), 1, "the sector should have been saved")
+        path = os.path.join(self.dir, kept[0])
+        self.assertIn(kept[0], said, "and the run should say where")
+        with open(path, "rb") as f:
+            saved = f.read()
+        self.assertEqual(saved, sector,
+                         "what was saved is what the machine held")
+        self.assertEqual(at_erase, [kept],
+                         "the file should already exist when the erase runs")
+
+        # And it loads again. By now the machine differs from it by the four
+        # bytes this run wrote, which is what --retry is for -- and what the
+        # file then says is that there is nothing left to do.
+        before = len(m.sewing.pages)
+        # Its own power cycle: the first run restarted the machine, and
+        # waiting to catch that announce rather than a fresh one is a race.
+        self.power_cycle_shortly(m)
+        r = self.run_tool(m, "openentry", path, "--retry", "--yes", "-w", "20")
+        said = self.ok(r) + r.stderr.decode()
+        self.assertIn("the door is open", said)
+        self.assertEqual(len(m.sewing.pages), before,
+                         "and nothing is written a second time")
+        self.assertEqual(self.longword(m, 0x200004), flashtool.LOADER_ADDR)
+
+    def test_a_dump_of_the_wrong_size_says_both_sizes_it_takes(self):
+        path = self.write_dump("half.bin", b"\xFF" * 0x8000)
+        said = self.fails(self.run_tool(None, "openentry", path))
+        self.assertIn("65536", said)
+        self.assertIn("16777216", said)
+
+    def test_the_prompt_says_the_sector_is_the_machines_own(self):
+        """What is being written is worth being exact about in the one
+        question asked before 64K of the boot sector is erased."""
+        sector = self.sector()
+        m = self.machine(powered=False)
+        self.amd_part(m)
+        self.holding(m, sector)
+        self.power_cycle_shortly(m)
+        said = self.fails(self.run_tool(m, "openentry", "-w", "20"))
+        self.assertIn("the machine's own sector", said)
+        self.assertIn("read back a moment ago", said)
+        self.assertIn("needs confirming", said)
+        self.assertEqual(len(m.sewing.pages), 0,
+                         "an unanswered question writes nothing")
+
+    def test_a_read_the_rom_sum_contradicts_writes_nothing(self):
+        """A link error the read itself cannot see.
+
+        The pages come back over a serial line with no check of its own
+        beyond the ROM's 'O'. A byte that arrives wrong arrives silently,
+        and the sector would then be programmed back with that byte in it
+        -- which, over the application, is worse than not running at all.
+        So the ROM sums the same range internally and the two have to
+        agree. Here one byte of one page comes back flipped.
+        """
+        sector = self.sector()
+        m = self.machine(powered=False)
+        self.amd_part(m)
+        self.holding(m, sector)
+        m.sewing.lie_at = APP_FIRST + 0x4007
+        self.power_cycle_shortly(m)
+        said = self.fails(self.run_tool(m, "openentry", "--yes", "-w", "20"))
+        self.assertIn("came back over the link sum to", said)
+        self.assertIn("not to be trusted", said)
+        self.assertIn("--usebaud=19", said)
+        self.assertEqual(len(m.sewing.pages), 0,
+                         "nothing should have been programmed")
+        got = bytes(m.sewing.mem[APP_FIRST + i] for i in range(0x10000))
+        self.assertEqual(got, sector, "and nothing should have moved")
+
+    def test_with_no_file_an_open_door_is_found_by_reading_it(self):
+        sector = self.sector(door=flashtool.LOADER_ADDR)
+        m = self.machine(powered=False)
+        self.amd_part(m)
+        self.holding(m, sector)
+        self.power_cycle_shortly(m)
+        r = self.run_tool(m, "openentry", "--yes", "-w", "20")
+        said = self.ok(r) + r.stderr.decode()
+        self.assertIn("already reads H'101000", said)
+        self.assertIn("nothing to write", said)
+        self.assertEqual(len(m.sewing.pages), 0)
+        self.assertEqual(m.resets, 1)
+
+    def test_a_dump_that_already_names_the_loader_has_nothing_to_do(self):
+        sector = self.sector(door=flashtool.LOADER_ADDR)
+        path = self.write_dump("dump.bin", dump_with(app=sector))
+        said = self.fails(self.run_tool(None, "openentry", path, "--yes"))
+        self.assertIn("nothing to change", said)
+        self.assertIn("burndata", said)
+
+    def test_an_open_door_means_the_burn_writes_no_flash_to_reach_it(self):
+        """What openentry is for. The data flash is written through the
+        loader with bank H'20 never touched: no 'M', no page download, and
+        the entry table byte for byte as it was.
+        """
+        want = body(2, 0x200)
+        sector = self.sector(door=flashtool.LOADER_ADDR)
+        path = self.write_dump("source.bin", dump_with(app=sector, data=want))
+        m = self.machine(powered=False)
+        self.amd_part(m)                # 'M' would refuse this bank
+        self.holding(m, sector)
+        del m.sewing.devices[0x50]      # the data flash answers nothing
+        self.power_cycle_shortly(m)
+        before = bytes(m.sewing.mem[APP_FIRST + i] for i in range(0x10000))
+        r = self.run_tool(m, "burndata", path, "--trim", "--yes", "-w", "20")
+        said = self.ok(r) + r.stderr.decode()
+        self.assertIn("already points at H'101000", said)
+        self.assertIn("no flash is written to reach the loader", said)
+        self.assertNotIn("pointing H'200004 at the loader", said)
+        self.assertNotIn("putting H'200004 back", said)
+        # The data flash went in through the loader.
+        self.assertEqual(m.sewing.records[0][0], DATA_FIRST)
+        self.assertEqual(bytes(m.sewing.mem[DATA_FIRST + i]
+                               for i in range(len(want))), want)
+        # And bank H'20 was not written at all.
+        after = bytes(m.sewing.mem[APP_FIRST + i] for i in range(0x10000))
+        self.assertEqual(after, before, "no byte of bank H'20 should move")
+        self.assertEqual(len(m.sewing.pages), 0, "no page download happened")
+
+    def test_a_door_open_at_another_address_says_which(self):
+        """The loader has to be where 'G' will jump, so a door pointing
+        somewhere else in RAM is a mismatch to be named, not worked around.
+        """
+        sector = self.sector(door=0x105000)
+        path = self.write_dump("source.bin", dump_with(data=body(2, 0x100)))
+        m = self.machine(powered=False)
+        self.amd_part(m)
+        self.holding(m, sector)
+        del m.sewing.devices[0x50]
+        self.power_cycle_shortly(m)
+        said = self.fails(self.run_tool(m, "burndata", path, "--trim",
+                                        "--yes", "-w", "20"))
+        self.assertIn("H'105000", said)
+        self.assertIn("--loader-addr 105000", said)
+        self.assertIn("Nothing has been written", said)
+        self.assertEqual(len(m.sewing.records), 0)
+
+    def test_the_shut_door_names_openentry_as_the_way_through(self):
+        path = self.write_dump("source.bin", dump_with(data=body(2, 0x100)))
+        m = self.machine(powered=False)
+        self.amd_part(m)
+        del m.sewing.devices[0x50]
+        self.power_cycle_shortly(m)
+        said = self.fails(self.run_tool(m, "burndata", path, "--trim",
+                                        "--yes", "-w", "20"))
+        self.assertIn("openentry", said)
+        self.assertIn("five indirect jumps", said)
+        self.assertIn("paid once", said)
+        self.assertNotIn("writing the 194-byte loader", said)
 
 
 if __name__ == "__main__":

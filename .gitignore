@@ -60,3 +60,11 @@ bernina_artista180/applicationv1/.asmcache/
 # v5merged.bin still says NMMV03.01, so it predates applicationv5 and is
 # not that tree's image despite the name.
 *merged*.bin
+
+# Read off a machine rather than built here: the 64K bank H'20 that
+# bernina180flashtool openentry saves before erasing a boot sector, and the
+# region copies taken with downloadimage --region before writing one. Each
+# belongs to the machine it came off -- it is the only copy of that
+# machine's own data -- and is written wherever the command was run from.
+bank20-before-openentry-*.bin
+*-before.bin

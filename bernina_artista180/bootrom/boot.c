@@ -941,8 +941,16 @@ static void download_stream_amd(u32 addr)
  * NOTE: the original writes every byte of the page to the same address --
  * the destination is never advanced inside the loop, only by a page at the
  * end of it. Reproduced as it stands, because this is what the ROM does,
- * but it means this path cannot ever have worked. It is unreachable on this
- * machine, whose flash identifies as the A4 part.
+ * but it means this path cannot ever have worked.
+ *
+ * It was noted here as unreachable, on the grounds that the machine's flash
+ * identifies as the A4 part. That is not so, and the part has since been
+ * read: bank H'20 answers H'04 H'AD, and so does bank H'3E, which
+ * rom_flash_code makes H'08 -- download_stream_amd, not this. So this path
+ * is unreachable on that machine after all, but for the other reason, and
+ * on a machine whose flash did answer H'1F H'13 it would be reached and
+ * would not work. bernina180flashtool refuses code H'02 outright rather
+ * than find that out by running it.
  */
 static void download_stream_atmel13(u32 addr)
 {
