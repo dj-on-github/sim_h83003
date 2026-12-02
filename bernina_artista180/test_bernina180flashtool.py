@@ -19,10 +19,12 @@ the region arithmetic and every refusal are what is covered.
 
 import importlib.util
 import os
+import select
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -94,6 +96,58 @@ class FlashRom(harness.Rom):
 harness.Rom = FlashRom
 
 
+class StrictMachine(harness.Machine):
+    """The machine, with the one-character receive register modelled.
+
+    The SCI holds one character. A host that writes a second before the
+    first has been echoed overruns it, and the machine answers '!', a line
+    error -- which is why every character of every operand waits on its echo.
+
+    Measured on a real 180: "RF?" written in one go gets '!' every time, and
+    the same three characters sent one at a time get "RF?" every time. The
+    fake echoed anything it was given, so a probe that wrote the three
+    together passed here and found nothing on the bench.
+
+    This is harness.Machine._loop with the chunk length checked. A chunk of
+    more than one byte can only mean the host ran ahead of the echo.
+    """
+
+    def __init__(self, *args, **kw):
+        self.overruns = 0
+        super().__init__(*args, **kw)
+
+    def _loop(self):
+        while not self.stop:
+            now = time.monotonic()
+            due = [q for q in self.pending if q[0] <= now]
+            self.pending = [q for q in self.pending if q[0] > now]
+            for _, action in due:
+                action()
+            h = self.handshake
+            if h is not None and now > h[2]:
+                self.handshake = None
+                if h[1] == "boot":
+                    self._send(b"N")
+                    self.mode = "app"
+                else:
+                    self.rate = 19200
+                    self._announce(None, 3.0, False)
+            r, _, _ = select.select([self.master], [], [], 0.01)
+            if r:
+                try:
+                    data = os.read(self.master, 4096)
+                except OSError:
+                    continue
+                if (len(data) > 1 and self.mode != "off"
+                        and self.host_rate() == self.rate):
+                    self.overruns += 1
+                    self.log.extend(data)
+                    self._send(b"!")        # a line error, and the rest lost
+                    continue
+                for c in data:
+                    self._byte(c)
+
+
 # ---- the tool, imported for its own small pieces ----------------------------
 
 def load_tool_module():
@@ -136,7 +190,7 @@ class Base(unittest.TestCase):
             m.close()
 
     def machine(self, **kw):
-        m = harness.Machine(**kw)
+        m = StrictMachine(**kw)
         self.machines.append(m)
         return m
 
@@ -265,6 +319,32 @@ class Probe(Base):
         self.assertIn("SRMV01.00", said)
         self.assertIn("PC card             present", said)
         self.assertFalse(m.bridged, "the module session should be closed")
+
+    def test_probe_never_runs_ahead_of_an_echo(self):
+        m = self.machine()
+        self.ok(self.run_tool(m, "probe"))
+        self.assertEqual(m.overruns, 0,
+                         "every character has to wait on its echo; a block "
+                         "write overruns the machine and it answers '!'")
+
+    def test_a_block_write_is_an_overrun(self):
+        """Both halves of what the real 180 did, so the model above is not
+        wishful: three characters at once get '!', one at a time get "RF?"."""
+        m = self.machine()
+        port = flashtool.PosixPort(m.port, 19200)
+        try:
+            port.flush_input()
+            port.write(b"RF?")
+            self.assertEqual(port.read(8, 1.0), b"!")
+            self.assertEqual(m.overruns, 1)
+            echoed = b""
+            for ch in b"RF?":
+                port.write(bytes([ch]))
+                echoed += port.read(1, 1.0)
+            self.assertEqual(echoed, b"RF?")
+            self.assertEqual(m.overruns, 1, "one at a time does not overrun")
+        finally:
+            port.close()
 
     def test_probe_says_when_there_is_no_module(self):
         m = self.machine(module=False)

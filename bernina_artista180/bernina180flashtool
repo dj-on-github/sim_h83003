@@ -336,10 +336,10 @@ class Link(object):
                             % (what, len(got), count))
         return got
 
-    def put_echoed(self, ch, what):
+    def put_echoed(self, ch, what, timeout=2.0):
         """One character, and the machine's echo of it."""
         self.send(ch)
-        got = self.recv(1, 2.0)
+        got = self.recv(1, timeout)
         if not got:
             raise LinkError("%s: sent %r and nothing came back" % (what, ch))
         if got != ch.encode("ascii"):
@@ -361,20 +361,44 @@ class Link(object):
                 return
 
     def resync(self):
-        """A read abandoned by a non-hex character: back to idle."""
-        self.send("RF?")
-        self.quiet()
+        """A read abandoned by a non-hex character: back to idle.
+
+        One character at a time, like everything else. "RF?" written in one
+        go overruns the machine (see [alive]).
+        """
+        self.quiet(settle=0.05, limit=1.0)
+        for ch in "RF?":
+            try:
+                self.put_echoed(ch, "resync", timeout=1.0)
+            except LinkError:
+                pass            # best effort: the caller has a real error
+        self.quiet(settle=0.05, limit=0.5)
 
     def alive(self, timeout=0.4):
-        """Whether anything is answering, and in step."""
-        self.port.flush_input()
-        self.send("RF?")
-        got = self.recv(3, timeout)
-        if got != b"RF?":
-            self.quiet()
-            return False
-        self.quiet()
-        return True
+        """Whether anything is answering, and in step.
+
+        The three characters go out one at a time, each waiting on its echo.
+        Written as one three-byte block they overrun the SCI's one-character
+        receive register, and the machine answers '!' -- a line error -- which
+        looks exactly like a machine that is not there. Measured on a real
+        180: "RF?" in one write gets '!' every time, and one character at a
+        time gets "RF?" every time.
+
+        A line error is also reported once and then cleared, so a single '!'
+        from something latched before the port was opened is not taken as an
+        answer of no.
+        """
+        for _ in range(2):
+            self.quiet(settle=0.05, limit=0.5)
+            self.port.flush_input()
+            try:
+                for ch in "RF?":
+                    self.put_echoed(ch, "probe", timeout=timeout)
+                return True
+            except LinkError:
+                continue
+        self.quiet(settle=0.05, limit=0.5)
+        return False
 
     # ---- reading
 
@@ -661,9 +685,18 @@ def change_rate(link, baud, running):
 # ---- the embroidery module --------------------------------------------------
 
 def parse_identity(raw):
-    """The identity block: NUL-separated version, language, vendor, date."""
+    """The identity block: NUL-separated version, language, vendor, date.
+
+    The strings stop at the flash's erased filler, and what lies past it is
+    whatever the image has there -- code, in a module's case, which would
+    otherwise come out as a field of its printable bytes.
+    """
+    raw = bytes(raw)
+    end = raw.find(b"\xFF")
+    if end >= 0:
+        raw = raw[:end]
     fields = []
-    for part in bytes(raw).split(b"\x00"):
+    for part in raw.split(b"\x00"):
         text = "".join(chr(b) for b in part if 32 <= b < 127).strip()
         if text:
             fields.append(text)
