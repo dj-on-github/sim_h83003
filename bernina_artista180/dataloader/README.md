@@ -317,21 +317,31 @@ recovery.
 
 `--bank` is what avoids that. It writes one 64K bank of a region, which is
 the smallest thing `PB` can be pointed at anyway, and on
-`download_stream_amd` it is also the unit erased. The application region of
-this machine divides up like this:
+`download_stream_amd` it is also the unit erased.
 
-| banks | what |
-| --- | --- |
-| H'20 to H'23 | code, ending H'23C97B |
-| H'24 to H'27 | blank |
-| H'28 to H'3E | pattern data, ending H'3ED1F5 |
-| H'3F | blank |
+**Rehearse with the bank's own content, read off the machine first.** This
+was got wrong here, and it cost something that cannot be got back:
 
-So H'3E is the bank to try: content all through it, the last of the pattern
-data, and as far from the code and the entry table as anything with content
-in it. The same erase, the same 256 pages, the same unpolled byte-at-a-time
-program -- and if it goes wrong the cost is the tail of the embroidery
-patterns and a rerun of the same command, not the ability to start.
+    bernina180flashtool downloadimage app-before.bin --region app
+    bernina180flashtool burnapp app-before.bin --bank=XX --usebaud=19
+
+Writing a bank's own bytes back over themselves exercises every part of the
+path -- the erase, all 256 pages, the unpolled byte-at-a-time program, the
+sum afterwards -- and if it fails, what is in the bank afterwards is what
+should be there anyway, with the file on the disk to write again.
+
+What was actually done was `burnapp v1machineimage.bin --bank=3E`, chosen
+while that dump was believed to be this machine's. It is not: against the
+machine's own application, read off it afterwards, `v1machineimage.bin`
+agrees on about 5% of the bytes of every bank with content in it -- noise,
+a different firmware generation. So bank H'3E of this machine now holds
+that image's bank H'3E, its own 53KB is gone, and no file anywhere holds a
+copy: a code page from bank H'20 and a data page from bank H'3D appear in
+none of the three dumps to hand.
+
+`openentry`'s sum check caught the same mistake a few hours later, on the
+sector that mattered, and the thing not done then was to look back at the
+bank already written on the strength of the same wrong belief.
 
 A blank bank is refused rather than written, because programming H'FF over
 an erased sector proves nothing.
@@ -348,7 +358,8 @@ an erased sector proves nothing.
     sent in 42s
     checksum H'0059A096 matches
 
-Three things out of that, all of them previously assumptions:
+Four things out of that. Three were assumptions until then; the fourth is
+what it cost.
 
 **`PB` works on this machine.** The sector erase, all 256 pages, and the
 byte-at-a-time program with no poll between bytes -- and the machine's own
@@ -363,6 +374,38 @@ answered H'04 H'AD, the same as bank H'20. That is why the ROM can issue
 its unlock at bank+H'5555 and why `PB` takes a bank number at all: the part
 decodes only the low address lines for commands, so every bank of it is
 reachable the same way.
+
+**And bank H'3E of this machine is now another machine's.** See above. The
+sum matching was taken as the rehearsal succeeding, which it was; what the
+sum matching cannot tell you is whether the bytes it matches are the ones
+that belong there.
+
+## What the application holds
+
+Read off the machine, 2 MiB, after all of the above:
+
+| banks | what |
+| --- | --- |
+| H'20 to H'24 | code, full to the last byte of H'24 |
+| H'25 | code, ending H'250AFD |
+| H'26 to H'27 | erased |
+| H'28 to H'2F | pattern data the index in data flash bank H'50 points into -- 4894 pointers, none above bank H'2F |
+| H'30 to H'3E | more data, nothing in that index referring to it |
+| H'3F | erased |
+
+The index is worth the care. Records are 24 bytes -- four longwords, then
+an eight-byte trailer of `00 28 00 00` and two 16-bit fields -- and reading
+the trailers as addresses is what first suggested that something pointed
+into bank H'3E. `00 3e 00 03` is record 62, field 3. The real pointers run
+from H'2E3932 up and stop inside bank H'2F.
+
+So whatever addressed bank H'30 to H'3E did not do it from there, and what
+bank H'3E was for is now unknown as well as gone.
+
+Bank H'20 read back as the `openentry` rescue file with three bytes
+different -- H'200005, H'200006 and H'200007, the longword going H'2003A4
+to H'101000 -- and summing to H'005BCA23. Several power cycles later, the
+door is as it was left.
 
 ## It works
 

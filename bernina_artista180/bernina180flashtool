@@ -2675,11 +2675,18 @@ run before, it is worth exercising somewhere harmless first:
     %(prog)s flashid
         what the part actually is, which decides whether any of the rest
         is possible
-    %(prog)s burnapp DUMP --bank=3E --usebaud=19
+    %(prog)s downloadimage app-before.bin --region app
+        first, because the rehearsal below writes a bank back over itself
+        and needs the bank's own bytes to do it with
+    %(prog)s burnapp app-before.bin --bank=XX --usebaud=19
         the same path -- sector erase, 256 pages, no poll between bytes --
-        on a bank of pattern data rather than the one holding the code and
-        the entry table. --usebaud=19 because burnapp otherwise raises the
-        link to 115200
+        on one bank away from the code and the entry table, written back
+        over itself: if it fails, what is in the bank is what belongs
+        there. NOT some other dump of a similar machine. Doing that here
+        replaced 53K of one machine's data with another's, and the sum
+        matched, because a sum says the write landed and not that the
+        bytes were the right ones. --usebaud=19 because burnapp otherwise
+        raises the link to 115200
     %(prog)s openentry
         the sector that matters, once, read off the machine and put back.
         No file: a file can be the wrong machine's, and the sector cannot.
