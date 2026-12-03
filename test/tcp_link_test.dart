@@ -153,4 +153,122 @@ void main() {
       await link.close();
     }, skip: dump.existsSync() ? false : 'needs the machine dump');
   });
+
+  // The dialling end exists for the embroidery-module simulator: the two
+  // simulators are separate processes, one of them has to go first, and
+  // whichever that is must not have to be the listener. So the thing worth
+  // testing is not that a dial works -- it is that it keeps working when
+  // the far end is not there yet.
+  group('dialling out', () {
+    test('connects to a listener and carries bytes both ways', () async {
+      final server = TcpLink();
+      await server.open(0, 19200);
+      final dialler = TcpLink();
+      expect(await dialler.connect('localhost', server.port, 19200), isNull);
+      expect(dialler.isOutbound, isTrue);
+      expect(dialler.host, 'localhost');
+      expect(dialler.isOpen, isTrue,
+          reason: 'open, even though it binds nothing');
+
+      expect(await until(() => dialler.isConnected && server.isConnected),
+          isTrue);
+
+      dialler.send([1, 2, 3]);
+      // drain() empties, so collect across pumps rather than in one go.
+      final atServer = <int>[];
+      expect(
+          await until(() {
+            atServer.addAll(server.drain());
+            return atServer.length >= 3;
+          }),
+          isTrue);
+      expect(atServer, [1, 2, 3]);
+
+      server.send([4, 5]);
+      final atDialler = <int>[];
+      expect(
+          await until(() {
+            atDialler.addAll(dialler.drain());
+            return atDialler.length >= 2;
+          }),
+          isTrue);
+      expect(atDialler, [4, 5]);
+
+      await dialler.close();
+      await server.close();
+    });
+
+    test('retries until the other end appears, whichever starts first',
+        () async {
+      // A port nothing is listening on. Found by binding one and letting it
+      // go, which is the only way to name a free port without guessing.
+      final probe = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      final port = probe.port;
+      await probe.close();
+
+      final dialler = TcpLink();
+      dialler.retryInterval = const Duration(milliseconds: 50);
+      expect(await dialler.connect('localhost', port, 19200), isNull,
+          reason: 'nothing to connect to is not an error here');
+      expect(dialler.isConnected, isFalse);
+      // It has tried and failed at least once by now, and said so.
+      expect(await until(() => dialler.lastError != null), isTrue);
+
+      // Now the other simulator starts.
+      final server = TcpLink();
+      expect(await server.open(port, 19200), isNull);
+      expect(await until(() => dialler.isConnected && server.isConnected),
+          isTrue);
+      expect(dialler.lastError, isNull, reason: 'the failures are behind it');
+
+      await dialler.close();
+      await server.close();
+    });
+
+    test('closing stops it dialling', () async {
+      final probe = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      final port = probe.port;
+      await probe.close();
+
+      final dialler = TcpLink();
+      dialler.retryInterval = const Duration(milliseconds: 20);
+      await dialler.connect('localhost', port, 19200);
+      expect(await until(() => dialler.lastError != null), isTrue);
+      await dialler.close();
+      expect(dialler.isOpen, isFalse);
+      expect(dialler.isOutbound, isFalse);
+
+      // A listener appearing afterwards must not be connected to: the user
+      // switched the link off, and a retry timer still running would bring
+      // it back up behind their back.
+      final server = TcpLink();
+      await server.open(port, 19200);
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      expect(server.isConnected, isFalse);
+      expect(dialler.isConnected, isFalse);
+      await server.close();
+    });
+
+    test('a dropped connection is re-dialled', () async {
+      final server = TcpLink();
+      await server.open(0, 19200);
+      final dialler = TcpLink();
+      dialler.retryInterval = const Duration(milliseconds: 30);
+      await dialler.connect('localhost', server.port, 19200);
+      expect(await until(() => dialler.isConnected), isTrue);
+
+      // The other simulator is restarted: its socket goes, and comes back
+      // on the same port.
+      await server.close();
+      expect(await until(() => !dialler.isConnected), isTrue);
+      final again = TcpLink();
+      await again.open(server.port, 19200);
+      expect(await until(() => dialler.isConnected && again.isConnected),
+          isTrue,
+          reason: 'the dialler found it again without being told');
+
+      await dialler.close();
+      await again.close();
+    });
+  });
 }

@@ -121,6 +121,7 @@ class SciConfig {
     this.transport = 'serial',
     this.port,
     this.tcpPort = 5555,
+    this.tcpHost,
     this.phiHz = 11059200,
     this.bridge = false,
   });
@@ -135,8 +136,19 @@ class SciConfig {
   /// menu on nothing chosen.
   final String? port;
 
-  /// The port to listen on, when the transport is 'tcp'.
+  /// The TCP port: the one to listen on, or the one to dial when [tcpHost]
+  /// is set.
   final int tcpPort;
+
+  /// Who to dial, when the transport is 'tcp'. Null or empty listens
+  /// instead, which is what a host on the other end -- socat, a terminal,
+  /// the burner -- wants.
+  ///
+  /// Set it to join this channel to another simulator's: one of the two has
+  /// to dial, and the dialler retries until the listener is up, so it does
+  /// not matter which is started first. The embroidery module's simulator
+  /// dials the sewing machine's.
+  final String? tcpHost;
 
   final int phiHz;
 
@@ -145,11 +157,16 @@ class SciConfig {
 
   bool get useTcp => transport.toLowerCase() == 'tcp';
 
+  /// True when the transport is TCP and a far end is named, so this end
+  /// dials out rather than listening.
+  bool get dialsOut => useTcp && (tcpHost?.trim().isNotEmpty ?? false);
+
   factory SciConfig.fromJson(Map<String, dynamic> j) => SciConfig(
         channel: j['channel'] is int ? j['channel'] as int : 1,
         transport: j['transport']?.toString() ?? 'serial',
         port: j['port']?.toString(),
         tcpPort: j['tcpPort'] is int ? j['tcpPort'] as int : 5555,
+        tcpHost: j['tcpHost']?.toString(),
         phiHz: j['phiHz'] is int ? j['phiHz'] as int : 11059200,
         bridge: j['bridge'] is bool ? j['bridge'] as bool : false,
       );
@@ -159,6 +176,7 @@ class SciConfig {
         'transport': transport,
         if (port != null) 'port': port,
         'tcpPort': tcpPort,
+        if (tcpHost != null) 'tcpHost': tcpHost,
         'phiHz': phiHz,
         'bridge': bridge,
       };
@@ -531,4 +549,11 @@ class SimConfig {
 }
 
 /// What the file is called. Kept here so the name is stated once.
-const String kConfigFileName = '.h8simrc';
+///
+/// A variable rather than a constant because another board built on this
+/// package needs a file of its own: two simulators sharing one ~/.h8simrc
+/// would overwrite each other's settings every time either saved, and the
+/// settings are mostly about which board it is. An app sets this once at
+/// startup, before anything reads the config -- the embroidery module's
+/// simulator sets it to '.h8simrc-emb'.
+String kConfigFileName = '.h8simrc';

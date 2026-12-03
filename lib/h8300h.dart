@@ -127,6 +127,62 @@ class H8Port {
   bool get inputOnly => ddrAddr == null;
 }
 
+/// Something on the board that lives on the port pins.
+///
+/// The CPU has no opinion about what is wired to a port: a bit is a bit, and
+/// what it does depends on the board. This is how a board says. A watcher is
+/// told every time one of the registers it names is written, and can hold
+/// input pins at a level in reply -- which is the whole of what a stepper
+/// motor and its limit switch need, and the whole of what a relay, a lamp or
+/// a sensor would need too.
+///
+/// The three callbacks are filled in by [H8Cpu.attachPortWatcher]; a watcher
+/// must not use them before [attach] is called, and must not keep using them
+/// after [detach]. Holding a pin only has an effect while the firmware has
+/// that bit configured as an input, which is the right behaviour: a board
+/// cannot drive against an output, and firmware that writes a port and reads
+/// it straight back sees what it wrote.
+abstract class PortWatcher {
+  /// Reads a register as the CPU last wrote it, peripherals and the external
+  /// pin layer bypassed. Set on attach.
+  late int Function(int addr) peek;
+
+  /// Holds the pin [bit] of the register at [drAddr] at [high]. Set on attach.
+  late void Function(int drAddr, int bit, bool high) hold;
+
+  /// Lets that pin float back to the data register. Set on attach.
+  late void Function(int drAddr, int bit) release;
+
+  /// True for a register whose writes this watcher wants. Called on every
+  /// byte the CPU writes, so it should be a comparison and nothing more.
+  bool watchesPort(int addr);
+
+  /// A register this watcher named has just been written, and [value] is in
+  /// memory already.
+  void portWritten(int addr, int value);
+
+  /// Called once when the watcher goes on the bus: the moment to drive
+  /// whatever it holds at rest.
+  void attach() {}
+
+  /// Called when it comes off: the moment to let every pin float.
+  void detach() {}
+
+  /// The CPU has been reset.
+  ///
+  /// [H8Cpu.reset] puts every port register back to its reset value through
+  /// memory rather than through [H8Cpu.writeB], so a watcher is not told
+  /// about those writes and would otherwise compare the firmware's next
+  /// write against a value from before the reset. This is where to forget
+  /// whatever was inferred from the old pin levels.
+  ///
+  /// It is not where to forget what the device physically is. Resetting the
+  /// CPU does not move a motor or unlatch a relay, and a model that put its
+  /// mechanism back to the start on every reset would be lying about the one
+  /// thing a reset is interesting for.
+  void reset() {}
+}
+
 class H8Cpu {
   H8Cpu() {
     // Register values are mirrored into memory so the memory view and the
@@ -314,6 +370,38 @@ class H8Cpu {
   void detachEeprom() {
     eeprom?.detach();
     eeprom = null;
+  }
+
+  /// Devices hanging off the port pins that have to see a write as it lands.
+  ///
+  /// A port data register is plain memory on the write path -- [portRead]
+  /// does the DDR and external-pin substitution on the way back out, and
+  /// nothing intercepts the way in -- so a device watching a pin has no way
+  /// to notice an edge. It cannot poll either: the firmware may write the
+  /// same register twice with no instruction between that a poller could run
+  /// in. The EEPROM below has had its own private version of this hook since
+  /// it was written; this is the general one, so a board can hang something
+  /// on a port without another special case in [writeB].
+  ///
+  /// Empty by default, and an empty list costs one test per byte written.
+  /// Order is attachment order, and a watcher is called after the byte is in
+  /// memory, so it sees the new value both in [value] and through a peek.
+  final List<PortWatcher> portWatchers = [];
+
+  /// Puts [w] on the pins it asks for, giving it the two things a device
+  /// needs that it cannot do itself: reading the port registers as the CPU
+  /// last wrote them, and holding an input pin at a level.
+  void attachPortWatcher(PortWatcher w) {
+    w.peek = mem.peek;
+    w.hold = setPin;
+    w.release = releasePin;
+    portWatchers.add(w);
+    w.attach();
+  }
+
+  /// Takes it off again, letting every pin it held float back.
+  void detachPortWatcher(PortWatcher w) {
+    if (portWatchers.remove(w)) w.detach();
   }
 
   /// The front panel, when one is attached. Null by default, which leaves
@@ -786,6 +874,18 @@ class H8Cpu {
       undo?.noteDevice();
       e.portWritten();
     }
+    // Same reason, for anything else a board has hung off a port. The state
+    // a watcher keeps is its own and cannot be put back by rewinding memory,
+    // which is what noteDevice records -- so a step that moved the hoop is
+    // not undoable, exactly as a step that clocked the EEPROM is not.
+    if (portWatchers.isNotEmpty) {
+      for (final w in portWatchers) {
+        if (w.watchesPort(addr)) {
+          undo?.noteDevice();
+          w.portWritten(addr, value & 0xFF);
+        }
+      }
+    }
   }
 
   int readW(int addr) {
@@ -951,6 +1051,11 @@ class H8Cpu {
     // A device part-way through a transfer would still be holding SDA
     // down, and the machine would never see the bus idle again.
     eeprom?.reset();
+    // Same reason for anything else on the pins: the loop above put the port
+    // registers back through memory, so no watcher saw it happen.
+    for (final w in portWatchers) {
+      w.reset();
+    }
     pc = _peekL(0) & 0xFFFFFF;
     cycles = 0;
     halted = false;

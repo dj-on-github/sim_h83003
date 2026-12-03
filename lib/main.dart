@@ -82,6 +82,45 @@ void main(List<String> args) {
 const String kAppVersion = '1.0.0';
 const String kAppCopyright = 'Copyright © 2026 David Johnston';
 
+/// A view contributed by an application built on this simulator.
+///
+/// The thirteen views below are the CPU's and the artista 180's: memory, the
+/// disassembly, the peripherals, this machine's screen and panel. A different
+/// board has views of its own -- the embroidery module's hoop is one -- and
+/// they belong beside these rather than in a window of their own, because
+/// the point of looking at a hoop is to look at it next to the registers
+/// that moved it.
+///
+/// [build] is called on every rebuild of the page, which is once per step in
+/// single-step and once per frame while running, so a pane that reads the
+/// CPU repaints in step with the rest and needs no timer of its own.
+class SimPane {
+  const SimPane({
+    required this.title,
+    required this.build,
+    this.shown = true,
+    this.flex = 2,
+    this.width,
+  });
+
+  /// What the tab says, and what the view toggle in the wide layout says.
+  final String title;
+
+  /// Builds the view. Given the page's CPU, which is the one the pane's
+  /// device was attached to in [SimulatorPage.onCpuReady].
+  final Widget Function(BuildContext context, H8Cpu cpu) build;
+
+  /// Whether the wide layout shows it to begin with. Unlike the built-in
+  /// views this is not read from or written to ~/.h8simrc: the config file
+  /// has a fixed set of flags and an extra pane is not in it.
+  final bool shown;
+
+  /// How the wide layout shares space, as for the built-in panes: 2 for a
+  /// view that wants room, 1 for a narrow one. [width] fixes it instead.
+  final int flex;
+  final double? width;
+}
+
 /// User-adjustable settings (see the gear button in the toolbar).
 class AppSettings {
   const AppSettings({
@@ -115,6 +154,10 @@ class SimH8App extends StatefulWidget {
     this.startup,
     this.config = const SimConfig(),
     this.configError,
+    this.title = 'H8/3003 Simulator',
+    this.extraPanes = const [],
+    this.hiddenPanes = const {},
+    this.onCpuReady,
   });
 
   /// A hex file named on the command line (path/contents/error), if any.
@@ -125,6 +168,30 @@ class SimH8App extends StatefulWidget {
 
   /// Why the file could not be read, if it was there and unreadable.
   final String? configError;
+
+  /// Window title. Another board running on this simulator is not this
+  /// machine and should not claim to be.
+  final String title;
+
+  /// Views this board adds. See [SimPane].
+  final List<SimPane> extraPanes;
+
+  /// Built-in views this board has not got, by their tab titles: any of
+  /// 'Memory', 'Disassembly', 'Screen', 'SCI', 'ITU', 'DMA', 'IO', 'Trace',
+  /// 'Profile', 'Flash', 'EEPROM', 'Buttons', 'Watch'.
+  ///
+  /// Not the same thing as a view switched off in [SimConfig]: that is a
+  /// choice about what to look at now, and the tab stays there to be
+  /// switched back on. This is about hardware the board does not have --
+  /// the embroidery module has no display, no key matrix and no serial
+  /// EEPROM -- and a tab for a part that is not fitted is worse than
+  /// useless, because what it shows is the absence of a device rather than
+  /// the state of one.
+  final Set<String> hiddenPanes;
+
+  /// Called once, after the CPU exists and the built-in devices are on it,
+  /// before any image is loaded. Where a board attaches its own hardware.
+  final void Function(H8Cpu cpu)? onCpuReady;
 
   @override
   State<SimH8App> createState() => _SimH8AppState();
@@ -149,7 +216,7 @@ class _SimH8AppState extends State<SimH8App> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'H8/3003 Simulator',
+      title: widget.title,
       debugShowCheckedModeBanner: false,
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
@@ -160,6 +227,9 @@ class _SimH8AppState extends State<SimH8App> {
         configError: widget.configError,
         settings: _settings,
         onSettingsChanged: (s) => setState(() => _settings = s),
+        extraPanes: widget.extraPanes,
+        hiddenPanes: widget.hiddenPanes,
+        onCpuReady: widget.onCpuReady,
       ),
     );
   }
@@ -173,7 +243,22 @@ class SimulatorPage extends StatefulWidget {
     this.configError,
     required this.settings,
     required this.onSettingsChanged,
+    this.extraPanes = const [],
+    this.hiddenPanes = const {},
+    this.onCpuReady,
   });
+
+  /// Views this board adds, after the thirteen built-in ones. See [SimPane].
+  final List<SimPane> extraPanes;
+
+  /// Built-in views this board has not got. See [SimH8App.hiddenPanes].
+  final Set<String> hiddenPanes;
+
+  /// Called once in initState, after the built-in devices are attached and
+  /// before any image is loaded: where a board puts its own hardware on the
+  /// bus. It is given the CPU this page owns, which is the one the extra
+  /// panes are handed too.
+  final void Function(H8Cpu cpu)? onCpuReady;
 
   /// A hex file named on the command line, to load once at startup.
   final StartupHex? startup;
@@ -327,6 +412,46 @@ class _SimulatorPageState extends State<SimulatorPage>
   final GlobalKey _panelKey = GlobalKey();
   final GlobalKey _watchKey = GlobalKey();
 
+  /// The built-in panes in tab order: the tab's title and the short label
+  /// its wide-layout toggle carries.
+  ///
+  /// One list, so a pane a board has not got leaves the tab bar, the
+  /// side-by-side layout and the toggle row together. Before this existed
+  /// each of the three had its own hand-written sequence, and the tab
+  /// controller's length was the literal 13.
+  static const List<(String, String)> _corePanes = [
+    ('Memory', 'MEM'),
+    ('Disassembly', 'DIS'),
+    ('Screen', 'SCR'),
+    ('SCI', 'SCI'),
+    ('ITU', 'ITU'),
+    ('DMA', 'DMA'),
+    ('IO', 'IO'),
+    ('Trace', 'TRACE'),
+    ('Profile', 'PROF'),
+    ('Flash', 'FLASH'),
+    ('EEPROM', 'EEPROM'),
+    ('Buttons', 'BTN'),
+    ('Watch', 'WATCH'),
+  ];
+
+  /// Whether this board has the built-in pane called [title].
+  bool _hasPane(String title) => !widget.hiddenPanes.contains(title);
+
+  /// The built-in panes this board has, in tab order.
+  Iterable<(String, String)> get _panes =>
+      _corePanes.where((p) => _hasPane(p.$1));
+
+  /// One per [SimulatorPage.extraPanes] entry, in the same order: whether
+  /// the wide layout is showing it, and a key to keep it alive across tab
+  /// switches the way the built-in panes have.
+  late final List<bool> _viewExtra = [
+    for (final p in widget.extraPanes) p.shown,
+  ];
+  late final List<GlobalKey> _extraKeys = [
+    for (final _ in widget.extraPanes) GlobalKey(),
+  ];
+
   /// How many instructions of history to keep when it is switched on.
   int _historySteps = 200000;
 
@@ -351,6 +476,13 @@ class _SimulatorPageState extends State<SimulatorPage>
   bool _serialUseTcp = false;
   final TextEditingController _tcpPortCtl =
       TextEditingController(text: '5555');
+
+  /// Who to dial, when the TCP transport is dialling rather than listening.
+  /// Empty listens, which is what a host on the other end wants; a name here
+  /// joins this channel to another simulator's. See [SciConfig.tcpHost].
+  final TextEditingController _tcpHostCtl = TextEditingController();
+
+  bool get _tcpDialsOut => _serialUseTcp && _tcpHostCtl.text.trim().isNotEmpty;
   List<String> _serialPorts = const [];
 
   /// Port names to the labels shown in the menu, worked out when the list is
@@ -449,11 +581,16 @@ class _SimulatorPageState extends State<SimulatorPage>
   @override
   void initState() {
     super.initState();
-    _tab = TabController(length: 13, vsync: this);
+    _tab = TabController(
+        length: _panes.length + widget.extraPanes.length, vsync: this);
     // The front panel stays on the bus for the life of the app: it answers
     // for the key latch and holds the knob pins, and an unattached one would
     // leave the firmware scanning a dead matrix.
     cpu.attachKeypad(_keypad);
+    // Whatever board this is. Before the image is loaded, so that a device
+    // holding an input pin is already holding it when the firmware's
+    // bring-up first reads the port.
+    widget.onCpuReady?.call(cpu);
     _serialPorts = SerialLink.availablePorts();
     _serialPortLabels = SerialLink.describePorts(_serialPorts);
     _loadDemo();
@@ -494,10 +631,38 @@ class _SimulatorPageState extends State<SimulatorPage>
     _viewPanel = v.buttons;
     _viewWatch = v.watch;
 
+    // A pane the board has not got cannot be shown, whatever the config
+    // file asks for -- a stale file from another board, say, or the
+    // machine's own one picked up by name.
+    if (!_hasPane('Memory')) _viewMem = false;
+    if (!_hasPane('Disassembly')) _viewDis = false;
+    if (!_hasPane('Screen')) _viewScr = false;
+    if (!_hasPane('SCI')) _viewSci = false;
+    if (!_hasPane('ITU')) _viewItu = false;
+    if (!_hasPane('DMA')) _viewDma = false;
+    if (!_hasPane('IO')) _viewIo = false;
+    if (!_hasPane('Trace')) _viewTrace = false;
+    if (!_hasPane('Profile')) _viewProfile = false;
+    if (!_hasPane('Flash')) _viewFlash = false;
+    if (!_hasPane('EEPROM')) _viewEeprom = false;
+    if (!_hasPane('Buttons')) _viewPanel = false;
+    if (!_hasPane('Watch')) _viewWatch = false;
+
     // In the narrow layout there is one tab rather than a set of panes, so
-    // the first view asked for is the one to open on.
-    final wanted = v.asList.indexOf(true);
-    if (wanted >= 0) _tab.index = wanted;
+    // the first view asked for is the one to open on. Counted over the panes
+    // this board has, not over all thirteen: with a pane hidden the two
+    // numberings part company, and the config's position would land on the
+    // wrong tab or past the end of the controller.
+    final asked = v.asList;
+    final titles = [for (final p in _panes) p.$1];
+    for (var i = 0; i < asked.length && i < _corePanes.length; i++) {
+      if (!asked[i]) continue;
+      final at = titles.indexOf(_corePanes[i].$1);
+      if (at >= 0) {
+        _tab.index = at;
+        break;
+      }
+    }
 
     _followPcInMemory = c.memory.followPc;
     _memBase = c.memory.address & 0xFFFFF8;
@@ -506,6 +671,7 @@ class _SimulatorPageState extends State<SimulatorPage>
     _serialUseTcp = c.sci.useTcp;
     if (c.sci.port != null) _serialPortName = c.sci.port;
     _tcpPortCtl.text = '${c.sci.tcpPort}';
+    _tcpHostCtl.text = c.sci.tcpHost ?? '';
     _serialPhiHz = c.sci.phiHz;
     _serialPhiCtl.text = '${c.sci.phiHz}';
 
@@ -637,6 +803,9 @@ class _SimulatorPageState extends State<SimulatorPage>
         transport: _serialUseTcp ? 'tcp' : 'serial',
         port: _serialPortName,
         tcpPort: int.tryParse(_tcpPortCtl.text.trim()) ?? 5555,
+        tcpHost: _tcpHostCtl.text.trim().isEmpty
+            ? null
+            : _tcpHostCtl.text.trim(),
         phiHz: _serialPhiHz,
         bridge: _serialOn,
       ),
@@ -749,6 +918,7 @@ class _SimulatorPageState extends State<SimulatorPage>
     _memScroll.dispose();
     _disasmScroll.dispose();
     _tcpPortCtl.dispose();
+    _tcpHostCtl.dispose();
     _condCtl.dispose();
     _watchAddrCtl.dispose();
     _screenRev.dispose();
@@ -1089,8 +1259,20 @@ class _SimulatorPageState extends State<SimulatorPage>
       return;
     }
 
+    // The channel's bit rate, which may not be known yet: at reset BRR has
+    // its reset value and the firmware has not programmed the SCI.
+    //
+    // That matters for a host serial port and not for a socket. A real port
+    // has to be opened at a bit rate, so there is nothing to do but wait
+    // for the firmware. A socket carries bytes at whatever rate the two
+    // ends agree on, the figure is only kept so the pane can show it, and
+    // _pumpSerial calls setBaud on every frame once the firmware has set
+    // the SCI up. Refusing to open a socket for want of a number that does
+    // not affect it broke the thing the TCP transport is for: a config with
+    // the bridge on could never bring it up at startup, because at startup
+    // the CPU has not run.
     final baud = _bridgedBaud;
-    if (baud <= 0) {
+    if (baud <= 0 && !_serialUseTcp) {
       setState(() => _serialStatus =
           'The channel has no usable bit rate yet — run the machine until it '
           'has set up its SCI.');
@@ -1104,12 +1286,19 @@ class _SimulatorPageState extends State<SimulatorPage>
         setState(() => _serialStatus = 'That is not a usable port number.');
         return;
       }
-      final error = await _tcp.open(tcpPort, baud);
+      // A named far end dials out; an empty one listens. Dialling returns
+      // without waiting, because a listener that is not up yet is the
+      // ordinary case when the other simulator has not been started -- the
+      // link comes up on its own when it is.
+      final dialTo = _tcpHostCtl.text.trim();
+      final error = dialTo.isEmpty
+          ? await _tcp.open(tcpPort, baud)
+          : await _tcp.connect(dialTo, tcpPort, baud);
       if (error != null) {
         setState(() => _serialStatus = error);
         return;
       }
-      where = 'TCP ${_tcp.port}';
+      where = dialTo.isEmpty ? 'TCP ${_tcp.port}' : 'TCP $dialTo:$tcpPort';
     } else {
       final port = _serialPortName;
       if (port == null) {
@@ -1131,11 +1320,17 @@ class _SimulatorPageState extends State<SimulatorPage>
     _bridged.onTransmit = _serialOut.add;
     setState(() {
       _serialOn = true;
-      _serialStatus = _serialUseTcp
-          ? 'Bridged ${_bridged.name} to $where at $baud baud. Join a pty to '
-              'it with:  socat pty,raw,echo=0,link=/tmp/artista '
-              'TCP:localhost:${_tcp.port}'
-          : 'Bridged ${_bridged.name} to $where at $baud baud.';
+      final rate = baud > 0
+          ? 'at $baud baud'
+          : 'at whatever rate the firmware sets';
+      _serialStatus = !_serialUseTcp
+          ? 'Bridged ${_bridged.name} to $where $rate.'
+          : _tcp.isOutbound
+              ? 'Bridged ${_bridged.name} to $where $rate. Dialling '
+                  'until something answers there.'
+              : 'Bridged ${_bridged.name} to $where $rate. Join a pty '
+                  'to it with:  socat pty,raw,echo=0,link=/tmp/artista '
+                  'TCP:localhost:${_tcp.port}';
     });
   }
 
@@ -1253,10 +1448,16 @@ class _SimulatorPageState extends State<SimulatorPage>
     if (_wide) {
       if (_viewMem) _ensurePcVisibleHex();
       if (_viewDis) _ensurePcVisibleDisasm();
-    } else if (_tab.index == 0) {
-      _ensurePcVisibleHex();
-    } else if (_tab.index == 1) {
-      _ensurePcVisibleDisasm();
+    } else {
+      // By title, not by position: a board that hides a pane shifts every
+      // tab after it, and 0 and 1 stop meaning memory and disassembly.
+      final titles = [for (final p in _panes) p.$1];
+      final open = _tab.index < titles.length ? titles[_tab.index] : null;
+      if (open == 'Memory') {
+        _ensurePcVisibleHex();
+      } else if (open == 'Disassembly') {
+        _ensurePcVisibleDisasm();
+      }
     }
   }
 
@@ -2048,20 +2249,9 @@ class _SimulatorPageState extends State<SimulatorPage>
           controller: _tab,
           isScrollable: true,
           tabAlignment: TabAlignment.start,
-          tabs: const [
-            Tab(text: 'Memory'),
-            Tab(text: 'Disassembly'),
-            Tab(text: 'Screen'),
-            Tab(text: 'SCI'),
-            Tab(text: 'ITU'),
-            Tab(text: 'DMA'),
-            Tab(text: 'IO'),
-            Tab(text: 'Trace'),
-            Tab(text: 'Profile'),
-            Tab(text: 'Flash'),
-            Tab(text: 'EEPROM'),
-            Tab(text: 'Buttons'),
-            Tab(text: 'Watch'),
+          tabs: [
+            for (final p in _panes) Tab(text: p.$1),
+            for (final p in widget.extraPanes) Tab(text: p.title),
           ],
         ),
         Expanded(
@@ -2069,28 +2259,52 @@ class _SimulatorPageState extends State<SimulatorPage>
             controller: _tab,
             physics: const NeverScrollableScrollPhysics(),
             children: [
-              KeyedSubtree(
-                  key: _memKey, child: _KeepAlive(child: _memoryView())),
-              KeyedSubtree(
-                  key: _disKey, child: _KeepAlive(child: _disasmView())),
-              KeyedSubtree(
-                  key: _scrKey, child: _KeepAlive(child: _screenView())),
-              KeyedSubtree(key: _sciKey, child: _KeepAlive(child: _sciView())),
-              KeyedSubtree(key: _ituKey, child: _KeepAlive(child: _ituView())),
-              KeyedSubtree(key: _dmaKey, child: _KeepAlive(child: _dmaView())),
-              KeyedSubtree(key: _ioKey, child: _KeepAlive(child: _ioView())),
-              KeyedSubtree(
-                  key: _traceKey, child: _KeepAlive(child: _traceView())),
-              KeyedSubtree(
-                  key: _profKey, child: _KeepAlive(child: _profileView())),
-              KeyedSubtree(
-                  key: _flashKey, child: _KeepAlive(child: _flashView())),
-              KeyedSubtree(
-                  key: _eepromKey, child: _KeepAlive(child: _eepromView())),
-              KeyedSubtree(
-                  key: _panelKey, child: _KeepAlive(child: _panelView())),
-              KeyedSubtree(
-                  key: _watchKey, child: _KeepAlive(child: _watchView())),
+              // The same order and the same filter as the tab bar above,
+              // which is what keeps a tab pointing at its own pane.
+              if (_hasPane('Memory'))
+                KeyedSubtree(
+                    key: _memKey, child: _KeepAlive(child: _memoryView())),
+              if (_hasPane('Disassembly'))
+                KeyedSubtree(
+                    key: _disKey, child: _KeepAlive(child: _disasmView())),
+              if (_hasPane('Screen'))
+                KeyedSubtree(
+                    key: _scrKey, child: _KeepAlive(child: _screenView())),
+              if (_hasPane('SCI'))
+                KeyedSubtree(
+                    key: _sciKey, child: _KeepAlive(child: _sciView())),
+              if (_hasPane('ITU'))
+                KeyedSubtree(
+                    key: _ituKey, child: _KeepAlive(child: _ituView())),
+              if (_hasPane('DMA'))
+                KeyedSubtree(
+                    key: _dmaKey, child: _KeepAlive(child: _dmaView())),
+              if (_hasPane('IO'))
+                KeyedSubtree(
+                    key: _ioKey, child: _KeepAlive(child: _ioView())),
+              if (_hasPane('Trace'))
+                KeyedSubtree(
+                    key: _traceKey, child: _KeepAlive(child: _traceView())),
+              if (_hasPane('Profile'))
+                KeyedSubtree(
+                    key: _profKey, child: _KeepAlive(child: _profileView())),
+              if (_hasPane('Flash'))
+                KeyedSubtree(
+                    key: _flashKey, child: _KeepAlive(child: _flashView())),
+              if (_hasPane('EEPROM'))
+                KeyedSubtree(
+                    key: _eepromKey, child: _KeepAlive(child: _eepromView())),
+              if (_hasPane('Buttons'))
+                KeyedSubtree(
+                    key: _panelKey, child: _KeepAlive(child: _panelView())),
+              if (_hasPane('Watch'))
+                KeyedSubtree(
+                    key: _watchKey, child: _KeepAlive(child: _watchView())),
+              for (var i = 0; i < widget.extraPanes.length; i++)
+                KeyedSubtree(
+                    key: _extraKeys[i],
+                    child: _KeepAlive(
+                        child: widget.extraPanes[i].build(context, cpu))),
             ],
           ),
         ),
@@ -2196,6 +2410,16 @@ class _SimulatorPageState extends State<SimulatorPage>
           flex: wideFlex,
           width: null
         ),
+      for (var i = 0; i < widget.extraPanes.length; i++)
+        if (_viewExtra[i])
+          (
+            pane: KeyedSubtree(
+                key: _extraKeys[i],
+                child: _KeepAlive(
+                    child: widget.extraPanes[i].build(context, cpu))),
+            flex: widget.extraPanes[i].flex,
+            width: widget.extraPanes[i].width
+          ),
     ];
     if (entries.isEmpty) {
       return const Center(child: Text('Select a view above'));
@@ -2270,19 +2494,34 @@ class _SimulatorPageState extends State<SimulatorPage>
       runSpacing: 4,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        _viewToggle('MEM', _viewMem, (v) => _viewMem = v),
-        _viewToggle('DIS', _viewDis, (v) => _viewDis = v),
-        _viewToggle('SCR', _viewScr, (v) => _viewScr = v),
-        _viewToggle('SCI', _viewSci, (v) => _viewSci = v),
-        _viewToggle('ITU', _viewItu, (v) => _viewItu = v),
-        _viewToggle('DMA', _viewDma, (v) => _viewDma = v),
-        _viewToggle('IO', _viewIo, (v) => _viewIo = v),
-        _viewToggle('TRACE', _viewTrace, (v) => _viewTrace = v),
-        _viewToggle('PROF', _viewProfile, (v) => _viewProfile = v),
-        _viewToggle('FLASH', _viewFlash, (v) => _viewFlash = v),
-        _viewToggle('EEPROM', _viewEeprom, (v) => _viewEeprom = v),
-        _viewToggle('BTN', _viewPanel, (v) => _viewPanel = v),
-        _viewToggle('WATCH', _viewWatch, (v) => _viewWatch = v),
+        if (_hasPane('Memory'))
+          _viewToggle('MEM', _viewMem, (v) => _viewMem = v),
+        if (_hasPane('Disassembly'))
+          _viewToggle('DIS', _viewDis, (v) => _viewDis = v),
+        if (_hasPane('Screen'))
+          _viewToggle('SCR', _viewScr, (v) => _viewScr = v),
+        if (_hasPane('SCI'))
+          _viewToggle('SCI', _viewSci, (v) => _viewSci = v),
+        if (_hasPane('ITU'))
+          _viewToggle('ITU', _viewItu, (v) => _viewItu = v),
+        if (_hasPane('DMA'))
+          _viewToggle('DMA', _viewDma, (v) => _viewDma = v),
+        if (_hasPane('IO')) _viewToggle('IO', _viewIo, (v) => _viewIo = v),
+        if (_hasPane('Trace'))
+          _viewToggle('TRACE', _viewTrace, (v) => _viewTrace = v),
+        if (_hasPane('Profile'))
+          _viewToggle('PROF', _viewProfile, (v) => _viewProfile = v),
+        if (_hasPane('Flash'))
+          _viewToggle('FLASH', _viewFlash, (v) => _viewFlash = v),
+        if (_hasPane('EEPROM'))
+          _viewToggle('EEPROM', _viewEeprom, (v) => _viewEeprom = v),
+        if (_hasPane('Buttons'))
+          _viewToggle('BTN', _viewPanel, (v) => _viewPanel = v),
+        if (_hasPane('Watch'))
+          _viewToggle('WATCH', _viewWatch, (v) => _viewWatch = v),
+        for (var i = 0; i < widget.extraPanes.length; i++)
+          _viewToggle(widget.extraPanes[i].title.toUpperCase(), _viewExtra[i],
+              (v) => _viewExtra[i] = v),
       ],
     );
   }
@@ -2301,7 +2540,10 @@ class _SimulatorPageState extends State<SimulatorPage>
         (_viewFlash ? 1 : 0) +
         (_viewEeprom ? 1 : 0) +
         (_viewPanel ? 1 : 0) +
-        (_viewWatch ? 1 : 0);
+        (_viewWatch ? 1 : 0) +
+        // A board's own panes count too, or the last one left showing could
+        // be turned off and the wide layout left with nothing in it.
+        _viewExtra.where((v) => v).length;
     return Tooltip(
       message: enabled
           ? 'Show the $label view'
@@ -3629,7 +3871,7 @@ class _SimulatorPageState extends State<SimulatorPage>
                   onPressed: _serialOn ? null : _refreshSerialPorts,
                   child: const Text('Refresh'),
                 ),
-              ] else
+              ] else ...[
                 SizedBox(
                   width: 150,
                   child: TextField(
@@ -3637,14 +3879,33 @@ class _SimulatorPageState extends State<SimulatorPage>
                     controller: _tcpPortCtl,
                     enabled: !_serialOn,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       isDense: true,
-                      border: OutlineInputBorder(),
+                      border: const OutlineInputBorder(),
                       labelText: 'TCP port',
-                      helperText: 'listens on localhost',
+                      helperText: _tcpDialsOut
+                          ? 'the port to dial'
+                          : 'listens on localhost',
                     ),
                   ),
                 ),
+                SizedBox(
+                  width: 190,
+                  child: TextField(
+                    key: const Key('serialTcpHostField'),
+                    controller: _tcpHostCtl,
+                    enabled: !_serialOn,
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(
+                      isDense: true,
+                      border: OutlineInputBorder(),
+                      labelText: 'Dial out to',
+                      hintText: 'empty = listen',
+                      helperText: 'another simulator, to join the two',
+                    ),
+                  ),
+                ),
+              ],
               SizedBox(
                 width: 130,
                 child: DropdownButtonFormField<int>(

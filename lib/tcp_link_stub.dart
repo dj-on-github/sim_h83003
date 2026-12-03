@@ -4,6 +4,8 @@
 class TcpLink {
   bool get isOpen => false;
   bool get isConnected => false;
+  bool get isOutbound => false;
+  String? get host => null;
   int get port => 0;
   int get baud => 0;
   int get bytesIn => 0;
@@ -11,7 +13,11 @@ class TcpLink {
   String? get lastError => 'sockets are not available on this platform';
   String describe() => 'unavailable';
 
+  /// Here for API parity with the dart:io link; nothing dials on web.
+  Duration retryInterval = const Duration(seconds: 1);
+
   Future<String?> open(int port, int baud) async => lastError;
+  Future<String?> connect(String host, int port, int baud) async => lastError;
   void setBaud(int baud) {}
   void send(List<int> data) {}
   List<int> drain() => const [];

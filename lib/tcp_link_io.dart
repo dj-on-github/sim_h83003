@@ -35,7 +35,44 @@ class TcpLink {
   String? _lastError;
   bool _connected = false;
 
-  bool get isOpen => _server != null;
+  // ---- dialling out ----------------------------------------------------
+  //
+  // Listening is enough for a host on the other end -- socat, a terminal,
+  // the burner -- because a host can be told to connect. Two simulators are
+  // a different shape: joining the sewing machine's SCI0 to the embroidery
+  // module's needs one of them to dial, and neither is more naturally the
+  // host than the other. So this listens OR connects, and the module's
+  // simulator connects.
+  //
+  // Which also settles the start-up order, which otherwise there would be
+  // one of: the dialler retries until the listener is there, so either
+  // simulator can be started first and the link comes up when the second
+  // one does. Without that the module would have to be launched second,
+  // every time, and a stale connection would stay dead until someone
+  // noticed.
+  String? _host;
+  bool _outbound = false;
+  Timer? _retry;
+  bool _closing = false;
+
+  /// How long between attempts to reach a listener that is not there yet,
+  /// and the timeout on each attempt.
+  ///
+  /// Per link rather than a constant, because a second is the right wait
+  /// for a person starting the other simulator by hand and far too long for
+  /// a test, which would otherwise spend a second of wall clock proving
+  /// that a retry happens at all.
+  Duration retryInterval = const Duration(seconds: 1);
+
+  /// True when the link is in use: listening, or dialling out whether or not
+  /// the far end has answered yet.
+  bool get isOpen => _server != null || _outbound;
+
+  /// True when this end dials out rather than listens.
+  bool get isOutbound => _outbound;
+
+  /// The far end, when dialling out.
+  String? get host => _host;
 
   /// True once something has actually connected. The bridge is useful before
   /// this -- the machine can run with nothing listening, exactly as it would
@@ -48,9 +85,15 @@ class TcpLink {
   int get bytesOut => _bytesOut;
   String? get lastError => _lastError;
 
-  String describe() => _connected
-      ? 'port $_port, connected'
-      : 'port $_port, waiting for a connection';
+  String describe() {
+    if (_outbound) {
+      final where = '${_host ?? 'localhost'}:$_port';
+      return _connected ? '$where, connected' : '$where, dialling';
+    }
+    return _connected
+        ? 'port $_port, connected'
+        : 'port $_port, waiting for a connection';
+  }
 
   /// Starts listening on [port]. Returns null on success, or why it failed.
   Future<String?> open(int port, int baud) async {
@@ -73,6 +116,50 @@ class TcpLink {
     }
   }
 
+  /// Dials [host]:[port] instead of listening, and keeps dialling.
+  ///
+  /// Returns null straight away: there is nothing to report yet, because a
+  /// listener that is not up is the normal case rather than a failure. Watch
+  /// [isConnected] and [lastError] for what happened. [close] stops it.
+  Future<String?> connect(String host, int port, int baud) async {
+    await close();
+    _closing = false;
+    _lastError = null;
+    _baud = baud;
+    _bytesIn = 0;
+    _bytesOut = 0;
+    _host = host;
+    _port = port;
+    _outbound = true;
+    _dial();
+    return null;
+  }
+
+  Future<void> _dial() async {
+    if (_closing || !_outbound || _client != null) return;
+    try {
+      final s = await Socket.connect(_host ?? 'localhost', _port,
+          timeout: retryInterval);
+      if (_closing || !_outbound) {
+        s.destroy();
+        return;
+      }
+      _lastError = null;
+      _adopt(s);
+    } catch (e) {
+      // Expected until the other simulator is listening, so it is recorded
+      // and retried rather than surfaced as a hard error.
+      _lastError = '$e';
+      _scheduleDial();
+    }
+  }
+
+  void _scheduleDial() {
+    if (_closing || !_outbound) return;
+    _retry?.cancel();
+    _retry = Timer(retryInterval, _dial);
+  }
+
   void _accept(Socket socket) {
     if (_client != null) {
       // Already busy: say so on the wire rather than leaving them wondering.
@@ -80,6 +167,13 @@ class TcpLink {
       socket.destroy();
       return;
     }
+    _adopt(socket);
+  }
+
+  /// Takes a connected socket, however it was got, and starts reading it.
+  void _adopt(Socket socket) {
+    // Nagle would hold a single byte back waiting for company, and a byte at
+    // a time with an answer expected is exactly this protocol's shape.
     socket.setOption(SocketOption.tcpNoDelay, true);
     _client = socket;
     _connected = true;
@@ -103,6 +197,9 @@ class TcpLink {
     _client?.destroy();
     _client = null;
     _connected = false;
+    // A listener waits for the next caller; a dialler has to call again, or
+    // restarting the other simulator would leave this one silently unplugged.
+    if (_outbound) _scheduleDial();
   }
 
   /// The simulated channel's rate, recorded so the tab can show it.
@@ -135,6 +232,13 @@ class TcpLink {
   }
 
   Future<void> close() async {
+    // Set before dropping the client, because _dropClient would otherwise
+    // schedule another dial on the way out of the close.
+    _closing = true;
+    _outbound = false;
+    _retry?.cancel();
+    _retry = null;
+    _host = null;
     _dropClient();
     final s = _server;
     _server = null;
