@@ -331,17 +331,37 @@ sum afterwards -- and if it fails, what is in the bank afterwards is what
 should be there anyway, with the file on the disk to write again.
 
 What was actually done was `burnapp v1machineimage.bin --bank=3E`, chosen
-while that dump was believed to be this machine's. It is not: against the
-machine's own application, read off it afterwards, `v1machineimage.bin`
-agrees on about 5% of the bytes of every bank with content in it -- noise,
-a different firmware generation. So bank H'3E of this machine now holds
-that image's bank H'3E, its own 53KB is gone, and no file anywhere holds a
-copy: a code page from bank H'20 and a data page from bank H'3D appear in
-none of the three dumps to hand.
+while that dump was believed to be this machine's. It is not. The machine
+says it is **NMMV03.01, July 98**; `v1machineimage.bin` says NMMV01.47,
+Februar 98, and against the machine's own application -- read off it
+afterwards -- it agrees on about 5% of the bytes of every bank with content
+in it, which is noise. So bank H'3E of this machine holds that image's bank
+H'3E now.
 
-`openentry`'s sum check caught the same mistake a few hours later, on the
-sector that mattered, and the thing not done then was to look back at the
-bank already written on the strength of the same wrong belief.
+It is recoverable, and `../Bernina180_20260816.bin` is what recovers it:
+a full dump of this machine taken in August, whose application region
+matches what came off the machine in all 2031616 bytes outside bank H'3E.
+The three that differ are H'200005, H'200006 and H'200007 -- the file has
+H'2003A4 where the machine now has H'101000, which is the door. Its bank
+H'3E is 55654 non-FF bytes ending H'3EDAB2, sum H'0069618E, and
+`../v5merged.bin` holds an identical copy.
+
+    bernina180flashtool burnapp ../Bernina180_20260816.bin --bank=3E --usebaud=19
+
+puts it back, and this time against a file whose own bytes say it is this
+machine's.
+
+So the lesson is not what was lost, since it can be put back. It is that
+the rehearsal was done with a file chosen for being to hand rather
+than for being this machine's, when a file that *was* this machine's had
+been in the same directory the whole time -- it is the one the boot ROM in
+this write-up was disassembled from. One `L` over the bank beforehand would
+have said so in a second, which is why the advice above is to write a
+bank's own content back over itself.
+
+`openentry`'s sum check caught the same wrong belief a few hours later, on
+the sector that mattered, and refused. What was not done then was to look
+back at the bank already written on the strength of it.
 
 A blank bank is refused rather than written, because programming H'FF over
 an erased sector proves nothing.
@@ -375,10 +395,10 @@ its unlock at bank+H'5555 and why `PB` takes a bank number at all: the part
 decodes only the low address lines for commands, so every bank of it is
 reachable the same way.
 
-**And bank H'3E of this machine is now another machine's.** See above. The
-sum matching was taken as the rehearsal succeeding, which it was; what the
-sum matching cannot tell you is whether the bytes it matches are the ones
-that belong there.
+**And bank H'3E of this machine was left holding another machine's.** See
+above, including what puts it back. The sum matching was taken as the
+rehearsal succeeding, which it was; what a sum cannot tell you is whether
+the bytes it matches are the ones that belong there.
 
 ## What the application holds
 
@@ -400,7 +420,8 @@ into bank H'3E. `00 3e 00 03` is record 62, field 3. The real pointers run
 from H'2E3932 up and stop inside bank H'2F.
 
 So whatever addressed bank H'30 to H'3E did not do it from there, and what
-bank H'3E was for is now unknown as well as gone.
+bank H'3E is for is still unknown -- but its contents are known, from the
+August dump, and that is what matters.
 
 Bank H'20 read back as the `openentry` rescue file with three bytes
 different -- H'200005, H'200006 and H'200007, the longword going H'2003A4
