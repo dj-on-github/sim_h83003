@@ -532,13 +532,27 @@ H'5E, H'5E0000 to H'5E07FF, in one second after the 28-second install, with
 on purpose, so a page of H'FF passes the read-back compare the loader does
 before it answers `O`.
 
-What that run does **not** establish is that the pages are where they were
-told to go. A sum is order-blind: the same eight pages permuted inside the
-same 2K would sum the same. Each page therefore carries its own destination
-as text -- `page 4 of 8 -> H'5E0400` -- so that reading the bank back says
-plainly whether anything moved. Nothing has read it back yet, and until
-something does, what is known is that 2048 bytes of the right content are
-somewhere in H'5E0000 to H'5E07FF.
+A sum could not have established that the pages were where they were told
+to go: it is order-blind, and the same eight pages permuted inside the same
+2K would sum the same. So each page carried its own destination as text, and
+the 2K was read back afterwards with
+
+    downloadimage bank5E-after.bin --first 5E0000 --last 5E07FF
+
+which took two seconds and says:
+
+    page 0 at H'5E0000: page 0 of 8 -> H'5E0000
+    page 1 at H'5E0100: page 1 of 8 -> H'5E0100
+    page 2 at H'5E0200: page 2 of 8 -> H'5E0200
+    page 3 at H'5E0300: page 3 of 8 -> H'5E0300
+    page 4 at H'5E0400: page 4 of 8 -> H'5E0400
+    page 5 at H'5E0500: erased
+    page 6 at H'5E0600: page 6 of 8 -> H'5E0600
+    page 7 at H'5E0700: page 7 of 8 -> H'5E0700
+
+Every page where it was addressed, the erased one still erased, and all
+2048 bytes identical to what was sent. The loader's address handling is
+right, and not merely consistent with a matching sum.
 
 Two other paths through it never will, from here. `Link.stream_loader`
 refuses an image that is not a whole number of pages -- the loader takes
