@@ -391,6 +391,9 @@ ROM refuses, through the entry point that identifies nothing. The 28 seconds
 are the install, ten round trips a byte at 14.3 ms each; the page itself was
 under a second.
 
+And the region read back afterwards differs from the copy taken before it in
+those 255 bytes and in nothing else -- see the end of this file.
+
 ## The first thing to write with it
 
 Not new data, and not the whole region.
@@ -455,9 +458,20 @@ loop, a length that is not a whole page, and a destination that is not
 H'xx0000 have all been exercised against the fake and none of them on the
 machine.
 
-Nor has it been read back wider than the page it wrote. The ROM's `L` says
-H'5F0000 to H'5F00FF is right; nothing has yet confirmed that the run left
-the rest of the region, or the application, as it was.
+It has been read back wider than the page, though, which is the check `L`
+cannot give: the whole megabyte off the machine again afterwards, diffed
+against the copy taken before. **255 bytes differ, in one run, at H'5F0000
+to H'5F00FE.** Not 256, because the last byte of the page sent is itself
+H'FF and the bank was already H'FF there. Every other byte of H'500000 to
+H'5FFFFF is unchanged, bank H'57's journal included, so the loader wrote
+where it was told and nowhere else.
+
+(The journal not moving over two restarts says something in passing: bank
+H'57 is written when the machine is used, not when it is switched on.)
+
+The application region is the part still without a reference. Bank H'20 has
+one, the file `openentry` saved; the other 31 banks have none, and nothing
+has read them back since the loader ran.
 
 What has been checked, against the ROM image rather than against the symbol
 table's prose, is which registers survive a call into it. `send_serial_data_byte`
