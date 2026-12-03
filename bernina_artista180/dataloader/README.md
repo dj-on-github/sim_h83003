@@ -527,10 +527,18 @@ get wrong; from there it speaks the protocol and writes through a model of
 
 So what the tests cover is the host's half. The loader's own instructions are
 now known to run, but by one page into one bank: a single `flash_write_block`
-call with a length of 256 and a destination on a bank boundary. The multi-page
-loop, a length that is not a whole page, and a destination that is not
-H'xx0000 have all been exercised against the fake and none of them on the
-machine.
+call with a length of 256 and a destination on a bank boundary. Its
+multi-page loop has not run on the machine.
+
+Two other paths through it never will, from here. `Link.stream_loader`
+refuses an image that is not a whole number of pages -- the loader takes
+whole pages and the host pads nothing -- and `burn_region` always starts at
+a region or bank base, so the length it asks for is always 256 and the
+destination is always H'xx0000 plus a multiple of H'100. A part-page length
+and an unaligned destination are therefore not expressible by this tool at
+all, whatever the loader itself would do with them. They are unreachable
+rather than untested, and nothing here should be read as saying the machine
+has tried them.
 
 It has been read back wider than the page, though, which is the check `L`
 cannot give: the whole megabyte off the machine again afterwards, diffed
