@@ -611,6 +611,40 @@ application reads. The mistake it does catch is the one that happened.
 `--other-machine` writes it regardless, and says so while it does. That is
 what `burnapp` wants when the point is to install a different firmware.
 
+### Which processor is answering
+
+Both of the checks above compare a file with a device, and a run came
+through that passed them both while being wrong about something neither of
+them looks at:
+
+    burndata Bernina180-FullMemoryDump.bin
+
+    the machine and this file both say they are SRMV03.01, Fritz Gegauf AG, Oct  00
+    checking the application the machine holds against this file: H'200000 to H'20FFFF
+    it matches: H'004F8DC6
+
+`SRMV` is the embroidery module's identity block. The sewing machine's says
+`NMMV03.01, English, Bernina E`, and its bank H'20 sums to H'005BCA23, not
+H'004F8DC6. That file is a dump of the module -- 4.8% of its application
+bytes agree with this machine's, the same proportion as the other
+generation's image -- and the link was in the module's space, so the file
+and the device agreed with each other perfectly. They were the same wrong
+processor. The run went on to name the module's own boot sector as the
+thing to erase to open a door.
+
+H'57FF80 is the one thing in this protocol that says which of the two is
+answering: H'B4 H'A5 in the sewing machine's own space, something else
+through the bridge. In the module's dump it reads H'00 H'CE. `probe`,
+`flashid` and `downloadimage` have always looked -- `downloadimage` closes
+a session on its way past -- and the two commands that erase did not look
+at all. They do now, before the array is identified, and they refuse rather
+than close anything: the way back out is the application's business and
+this is a halted boot ROM with a programmer in its hand.
+
+`openentry` is the worse of the two for this. It reads the sector off
+whatever is answering and writes it back patched, so in the wrong space it
+would erase 64K of the embroidery module's boot sector and succeed.
+
 ## What is not proven here
 
 The fake machine in `../test_bernina180flashtool.py` cannot run H8 code.

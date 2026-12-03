@@ -1298,6 +1298,43 @@ def in_session(link):
     return link.read32(SENTINEL_ADDR)[0] != SENTINEL_SEWING
 
 
+def check_space(link):
+    """That the link is in the sewing machine's own address space.
+
+    H'57FF80 reads H'B4 H'A5 in the sewing machine's space and something
+    else through the bridge, which is what `in_session` is built on.
+
+    A read in the wrong space costs a file with the wrong machine in it.
+    A write in the wrong space erases the wrong machine's flash, so the
+    commands that erase ask first -- and refuse rather than close a
+    session the way a read does. The way back out is the application's
+    business and this is a halted boot ROM with a programmer in its hand.
+
+    The run this is a reaction to: `burndata` with a full dump, pointed at
+    the embroidery module, out of a dump of the embroidery module. Both
+    checks passed each other -- the identity blocks agreed and so did the
+    sum over bank H'20 -- because the file and the device were the same
+    wrong processor, and the only thing that could have told them apart is
+    which space the link is in. It got as far as naming the module's own
+    boot sector as the thing to erase to open a door.
+    """
+    got = link.read32(SENTINEL_ADDR)[0]
+    if got == SENTINEL_SEWING:
+        return
+    fields = identity(link)[1]
+    raise ToolError(
+        "H'%06X reads H'%02X and in the sewing machine's own space it reads "
+        "H'%02X, so this is not the sewing machine: either a module session "
+        "is open or the link is on the embroidery module itself. What has "
+        "answered says it is %s -- the module's identity block begins SRMV "
+        "and the machine's NMMV. Nothing was written and no flash has been "
+        "touched. `%s probe` says which space the link is in and closes a "
+        "session on its way through; after that this command has the "
+        "machine's own flash in front of it."
+        % (SENTINEL_ADDR, got, SENTINEL_SEWING,
+           ", ".join(fields) or "nothing at all", PROGRAM))
+
+
 def open_session(link):
     """TrME, then YQ: the application joins its two ports and says 'O'."""
     link.command("TrMEYQ", "open module session")
@@ -1884,6 +1921,12 @@ def cmd_openentry(args, settings):
                 % DEFAULT_RATE)
         say("halting")
         link.halt()
+
+        # This command erases 64K of the sector its target boots from. In
+        # the wrong space that is the embroidery module's boot sector, and
+        # nothing further on would notice: the sector is read off whatever
+        # is answering and written back to it.
+        check_space(link)
 
         found = read_flash_id(link, ENTRY_PAGE)
         code = found["code"]
@@ -2648,8 +2691,9 @@ def burn_region(args, region, settings):
         say("halting")
         link.halt()
 
-        # Whose application this is, before anything is identified or
-        # written. Reads only: a refusal here has touched nothing.
+        # Which processor is answering, and then whose application it is
+        # holding. Both read only: a refusal here has touched nothing.
+        check_space(link)
         check_machine(link, data, args, first, first + len(image))
 
         # Both write paths are gated on what the array says it is, and both
@@ -2921,6 +2965,14 @@ H'01. So a write there can be as narrow as one page --
 ends fall on page boundaries, since that is the unit a page program erases,
 and a range refuses --trim with it: --trim would stop the write short of
 the address asked for without saying so.
+
+Both of them, and openentry, read H'57FF80 first: H'B4 H'A5 is the sewing
+machine's own space and anything else is the embroidery module through the
+bridge, or the link on the module itself. A burn in the wrong space erases
+the wrong machine's flash, and the file will not say so -- a dump taken in
+that space agrees with that space. They refuse rather than close a session,
+which is what downloadimage does: a halted boot ROM about to program an
+array is the wrong place to be guessing at the way back.
 
 A range is the data flash's to have, because the loader carries an address
 with every page. In the application the ROM's own 'PB' is told a bank and

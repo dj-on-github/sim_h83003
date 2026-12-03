@@ -1680,6 +1680,75 @@ class Whose(Base):
         self.assertIn("nothing there left to check", said)
 
 
+class WhichSpace(Base):
+    """Which processor is answering, asked before the array is.
+
+    H'57FF80 reads H'B4 H'A5 in the sewing machine's own space and
+    something else through the bridge to the embroidery module. `probe`,
+    `flashid` and `downloadimage` have always looked; the two commands
+    that erase did not, and a `burndata` of a full dump ran in the module's
+    space, out of a dump of the module, as far as naming the module's own
+    boot sector as the thing to erase. The file and the device agreed with
+    each other on both of the other checks, because they were the same
+    wrong processor.
+
+    The fake's own bridge is a different mechanism from this; what these
+    check is that the command reads the sentinel and stops, whatever put
+    the link where it is.
+    """
+
+    def wrong_space(self, m):
+        m.sewing_mem.fixed[0x57FF80] = 0xFF
+
+    def test_a_burn_in_the_wrong_space_is_refused(self):
+        path = self.write_dump("src.bin", dump_with(data=body(2, 0x100)))
+        m = self.machine(powered=False)
+        del m.sewing.devices[0x50]
+        self.wrong_space(m)
+        self.power_cycle_shortly(m)
+        said = self.fails(self.run_tool(m, "burndata", path, "--trim",
+                                        "--yes", "-w", "20"))
+        self.assertIn("not the sewing machine", said)
+        self.assertIn("H'57FF80", said)
+        self.assertIn("SRMV", said, "and name what the module's block says")
+        self.assertIn("probe", said, "and the way back")
+        self.assertIn("no flash has been touched", said)
+        self.assertEqual(len(m.sewing.records), 0,
+                         "the loader should never have run")
+        self.assertEqual(len(m.sewing.pages), 0)
+        self.assertEqual(m.resets, 0)
+
+    def test_openentry_in_the_wrong_space_is_refused(self):
+        """It erases 64K of whatever is answering, so this is the worst
+        command to run in the wrong space and the furthest from noticing:
+        the sector is read off the device and written back to it."""
+        m = self.machine(powered=False)
+        self.wrong_space(m)
+        self.power_cycle_shortly(m)
+        said = self.fails(self.run_tool(m, "openentry", "--yes", "-w", "20"))
+        self.assertIn("not the sewing machine", said)
+        self.assertIn("H'57FF80", said)
+        self.assertIn("no flash has been touched", said)
+        self.assertEqual(len(m.sewing.pages), 0)
+        self.assertEqual(len(m.sewing.streamed), 0)
+        self.assertEqual(m.resets, 0)
+
+    def test_the_sentinel_is_read_before_the_array_is_touched(self):
+        """Ordering, not wording: read_flash_id drives the array's command
+        interface, and it should not have been driven at all."""
+        path = self.write_dump("src.bin", dump_with(data=body(2, 0x100)))
+        m = self.machine(powered=False)
+        del m.sewing.devices[0x50]
+        self.wrong_space(m)
+        self.power_cycle_shortly(m)
+        said = self.fails(self.run_tool(m, "burndata", path, "--trim",
+                                        "--yes", "-w", "20"))
+        self.assertNotIn("answers H'", said,
+                         "no bank should have been identified")
+        self.assertNotIn("checking the application", said,
+                         "and the sums come after the space, not before")
+
+
 class FlashId(Base):
 
     def test_the_rom_code_follows_the_rom_including_its_fall_through(self):
