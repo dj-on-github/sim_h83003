@@ -525,10 +525,20 @@ H'200004 are the loader the tool carries, which is the one thing a host can
 get wrong; from there it speaks the protocol and writes through a model of
 `flash_write_block`.
 
-So what the tests cover is the host's half. The loader's own instructions are
-now known to run, but by one page into one bank: a single `flash_write_block`
-call with a length of 256 and a destination on a bank boundary. Its
-multi-page loop has not run on the machine.
+So what the tests cover is the host's half. The loader's own instructions run
+on the machine, and its multi-page loop does too: eight pages into bank
+H'5E, H'5E0000 to H'5E07FF, in one second after the 28-second install, with
+`checksum H'000413D8 matches` at the end. One of the eight was left erased
+on purpose, so a page of H'FF passes the read-back compare the loader does
+before it answers `O`.
+
+What that run does **not** establish is that the pages are where they were
+told to go. A sum is order-blind: the same eight pages permuted inside the
+same 2K would sum the same. Each page therefore carries its own destination
+as text -- `page 4 of 8 -> H'5E0400` -- so that reading the bank back says
+plainly whether anything moved. Nothing has read it back yet, and until
+something does, what is known is that 2048 bytes of the right content are
+somewhere in H'5E0000 to H'5E07FF.
 
 Two other paths through it never will, from here. `Link.stream_loader`
 refuses an image that is not a whole number of pages -- the loader takes
