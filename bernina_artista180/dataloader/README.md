@@ -348,8 +348,18 @@ H'3E is 55654 non-FF bytes ending H'3EDAB2, sum H'0069618E, and
 
     bernina180flashtool burnapp ../Bernina180_20260816.bin --bank=3E --usebaud=19
 
-puts it back, and this time against a file whose own bytes say it is this
-machine's.
+put it back, on 3 December 2026. Before it ran the machine's bank H'3E
+summed to H'0059A096 -- which is exactly the checksum the rehearsal had
+reported when it wrote the wrong image in, so the bank was still holding
+it. Afterwards: `checksum H'0069618E matches`, 65536 bytes in 42s.
+
+A sum is enough here, where it was not enough before, and the difference is
+worth keeping straight. What the rehearsal's matching sum could not tell
+anyone was *whose* bytes had landed, because the file had not been checked
+against the machine. Here the file is known to be this machine's, byte for
+byte over 2 MiB bar the door, so the only open question was whether all 256
+pages arrived -- and that is exactly what the machine's own `L` over the
+64K answers.
 
 So the lesson is not what was lost, since it can be put back. It is that
 the rehearsal was done with a file chosen for being to hand rather
