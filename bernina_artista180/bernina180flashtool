@@ -2069,7 +2069,47 @@ def cmd_setbaud(args, settings):
         link.port.close()
 
 
+def read_range(args):
+    """What downloadimage is to read: all of it, a region, or a range.
+
+    Checked before the port is opened, because a typo here should cost
+    nothing. The ROM reads 256 bytes at a time and nothing else, so a range
+    that is not whole pages is refused rather than rounded: a file whose
+    first byte is not the address asked for is a trap to read later.
+    """
+    named = args.first is not None or args.last is not None
+    if named and args.region is not None:
+        raise ToolError(
+            "--region and --first/--last both say what to read; pass one of "
+            "them. --region data is H'%06X to H'%06X."
+            % (DATA_REGION[1], DATA_REGION[2] - 1))
+    if args.region is not None:
+        _, first, end = (APP_REGION if args.region == "app" else DATA_REGION)
+        return first, end
+    if not named:
+        return 0, SPACE_END
+    if args.first is None or args.last is None:
+        raise ToolError("--first and --last go together; only --%s was given"
+                        % ("last" if args.first is None else "first"))
+    first, last = args.first, args.last
+    if last < first:
+        raise ToolError("--last H'%06X is below --first H'%06X"
+                        % (last, first))
+    if last >= SPACE_END:
+        raise ToolError("--last H'%06X is past the end of the space, H'%06X"
+                        % (last, SPACE_END - 1))
+    if first % PAGE or (last + 1) % PAGE:
+        lo = first - first % PAGE
+        hi = ((last + PAGE) // PAGE) * PAGE - 1
+        raise ToolError(
+            "the ROM reads whole 256-byte pages, so H'%06X to H'%06X cannot "
+            "be asked for as it stands. H'%06X to H'%06X is the smallest "
+            "range of pages that holds it." % (first, last, lo, hi))
+    return first, last + 1
+
+
 def cmd_downloadimage(args, settings):
+    first, end = read_range(args)
     link, rate = attach(args)
     try:
         if in_session(link):
@@ -2081,10 +2121,6 @@ def cmd_downloadimage(args, settings):
             out = open(args.file, "wb")
         except OSError as e:
             raise ToolError("cannot write %s: %s" % (args.file, e.strerror))
-        first, end = 0, SPACE_END
-        if args.region is not None:
-            _, first, end = (APP_REGION if args.region == "app"
-                             else DATA_REGION)
         total = end - first
         say("reading H'%06X to H'%06X at %d baud" % (first, end - 1, rate))
         started = time.monotonic()
@@ -2829,6 +2865,13 @@ asks the array what it is without writing anything at all.
                         "H'200000 to H'3FFFFF, data is H'500000 to H'5FFFFF. "
                         "burnapp and burndata take the file either way, so "
                         "this is how to copy a region before writing it")
+    s.add_argument("--first", type=lambda v: int(v, 16), metavar="HEX",
+                   help="read from here rather than from H'000000; needs "
+                        "--last, and both must fall on 256-byte page "
+                        "boundaries, which is all the ROM will read")
+    s.add_argument("--last", type=lambda v: int(v, 16), metavar="HEX",
+                   help="the last address to read, inclusive -- so H'5E07FF "
+                        "with --first 5E0000 is eight pages")
     add_common(s, after=True)
     s.set_defaults(run=cmd_downloadimage)
 

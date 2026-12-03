@@ -775,6 +775,56 @@ class Download(Base):
         self.assertEqual(m.sewing_mem.span(DATA_FIRST, DATA_END), before,
                          "writing back what was read changes nothing")
 
+    def test_a_range_of_pages_is_read_on_its_own(self):
+        """Eight pages, because that is what the loader's multi-page run
+        wrote and a 1 MiB read to look at 2K is not a check anyone does."""
+        m = self.machine()
+        out = self.path("range.bin")
+        r = self.run_tool(m, "downloadimage", out,
+                          "--first", "5E0000", "--last", "5E07FF")
+        said = self.ok(r) + r.stderr.decode()
+        self.assertIn("H'5E0000 to H'5E07FF", said)
+        self.assertEqual(os.path.getsize(out), 0x800)
+        with open(out, "rb") as f:
+            self.assertEqual(f.read(), m.sewing_mem.span(0x5E0000, 0x5E0800))
+
+    def test_a_range_that_is_not_whole_pages_is_refused(self):
+        """Rounded rather than refused, the file's first byte would not be
+        the address that was asked for -- a trap to read months later."""
+        said = self.fails(self.run_tool(None, "downloadimage",
+                                        self.path("x.bin"),
+                                        "--first", "5E0040",
+                                        "--last", "5E0750"))
+        self.assertIn("whole 256-byte pages", said)
+        self.assertIn("H'5E0000 to H'5E07FF", said, "and name the pages")
+        self.assertFalse(os.path.exists(self.path("x.bin")),
+                         "and not open the file first")
+
+    def test_the_two_ways_of_saying_what_to_read_do_not_mix(self):
+        said = self.fails(self.run_tool(None, "downloadimage",
+                                        self.path("x.bin"), "--region", "data",
+                                        "--first", "5E0000",
+                                        "--last", "5E07FF"))
+        self.assertIn("pass one of them", said)
+
+    def test_first_without_last_says_which_is_missing(self):
+        said = self.fails(self.run_tool(None, "downloadimage",
+                                        self.path("x.bin"),
+                                        "--first", "5E0000"))
+        self.assertIn("only --first was given", said)
+        said = self.fails(self.run_tool(None, "downloadimage",
+                                        self.path("x.bin"),
+                                        "--last", "5E07FF"))
+        self.assertIn("only --last was given", said)
+
+    def test_a_range_the_wrong_way_round_or_off_the_end(self):
+        for a, b, want in (("5E0800", "5E0000", "is below"),
+                           ("FFFF00", "1000000", "past the end")):
+            said = self.fails(self.run_tool(None, "downloadimage",
+                                            self.path("x.bin"),
+                                            "--first", a, "--last", b))
+            self.assertIn(want, said)
+
     def test_downloadimage_recovers_from_a_cut_reply(self):
         m = self.machine()
         m.sewing.cut_page_at = 0x000400
