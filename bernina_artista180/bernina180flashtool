@@ -1405,6 +1405,57 @@ def one_bank(digits, region):
     return ("%s bank H'%02X" % (name, n), at, at + SECTOR)
 
 
+def write_range(args, region):
+    """What a burn is to write: all of the region, one bank, or a range.
+
+    The loader takes an address with every page, so a staged write can be
+    exactly as wide as the change -- and the pages a write does not name
+    are the pages it cannot spoil. Checked here, before the port is opened,
+    because a typo in an address should cost nothing.
+    """
+    name, first, end = region
+    named = args.first is not None or args.last is not None
+    if named and args.bank is not None:
+        raise ToolError(
+            "--bank and --first/--last both say which part of the %s to "
+            "write; pass one of them. Nothing was written." % name)
+    if args.bank is not None:
+        return one_bank(args.bank, region)
+    if not named:
+        return region
+    if args.first is None or args.last is None:
+        raise ToolError("--first and --last go together; only --%s was given"
+                        % ("last" if args.first is None else "first"))
+    if args.trim:
+        raise ToolError(
+            "--first and --last say exactly which pages to write, and "
+            "--trim cuts the H'FF off the end of what is to be written, so "
+            "together they would stop the write short of H'%06X without "
+            "saying so. Pass one of them." % args.last)
+    at, last = args.first, args.last
+    if last < at:
+        raise ToolError("--last H'%06X is below --first H'%06X" % (last, at))
+    if at < first or last >= end:
+        raise ToolError(
+            "H'%06X to H'%06X is not all inside the %s, which is H'%06X to "
+            "H'%06X. Nothing was written."
+            % (at, last, name, first, end - 1))
+    if at % PAGE or (last + 1) % PAGE:
+        lo = at - at % PAGE
+        hi = ((last + PAGE) // PAGE) * PAGE - 1
+        raise ToolError(
+            "flash is programmed a whole 256-byte page at a time -- the "
+            "page is erased inside the device as it is written -- so "
+            "H'%06X to H'%06X cannot be asked for as it stands. H'%06X to "
+            "H'%06X is the smallest range of pages that holds it, and it "
+            "takes the bytes either side of the ones meant with it: they "
+            "have to be in the file as the machine has them."
+            % (at, last, lo, hi))
+    # The name stays the region's: burn_region puts the addresses after it
+    # itself, so a range that named them again would say them twice.
+    return (name, at, last + 1)
+
+
 def cut_region(data, region, trim):
     """The region out of a full dump, optionally without its erased tail."""
     name, first, end = region
@@ -2469,15 +2520,89 @@ def send_staged(link, args, first, image, progress=None):
                 "it right." % (addr, ENTRY_PAGE))
 
 
+def check_machine(link, data, args, first, end):
+    """Is the application in the machine the application in this file?
+
+    One 'L' over the sector at H'200000, which holds the vector table and
+    the identity block. A bank of this machine was once written out of
+    another firmware generation's dump, and nothing in the tool was asking
+    the one question that would have stopped it. It costs one command.
+
+    What it can prove is worth stating, because it is less than the name
+    suggests: the application is the same in every artista 180 of a given
+    firmware generation, so a match says the file carries this generation's
+    application unaltered -- not that the file was read off this particular
+    machine. Nothing reachable through the boot ROM tells two machines of
+    the same generation apart; the serial number and the counters are in
+    the EEPROM on port 4, which only the application can read.
+
+    The door is a match either way. `openentry` leaves H'200004 pointing
+    into RAM, so a dump taken before it was run differs there in four bytes
+    and nowhere else, and refusing that would refuse every dump taken
+    before the door was opened.
+    """
+    lo, hi = ENTRY_PAGE, ENTRY_PAGE + SECTOR
+    mine = parse_identity(data[IDENTITY_ADDR:IDENTITY_ADDR + IDENTITY_LEN])
+    theirs = identity(link)
+    if mine[1] == theirs[1]:
+        say("the machine and this file both say they are %s"
+            % (", ".join(theirs[1]) or "unidentified"))
+    else:
+        say("the machine says it is %s and this file says %s"
+            % (", ".join(theirs[1]) or "unidentified",
+               ", ".join(mine[1]) or "nothing at all"))
+
+    if first < hi and lo < end:
+        say("H'%06X to H'%06X is part of what this write replaces, so there "
+            "is nothing there left to check the file against" % (lo, hi - 1))
+        return
+    sector = data[lo:hi]
+    if sector.count(ERASED) == SECTOR:
+        say("H'%06X to H'%06X is blank in this file, so it carries no "
+            "application and nothing in it says which machine it came from. "
+            "A full 16 MiB dump is what makes that check possible."
+            % (lo, hi - 1))
+        return
+
+    want = local_sum(sector)
+    door = (want - sum(data[ENTRY_ALT:ENTRY_ALT + 4])
+            + sum(struct.pack(">I", args.loader_addr))) & 0xFFFFFFFF
+    say("checking the application the machine holds against this file: "
+        "H'%06X to H'%06X, the vector table and the identity block"
+        % (lo, hi - 1))
+    got = link.checksum(lo, SECTOR)
+    if got in (want, door):
+        say("it matches: H'%08X%s"
+            % (got, "" if got == want else
+               ", which is this file with H'%06X pointing at the loader"
+               % ENTRY_ALT))
+        return
+    if args.other_machine:
+        say("the machine sums to H'%08X over H'%06X to H'%06X and this file "
+            "to H'%08X -- not the same application, and --other-machine "
+            "says to write it anyway. Whatever is written out of this file "
+            "belongs to the machine the file came from."
+            % (got, lo, hi - 1, want))
+        return
+    raise ToolError(
+        "the machine's H'%06X to H'%06X sums to H'%08X and this file's to "
+        "H'%08X (H'%08X with H'%06X pointing at the loader). That is the "
+        "vector table and the identity block, which this write is not going "
+        "to touch, so a file holding this machine's application would "
+        "already match it -- and this one does not, which makes it another "
+        "machine's or another generation's. Nothing was written. `%s "
+        "downloadimage this-machine.bin --region app` reads this machine's "
+        "own application, and --other-machine writes it anyway."
+        % (lo, hi - 1, got, want, door, ENTRY_ALT, PROGRAM))
+
+
 def burn_region(args, region, settings):
     # --bank narrows what gets written; it does not change what the file is
     # expected to hold, so the file is read against the whole region and the
     # bank is cut out of that.
     whole = region
+    region = write_range(args, region)
     name, first, end = region
-    if getattr(args, "bank", None) is not None:
-        region = one_bank(args.bank, region)
-        name, first, end = region
     data = load_image(args.file, whole)
     image = cut_region(data, region, args.trim)
     want = local_sum(image)
@@ -2491,8 +2616,6 @@ def burn_region(args, region, settings):
         say("the image says it is %s%s" % (version or "unidentified",
                                            ", " + ", ".join(fields[1:])
                                            if fields[1:] else ""))
-        say("nothing checks that against the machine -- a dump from another "
-            "model or generation will be written just as willingly")
 
     baud = args.usebaud or 115200
     if not args.yes:
@@ -2525,11 +2648,22 @@ def burn_region(args, region, settings):
         say("halting")
         link.halt()
 
+        # Whose application this is, before anything is identified or
+        # written. Reads only: a refusal here has touched nothing.
+        check_machine(link, data, args, first, first + len(image))
+
         # Both write paths are gated on what the array says it is, and both
         # answer 'V' and give up if they do not like it. Ask first: the
         # alternative is finding out from a 'V' that arrives in the middle of
         # a stream, looking like a link fault.
-        found = read_flash_id(link, first)
+        # At the bank's own base, not at [first]. The identify is three
+        # writes at bank+H'5555 and bank+H'2AAA, and the device decodes
+        # only the low address lines: asked from the middle of a bank they
+        # would land on cells that decode nothing, and every part would
+        # answer H'0A. The ROM masks the same way -- flash_command does
+        # addr & H'FF0000 -- and before --first/--last existed the two were
+        # never different.
+        found = read_flash_id(link, first & ~(SECTOR - 1))
         code = found["code"]
         what = ROM_CODES.get(code, ("unknown code H'%02X" % code, ""))[0]
         say("the flash in bank H'%02X answers H'%02X H'%02X -- %s"
@@ -2586,6 +2720,21 @@ def burn_region(args, region, settings):
                 "no download command in this ROM will write a bank that is "
                 "%s. Nothing was written. `%s flashid` has the detail."
                 % (what, PROGRAM))
+        if not staged and not args.digits and first & (SECTOR - 1):
+            # 'PB' is told a bank and starts at its base; there is nowhere
+            # in the command to say a page. The staged loader carries an
+            # address with every page, which is why a range is possible at
+            # all -- and it is reached only where the ROM refuses the bank.
+            raise ToolError(
+                "H'%06X is not a 64K boundary, and this bank is written "
+                "with 'PB', which takes a bank number rather than an "
+                "address: the pages would land from H'%06X whatever they "
+                "were meant for. Nothing was written. A range starting at "
+                "H'%06X writes with 'PB', --digits streams to any address "
+                "with 'M' at two echoed round trips a byte, and in the data "
+                "flash -- which no download command will write, so the "
+                "staged loader does -- a range needs none of this."
+                % (first, first & ~(SECTOR - 1), first & ~(SECTOR - 1)))
 
         # What this is going to cost, while stopping still costs nothing:
         # halting and identifying write nothing, so Ctrl-C here leaves the
@@ -2693,6 +2842,21 @@ two echoed round trips a byte come to. They identify the flash first and say
 what it is, because the ROM refuses a device it has no programmer for.
 --digits falls back to the old 'M' stream.
 
+Before either of them writes anything, they ask the machine for its own
+H'200000 to H'20FFFF -- the vector table and the identity block -- and set
+the ROM's sum of it against the file's. A bank of this machine was once
+written out of another firmware generation's dump, and the sum afterwards
+matched, because a sum says the write landed and not that the bytes were
+the right ones. What the check proves is bounded, and worth knowing: every
+artista 180 of a generation holds the same application, so a match says
+the file carries this generation's application unaltered, not that it was
+read off this machine. Nothing the boot ROM can reach tells two machines of
+one generation apart -- the serial number and the counters are in the
+EEPROM on port 4, which only the application can read. A dump taken before
+openentry ran differs in the four bytes at H'200004 and nowhere else, and
+counts as a match. --other-machine writes it regardless, which is what
+burnapp wants when the point is to install a different firmware.
+
 The data flash answers no identify at all, and every download command in the
 ROM refuses it for that. burndata writes it anyway, through a loader of its
 own that goes into RAM and calls flash_write_block at H'000ADC -- the entry
@@ -2721,8 +2885,9 @@ run before, it is worth exercising somewhere harmless first:
         there. NOT some other dump of a similar machine. Doing that here
         replaced 53K of one machine's data with another's, and the sum
         matched, because a sum says the write landed and not that the
-        bytes were the right ones. --usebaud=19 because burnapp otherwise
-        raises the link to 115200
+        bytes were the right ones -- which is what the H'200000 check
+        above now refuses, and --other-machine is how to mean it anyway.
+        --usebaud=19 because burnapp otherwise raises the link to 115200
     %(prog)s openentry
         the sector that matters, once, read off the machine and put back.
         No file: a file can be the wrong machine's, and the sector cannot.
@@ -2744,6 +2909,24 @@ run before, it is worth exercising somewhere harmless first:
 --bank writes one 64K bank of a region. On the parts that go through
 download_stream_amd a bank is also the unit erased, so it is the smallest
 thing the path can be tried on.
+
+Nothing is erased by the sector in the data flash: flash_write_block loads
+a page, patches it and programs it back, and the device erases that page
+inside itself as it is written, which is why H'500015 could go from H'00 to
+H'01. So a write there can be as narrow as one page --
+
+    %(prog)s burndata data-before.bin --first 500300 --last 5003FF
+
+-- and the pages a write does not name are the pages it cannot spoil. Both
+ends fall on page boundaries, since that is the unit a page program erases,
+and a range refuses --trim with it: --trim would stop the write short of
+the address asked for without saying so.
+
+A range is the data flash's to have, because the loader carries an address
+with every page. In the application the ROM's own 'PB' is told a bank and
+starts at its base, so a range inside one is refused there rather than
+quietly written from H'xx0000; --digits streams to any address with 'M',
+at two echoed round trips a byte.
 
     %(prog)s flashid -p /dev/cu.usbserial-BH01192A
 
@@ -2895,6 +3078,23 @@ asks the array what it is without writing anything at all.
                             "erase, a bank is the unit erased -- so this is "
                             "how the path gets exercised somewhere other "
                             "than the sector the machine boots from")
+        s.add_argument("--first", type=lambda v: int(v, 16), metavar="HEX",
+                       help="write only from here, rather than all of the "
+                            "%s; needs --last, and both must fall on "
+                            "256-byte page boundaries, which is the unit a "
+                            "page program erases. The pages a write does "
+                            "not name are the pages it cannot spoil"
+                            % what[0])
+        s.add_argument("--last", type=lambda v: int(v, 16), metavar="HEX",
+                       help="the last address to write, inclusive -- so "
+                            "--first 500300 --last 5003FF is the one page "
+                            "at H'500300")
+        s.add_argument("--other-machine", action="store_true",
+                       help="write it even though the application in the "
+                            "machine is not the application in this file, "
+                            "which is to say this file is not a dump of "
+                            "this machine. What burnapp does when the point "
+                            "is to install a different firmware")
         s.add_argument("--trim", action="store_true",
                        help="stop at the last byte in the region that is not "
                             "H'FF. Much faster, but it leaves whatever the "

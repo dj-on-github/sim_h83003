@@ -513,9 +513,103 @@ and are now H'00.
 
 That one byte in bank H'50 is worth its own line. H'500015 was H'00 and is
 now H'01: a bit that went from 0 to 1, which no NOR flash does without an
-erase. So `flash_write_block` carries a page erase with it, which is what
-makes it usable for settings in the first place -- and means a page written
-into a blank bank can be put back to H'FF afterwards.
+erase. The erase is the device's own, not one the ROM asks for -- see below
+-- and it is a page of it, which is what makes `flash_write_block` usable
+for settings in the first place, and means a page written into a blank bank
+can be put back to H'FF afterwards.
+
+## Writing it reliably
+
+Three things make a write here safe to repeat, and the first is in the ROM
+rather than in anything on this side of the wire.
+
+**`flash_write_block` issues no erase command at all.** It is
+`flash_page_load`, a patch of the RAM buffer, and `flash_page_program`, and
+that last one is `flash_command(addr, H'A0)`, a DMA of 256 bytes to
+`addr & H'FFFF00`, and a bounded poll -- H'000AA0, in `../bootrom/boot.c`.
+`flash_erase_sector` sits in the same ROM and only `download_stream_amd`
+calls it, at every 64K boundary. So the sector erase that makes `PB`
+dangerous is not on this path: the device erases the page inside itself as
+the page is written, which is why H'500015 could go from H'00 to H'01, and
+no byte outside the 256 the loader was handed can move.
+
+**The eight pages in bank H'5E say how far that internal erase reaches.**
+They went in from 0 to 7 and all eight read back afterwards. Had the
+device's own page been 512 bytes, writing page 1 would have taken page 0
+with it and the read-back would have shown H'FF there; pages 4 and 6 were
+written either side of the blank page 5 and neither disturbed the other.
+The unit is 256 bytes and aligned, which is the unit the host sends.
+
+**And the loader reads each page back out of the flash and compares it**
+before answering `O`, so an `N` means that page is not in -- unlike `PB`,
+whose status byte belongs to a page already gone by and never reports the
+last one at all. Then `L` over the whole range.
+
+What is left is on this side, and both of the gaps were in the host.
+
+### The write is as wide as the change
+
+A page is the unit, so there is no reason for the smallest write the host
+can ask for to be a 64K bank. `--first` and `--last` name a range of pages:
+
+    burndata data-before.bin --first 500300 --last 5003FF
+
+Both ends fall on page boundaries, because that is what a page program
+erases. A range that does not is refused, and named back as the smallest
+range of pages that holds it rather than rounded to it: the bytes either
+side would be written as well, and they have to be in the file as the
+machine has them. `--trim` and a range are refused together -- `--trim`
+cuts the H'FF off the end of what is to be written, so it would stop the
+write short of the address asked for without saying so.
+
+What this buys is not speed. The pages a write does not name are the pages
+it cannot spoil, and every page it does name has to be right in the file,
+so naming fewer of them is naming less that can be wrong.
+
+It is the data flash's to have, and only because of the loader. `PB` is
+told a bank and starts at its base -- there is nowhere in the command to
+say a page -- so a range inside an application bank is refused with that
+reason, rather than written from H'xx0000 whatever it was meant for.
+`--digits` streams to any address with `M`, at two echoed round trips a
+byte. The loader is the only thing here that takes an address with every
+page, which is why the narrow write exists at all.
+
+### Whose dump it is
+
+Before `burnapp` or `burndata` writes anything it asks the machine for
+H'200000 to H'20FFFF -- the vector table and the identity block -- and sets
+the ROM's own sum of it against the file's. One command.
+
+That is the question nothing here was asking when a bank of this machine
+was written out of `v1machineimage.bin`, and the sum afterwards matched,
+because a sum says the write landed and not that the bytes were the right
+ones. The three images this repository has, summed over that sector:
+
+| | sum of H'200000 to H'20FFFF | |
+| --- | --- | --- |
+| the machine, before `openentry` | H'005BCACA | as `openentry` reported it |
+| the machine now | H'005BCA23 | and `app-before.bin` agrees, byte for byte |
+| `Bernina180_20260816.bin` | H'005BCACA | the door shut: a match, by the four bytes |
+| `v1machineimage.bin` | H'0058B782 | another generation: refused |
+
+A dump taken before `openentry` ran counts as a match. The door is four
+bytes, and H'005BCACA - H'A7 is exactly H'005BCA23 -- H'200004 held
+H'2003A4 and now holds H'101000, and H'200005, H'200006, H'200007 are the
+only addresses in the whole sector where the August dump and the copy taken
+afterwards differ. Refusing that would refuse every dump anyone already
+has, so the sum with the door patched to `--loader-addr` is accepted
+alongside the sum without it.
+
+What a match proves is bounded, and the bound is worth writing down because
+the name invites more. Every artista 180 of a firmware generation holds the
+same application, so a match says the file carries this generation's
+application unaltered -- not that it was read off this machine. Nothing the
+boot ROM can reach tells two machines of one generation apart: the serial
+number and the counters are in the EEPROM on port 4, which only the
+application reads. The mistake it does catch is the one that happened.
+
+`--other-machine` writes it regardless, and says so while it does. That is
+what `burnapp` wants when the point is to install a different firmware.
 
 ## What is not proven here
 
@@ -597,12 +691,17 @@ manual says in a sentence. That is what `ramprobe` is a reaction to, and
 H'100000 to H'11FFFF is the first thing here that came from the machine
 rather than from an argument -- on one machine, a byte per 4K.
 
-Nor has the question the loader rests on been settled by measurement: that
-the data flash programs through the ordinary H'AA/H'55/H'A0 unlock with no
-separate erase. The evidence is that `flash_write_block` is how the
-application saves its settings, that it does nothing else, and that
-settings survive a power cycle -- which is the behaviour of an Atmel
-AT29C-style part, where a page write erases the page it is writing.
+The question the loader rests on -- that the data flash programs through
+the ordinary H'AA/H'55/H'A0 unlock with no separate erase -- is settled from
+the ROM rather than from the part. `flash_write_block` reaches
+`flash_page_program` and nothing else, and `flash_page_program` sends H'A0
+and 256 bytes and polls; the only caller of `flash_erase_sector` in the
+whole ROM is `download_stream_amd`. That is the behaviour of an Atmel
+AT29C-style part, where a page write erases the page it is writing, and the
+H'00 to H'01 at H'500015 is the part doing it. What has not been read off
+the part is its own identification, because it answers no autoselect at
+all: the page size is 256 bytes by the eight-page read-back above, not by
+anything the device said.
 
 ## Something found on the way
 

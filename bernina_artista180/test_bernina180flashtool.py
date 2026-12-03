@@ -501,6 +501,17 @@ class Base(unittest.TestCase):
         t.start()
         return t
 
+    def entry_sector(self, m):
+        """The machine's own H'200000 to H'20FFFF.
+
+        A dump that one bank is going to be written out of has to be a dump
+        of this machine, and a burn now says so over this sector -- so a
+        fixture standing in for such a dump has to carry it. The machine
+        starts out with its identity block in there, which it did not learn
+        from us.
+        """
+        return m.sewing_mem.span(0x200000, 0x200000 + 0x10000)
+
     def write_dump(self, name, image):
         p = self.path(name)
         with open(p, "wb") as f:
@@ -838,10 +849,17 @@ class Download(Base):
 # ---- burning ----------------------------------------------------------------
 
 class Burn(Base):
-    def one_bank_dump(self, bank, content):
-        """A dump with content in one bank of the application region."""
+    def one_bank_dump(self, bank, content, m=None):
+        """A dump with content in one bank of the application region.
+
+        With [m], a dump of that machine: its entry sector goes in as it
+        stands, which is what makes the dump this machine's and the write
+        of one other bank something a burn will agree to.
+        """
         image = bytearray(dump_with(app=body(1, 0x100)))
         image[bank << 16:(bank + 1) << 16] = content
+        if m is not None:
+            image[0x200000:0x210000] = self.entry_sector(m)
         return bytes(image)
 
     def test_one_bank_is_written_and_the_rest_of_the_region_is_not(self):
@@ -855,8 +873,11 @@ class Burn(Base):
         data is the same path and costs nothing but a rerun.
         """
         want = body(9, 0x10000)
-        path = self.write_dump("src.bin", self.one_bank_dump(0x2E, want))
         m = self.machine(powered=False)
+        # A dump of this machine, because writing one bank out of a dump
+        # leaves the other thirty-one to say whether the dump is this
+        # machine's at all, and the burn now asks.
+        path = self.write_dump("src.bin", self.one_bank_dump(0x2E, want, m))
         # [devices] is keyed by bank, but a real part covers a whole region:
         # the ROM issues its unlock at bank+H'5555 and the device decodes
         # only the low address lines, which is why 'PB' can take a bank
@@ -1427,6 +1448,237 @@ class Staged(Base):
 
 
 # ---- what the flash says it is ----------------------------------------------
+
+class Range(Base):
+    """--first/--last on a burn: the write is as wide as the change.
+
+    The loader carries an address with every page, so there is no reason
+    for the smallest write to be a whole 64K bank. What makes this worth
+    having is not speed: it is that the pages a write does not name are the
+    pages it cannot spoil, and every page it does name has to be right in
+    the file -- so naming fewer of them is naming less that can be wrong.
+    """
+
+    def no_autoselect(self, m):
+        del m.sewing.devices[0x50]
+
+    def dump_at(self, addr, content):
+        image = bytearray(dump_with())
+        image[addr:addr + len(content)] = content
+        return bytes(image)
+
+    def test_a_range_of_pages_is_the_only_thing_written(self):
+        want = body(3, 0x200)
+        path = self.write_dump("src.bin", self.dump_at(0x500300, want))
+        m = self.machine(powered=False)
+        self.no_autoselect(m)
+        self.power_cycle_shortly(m)
+        before = (bytes(m.sewing.mem[0x500200 + i] for i in range(0x100)),
+                  bytes(m.sewing.mem[0x500500 + i] for i in range(0x100)))
+        r = self.run_tool(m, "burndata", path, "--first", "500300",
+                          "--last", "5004FF", "--yes", "-w", "20")
+        said = self.ok(r) + r.stderr.decode()
+        self.assertIn("data flash H'500300 to H'5004FF, 512 bytes", said)
+        self.assertEqual([addr for addr, _ in m.sewing.records],
+                         [0x500300, 0x500400],
+                         "two pages, starting where it was told to")
+        self.assertEqual(
+            bytes(m.sewing.mem[0x500300 + i] for i in range(0x200)), want)
+        self.assertEqual(
+            (bytes(m.sewing.mem[0x500200 + i] for i in range(0x100)),
+             bytes(m.sewing.mem[0x500500 + i] for i in range(0x100))),
+            before, "the pages either side should not have been touched")
+        self.assertIn("checksum H'%08X matches" % sum(want), said)
+        self.assertEqual(m.resets, 1)
+
+    def test_a_range_that_is_not_whole_pages_is_refused(self):
+        """Rounding it would write bytes the file holds but nobody named."""
+        path = self.write_dump("src.bin",
+                               self.dump_at(0x500300, body(3, 0x200)))
+        said = self.fails(self.run_tool(None, "burndata", path, "--first",
+                                        "500310", "--last", "5004FF",
+                                        "--yes"))
+        self.assertIn("whole 256-byte page", said)
+        self.assertIn("H'500300 to H'5004FF", said,
+                      "and name the pages that hold what was asked for")
+        self.assertIn("as the machine has them", said)
+
+    def test_a_range_outside_the_region_is_refused(self):
+        path = self.write_dump("src.bin",
+                               self.dump_at(0x500300, body(3, 0x200)))
+        said = self.fails(self.run_tool(None, "burndata", path, "--first",
+                                        "4FFF00", "--last", "5000FF",
+                                        "--yes"))
+        self.assertIn("H'4FFF00 to H'5000FF", said)
+        self.assertIn("data flash, which is H'500000 to H'5FFFFF", said)
+        self.assertIn("Nothing was written", said)
+
+    def test_a_range_and_a_bank_together_are_refused(self):
+        path = self.write_dump("src.bin",
+                               self.dump_at(0x500300, body(3, 0x200)))
+        said = self.fails(self.run_tool(None, "burndata", path, "--bank=50",
+                                        "--first", "500300", "--last",
+                                        "5004FF", "--yes"))
+        self.assertIn("both say which part", said)
+
+    def test_half_a_range_is_refused(self):
+        path = self.write_dump("src.bin",
+                               self.dump_at(0x500300, body(3, 0x200)))
+        for args, named in ((("--first", "500300"), "first"),
+                            (("--last", "5004FF"), "last")):
+            said = self.fails(self.run_tool(None, "burndata", path, *args))
+            self.assertIn("--first and --last go together", said)
+            self.assertIn("only --%s was given" % named, said)
+
+    def test_a_range_inside_a_bank_the_rom_writes_is_refused(self):
+        """'PB' is told a bank and starts at its base, so there is nowhere
+        in the command to say a page. Refused with the reason rather than
+        left to Link.stream_pages, which would say it after the confirm,
+        the identify and the estimate had all gone by.
+        """
+        app = bytearray(b"\xFF" * 0x10000)
+        app[0x300:0x500] = body(3, 0x200)
+        image = bytearray(dump_with(app=body(1, 0x100)))
+        image[0x2E0000:0x2F0000] = app
+        path = self.write_dump("src.bin", bytes(image))
+        m = self.machine(powered=False)
+        m.sewing.devices[0x20] = (0x04, 0xAD)
+        m.sewing.devices[0x2E] = (0x04, 0xAD)
+        self.power_cycle_shortly(m)
+        said = self.fails(self.run_tool(m, "burnapp", path, "--first",
+                                        "2E0300", "--last", "2E04FF",
+                                        "--other-machine", "--yes", "-w",
+                                        "20"))
+        self.assertIn("takes a bank number", said)
+        self.assertIn("H'2E0000", said, "and name where they would land")
+        self.assertIn("--digits", said, "and the way to write an address")
+        self.assertIn("Nothing was written", said)
+        self.assertEqual(len(m.sewing.pages), 0)
+        self.assertEqual(len(m.sewing.records), 0)
+        self.assertEqual(m.resets, 0)
+
+    def test_a_range_with_trim_is_refused(self):
+        """--trim cuts the H'FF off the end; a range says where the end is.
+        Together they would stop short of the address asked for."""
+        path = self.write_dump("src.bin",
+                               self.dump_at(0x500300, body(3, 0x200)))
+        said = self.fails(self.run_tool(None, "burndata", path, "--first",
+                                        "500300", "--last", "5004FF",
+                                        "--trim", "--yes"))
+        self.assertIn("Pass one of them", said)
+        self.assertIn("H'5004FF", said)
+
+
+class Whose(Base):
+    """Whose application the machine is holding, asked before any write.
+
+    The bank that had to be recovered was written out of another firmware
+    generation's dump, and nothing in the tool was asking. One 'L' over the
+    sector at H'200000 answers it, and the answer is bounded: every artista
+    180 of a generation has the same application, so a match says the file
+    carries this generation's application unaltered, not that it was read
+    off this machine. Nothing the boot ROM can reach tells two machines of
+    one generation apart.
+    """
+
+    def no_autoselect(self, m):
+        del m.sewing.devices[0x50]
+
+    def dump_of(self, m, data=b""):
+        """A dump that is this machine's, with something for the data flash."""
+        image = bytearray(dump_with(data=data))
+        image[0x200000:0x210000] = self.entry_sector(m)
+        return bytes(image)
+
+    def test_a_dump_of_this_machine_is_recognised(self):
+        m = self.machine(powered=False)
+        self.no_autoselect(m)
+        path = self.write_dump("src.bin", self.dump_of(m, body(4, 0x100)))
+        self.power_cycle_shortly(m)
+        r = self.run_tool(m, "burndata", path, "--trim", "--yes", "-w", "20")
+        said = self.ok(r) + r.stderr.decode()
+        self.assertIn("the machine and this file both say they are", said)
+        self.assertIn("NMMV01.00", said)
+        self.assertIn("the vector table and the identity block", said)
+        self.assertIn("it matches: H'%08X"
+                      % flashtool.local_sum(self.entry_sector(m)), said)
+        self.assertEqual(len(m.sewing.records), 1)
+        self.assertEqual(m.resets, 1)
+
+    def test_another_machines_dump_is_refused_before_anything_is_written(self):
+        """What would have stopped the bank that had to be recovered."""
+        path = self.write_dump("src.bin", dump_with(app=body(1, 0x100),
+                                                    data=body(4, 0x100)))
+        m = self.machine(powered=False)
+        self.no_autoselect(m)
+        self.power_cycle_shortly(m)
+        said = self.fails(self.run_tool(m, "burndata", path, "--trim",
+                                        "--yes", "-w", "20"))
+        self.assertIn("another machine's or another generation's", said)
+        self.assertIn("H'200000 to H'20FFFF", said)
+        self.assertIn("Nothing was written", said)
+        self.assertIn("--region app", said, "and say how to get a dump that "
+                                            "is this machine's")
+        self.assertIn("--other-machine", said)
+        self.assertEqual(len(m.sewing.records), 0,
+                         "the loader should never have run")
+        self.assertEqual(m.resets, 0)
+
+    def test_other_machine_writes_it_anyway(self):
+        path = self.write_dump("src.bin", dump_with(app=body(1, 0x100),
+                                                    data=body(4, 0x100)))
+        m = self.machine(powered=False)
+        self.no_autoselect(m)
+        self.power_cycle_shortly(m)
+        r = self.run_tool(m, "burndata", path, "--trim", "--other-machine",
+                          "--yes", "-w", "20")
+        said = self.ok(r) + r.stderr.decode()
+        self.assertIn("not the same application", said)
+        self.assertIn("belongs to the machine the file came from", said)
+        self.assertEqual(len(m.sewing.records), 1,
+                         "and then it writes what it was told to")
+
+    def test_a_dump_from_before_the_door_was_opened_still_matches(self):
+        """`openentry` moves four bytes of that sector for good. A dump
+        taken before it was run differs there and nowhere else, and
+        refusing it would refuse every dump anyone already has."""
+        m = self.machine(powered=False)
+        self.no_autoselect(m)
+        path = self.write_dump("src.bin", self.dump_of(m, body(4, 0x100)))
+        for i, b in enumerate(struct.pack(">I", flashtool.LOADER_ADDR)):
+            m.sewing_mem.fixed[0x200004 + i] = b
+        self.power_cycle_shortly(m)
+        r = self.run_tool(m, "burndata", path, "--trim", "--yes", "-w", "20")
+        said = self.ok(r) + r.stderr.decode()
+        self.assertIn("H'200004 pointing at the loader", said)
+        self.assertEqual(len(m.sewing.records), 1)
+
+    def test_the_region_on_its_own_carries_no_application_to_check(self):
+        """A file that is the data flash and nothing else: honest about
+        what it cannot say rather than refusing it."""
+        data = bytearray(b"\xFF" * (DATA_END - DATA_FIRST))
+        data[0:0x100] = body(4, 0x100)
+        path = self.write_dump("data.bin", bytes(data))
+        m = self.machine(powered=False)
+        self.no_autoselect(m)
+        self.power_cycle_shortly(m)
+        r = self.run_tool(m, "burndata", path, "--trim", "--yes", "-w", "20")
+        said = self.ok(r) + r.stderr.decode()
+        self.assertIn("carries no application", said)
+        self.assertIn("full 16 MiB dump", said)
+        self.assertEqual(len(m.sewing.records), 1)
+
+    def test_a_write_over_the_sector_itself_has_nothing_to_compare(self):
+        """burnapp of the whole region replaces the sector the check reads,
+        so there is nothing in the machine that outlives the write."""
+        path = self.write_dump("src.bin", dump_with(app=body(1, 0x200)))
+        m = self.machine(powered=False)
+        self.power_cycle_shortly(m)
+        r = self.run_tool(m, "burnapp", path, "--trim", "--yes", "-w", "20")
+        said = self.ok(r) + r.stderr.decode()
+        self.assertIn("part of what this write replaces", said)
+        self.assertIn("nothing there left to check", said)
+
 
 class FlashId(Base):
 
