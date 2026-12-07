@@ -235,8 +235,7 @@ class Dmac {
 
   bool owns(int addr) => addr >= base && addr <= end;
 
-  /// True when any channel is armed. Checked before doing any per-instruction
-  /// work, so an idle controller is nearly free.
+  /// True when any channel is armed.
   bool get anyEnabled {
     for (final c in channels) {
       if (c.fullAddress) {
@@ -334,8 +333,8 @@ class Dmac {
   /// Performs any transfers whose activation source is asserting. Returns a
   /// DEND vector to raise, or null.
   int? service() {
-    if (!anyEnabled) return null;
     for (final c in channels) {
+      if (!c.a.enabled && !c.b.enabled) continue;
       final v = c.fullAddress ? _serviceFull(c) : _serviceShort(c);
       if (v != null) return v;
     }

@@ -458,6 +458,24 @@ class Itu {
     return false;
   }
 
+  /// Stop native batches before any compare/overflow can become observable.
+  int? get nextEventCycle {
+    int? next;
+    for (final c in channels) {
+      final div = c.divisor;
+      if (!c.running || div == null) continue;
+      var ticks = 0x10000 - c.tcnt;
+      for (final target in [c.gra, c.grb]) {
+        final distance = target > c.tcnt
+            ? target - c.tcnt : 0x10000 - c.tcnt + target;
+        if (distance < ticks) ticks = distance;
+      }
+      final event = _lastCycles + ticks * div - c._prescale;
+      if (next == null || event < next) next = event;
+    }
+    return next;
+  }
+
   /// The highest-priority vector any channel is requesting, or null.
   int? pendingVector() {
     for (final c in channels) {

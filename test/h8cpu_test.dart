@@ -3,8 +3,11 @@
 // H8/3003 hardware manual (appendix A).
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sim_h83003/adc.dart';
 import 'package:sim_h83003/h8300h.dart';
 import 'package:sim_h83003/hex_files.dart';
+import 'package:sim_h83003/itu.dart';
+import 'package:sim_h83003/sci.dart';
 import 'package:sim_h83003/sparse_memory.dart';
 
 /// Loads [bytes] at [addr], points the PC there, and returns the CPU.
@@ -701,6 +704,40 @@ void main() {
       expect(cpu.irq(0), isTrue);
       expect(cpu.pc, 0x004000);
       expect(cpu.getFlag(H8Flag.i), isTrue);
+    });
+
+    test('masked peripheral requests survive and retain delivery priority', () {
+      final cpu = cpuWith([0x06, 0x7F, 0x00, 0x00]); // ANDC #0x7F,CCR; NOP
+      cpu.ccr = H8Flag.i;
+      for (final vector in [53, 57, 24, 60]) {
+        cpu.mem.poke(vector * 4 + 2, vector);
+      }
+      for (final s in cpu.sci) {
+        s.scr = SciControl.re | SciControl.rie;
+        s.receive([0xA5]);
+      }
+      cpu.itu.channels[0]
+        ..tier = ItuInterrupt.imiea
+        ..tsr = ItuStatus.imfa;
+      cpu.adc.adcsr = AdcStatus.adie | AdcStatus.adf;
+
+      expect(cpu.step(), 2); // Devices advance while I is still set.
+      expect(cpu.pc, 0x1002);
+      expect(cpu.sci0.rdr, 0xA5);
+      expect(cpu.sci1.rdr, 0xA5);
+      for (final vector in [53, 57, 24, 60]) {
+        cpu.ccr &= ~H8Flag.i;
+        expect(cpu.step(), 16);
+        expect(cpu.pc, vector << 8);
+        switch (vector) {
+          case 53:
+            cpu.sci0.scr = 0;
+          case 57:
+            cpu.sci1.scr = 0;
+          case 24:
+            cpu.itu.channels[0].tier = 0;
+        }
+      }
     });
 
     test('SLEEP halts; NMI wakes', () {

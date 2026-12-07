@@ -129,12 +129,13 @@ void pumpSciBridge({
   required void Function(int baud) setBaud,
   required List<int> Function() drain,
   required void Function(List<int> data) send,
+  void Function(List<int> data)? receive,
 }) {
   final baud = sciBaudAt(channel, phiHz);
   if (baud > 0) setBaud(baud);
 
   final incoming = drain();
-  if (incoming.isNotEmpty) channel.receive(incoming);
+  if (incoming.isNotEmpty) (receive ?? channel.receive)(incoming);
 
   if (outgoing.isNotEmpty) {
     send(List<int>.from(outgoing));
@@ -152,15 +153,23 @@ void pumpSciBridge({
 /// it does need the CPU to be running, and a paused machine will simply time
 /// the relay out.
 class SciEmbLink implements EmbLink {
-  SciEmbLink(this.channel) {
+  SciEmbLink(SciChannel channel, {this.receive}) : _channel = channel {
+    bind(channel);
+  }
+
+  SciChannel _channel;
+  SciChannel get channel => _channel;
+  final void Function(List<int> data)? receive;
+  final StreamController<int> _out = StreamController<int>.broadcast();
+
+  void bind(SciChannel channel) {
+    if (_channel.onTransmit == _out.add) _channel.onTransmit = null;
+    _channel = channel;
     channel.onTransmit = _out.add;
   }
 
-  final SciChannel channel;
-  final StreamController<int> _out = StreamController<int>.broadcast();
-
   @override
-  void write(List<int> data) => channel.receive(data);
+  void write(List<int> data) => (receive ?? channel.receive)(data);
 
   @override
   Stream<int> get received => _out.stream;

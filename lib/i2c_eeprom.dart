@@ -197,6 +197,26 @@ class I2cEeprom {
   bool get sclHigh => _scl;
   bool get sdaHigh => _sda;
 
+  /// A display-only copy, with no callbacks into the running machine.
+  I2cEeprom viewCopy() => I2cEeprom(
+        size: size,
+        pageSize: pageSize,
+        deviceAddress: deviceAddress,
+        drAddr: drAddr,
+        ddrAddr: ddrAddr,
+        sdaBit: sdaBit,
+        sclBit: sclBit,
+      )
+        ..data.setAll(0, data)
+        ..verifyFriendly = verifyFriendly
+        .._phase = _phase
+        .._pointer = _pointer
+        .._scl = _scl
+        .._sda = _sda
+        ..writeCount = writeCount
+        ..readCount = readCount
+        ..log.addAll(log);
+
   int _control = 0;
   int? _logWordAddress;
   final List<int> _logBytes = [];

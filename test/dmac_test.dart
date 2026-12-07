@@ -72,6 +72,25 @@ void main() {
   });
 
   group('short address mode', () {
+    test('a later channel transfers with CPU interrupts masked', () {
+      final cpu = H8Cpu();
+      cpu.reset();
+      cpu.pc = 0x1000; // Zero-filled NOP.
+      cpu.ccr = H8Flag.i;
+      cpu.mem.poke(0x2000, 0xA5);
+      setMar(cpu, 0xFFFF58, 0x2000); // Last half-channel, 3B.
+      setEtcr(cpu, 0xFFFF58, 1);
+      cpu.writeB(0xFFFF5E, 0x10);
+      cpu.writeB(0xFFFF5F, DmacControl.dte | DmacSource.ituMatch0);
+      cpu.itu.channels[0].tsr |= ItuStatus.imfa;
+
+      expect(cpu.step(), 2);
+      expect(cpu.mem.peek(0xFFFF10), 0xA5);
+      expect(cpu.dmac.channels[3].b.enabled, isFalse);
+      expect(cpu.dmac.transferCount, 1);
+      expect(cpu.itu.channels[0].tsr & ItuStatus.imfa, 0);
+    });
+
     test('an ITU compare match moves a byte and advances MAR', () {
       final cpu = H8Cpu();
       cpu.reset();
