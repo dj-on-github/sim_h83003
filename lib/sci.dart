@@ -276,6 +276,20 @@ class SciChannel {
       _tsrBusy ||
       rxQueue.isNotEmpty;
 
+  /// Earliest instruction boundary that can change serial state.
+  int? get nextEventCycle {
+    if (!_tsrBusy && (scr & SciControl.te) != 0 &&
+        (ssr & SciStatus.tdre) == 0) {
+      return 0;
+    }
+    int? next = _tsrBusy ? _tsrDoneAt : null;
+    if ((scr & SciControl.re) != 0 && (ssr & SciStatus.rdrf) == 0 &&
+        rxQueue.isNotEmpty && (next == null || _rxReadyAt < next)) {
+      next = _rxReadyAt;
+    }
+    return next;
+  }
+
   /// Queues bytes to be received on this channel.
   void receive(Iterable<int> bytes) {
     for (final b in bytes) {

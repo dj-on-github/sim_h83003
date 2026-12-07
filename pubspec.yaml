@@ -40,6 +40,9 @@ dependencies:
   # v11+ uses static methods: FilePicker.pickFiles(...).
   file_picker: ^11.0.2
   flutter_libserialport: ^0.6.0
+  hooks: ^2.2.0
+  code_assets: ^2.2.0
+  native_toolchain_c: ^0.19.6
 
 dev_dependencies:
   flutter_test:

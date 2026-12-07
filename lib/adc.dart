@@ -72,6 +72,8 @@ class AdConverter {
   bool get scanMode => (adcsr & AdcStatus.scan) != 0;
   bool get running => (adcsr & AdcStatus.adst) != 0;
 
+  int? get nextEventCycle => _converting && running ? _doneAt : null;
+
   /// States one conversion takes.
   int get conversionStates => (adcsr & AdcStatus.cks) != 0 ? 134 : 266;
 

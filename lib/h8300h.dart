@@ -1195,6 +1195,16 @@ class H8Cpu {
     return states;
   }
 
+  /// Commits a native batch after its peripherals are advanced.
+  void completeNativeBatch(List<int> registers, int nextPc, int flags,
+      int states, int lastInstructionPc) {
+    er.setRange(0, 8, registers);
+    pc = nextPc;
+    ccr = flags;
+    cycles += states;
+    _instrPc = lastInstructionPc;
+  }
+
   int _step() {
     // The condition is asked before each instruction rather than after, so
     // "stopped" means "about to execute this", which is what a debugger's
@@ -1221,8 +1231,10 @@ class H8Cpu {
     // per instruction.
     for (final s in sci) {
       if (s.active) s.tick(cycles);
-      final v = s.pendingVector();
-      if (v != null && interrupt(v)) return 16;
+      if ((ccr & H8Flag.i) == 0) {
+        final v = s.pendingVector();
+        if (v != null && interrupt(v)) return 16;
+      }
     }
     if (itu.anyRunning) itu.tick(cycles);
     if (adc.running) adc.tick(cycles);
@@ -1230,10 +1242,13 @@ class H8Cpu {
     // enabled channel takes the request instead of the processor.
     final dendVector = dmac.service();
     if (dendVector != null && interrupt(dendVector)) return 16;
-    final ituVector = itu.pendingVector();
-    if (ituVector != null && interrupt(ituVector)) return 16;
-    final adiVector = adc.pendingVector();
-    if (adiVector != null && interrupt(adiVector)) return 16;
+    // Masking stops interrupt delivery, not the clocks or DMA above.
+    if ((ccr & H8Flag.i) == 0) {
+      final ituVector = itu.pendingVector();
+      if (ituVector != null && interrupt(ituVector)) return 16;
+      final adiVector = adc.pendingVector();
+      if (adiVector != null && interrupt(adiVector)) return 16;
+    }
     if (halted) return sleeping ? sleepStates : 0;
     if (profiling) instrExecCount.bump(pc);
     final instrStart = pc;

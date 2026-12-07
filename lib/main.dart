@@ -16,6 +16,7 @@ import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'condition.dart';
 import 'dmac.dart';
+import 'emulator_runner.dart';
 import 'emb_relay.dart';
 import 'emb_server.dart';
 import 'flash.dart';
@@ -32,6 +33,7 @@ import 'symbols.dart';
 import 'keypad.dart';
 import 'panel_view.dart';
 import 'tcp_link.dart';
+import 'touch_map.dart';
 import 'sim_config.dart';
 import 'sim_config_file.dart';
 import 'pin_roles.dart';
@@ -94,7 +96,7 @@ class AppSettings {
   final String fontFamily;
 
   /// Target CPU clock in Hz used to pace Run mode. 0 means "max speed"
-  /// (run flat-out within each frame's time budget).
+  /// (run flat-out on the worker; within a frame budget on web).
   final int cpuHz;
 
   AppSettings copyWith({
@@ -198,7 +200,10 @@ typedef _DisasmEntry = ({int addr, int len, String text, bool gap});
 
 class _SimulatorPageState extends State<SimulatorPage>
     with SingleTickerProviderStateMixin {
-  final H8Cpu cpu = H8Cpu();
+  H8Cpu cpu = H8Cpu();
+  EmulatorRunner _runner = EmulatorRunner();
+  Future<void>? _workerRun;
+  bool _workerFailed = false;
 
   /// Whether the memory window scrolls to keep the PC in view. Off lets a
   /// chosen region stay put while the program runs, which is the only way to
@@ -208,7 +213,7 @@ class _SimulatorPageState extends State<SimulatorPage>
   /// The front panel shown in the Buttons tab, wired to the CPU as the real
   /// one is: a scanned matrix on port C and the latch at H'060000, reverse on
   /// a port 8 pin, and the two knobs on their quadrature pairs.
-  final Keypad _keypad = Keypad();
+  Keypad _keypad = Keypad();
 
   /// Top address shown in the memory window (drives the header label).
   int _memBase = 0x000100;
@@ -273,7 +278,7 @@ class _SimulatorPageState extends State<SimulatorPage>
 
   /// Periodic ticker used by Run mode.
   Timer? _runTimer;
-  bool get _running => _runTimer != null;
+  bool get _running => _runTimer != null || _workerRun != null;
 
   /// Measured effective clock speed (Hz) of the most recent Run.
   double _effHz = 0;
@@ -411,7 +416,7 @@ class _SimulatorPageState extends State<SimulatorPage>
   /// the firmware's writes go nowhere. The array is kept in a JSON file so
   /// that what the machine wrote in one session is there in the next.
   static const String _eepromDefaultFile = 'eeprom.json';
-  final I2cEeprom _eeprom = I2cEeprom();
+  I2cEeprom _eeprom = I2cEeprom();
   bool _eepromOn = false;
   final TextEditingController _eepromPathCtl =
       TextEditingController(text: _eepromDefaultFile);
@@ -727,6 +732,7 @@ class _SimulatorPageState extends State<SimulatorPage>
           'binary image.'));
       return;
     }
+    _loadTouchCalibration();
     _memRev++;
     _codeRev++;
     if (result.startAddress != null) cpu.pc = result.startAddress!;
@@ -740,6 +746,7 @@ class _SimulatorPageState extends State<SimulatorPage>
 
   @override
   void dispose() {
+    _runner.dispose();
     _detachSerial();
     unawaited(_detachNetwork());
     _runTimer?.cancel();
@@ -859,6 +866,7 @@ class _SimulatorPageState extends State<SimulatorPage>
   // (visible in the IO tab), then sleeps.
   // --------------------------------------------------------------------
   void _loadDemo() {
+    _workerFailed = false;
     cpu.mem.clear();
 
     // Reset vector (vector 0): program start H'000100.
@@ -965,6 +973,106 @@ class _SimulatorPageState extends State<SimulatorPage>
   }
 
   void _run() {
+    if (_running || _workerFailed) return;
+    if (!EmulatorRunner.supported) {
+      _runOnUi();
+      return;
+    }
+    _effHz = 0;
+    _workerRun = _executeInWorker();
+    _runTimer = Timer.periodic(const Duration(milliseconds: 16),
+        (_) => _pumpSerial());
+    setState(() {});
+  }
+
+  Future<void> _executeInWorker() async {
+    try {
+      final result = await _runner.run(
+        cpu,
+        targetHz: widget.settings.cpuHz,
+        screenBase: _screenBase,
+        onFrame: (frame) {
+          if (!mounted) return;
+          frame.applyTo(cpu);
+          if (frame.eeprom case final eeprom?) _eeprom = eeprom;
+          _effHz = frame.cyclesPerSecond;
+          _handleWorkerEvents(frame.events);
+          _screenRev.value++;
+          if (frame.heavy) {
+            setState(() {
+              _memRev++;
+              _followPc();
+            });
+          }
+        },
+      );
+      if (!mounted) return;
+      cpu = result.cpu;
+      _keypad = cpu.keypad!;
+      if (cpu.eeprom case final eeprom?) _eeprom = eeprom;
+      if (_serialOn) _bridged.onTransmit = _serialOut.add;
+      if (_netOn) _embLink?.bind(_bridged);
+      if (_eepromOn) _eeprom.onCommit = _eepromCommitted;
+      _effHz = result.cyclesPerSecond;
+      _handleWorkerEvents(result.events);
+      _pumpSerial();
+      if (result.stop == EmulatorStop.dataBreak) _reportDataBreak();
+      if (result.stop == EmulatorStop.condition) _reportConditionStop();
+      if (result.error case final error?) {
+        cpu.halted = true;
+        cpu.sleeping = false;
+        cpu.haltReason = 'Worker error: $error';
+        _showSnack('Emulator stopped: $error');
+      }
+    } catch (error, stack) {
+      if (!mounted) return;
+      _runner.dispose();
+      _runner = EmulatorRunner();
+      _workerFailed = true;
+      cpu.halted = true;
+      cpu.sleeping = false;
+      cpu.haltReason = 'Worker failed; reload the program before running again.';
+      _showSnack('Emulator worker failed: $error. The displayed state may be '
+          'stale; reload the program or demo.');
+      debugPrintStack(stackTrace: stack);
+    } finally {
+      _runTimer?.cancel();
+      _runTimer = null;
+      _workerRun = null;
+      if (mounted) {
+        setState(() {
+          _memRev++;
+          _codeRev++;
+          _screenRev.value++;
+          _followPc();
+        });
+      }
+    }
+  }
+
+  void _handleWorkerEvents(EmulatorEvents events) {
+    for (var i = 0; i < events.transmitted.length; i++) {
+      for (final byte in events.transmitted[i]) {
+        cpu.sci[i].onTransmit?.call(byte);
+      }
+    }
+    if (events.eepromCommitted) _eepromCommitted();
+    if (events.irqIgnored) {
+      _showSnack('IRQ0 ignored — the I (interrupt mask) bit is set.');
+    }
+  }
+
+  void _whenPaused(VoidCallback action) {
+    if (!_running) {
+      action();
+      return;
+    }
+    unawaited(_pause().then((_) {
+      if (mounted) action();
+    }));
+  }
+
+  void _runOnUi() {
     if (_running) return;
     // Allow the very first instruction to execute even if it sits on an
     // instruction breakpoint, so Run resumes from where it was paused.
@@ -1067,7 +1175,16 @@ class _SimulatorPageState extends State<SimulatorPage>
       setBaud: _serialUseTcp ? _tcp.setBaud : _serial.setBaud,
       drain: _serialUseTcp ? _tcp.drain : _serial.drain,
       send: _serialUseTcp ? _tcp.send : _serial.send,
+      receive: (bytes) => _receiveSci(_serialChannelIndex, bytes),
     );
+  }
+
+  void _receiveSci(int channel, List<int> bytes) {
+    if (_runner.ownsMachine) {
+      _runner.input(ReceiveSciBytes(channel, bytes));
+    } else {
+      cpu.sci[channel].receive(bytes);
+    }
   }
 
   void _refreshSerialPorts() {
@@ -1159,7 +1276,8 @@ class _SimulatorPageState extends State<SimulatorPage>
 
     if (_serialOn) _detachSerial();
 
-    final link = SciEmbLink(_bridged);
+    final link = SciEmbLink(_bridged,
+        receive: (bytes) => _receiveSci(_serialChannelIndex, bytes));
     final stack = EmbSerialStack(link);
     final relay =
         EmbRelay(stack, describeLink: () => 'simulated ${_bridged.name}');
@@ -1213,20 +1331,34 @@ class _SimulatorPageState extends State<SimulatorPage>
     _serialOn = false;
   }
 
-  void _pause() {
+  Future<void> _pause() async {
     _runTimer?.cancel();
     _runTimer = null;
+    final run = _workerRun;
+    if (run != null) {
+      _runner.pause();
+      await run;
+    }
     if (mounted) setState(() {});
   }
 
   void _reset() {
-    _pause();
-    setState(cpu.reset);
-    _scrollToPc();
+    if (_workerFailed) {
+      _showSnack('Reload the program or demo after an execution worker failure.');
+      return;
+    }
+    _whenPaused(() {
+      setState(cpu.reset);
+      _scrollToPc();
+    });
   }
 
   /// Fires the non-maskable interrupt (vector 7).
   void _nmi() {
+    if (_runner.ownsMachine) {
+      _runner.input(const RaiseInterrupt(nmi: true));
+      return;
+    }
     setState(() {
       cpu.nmi();
       _memRev++;
@@ -1237,6 +1369,10 @@ class _SimulatorPageState extends State<SimulatorPage>
   /// Fires IRQ0 (vector 12). If the I bit has it masked, the CPU state is
   /// unchanged and we tell the user why nothing happened.
   void _irq() {
+    if (_runner.ownsMachine) {
+      _runner.input(const RaiseInterrupt(nmi: false));
+      return;
+    }
     final taken = cpu.irq(0);
     setState(() {
       if (taken) _memRev++;
@@ -1299,6 +1435,8 @@ class _SimulatorPageState extends State<SimulatorPage>
   }
 
   Future<void> _editByte(int addr) async {
+    await _pause();
+    if (!mounted) return;
     final controller = _selectedController(_hex2(cpu.peekBus(addr)));
     var brk = cpu.dataBreaks.contains(addr);
     final result = await showDialog<int>(
@@ -1426,6 +1564,8 @@ class _SimulatorPageState extends State<SimulatorPage>
   }
 
   Future<void> _loadHex() async {
+    await _pause();
+    if (!mounted) return;
     final addrCtrl = _selectedController(_hex6(_memBase));
     final bytesCtrl = TextEditingController();
     final result = await showDialog<bool>(
@@ -1495,7 +1635,8 @@ class _SimulatorPageState extends State<SimulatorPage>
   /// Picks a program file (local storage or a cloud provider, via the OS
   /// document picker) and loads it.
   Future<void> _loadHexFile() async {
-    _pause();
+    await _pause();
+    if (!mounted) return;
     FilePickerResult? picked;
     try {
       picked = await FilePicker.pickFiles(
@@ -1525,7 +1666,8 @@ class _SimulatorPageState extends State<SimulatorPage>
   /// files); this route needs nothing but a readable path, and it is also
   /// the quickest way to reopen a dump you have open in a terminal.
   Future<void> _loadHexFileByPath() async {
-    _pause();
+    await _pause();
+    if (!mounted) return;
     final path = await _askProgramPath();
     if (path == null || path.trim().isEmpty) return;
     final clean = path.trim();
@@ -1591,6 +1733,8 @@ class _SimulatorPageState extends State<SimulatorPage>
   /// Everything after the bytes are in hand, shared by both open routes.
   Future<void> _loadProgramBytes(
       String name, List<int> data, String? path) async {
+    await _pause();
+    if (!mounted) return;
     final format = detectProgramFormat(data);
     final HexResult result;
     if (format == ProgramFormat.raw) {
@@ -1611,8 +1755,11 @@ class _SimulatorPageState extends State<SimulatorPage>
       return;
     }
     _lastProgramPath = path ?? _lastProgramPath;
+    if (_workerFailed) cpu.reset();
+    _workerFailed = false;
 
     setState(() {
+      _loadTouchCalibration();
       _memRev++;
       _codeRev++;
       if (result.startAddress != null) cpu.pc = result.startAddress!;
@@ -1703,7 +1850,8 @@ class _SimulatorPageState extends State<SimulatorPage>
 
   /// Saves the allocated memory regions as an Intel HEX file.
   Future<void> _saveHexFile() async {
-    _pause();
+    await _pause();
+    if (!mounted) return;
     final text = memoryToIntelHex(cpu.mem);
     final bytes = Uint8List.fromList(text.codeUnits);
     try {
@@ -1755,6 +1903,8 @@ class _SimulatorPageState extends State<SimulatorPage>
 
   /// Opens the settings dialog (theme, font, run speed).
   Future<void> _openSettings() async {
+    await _pause();
+    if (!mounted) return;
     await showDialog<void>(
       context: context,
       builder: (ctx) {
@@ -2015,8 +2165,9 @@ class _SimulatorPageState extends State<SimulatorPage>
           ),
           IconButton(
             tooltip: 'Reload demo',
-            onPressed: () {
-              _pause();
+            onPressed: () async {
+              await _pause();
+              if (!mounted) return;
               setState(_loadDemo);
               _scrollToAddress(_memBase);
             },
@@ -2409,6 +2560,8 @@ class _SimulatorPageState extends State<SimulatorPage>
     int digits,
     void Function(int) apply,
   ) async {
+    await _pause();
+    if (!mounted) return;
     final controller = _selectedController(
       current.toRadixString(16).toUpperCase().padLeft(digits, '0'),
     );
@@ -2477,7 +2630,7 @@ class _SimulatorPageState extends State<SimulatorPage>
   }
 
   void _toggleFlag(int mask) {
-    setState(() => cpu.setFlag(mask, !cpu.getFlag(mask)));
+    _whenPaused(() => setState(() => cpu.setFlag(mask, !cpu.getFlag(mask))));
   }
 
   Widget _flagChip(String name, bool on, {VoidCallback? onTap}) {
@@ -2718,7 +2871,8 @@ class _SimulatorPageState extends State<SimulatorPage>
   /// `.sym` file of those lines with `;`, `#` or `//` comments.
   Future<void> _loadSymbols() async {
     // Don't leave the emulator running flat out behind a modal file panel.
-    _pause();
+    await _pause();
+    if (!mounted) return;
     try {
       final picked =
           await FilePicker.pickFiles(type: FileType.any, withData: true);
@@ -2737,7 +2891,8 @@ class _SimulatorPageState extends State<SimulatorPage>
   /// Loads a symbol table from a path the user typed, bypassing the document
   /// picker entirely — the same escape hatch the program loader has.
   Future<void> _loadSymbolsByPath() async {
-    _pause();
+    await _pause();
+    if (!mounted) return;
     final path = await _askProgramPath(
       title: 'Open symbols by path',
       hint: '/Users/you/dumps/memory.sym',
@@ -2982,29 +3137,19 @@ class _SimulatorPageState extends State<SimulatorPage>
   }
 
   void _toggleInstrBreak(int addr) {
-    setState(() {
+    _whenPaused(() => setState(() {
       if (cpu.instrBreaks.contains(addr)) {
         cpu.instrBreaks.remove(addr);
       } else {
         cpu.instrBreaks.add(addr);
       }
-    });
+    }));
   }
 
   // ---- Screen view ---------------------------------------------------------
 
   // ---- Touch panel ---------------------------------------------------------
   //
-  // The artista 180 reads a 4-wire resistive panel through the CPU's A/D
-  // converter: the X axis on AN4 and the Y axis on AN6, taking the top eight
-  // bits of each conversion. Clicking the simulated screen feeds those two
-  // channels, so the firmware sees a finger press.
-  //
-  // The panel's calibration is not known, so the pixel-to-reading mapping is
-  // linear between adjustable endpoints. The firmware treats a reading below
-  // H'4C as no touch, so the defaults sit above that and releasing drives
-  // both channels to zero.
-
   // Channel assignment, from traces taken on the machine itself: the Y
   // position arrives in result register A and the X position in register B.
   // Driving X into B rather than C is what made the screen start responding.
@@ -3030,13 +3175,19 @@ class _SimulatorPageState extends State<SimulatorPage>
 
   /// Reading that corresponds to the left/top edge and the right/bottom edge.
   ///
-  /// Both axes run from zero, so a click maps straight onto the panel with
-  /// no offset. The firmware's H'4C floor on the Y reading is not a
-  /// no-touch threshold to be avoided but a deliberate dead band: a press
-  /// above roughly the top third of the screen reads below it and is
-  /// ignored, which is what the machine does.
+  /// Initialized from firmware calibration when available, otherwise manual.
   int _touchXMin = 0x00, _touchXMax = 0xF0;
   int _touchYMin = 0x00, _touchYMax = 0xF0;
+  bool _touchHasFirmwareCalibration = false;
+
+  void _loadTouchCalibration() {
+    final ranges = readFirmwareTouchRanges(cpu.peekBus);
+    _touchHasFirmwareCalibration = ranges != null;
+    _touchXMin = ranges?.xMin ?? 0x00;
+    _touchXMax = ranges?.xMax ?? 0xF0;
+    _touchYMin = ranges?.yMin ?? 0x00;
+    _touchYMax = ranges?.yMax ?? 0xF0;
+  }
 
   /// Where the pointer is, in panel pixels, while pressed.
   Offset? _touchPoint;
@@ -3070,6 +3221,13 @@ class _SimulatorPageState extends State<SimulatorPage>
   /// [_touchDrivePairs] is on, so the register does not alternate between the
   /// injected value and the other pin of the pair.
   void _driveTouchChannel(int channel, int value) {
+    if (_runner.ownsMachine) {
+      _runner.input(SetAnalogInput(channel, value));
+      if (_touchDrivePairs) {
+        _runner.input(SetAnalogInput(channel ^ 4, value));
+      }
+      return;
+    }
     cpu.adc.setInput8(channel, value);
     if (_touchDrivePairs) cpu.adc.setInput8(channel ^ 4, value);
   }
@@ -3085,6 +3243,10 @@ class _SimulatorPageState extends State<SimulatorPage>
   Widget _panelView() {
     return PanelView(
       keypad: _keypad,
+      onKeysChanged: () => _runner.input(
+          SetPanelKeys(Set.of(_keypad.down), Set.of(_keypad.latched))),
+      onKnobTurned: (index, detents) =>
+          _runner.input(TurnPanelKnob(index, detents)),
       repaint: _screenRev,
       askedFor: () =>
           (cpu.peekBus(0x11B10E) << 8) | cpu.peekBus(0x11B10F),
@@ -3126,13 +3288,14 @@ class _SimulatorPageState extends State<SimulatorPage>
                   builder: (context, constraints) {
                     final paneSize =
                         Size(constraints.maxWidth, constraints.maxHeight);
+                    // A single recognizer keeps a tap-to-drag transition
+                    // from releasing the emulated finger.
                     return GestureDetector(
+                      key: const Key('lcdTouchSurface'),
                       behavior: HitTestBehavior.opaque,
-                      onTapDown: (d) =>
-                          _applyTouch(_toPanel(d.localPosition, paneSize)),
-                      onTapUp: (_) => _applyTouch(null),
-                      onTapCancel: () => _applyTouch(null),
                       onPanDown: (d) =>
+                          _applyTouch(_toPanel(d.localPosition, paneSize)),
+                      onPanStart: (d) =>
                           _applyTouch(_toPanel(d.localPosition, paneSize)),
                       onPanUpdate: (d) =>
                           _applyTouch(_toPanel(d.localPosition, paneSize)),
@@ -3240,9 +3403,12 @@ class _SimulatorPageState extends State<SimulatorPage>
     );
   }
 
-  /// The panel's real calibration is unknown, so the endpoints of the linear
-  /// pixel-to-reading map are adjustable.
+  /// Override the mapping initialized from the loaded firmware's calibration.
   Future<void> _editTouchCalibration() async {
+    final calibrationSource = _touchHasFirmwareCalibration
+        ? "The endpoints were initialized from firmware calibration at H'57FFA0. "
+        : "No usable firmware calibration was found at H'57FFA0; "
+            "the endpoints default to H'00-H'F0. ";
     final xMin = _selectedController(_hex2(_touchXMin));
     final xMax = _selectedController(_hex2(_touchXMax));
     final yMin = _selectedController(_hex2(_touchYMin));
@@ -3304,12 +3470,12 @@ class _SimulatorPageState extends State<SimulatorPage>
                 children: [
                   Text(
                     'A click is converted to A/D readings, linearly between '
-                    'these endpoints. Traces from the machine put the Y '
-                    'position in ADDRA and the X position in ADDRB, both '
-                    "running from zero. The firmware's H'4C floor on Y is a "
-                    'dead band, not a threshold to clear: a press near the '
-                    'top of the screen reads below it and is ignored, as on '
-                    'the machine.',
+                    'these endpoints. '
+                    '$calibrationSource'
+                    'Y arrives in ADDRA and X in ADDRB. '
+                    'Readings close to zero can be '
+                    'treated as no touch. Run the firmware to process '
+                    'input, and hold briefly so its debounce can settle.',
                     style: TextStyle(fontSize: 11, color: _inkA(0.65)),
                   ),
                   const SizedBox(height: 14),
@@ -3384,7 +3550,11 @@ class _SimulatorPageState extends State<SimulatorPage>
       // Let go of any input the old settings were holding, so a channel that
       // is no longer used does not keep its last value for ever.
       for (var ch = 0; ch < 8; ch++) {
-        cpu.adc.setInput8(ch, 0);
+        if (_runner.ownsMachine) {
+          _runner.input(SetAnalogInput(ch, 0));
+        } else {
+          cpu.adc.setInput8(ch, 0);
+        }
       }
       _touchChannelX = chX;
       _touchChannelY = chY;
@@ -3494,6 +3664,7 @@ class _SimulatorPageState extends State<SimulatorPage>
     );
     if (result != null) {
       setState(() => _screenBase = result & SparseMemory.addrMask);
+      _runner.input(SetScreenBase(_screenBase));
     }
   }
 
@@ -4010,10 +4181,13 @@ class _SimulatorPageState extends State<SimulatorPage>
             TextButton.icon(
               onPressed: log.isEmpty
                   ? null
-                  : () => setState(() {
-                        ch.txLog.clear();
-                        ch.txCount = 0;
-                      }),
+                  : () {
+                      final index = cpu.sci.indexOf(ch);
+                      _whenPaused(() => setState(() {
+                        cpu.sci[index].txLog.clear();
+                        cpu.sci[index].txCount = 0;
+                      }));
+                    },
               icon: const Icon(Icons.clear_all, size: 16),
               label: const Text('Clear'),
             ),
@@ -4605,6 +4779,7 @@ class _SimulatorPageState extends State<SimulatorPage>
                     icon: const Icon(Icons.undo, size: 16),
                     onPressed: () => setState(() {
                       e.value = null;
+                      _runner.input(SetExternalInput(e.base, null));
                       _memRev++;
                     }),
                   ),
@@ -4627,6 +4802,7 @@ class _SimulatorPageState extends State<SimulatorPage>
                     // Taking the override from what is being read keeps the
                     // other seven bits as they were.
                     e.value = value ^ (1 << bit);
+                    _runner.input(SetExternalInput(e.base, e.value));
                     _memRev++;
                   }),
                 ),
@@ -4849,6 +5025,8 @@ class _SimulatorPageState extends State<SimulatorPage>
       }
       _memRev++;
     });
+    _runner.input(SetInputPin(p.drAddr, bit,
+        cpu.pinIsDriven(p.drAddr, bit) ? cpu.pinIsHigh(p.drAddr, bit) : null));
   }
 
   // ---- Trace view ----------------------------------------------------------
@@ -4872,6 +5050,8 @@ class _SimulatorPageState extends State<SimulatorPage>
   /// it. Turning it off leaves memory as it stands and simply stops the
   /// devices intercepting, so every address is ordinary RAM again.
   Future<void> _setFlashOn(bool on) async {
+    await _pause();
+    if (!mounted) return;
     if (!on) {
       cpu.flash.clear();
       setState(() {
@@ -4904,10 +5084,12 @@ class _SimulatorPageState extends State<SimulatorPage>
       return;
     }
 
-    _pause();
+    await _pause();
+    if (!mounted) return;
     final addressed = flashImageIsAddressed(bytes.length);
 
     cpu.flash.clear();
+    _workerFailed = false;
     final padded = applyFlashImage(bytes, cpu.mem.poke, addressed: addressed);
     for (final region in artista180Flash) {
       cpu.attachFlash(JedecFlash.forRegion(region));
@@ -4924,6 +5106,7 @@ class _SimulatorPageState extends State<SimulatorPage>
     final oldShape = !addressed && bytes.length == 0x208000;
     setState(() {
       _flashOn = true;
+      _loadTouchCalibration();
       _flashAddressed = addressed;
       _flashStatus = '${bytes.length} bytes $shape.'
           '${padded > 0 ? "  $padded bytes past the end of the file were "
@@ -4953,7 +5136,8 @@ class _SimulatorPageState extends State<SimulatorPage>
 
   /// Writes the machine to a file.
   Future<void> _saveSnapshot() async {
-    _pause();
+    await _pause();
+    if (!mounted) return;
     final snap = Snapshot.capture(
       cpu,
       eepromModel: _eeprom,
@@ -4982,7 +5166,8 @@ class _SimulatorPageState extends State<SimulatorPage>
 
   /// Picks a snapshot and puts the machine back.
   Future<void> _loadSnapshotFile() async {
-    _pause();
+    await _pause();
+    if (!mounted) return;
     try {
       final picked =
           await FilePicker.pickFiles(type: FileType.any, withData: true);
@@ -5004,6 +5189,8 @@ class _SimulatorPageState extends State<SimulatorPage>
       final snap = Snapshot.decode(data);
       setState(() {
         snap.apply(cpu, eepromModel: _eeprom, panel: _keypad);
+        _loadTouchCalibration();
+        _workerFailed = false;
         _memRev++;
         _codeRev++;
         _screenRev.value++;
@@ -5018,7 +5205,8 @@ class _SimulatorPageState extends State<SimulatorPage>
   }
 
   Future<void> _saveFlashImage() async {
-    _pause();
+    await _pause();
+    if (!mounted) return;
     final image = buildFlashImage(cpu.mem.peek);
 
     try {
@@ -5266,11 +5454,11 @@ class _SimulatorPageState extends State<SimulatorPage>
   }
 
   void _clearFlashWriteLog() {
-    setState(() {
+    _whenPaused(() => setState(() {
       for (final d in cpu.flash) {
         d.clearWriteLog();
       }
-    });
+    }));
   }
 
   static String _addr6(int v) =>
@@ -5299,6 +5487,10 @@ class _SimulatorPageState extends State<SimulatorPage>
   /// Reads the condition field, reporting a typo in place rather than in a
   /// snack that has gone by the time the user looks back at the field.
   void _armCondition() {
+    if (_running) {
+      _whenPaused(_armCondition);
+      return;
+    }
     final text = _condCtl.text.trim();
     setState(() {
       _condError = null;
@@ -5317,6 +5509,10 @@ class _SimulatorPageState extends State<SimulatorPage>
   }
 
   void _disarmCondition() {
+    if (_running) {
+      _whenPaused(_disarmCondition);
+      return;
+    }
     setState(() {
       cpu.stopWhen = null;
       cpu.conditionHit = false;
@@ -5343,6 +5539,10 @@ class _SimulatorPageState extends State<SimulatorPage>
   }
 
   void _addWriteWatch() {
+    if (_running) {
+      _whenPaused(_addWriteWatch);
+      return;
+    }
     final r = parseRange(_watchAddrCtl.text.trim());
     if (r == null) {
       _showSnack('Not an address or range: "${_watchAddrCtl.text.trim()}"');
@@ -5465,8 +5665,8 @@ class _SimulatorPageState extends State<SimulatorPage>
                   InputChip(
                     label: Text("H'${formatRange(r)}${_symbolSuffix(r.$1)}",
                         style: TextStyle(fontFamily: _font)),
-                    onDeleted: () =>
-                        setState(() => cpu.writeWatches.remove(r)),
+                    onDeleted: () => _whenPaused(() =>
+                        setState(() => cpu.writeWatches.remove(r))),
                   ),
               ],
             ),
@@ -5488,7 +5688,7 @@ class _SimulatorPageState extends State<SimulatorPage>
                 key: const Key('watchClearLogButton'),
                 onPressed: log.isEmpty
                     ? null
-                    : () => setState(cpu.clearWriteLog),
+                    : () => _whenPaused(() => setState(cpu.clearWriteLog)),
                 child: const Text('Clear'),
               ),
             ],
@@ -5552,6 +5752,8 @@ class _SimulatorPageState extends State<SimulatorPage>
   // one session wrote is there in the next.
 
   Future<void> _setEepromOn(bool on) async {
+    await _pause();
+    if (!mounted) return;
     if (!on) {
       cpu.detachEeprom();
       _eeprom.onCommit = null;
@@ -5573,6 +5775,8 @@ class _SimulatorPageState extends State<SimulatorPage>
   /// read *is* an error, and stops the model being switched on, because
   /// carrying on would overwrite it with a blank array on the next write.
   Future<void> _loadEepromFile({bool attach = false}) async {
+    await _pause();
+    if (!mounted) return;
     var path = _eepromPathCtl.text.trim();
     if (path.isEmpty) {
       path = _eepromDefaultFile;
@@ -5620,7 +5824,17 @@ class _SimulatorPageState extends State<SimulatorPage>
 
   /// The machine has finished a write. This runs from inside a CPU step, so
   /// it must not touch the widget tree; the file is written after the fact.
-  void _eepromCommitted() => unawaited(_writeEepromFile());
+  void _eepromCommitted() => unawaited(_persistCommittedEeprom());
+
+  Future<void> _persistCommittedEeprom() async {
+    try {
+      await _writeEepromFile();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _eepromStatus = 'Could not save EEPROM: $error');
+      _showSnack(_eepromStatus);
+    }
+  }
 
   /// Writes the array out. Overlapping calls collapse into one more pass,
   /// so a burst of writes cannot start a pile of overlapping file writes.
@@ -5671,6 +5885,8 @@ class _SimulatorPageState extends State<SimulatorPage>
 
   /// Writes the array somewhere new, and keeps that as the file from now on.
   Future<void> _saveEepromAs() async {
+    await _pause();
+    if (!mounted) return;
     final doc = utf8.encode(_eeprom.toJson());
     try {
       final path = await FilePicker.saveFile(
@@ -5692,6 +5908,8 @@ class _SimulatorPageState extends State<SimulatorPage>
 
   /// Puts every byte back to H'FF, as an unwritten part reads.
   Future<void> _eraseEeprom() async {
+    await _pause();
+    if (!mounted) return;
     _eeprom.data.fillRange(0, _eeprom.size, 0xFF);
     _eeprom.log.clear();
     await _writeEepromFile();
@@ -5842,8 +6060,8 @@ class _SimulatorPageState extends State<SimulatorPage>
             contentPadding: EdgeInsets.zero,
             controlAffinity: ListTileControlAffinity.leading,
             value: _eeprom.verifyFriendly,
-            onChanged: (v) =>
-                setState(() => _eeprom.verifyFriendly = v ?? false),
+            onChanged: (v) => _whenPaused(() =>
+                setState(() => _eeprom.verifyFriendly = v ?? false)),
             title: Text('Leave the address counter on the byte just written',
                 style: TextStyle(fontFamily: _font, color: _ink)),
             subtitle: Text(
@@ -6033,6 +6251,10 @@ class _SimulatorPageState extends State<SimulatorPage>
   /// Turns profiling on or off. Switching on zeroes the counters first;
   /// switching off keeps them so the Profile view can still be read.
   void _setProfiling(bool on) {
+    if (_running) {
+      _whenPaused(() => _setProfiling(on));
+      return;
+    }
     setState(() {
       if (on && !cpu.profiling) cpu.resetProfile();
       cpu.profiling = on;
@@ -6159,7 +6381,7 @@ class _SimulatorPageState extends State<SimulatorPage>
               // Enabled while halted, unlike Step: sitting on a fault and
               // wanting to see what led to it is the reason this exists.
               label: 'Back',
-              onPressed: (_running || !(cpu.undo?.isNotEmpty ?? false))
+              onPressed: (_running || _workerFailed || !(cpu.undo?.isNotEmpty ?? false))
                   ? null
                   : _stepBack,
             ),
@@ -6167,13 +6389,13 @@ class _SimulatorPageState extends State<SimulatorPage>
               icon: Icons.skip_next,
               label: 'Step',
               onPressed:
-                  (_running || (cpu.halted && !cpu.sleeping)) ? null : _step,
+                  (_running || _workerFailed || (cpu.halted && !cpu.sleeping)) ? null : _step,
             ),
             _ctrlButton(
               icon: Icons.play_arrow,
               label: 'Run',
               onPressed:
-                  (_running || (cpu.halted && !cpu.sleeping)) ? null : _run,
+                  (_running || _workerFailed || (cpu.halted && !cpu.sleeping)) ? null : _run,
               primary: true,
             ),
             _ctrlButton(

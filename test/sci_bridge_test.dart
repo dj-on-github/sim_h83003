@@ -63,6 +63,47 @@ void run(H8Cpu cpu, SciChannel ch, FakePort port, List<int> out, int steps,
 }
 
 void main() {
+  test('host receive routing targets the worker rather than the display model', () {
+    final cpu = H8Cpu();
+    final port = FakePort()..pending.addAll([0x55, 0xAA]);
+    final received = <int>[];
+    pumpSciBridge(
+      channel: cpu.sci0,
+      outgoing: [],
+      phiHz: 11059200,
+      setBaud: port.setBaud,
+      drain: port.drain,
+      send: port.send,
+      receive: received.addAll,
+    );
+    expect(received, [0x55, 0xAA]);
+    expect(cpu.sci0.rxQueue, isEmpty);
+  });
+
+  test('relay remains connected when ownership returns a new SCI model', () async {
+    final cpu = H8Cpu();
+    final received = <int>[];
+    final link = SciEmbLink(cpu.sci0, receive: received.addAll);
+    final transmitted = <int>[];
+    final subscription = link.received.listen(transmitted.add);
+    link.write([1, 2]);
+    link.bind(cpu.sci1);
+    link.write([4]);
+    expect(cpu.sci0.onTransmit, isNull);
+    cpu.sci1.onTransmit!(3);
+    await Future<void>.delayed(Duration.zero);
+    expect(received, [1, 2, 4]);
+    expect(transmitted, [3]);
+    expect(cpu.sci1.rxQueue, isEmpty);
+    void otherOwner(int byte) {}
+    cpu.sci1.onTransmit = otherOwner;
+    link.bind(cpu.sci0);
+    expect(cpu.sci1.onTransmit, otherOwner);
+    await subscription.cancel();
+    link.dispose();
+    expect(cpu.sci0.onTransmit, isNull);
+  });
+
   test('the real download protocol runs over the bridge', () {
     final dump = File('bernina_artista180/Bernina180_20260816.bin');
     if (!dump.existsSync()) {

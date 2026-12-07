@@ -32,9 +32,13 @@ class PanelView extends StatefulWidget {
     required this.repaint,
     this.askedFor,
     this.lightOn,
+    this.onKeysChanged,
+    this.onKnobTurned,
   });
 
   final Keypad keypad;
+  final VoidCallback? onKeysChanged;
+  final void Function(int index, int detents)? onKnobTurned;
 
   /// Ticked by the run loop, so the knobs turn on screen as the firmware
   /// takes their steps.
@@ -61,6 +65,15 @@ class _PanelViewState extends State<PanelView> {
   DateTime _lastDownAt = DateTime.fromMillisecondsSinceEpoch(0);
 
   Keypad get pad => widget.keypad;
+
+  @override
+  void didUpdateWidget(covariant PanelView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.keypad != pad && _turning != null) {
+      final index = oldWidget.keypad.knobs.indexOf(_turning!);
+      _turning = index < 0 ? null : pad.knobs[index];
+    }
+  }
 
   /// Art coordinates for a point in the widget, given the box it is drawn in.
   Offset _toArt(Offset p, Size size) {
@@ -101,6 +114,7 @@ class _PanelViewState extends State<PanelView> {
     // A latched key is let go by clicking it again.
     if (pad.latched.contains(key.code)) {
       setState(() => pad.setDown(key, false));
+      widget.onKeysChanged?.call();
       _lastDownCode = null;
       return;
     }
@@ -122,6 +136,7 @@ class _PanelViewState extends State<PanelView> {
         _lastDownAt = now;
       }
     });
+    widget.onKeysChanged?.call();
   }
 
   void _move(Offset art, Offset delta, Size size) {
@@ -136,6 +151,7 @@ class _PanelViewState extends State<PanelView> {
     if (detents == 0) return;
     _dragRemainder -= detents * _pixelsPerDetent;
     setState(() => pad.turn(knob, detents));
+    widget.onKnobTurned?.call(pad.knobs.indexOf(knob), detents);
   }
 
   void _up() {
@@ -145,6 +161,7 @@ class _PanelViewState extends State<PanelView> {
       if (k != null && !pad.latched.contains(k.code)) pad.setDown(k, false);
       _held = null;
     });
+    widget.onKeysChanged?.call();
   }
 
   @override
@@ -227,7 +244,10 @@ class _PanelViewState extends State<PanelView> {
                 style: mono,
               ),
               TextButton(
-                onPressed: () => setState(pad.releaseAll),
+                onPressed: () {
+                  setState(pad.releaseAll);
+                  widget.onKeysChanged?.call();
+                },
                 child: const Text('Release all'),
               ),
             ],
