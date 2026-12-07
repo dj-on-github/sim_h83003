@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'condition.dart';
+import 'cpu_pair.dart';
 import 'dmac.dart';
 import 'emb_relay.dart';
 import 'emb_server.dart';
@@ -25,11 +26,18 @@ import 'i2c_eeprom.dart';
 import 'itu.dart';
 import 'lcd.dart';
 import 'sci.dart';
+import 'link_frames.dart';
+import 'peer_clock.dart';
 import 'sci_bridge.dart';
 import 'serial_link.dart';
 import 'sparse_memory.dart';
 import 'symbols.dart';
 import 'keypad.dart';
+import 'needle.dart';
+import 'presser_foot.dart';
+import 'bobbin_winder.dart';
+import 'foot_control.dart';
+import 'main_motor.dart';
 import 'panel_view.dart';
 import 'tcp_link.dart';
 import 'sim_config.dart';
@@ -154,10 +162,12 @@ class SimH8App extends StatefulWidget {
     this.startup,
     this.config = const SimConfig(),
     this.configError,
-    this.title = 'H8/3003 Simulator',
+    this.title = 'Artista 180 Simulator',
+    this.note,
     this.extraPanes = const [],
     this.hiddenPanes = const {},
     this.onCpuReady,
+    this.couple,
   });
 
   /// A hex file named on the command line (path/contents/error), if any.
@@ -172,6 +182,17 @@ class SimH8App extends StatefulWidget {
   /// Window title. Another board running on this simulator is not this
   /// machine and should not claim to be.
   final String title;
+
+  /// One short line about this session that the window keeps in view beside
+  /// the title: which firmware image is in the chip, most usefully.
+  ///
+  /// Not [configError], which goes out as a snack reading
+  /// "~/[kConfigFileName] could not be read", and not a snack of its own: a
+  /// snack is gone in four seconds, and the firmware a board is running is
+  /// the thing you want to be able to look up at any point in a session
+  /// rather than the thing you were told once at startup. A board that has
+  /// nothing to add leaves this null and the bar is as it was.
+  final String? note;
 
   /// Views this board adds. See [SimPane].
   final List<SimPane> extraPanes;
@@ -192,6 +213,23 @@ class SimH8App extends StatefulWidget {
   /// Called once, after the CPU exists and the built-in devices are on it,
   /// before any image is loaded. Where a board attaches its own hardware.
   final void Function(H8Cpu cpu)? onCpuReady;
+
+  /// For a rig that has a second processor in this same process: called
+  /// once, after [onCpuReady], with the CPU this window owns, and returning
+  /// the pair that joins the two. The run loop then keeps both on one clock
+  /// and stops them together.
+  ///
+  /// The fast, exact alternative to bridging two windows over a socket. Two
+  /// processes can be made to keep the same time, but only by handshaking,
+  /// and the handshakes are what the pair's speed is then made of -- about
+  /// 240 a second on this host, so a tenth of the hardware's clock. In one
+  /// process the two cycle counters are two fields in the same heap and
+  /// there is nothing to agree about. See [CpuPair] for the measurement,
+  /// and [SciConfig.holdClocks] for the socket version, which remains the
+  /// only way to run one end on another machine.
+  ///
+  /// Null for an ordinary single-board window, which is nearly all of them.
+  final CpuPair? Function(H8Cpu cpu)? couple;
 
   @override
   State<SimH8App> createState() => _SimH8AppState();
@@ -222,6 +260,8 @@ class _SimH8AppState extends State<SimH8App> {
       darkTheme: _theme(Brightness.dark),
       themeMode: _settings.darkMode ? ThemeMode.dark : ThemeMode.light,
       home: SimulatorPage(
+        title: widget.title,
+        note: widget.note,
         startup: widget.startup,
         config: widget.config,
         configError: widget.configError,
@@ -230,6 +270,7 @@ class _SimH8AppState extends State<SimH8App> {
         extraPanes: widget.extraPanes,
         hiddenPanes: widget.hiddenPanes,
         onCpuReady: widget.onCpuReady,
+        couple: widget.couple,
       ),
     );
   }
@@ -238,6 +279,8 @@ class _SimH8AppState extends State<SimH8App> {
 class SimulatorPage extends StatefulWidget {
   const SimulatorPage({
     super.key,
+    this.title = 'Artista 180 Simulator',
+    this.note,
     this.startup,
     this.config = const SimConfig(),
     this.configError,
@@ -246,6 +289,7 @@ class SimulatorPage extends StatefulWidget {
     this.extraPanes = const [],
     this.hiddenPanes = const {},
     this.onCpuReady,
+    this.couple,
   });
 
   /// Views this board adds, after the thirteen built-in ones. See [SimPane].
@@ -259,6 +303,16 @@ class SimulatorPage extends StatefulWidget {
   /// bus. It is given the CPU this page owns, which is the one the extra
   /// panes are handed too.
   final void Function(H8Cpu cpu)? onCpuReady;
+
+  /// A second processor in this same process. See [SimH8App.couple].
+  final CpuPair? Function(H8Cpu cpu)? couple;
+
+  /// What the window calls itself, in the title bar and along the top of
+  /// the window. See [SimH8App.title].
+  final String title;
+
+  /// A line kept beside the title. See [SimH8App.note].
+  final String? note;
 
   /// A hex file named on the command line, to load once at startup.
   final StartupHex? startup;
@@ -283,7 +337,36 @@ typedef _DisasmEntry = ({int addr, int len, String text, bool gap});
 
 class _SimulatorPageState extends State<SimulatorPage>
     with SingleTickerProviderStateMixin {
-  final H8Cpu cpu = H8Cpu();
+  /// The simulated processor, with its memory told what it costs to reach.
+  ///
+  /// A bare [H8Cpu] charges the manual's instruction table, which is for
+  /// memory it can reach in one state -- on-chip. A board puts its program
+  /// in external memory, where the core's own minimum bus cycle is two
+  /// states, so a fetch costs one more than the table says. That is as true
+  /// of the demo program at H'000100 as it is of the artista's application
+  /// at H'200000.
+  ///
+  /// It is here rather than in [H8Cpu] because how long external memory
+  /// takes is a fact about the board. It is one rather than more because
+  /// one is the core's floor and the figure that makes this firmware's own
+  /// timeouts come out right; see [H8Cpu.externalFetchStates] for what is
+  /// still unknown about it.
+  final H8Cpu cpu = H8Cpu()..externalFetchStates = 1;
+
+  /// The second processor in this process, when this rig has one, and the
+  /// SCI channel joining it to [cpu]. Built in [initState] from
+  /// [SimulatorPage.couple]; null in an ordinary window.
+  ///
+  /// Where it is not null the run loop brings the follower up to [cpu]'s
+  /// cycle count after every batch of instructions, which is a few hundred
+  /// states -- against the 4,096 the socket version can afford and the
+  /// 88,000 the firmware's shortest window allows. Nothing is paced to the
+  /// wall clock and nothing waits for a socket, so the pair runs at
+  /// whatever this host manages and is exact at the same time.
+  CpuPair? _pair;
+
+  /// What the pair is doing, for the status line. Empty when there is none.
+  String _pairNote = '';
 
   /// Whether the memory window scrolls to keep the PC in view. Off lets a
   /// chosen region stay put while the program runs, which is the only way to
@@ -294,6 +377,34 @@ class _SimulatorPageState extends State<SimulatorPage>
   /// one is: a scanned matrix on port C and the latch at H'060000, reverse on
   /// a port 8 pin, and the two knobs on their quadrature pairs.
   final Keypad _keypad = Keypad();
+
+  /// The main shaft's position sensors, shown on the same tab.
+  ///
+  /// The machine has no way to move its own needle -- a real one is turned
+  /// by hand on the handwheel -- so without this the three sensors read
+  /// whatever the memory image left them at and the needle could never
+  /// reach the stop position the firmware waits for.
+  final NeedleShaft _needle = NeedleShaft();
+
+  /// The presser foot lever, on the same tab and driving the same latch.
+  final PresserFoot _presserFoot = PresserFoot();
+
+  /// The bobbin winder switch, on the same tab and the same latch again.
+  ///
+  /// This one has to be driven whether or not anybody touches it: the line
+  /// is active low and the V3 dump leaves it low, so an unattached switch
+  /// tells the machine the winder is engaged and nothing will sew.
+  final BobbinWinder _bobbinWinder = BobbinWinder();
+
+  /// The foot control, on its A/D channel and its presence pin.
+  final FootControl _footControl = FootControl();
+
+  /// The sewing motor, which turns the shaft the needle hangs off.
+  ///
+  /// Nothing else turns it: the firmware only reads the three sensors, so
+  /// without this every wait on a stitch phase is a wait for ever and the
+  /// machine can be made to want to sew but never to sew.
+  final MainMotor _mainMotor = MainMotor();
 
   /// Top address shown in the memory window (drives the header label).
   int _memBase = 0x000100;
@@ -483,6 +594,44 @@ class _SimulatorPageState extends State<SimulatorPage>
   final TextEditingController _tcpHostCtl = TextEditingController();
 
   bool get _tcpDialsOut => _serialUseTcp && _tcpHostCtl.text.trim().isNotEmpty;
+
+  /// SCI tab, Hold clocks together: each end's cycle counter carried down the
+  /// bridge beside the SCI's own bytes, and the agreement built on it.
+  ///
+  /// The argument is in lib/peer_clock.dart, and why it shares the bridge's
+  /// socket rather than having one of its own is in lib/link_frames.dart.
+  /// The short of both: two simulators bridged at the SCI measure each
+  /// other's answers in their own cycles, so they only work if their clocks
+  /// keep the same time, and pacing both to phi only does that on a host
+  /// fast enough to deliver phi twice over. This makes each end wait for the
+  /// other instead, which costs the pair the speed of its slower half and
+  /// costs nothing else.
+  final PeerClock _peer = PeerClock();
+  final LinkFramer _framer = LinkFramer();
+  bool _clockOn = false;
+  String _clockStatus = '';
+
+  /// Whether the clock agreement is actually in force.
+  ///
+  /// Four things, all of which have to be true: the user asked for it, the
+  /// bridge is up on a socket, the far end has said hello, and it has said
+  /// where it is. The last two are what make this safe to leave switched on
+  /// in a config -- an end that has not heard from its peer runs ungated.
+  bool get _clockHeld =>
+      _clockOn &&
+      _serialOn &&
+      _serialUseTcp &&
+      _tcp.isConnected &&
+      _framer.greeted &&
+      _peer.heard;
+
+  /// Whether the bridge's bytes are being framed.
+  ///
+  /// Not the same as [_clockHeld]: framing starts the moment the link is up
+  /// and has to, because the far end is framing too and an unframed byte in
+  /// a framed stream is not recoverable. The gate waits for the far end's
+  /// first report; the framing does not wait for anything.
+  bool get _framing => _clockOn && _serialOn && _serialUseTcp;
   List<String> _serialPorts = const [];
 
   /// Port names to the labels shown in the menu, worked out when the list is
@@ -587,10 +736,23 @@ class _SimulatorPageState extends State<SimulatorPage>
     // for the key latch and holds the knob pins, and an unattached one would
     // leave the firmware scanning a dead matrix.
     cpu.attachKeypad(_keypad);
+    // Same reasoning, and for the same life: a shaft nobody is driving
+    // leaves H'FFFEC0 at whatever the image held.
+    cpu.attachNeedle(_needle);
+    cpu.attachPresserFoot(_presserFoot);
+    cpu.attachBobbinWinder(_bobbinWinder);
+    cpu.attachFootControl(_footControl);
+    // After the winder and the needle: the motor reads one and drives the
+    // other, and attaching it drives the shaft to where it is standing.
+    cpu.attachMainMotor(_mainMotor);
     // Whatever board this is. Before the image is loaded, so that a device
     // holding an input pin is already holding it when the firmware's
     // bring-up first reads the port.
     widget.onCpuReady?.call(cpu);
+    // After the board's own hardware, because the follower's devices are
+    // attached in there too and a pair wants both sides fully built before
+    // either one runs an instruction.
+    _pair = widget.couple?.call(cpu);
     _serialPorts = SerialLink.availablePorts();
     _serialPortLabels = SerialLink.describePorts(_serialPorts);
     _loadDemo();
@@ -750,6 +912,19 @@ class _SimulatorPageState extends State<SimulatorPage>
         await _loadFlashImage();
       }
       if (c.eeprom.enable) await _setEepromOn(true);
+      // Before the bridge, because it decides what shape the bridge's
+      // traffic has. Only with the TCP transport: framing a host serial
+      // port's bytes would reach a real far end as rubbish.
+      //
+      // setState and not a bare assignment: this runs after the first frame
+      // has been built, so the switch in the SCI pane already exists with
+      // the old value in it. It looked right as long as a config that asked
+      // for this also asked for the bridge, because switching that on
+      // repaints -- so the one case where the pane lied was a file that held
+      // the clocks without bridging, which is the case nobody tried.
+      setState(() {
+        _clockOn = c.sci.holdClocks && c.sci.useTcp;
+      });
       if (c.sci.bridge) await _setSerialOn(true);
     });
   }
@@ -802,6 +977,7 @@ class _SimulatorPageState extends State<SimulatorPage>
         channel: _serialChannelIndex,
         transport: _serialUseTcp ? 'tcp' : 'serial',
         port: _serialPortName,
+        holdClocks: _clockOn,
         tcpPort: int.tryParse(_tcpPortCtl.text.trim()) ?? 5555,
         tcpHost: _tcpHostCtl.text.trim().isEmpty
             ? null
@@ -919,6 +1095,7 @@ class _SimulatorPageState extends State<SimulatorPage>
     _disasmScroll.dispose();
     _tcpPortCtl.dispose();
     _tcpHostCtl.dispose();
+
     _condCtl.dispose();
     _watchAddrCtl.dispose();
     _screenRev.dispose();
@@ -1080,6 +1257,12 @@ class _SimulatorPageState extends State<SimulatorPage>
       } else {
         cpu.step();
       }
+      // One instruction here can be twenty states, and the follower has to
+      // be given them or single-stepping would walk this side away from the
+      // other -- which is exactly the drift the pair exists to remove, and
+      // would show up as a link that works while running and fails while
+      // being stepped through.
+      _pair?.catchUp();
       _memRev++;
       _screenRev.value++;
       _followPc();
@@ -1134,6 +1317,17 @@ class _SimulatorPageState extends State<SimulatorPage>
         : '${(mhz * 1000).toStringAsFixed(0)} kHz';
   }
 
+  /// The clock the run loop paces to, in Hz, or 0 to run flat out.
+  ///
+  /// The rule itself, and why a bridged pair needs one, is in [pacedRunHz].
+  /// This only supplies it with this window's three answers.
+  int get _pacedHz => pacedRunHz(
+        chosenHz: widget.settings.cpuHz,
+        bridgedToSocket: _serialOn && _serialUseTcp,
+        phiHz: _serialPhiHz,
+        clockHeld: _clockHeld,
+      );
+
   void _run() {
     if (_running) return;
     // Allow the very first instruction to execute even if it sits on an
@@ -1142,27 +1336,91 @@ class _SimulatorPageState extends State<SimulatorPage>
     // Resuming from a condition stop: same allowance, for the same reason.
     if (cpu.conditionHit && !cpu.halted) cpu.stepPastCondition();
     cpu.conditionHit = false;
+    // Same allowance for the other side, and for the same reason: Run means
+    // resume, including from a breakpoint the follower is sitting on.
+    _pairNote = '';
+    _pair?.clearStop();
     // The CPU runs decoupled from the 16ms frame timer: each tick executes
     // as many instructions as fit in a wall-clock budget, optionally paced
     // to a target clock speed. The views repaint at most once per 300ms.
     final wall = Stopwatch()..start();
     final startCycles = cpu.cycles;
     var lastPaintMs = -300; // ensures the first tick repaints
+    // Where the pacing is measured from. Not startCycles: the target can
+    // change part-way through a run -- the speed dropdown, or the bridge
+    // being switched on -- and a target measured from the beginning of a
+    // run that has already spent four hundred million cycles flat out
+    // would stop the CPU dead for half a minute while the wall clock caught
+    // up with it. Rebasing on every change makes a new target mean "from
+    // here on", which is the only reading of it that is any use.
+    var paceHz = _pacedHz;
+    var paceFromCycles = cpu.cycles;
+    var paceFromUs = 0;
     _effHz = 0;
+    // Dropped ticks are deliberate: see the guard below.
+    var ticking = false;
     setState(() {
-      _runTimer = Timer.periodic(const Duration(milliseconds: 16), (_) {
+      _runTimer = Timer.periodic(const Duration(milliseconds: 16), (_) async {
+        // The tick is asynchronous, and that is the whole difference between
+        // a bridged pair that works and one that does not. A Dart socket
+        // hands over what arrived, and puts what was sent on the wire, when
+        // the event loop turns; a tick that holds the thread for ten
+        // milliseconds never lets it turn. Measured on loopback, a
+        // synchronous ten-millisecond stretch calling drain and send 123,689
+        // times moved nought bytes either way. So the loop below awaits the
+        // event loop every slice, and the tick can outlive its sixteen
+        // millisecond slot -- in which case the overlapping tick is dropped,
+        // because the work it would have done is the work this one is doing.
+        if (ticking) return;
+        ticking = true;
+        try {
         _pumpSerial();
-        final targetHz = widget.settings.cpuHz; // 0 == max speed
-        const budgetUs = 10000; // up to ~10ms of CPU work per 16ms frame
+        final targetHz = _pacedHz; // 0 == max speed
+        if (targetHz != paceHz) {
+          paceHz = targetHz;
+          paceFromCycles = cpu.cycles;
+          paceFromUs = wall.elapsedMicroseconds;
+        }
+        // Whether the far end's cycle counter is holding this one back.
+        // Read once a tick: it is allowed to change under us, and a loop
+        // that re-read it would be gated for part of a tick and not the
+        // rest, which is harder to reason about than being a tick late.
+        final gated = _clockHeld;
+        // How much of the sixteen-millisecond slot the CPU may have.
+        //
+        // Ten milliseconds ordinarily, which leaves the rest of the slot to
+        // the UI. Fourteen when the clocks are held: the loop is yielding
+        // every slice anyway, so the UI gets dozens of turns inside the
+        // budget instead of one at the end of it, and budget this end does
+        // not spend is budget the far end spends waiting for it.
+        final budgetUs = gated ? 14000 : 10000;
         final tickStartUs = wall.elapsedMicroseconds;
         var paused = false;
         var stopped = false;
+        // Where the loop last handed the thread back. A frame is worth about
+        // 177,000 cycles paced to phi, and the embroidery link's "has the
+        // module answered yet" window is about 88,000, so a link given its
+        // turn only at the frame's edges has that window open and shut
+        // without a byte having moved. See [_runSliceStates].
+        var lastSliceCycles = cpu.cycles;
+        final slice = _runSliceStates;
         while (!stopped) {
-          if (targetHz > 0) {
-            final allowed = (wall.elapsedMicroseconds * targetHz) ~/ 1000000;
-            if (cpu.cycles - startCycles >= allowed) break;
+          if (paceHz > 0) {
+            final allowed =
+                ((wall.elapsedMicroseconds - paceFromUs) * paceHz) ~/ 1000000;
+            if (cpu.cycles - paceFromCycles >= allowed) break;
           }
           if (wall.elapsedMicroseconds - tickStartUs >= budgetUs) break;
+          // Too far ahead of the far end. There is nothing useful to do but
+          // let the event loop run, which is also how the far end's next
+          // report arrives. The budget check above ends the tick if it goes
+          // on, so a paused far end makes this end stop rather than hang --
+          // which is what makes a breakpoint in one window usable.
+          if (gated && !_peer.mayRun(cpu.cycles)) {
+            await _letTheFarEndCatchUp();
+            if (_runTimer == null || !mounted) return;
+            continue;
+          }
           // Run a small batch between clock reads to amortise their cost.
           // The batch is short so that a slow instruction — one that drives
           // a peripheral, say — cannot overrun the frame budget and make the
@@ -1195,6 +1453,23 @@ class _SimulatorPageState extends State<SimulatorPage>
               break;
             }
           }
+          // A second processor in this process runs on this one's clock.
+          // After the batch rather than after each instruction: a batch is
+          // a few hundred states, which is two orders of magnitude tighter
+          // than a socket pair can afford and costs nothing, there being
+          // no socket to flush and no other process to wait for.
+          final pair = _pair;
+          if (pair != null && !pair.catchUp()) {
+            paused = true;
+            stopped = true;
+          }
+          if (slice > 0 && cpu.cycles - lastSliceCycles >= slice) {
+            lastSliceCycles = cpu.cycles;
+            _pumpSerial();
+                await _letTheEventLoopRun();
+            // Pause, Reset or a closing window while we were away.
+            if (_runTimer == null || !mounted) return;
+          }
         }
         _pumpSerial(); // and again, so this frame's output leaves now
         final stopping = (cpu.halted && !cpu.sleeping) || paused;
@@ -1213,10 +1488,117 @@ class _SimulatorPageState extends State<SimulatorPage>
           });
           if (paused && cpu.breakAddr != null) _reportDataBreak();
           if (paused && cpu.conditionHit) _reportConditionStop();
+          final pair = _pair;
+          if (pair != null && pair.stopped && _pairNote.isEmpty) {
+            _pairNote = pair.stop == PairStop.halted
+                ? 'The ${pair.stoppedName} halted, so both sides stopped.'
+                : 'The ${pair.stoppedName} stopped on a breakpoint, and this '
+                    'side stopped with it.';
+            _showSnack(_pairNote);
+          }
+        }
+        } finally {
+          ticking = false;
         }
       });
     });
   }
+
+  /// Hands the thread back so the bridge's sockets can do their work.
+  ///
+  /// A zero-length delay and not a microtask: the microtask queue is drained
+  /// before the event loop looks at its events at all, so awaiting one comes
+  /// back with nothing having moved. This costs about 8us.
+  static Future<void> _letTheEventLoopRun() =>
+      Future<void>.delayed(Duration.zero);
+
+  /// Waits for the far end to report a cycle count this end may run past.
+  ///
+  /// A millisecond, and not the zero-length yield [_letTheEventLoopRun]
+  /// uses, because the two are waiting for different things. A zero-length
+  /// delay waits for this isolate's event loop, which is all a socket needs
+  /// to hand over what has already arrived. This is waiting for another
+  /// operating-system process to be scheduled, run far enough to pass the
+  /// cycle count we are stuck behind, and have its socket buffer flushed --
+  /// and no amount of asking sooner makes any of that happen sooner.
+  ///
+  /// Zero-length was what this did at first, and it was a bad bug rather
+  /// than a slow one. It spins about 1,750 times through a fourteen
+  /// millisecond budget, so the isolate is busy for the whole frame and the
+  /// engine never gets to paint: the window locks up with a spinning cursor
+  /// for as long as the gate is closed, which while waiting on a paused far
+  /// end is for ever. Measured at 17,628,776 of those spins in ten seconds,
+  /// with 91% of the wall clock inside them.
+  ///
+  /// It costs nothing to wait properly, which is the part worth knowing.
+  /// The gated pair gets through about 240 handshakes a second however the
+  /// waiting is written -- a spin, a yield and a sleep all measure the same,
+  /// because what is being waited for is the other process -- so the spin
+  /// bought no throughput at all. A real millisecond gives the engine its
+  /// frames back and leaves the pair at the same speed.
+  static Future<void> _letTheFarEndCatchUp() =>
+      Future<void>.delayed(const Duration(milliseconds: 1));
+
+  /// Cycles the run loop may execute between turns of the event loop, or 0
+  /// when it need not yield at all.
+  ///
+  /// The smaller of what the bridge needs and what the clock agreement
+  /// needs, because both are satisfied by the same yield. Nought when
+  /// neither is on, which leaves an unbridged simulator running exactly as
+  /// it did: the whole budget spent on the CPU, nothing handed back until
+  /// the tick is done.
+  int get _runSliceStates {
+    final pump = _bridgePumpStates;
+    final clock = _clockOn ? _peer.reportEvery : 0;
+    if (pump == 0) return clock;
+    if (clock == 0) return pump;
+    return pump < clock ? pump : clock;
+  }
+
+  /// Starts or stops the clock agreement with the far end.
+  ///
+  /// Nothing to open: the records ride the bridge's own socket. What this
+  /// does change is the shape of what goes down it, so the bridge is taken
+  /// down and brought back up -- both ends have to start framing at the
+  /// same byte, and the only moment they are certain to agree about is the
+  /// start of a connection.
+  Future<void> _setClockOn(bool on) async {
+    if (!_serialUseTcp && on) {
+      setState(() => _clockStatus = 'Only over TCP. A host serial port has '
+          'nothing to carry the clock records, and framing its bytes would '
+          'reach a real far end as rubbish in the middle of its protocol.');
+      return;
+    }
+    final wasBridged = _serialOn;
+    if (wasBridged) _detachSerial();
+    _framer.reset();
+    _peer.reset();
+    _clockOn = on;
+    if (wasBridged) {
+      await _setSerialOn(true);
+    } else {
+      setState(() {});
+    }
+    if (!mounted) return;
+    setState(() {
+      _clockStatus = on
+          ? 'Clocks held together. Both ends have to have this on: the far '
+              'end is expected to say hello in the same words, and anything '
+              'else is reported rather than guessed at.'
+          : 'Clocks no longer held together. Each end keeps its own time, so '
+              'a host that cannot run both at the modelled speed will drift '
+              'and the link will fail.';
+    });
+  }
+
+  /// How many cycles may pass between emptyings of the bridge. See
+  /// [bridgePumpStates], which is where the reasoning lives.
+  ///
+  /// Costs a drain and an is-empty test per half character, which at 57600
+  /// baud is about 190 of each per frame. Both are cheap; sending only
+  /// happens when there is something to send.
+  int get _bridgePumpStates =>
+      bridgePumpStates(channel: _bridged, bridged: _serialOn);
 
   /// The channel the host port is joined to.
   SciChannel get _bridged => cpu.sci[_serialChannelIndex];
@@ -1230,14 +1612,58 @@ class _SimulatorPageState extends State<SimulatorPage>
   /// port has to as well or the link turns to noise.
   void _pumpSerial() {
     if (!_serialOn) return;
+    final framed = _framing;
     pumpSciBridge(
       channel: _bridged,
       outgoing: _serialOut,
       phiHz: _serialPhiHz,
       setBaud: _serialUseTcp ? _tcp.setBaud : _serial.setBaud,
-      drain: _serialUseTcp ? _tcp.drain : _serial.drain,
-      send: _serialUseTcp ? _tcp.send : _serial.send,
+      drain:
+          framed ? _drainFramed : (_serialUseTcp ? _tcp.drain : _serial.drain),
+      send: framed ? _sendFramed : (_serialUseTcp ? _tcp.send : _serial.send),
     );
+    // After the data and not before it. A record saying "I am at cycle N" is
+    // only worth anything if every byte this end sent before N is already
+    // ahead of it in the stream; see lib/link_frames.dart.
+    if (framed) _reportClock();
+  }
+
+  /// Says hello on a connection that has just come up, and starts the clock
+  /// agreement over.
+  ///
+  /// Both ends frame from the first byte of a connection or neither does, and
+  /// the start of a connection is the only moment they are certain to agree
+  /// about. The counters start over with it: whatever this end knew about
+  /// where the far end had got to belonged to the last connection, and the
+  /// far end may not even be the same simulator.
+  void _greetPeer() {
+    _framer.reset();
+    _peer.reset();
+    if (_framing) _tcp.send(_framer.hello());
+  }
+
+  /// The SCI's own bytes out of the framed stream, with the clock records in
+  /// it handed to [_peer] as they are met.
+  List<int> _drainFramed() {
+    final arrived = _tcp.drain();
+    if (arrived.isEmpty) return const [];
+    return _framer.accept(
+        arrived, (record) => _peer.exchange(mine: cpu.cycles, arrived: record));
+  }
+
+  void _sendFramed(List<int> data) {
+    if (data.isEmpty) return;
+    _tcp.send(_framer.frameData(data));
+  }
+
+  /// Puts this end's cycle counter on the wire, if it is time to.
+  void _reportClock() {
+    if (!_tcp.isConnected) {
+      _peer.forget();
+      return;
+    }
+    final record = _peer.report(cpu.cycles);
+    if (record != null) _tcp.send(_framer.frameClock(record));
   }
 
   void _refreshSerialPorts() {
@@ -1256,6 +1682,19 @@ class _SimulatorPageState extends State<SimulatorPage>
     if (!on) {
       _detachSerial();
       setState(() => _serialStatus = 'Bridge off.');
+      return;
+    }
+
+    // Not this channel: the second processor in this process is already on
+    // it. Both want the channel's transmit hook, and whichever was switched
+    // on last would get it, so the pair would go quiet with nothing in
+    // either pane to say why. Refused rather than allowed to race.
+    final pair = _pair;
+    if (pair != null && pair.wire.left == _bridged) {
+      setState(() => _serialStatus =
+          '${_bridged.name} is joined to the other processor in this window. '
+          'Bridge the other channel, or run the two boards in separate '
+          'windows if the link has to go over a socket.');
       return;
     }
 
@@ -1318,11 +1757,23 @@ class _SimulatorPageState extends State<SimulatorPage>
 
     _serialOut.clear();
     _bridged.onTransmit = _serialOut.add;
+    // The greeting belongs to the connection and not to this moment. A
+    // dialling bridge is switched on long before anything answers, so a
+    // greeting sent here would be thrown away for want of a socket and the
+    // first bytes the far end saw would be a clock record -- which it would
+    // read as a greeting, and reject. See [_greetPeer].
+    _tcp.onConnected = _greetPeer;
     setState(() {
       _serialOn = true;
       final rate = baud > 0
           ? 'at $baud baud'
           : 'at whatever rate the firmware sets';
+      // What this end is doing about time used to be built into this
+      // string, which meant it was the answer from when the bridge came up
+      // and not the answer now: somebody who chose Max afterwards was told
+      // nothing at all, and somebody already on Max was never told when it
+      // stopped being true. It is a line of its own in the pane now -- see
+      // [_timekeepingNote] -- and it is worked out on every build.
       _serialStatus = !_serialUseTcp
           ? 'Bridged ${_bridged.name} to $where $rate.'
           : _tcp.isOutbound
@@ -1403,6 +1854,7 @@ class _SimulatorPageState extends State<SimulatorPage>
     }
     _serialOut.clear();
     _serial.close();
+    _tcp.onConnected = null;
     // Whichever transport was in use; closing the idle one costs nothing.
     unawaited(_tcp.close());
     _serialOn = false;
@@ -1416,7 +1868,18 @@ class _SimulatorPageState extends State<SimulatorPage>
 
   void _reset() {
     _pause();
-    setState(cpu.reset);
+    // Both sides, and from a shared zero. Resetting only this one would
+    // leave the follower's clock wherever it had got to, and every timeout
+    // either firmware measures would be against the wrong datum.
+    setState(() {
+      final pair = _pair;
+      if (pair != null) {
+        pair.reset();
+      } else {
+        cpu.reset();
+      }
+      _pairNote = '';
+    });
     _scrollToPc();
   }
 
@@ -2153,7 +2616,34 @@ class _SimulatorPageState extends State<SimulatorPage>
     _wide = MediaQuery.of(context).size.width >= 2 * _minViewWidth;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('H8/3003 Simulator'),
+        title: widget.note == null
+            ? Text(widget.title)
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(widget.title),
+                  const SizedBox(width: 12),
+                  // Dimmed and allowed to ellipsize: it is a label on the
+                  // session, not a second title, and it must not push the
+                  // switches off a narrow window.
+                  Flexible(
+                    child: Text(
+                      widget.note!,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.normal,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.65),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
         actions: [
           Tooltip(
             message: cpu.profiling
@@ -3331,6 +3821,13 @@ class _SimulatorPageState extends State<SimulatorPage>
       askedFor: () =>
           (cpu.peekBus(0x11B10E) << 8) | cpu.peekBus(0x11B10F),
       lightOn: _sewingLightOn,
+      needle: _needle,
+      presserFoot: _presserFoot,
+      bobbinWinder: _bobbinWinder,
+      footControl: _footControl,
+      mainMotor: _mainMotor,
+      pedalMode: () => cpu.peekBus(0xFFFEC3),
+      speedFlags: () => cpu.peekBus(0xFFFEC7),
     );
   }
 
@@ -3628,6 +4125,9 @@ class _SimulatorPageState extends State<SimulatorPage>
       for (var ch = 0; ch < 8; ch++) {
         cpu.adc.setInput8(ch, 0);
       }
+      // The pedal is on a channel of its own and is not the touch panel's
+      // to let go of, so it is put back straight away.
+      _footControl.apply();
       _touchChannelX = chX;
       _touchChannelY = chY;
       _touchChannelDetect = chDet;
@@ -3786,6 +4286,8 @@ class _SimulatorPageState extends State<SimulatorPage>
               _sciTransmitted(ch),
               const SizedBox(height: 18),
               _sciHostPort(),
+              const SizedBox(height: 12),
+              _sciClockHold(),
               const SizedBox(height: 12),
               _sciNetworkRelay(),
             ],
@@ -3979,6 +4481,147 @@ class _SimulatorPageState extends State<SimulatorPage>
                       '${_serial.lastError != null ? "   ${_serial.lastError}" : ""}',
               style: dim,
             ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// What this window is doing about time, as it is now.
+  ///
+  /// The three things that can be true, in the order in which they settle
+  /// the question: the far end is holding this end's clock, in which case
+  /// real time has stopped mattering; a rate has been asked for, in which
+  /// case the interesting question is whether the host is delivering it; or
+  /// nothing is asked for and nothing is bridged, in which case there is
+  /// nothing to say.
+  ///
+  /// The shortfall line is the one worth having. A target the host cannot
+  /// reach is not a target but a ceiling, and the end that falls short does
+  /// not report it -- it just runs slow, and a bridged pair whose two ends
+  /// run slow by different amounts fails in the firmware, several layers
+  /// away from the cause.
+  String _timekeepingNote() {
+    String mhz(num hz) => '${(hz / 1e6).toStringAsFixed(3)} MHz';
+    // A second processor in this process answers the question before the
+    // wall clock gets a look in. There is no socket, nothing is paced to
+    // real time, and the two cycle counters are two fields in one heap, so
+    // "are the clocks together" is not a thing that can go wrong here.
+    final pair = _pair;
+    if (pair != null) {
+      final where = pair.stopped
+          ? ' Stopped: the ${pair.stoppedName} ${pair.stop == PairStop.halted
+              ? "halted"
+              : "hit a breakpoint"}, and both sides are holding.'
+          : '';
+      return 'Both processors are in this window, on one clock: '
+          '${pair.skew.abs()} states apart now and never more than '
+          '${pair.worstSkew} since the last reset, against the 4,096 a '
+          'socket pair has to spend a handshake to hold and the 88,000 the '
+          'firmware allows. Nothing is paced to the wall clock'
+          '${_effHz > 0 ? ", and this host is managing ${mhz(_effHz)}" : ""}.'
+          '$where';
+    }
+    if (_clockHeld) {
+      final lead = _peer.lead(cpu.cycles);
+      return 'Clocks held together: this end stays within '
+          '${_peer.leadLimit} cycles of the far end, and is '
+          '${lead == 0 ? "level with it" : lead > 0 ? "$lead cycles ahead" : "${-lead} cycles behind"}. '
+          'Neither window has to keep real time now — the pair runs at the '
+          'speed of its slower half'
+          '${_effHz > 0 ? ", which is ${mhz(_effHz)} here" : ""}.';
+    }
+    if (_clockOn) {
+      return 'Clock link open, but the far end has not reported where it is, '
+          'so this end is keeping its own time. Nothing is being held back.';
+    }
+    final chosen = widget.settings.cpuHz;
+    final paced = _pacedHz;
+    if (paced <= 0) {
+      return _serialOn && _serialUseTcp
+          ? 'Running flat out and keeping its own time. Two simulators '
+              'bridged this way measure each other in their own cycles, so '
+              'whichever end gets ahead runs the other one\'s timeouts out. '
+              'Turn on Hold clocks, and failing that choose a Run speed both '
+              'ends report they are getting.'
+          : 'Running flat out.';
+    }
+    final asked = chosen != 0
+        ? 'Run speed is set to ${mhz(chosen)}.'
+        : 'Paced to ${mhz(paced)} while bridged, so the far end\'s timeouts '
+            'mean something; a Run speed overrides it.';
+    if (_effHz <= 0) return asked;
+    if (_effHz < paced * 0.9) {
+      return '$asked This host is only managing ${mhz(_effHz)} of it. That '
+          'is the drift: a rate the host cannot reach is a ceiling, both '
+          'ends hit a different one, and the link fails with nothing to show '
+          'for it. Ask for a rate both ends report they are getting — that '
+          'much is necessary, and measured here it is not sufficient. Hold '
+          'clocks is what gets the pair sewing.';
+    }
+    return '$asked Getting ${mhz(_effHz)}, so it is being held.';
+  }
+
+  /// Holding this simulator's clock to the other one's.
+  ///
+  /// See [PeerClock] for the agreement and [LinkFramer] for why it shares
+  /// the bridge's socket instead of having one of its own.
+  Widget _sciClockHold() {
+    final label = TextStyle(fontFamily: _font, color: _ink);
+    final dim = TextStyle(fontFamily: _font, color: _inkA(0.7));
+
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        border: Border.all(color: _inkA(0.25)),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('CLOCKS', style: label),
+          const SizedBox(height: 8),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            Switch(
+              key: const Key('clockHoldSwitch'),
+              value: _clockOn,
+              onChanged:
+                  _serialUseTcp ? (v) => unawaited(_setClockOn(v)) : null,
+            ),
+            Text('Hold clocks', style: label),
+          ]),
+          const SizedBox(height: 10),
+          Text(
+            _serialUseTcp
+                ? 'Each end\'s cycle counter, carried down the bridge beside '
+                    'the SCI\'s own bytes. Neither end runs more than '
+                    '${_peer.leadLimit} cycles ahead of the other, so the two '
+                    'clocks keep the same time whatever the hosts are doing, '
+                    'and the pair runs at the speed of its slower half '
+                    'instead of failing. A breakpoint in either window stops '
+                    'both.\n\nThe other end has to be another simulator with '
+                    'this switched on: it turns the bridge from a bare byte '
+                    'stream into a framed one, and a pty, a terminal or a '
+                    'real machine would get four bytes of greeting in the '
+                    'middle of its protocol. Turning this on or off takes '
+                    'the bridge down and brings it back up, because both '
+                    'ends have to start framing at the same byte.'
+                : 'Only for the TCP transport. A host serial port cannot '
+                    'carry anything but the firmware\'s own bytes without a '
+                    'real far end making nonsense of them — so a pair joined '
+                    'by real serial ports has to rely on both hosts '
+                    'genuinely keeping the modelled clock.',
+            style: dim,
+          ),
+          const SizedBox(height: 6),
+          Text(_timekeepingNote(), style: label),
+          if (_framer.error != null) ...[
+            const SizedBox(height: 6),
+            Text(_framer.error!, style: label),
+          ],
+          if (_clockStatus.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(_clockStatus, style: dim),
           ],
         ],
       ),

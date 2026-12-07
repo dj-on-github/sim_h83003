@@ -685,10 +685,17 @@ compiler runtime in it.
 
 The pedal is an analog input like any other. Its reading is put into one of
 six zones, which is the mode at H'FFFEC3, with a hold in bit 0 of H'114DD7
-so a pedal resting on a boundary does not chatter. Three of the zones mean
-one thing when every stepper is idle and another when one is still moving.
-Holding the pedal back runs a counter at H'114DDC: past about half a second
-it beeps three times to say so, and past a second it forces the mode.
+so a pedal resting on a boundary does not chatter. The top three zones mean
+one thing while all of H'FFFED2, H'FFFED4 and H'FFFED6 are busy and another
+when any is idle -- and the test is for those bytes being non-zero, so from
+rest only modes 0, 1 and 2 are reachable at all.
+
+Holding the REVERSE KEY -- not the pedal, whatever `pedal_hold_service` is
+called -- runs a counter at H'114DDC, two a millisecond. Past 250 ms it
+beeps three times to say so, and past 500 ms it forces the mode to 5 and
+latches it, which is how an embroidery run is started without the pedal.
+The pedal has to be plugged in and let go for any of that to happen, and
+the presser foot has to be down.
 
 The zone is then scaled by two ratios out of the settings block and written
 to the PWM -- and the original does that in single-precision floating point,

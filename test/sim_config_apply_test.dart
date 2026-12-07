@@ -12,8 +12,12 @@ import 'package:sim_h83003/sim_config.dart';
 
 Future<void> pumpWith(WidgetTester tester, SimConfig config,
     {Size size = const Size(1600, 1100)}) async {
-  await tester.binding.setSurfaceSize(size);
-  addTearDown(() => tester.binding.setSurfaceSize(null));
+  // view.physicalSize rather than setSurfaceSize: the latter leaves
+  // MediaQuery at the harness's own 800x600, so a pane laid out for a wide
+  // window gets a narrow one and most of it never builds.
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(SimH8App(config: config));
   await tester.pumpAndSettle();
 }
@@ -156,5 +160,83 @@ void main() {
         configError: 'FormatException: unexpected character'));
     await tester.pumpAndSettle();
     expect(find.textContaining('could not be read'), findsOneWidget);
+  });
+
+  group('holding the clocks is only on when the file asks for it', () {
+    /// Brings the CLOCKS panel into view and returns its switch.
+    ///
+    /// The SCI pane is a lazy ListView and the panel is below the fold, so
+    /// the switch is not merely off-screen but unbuilt -- which is worth
+    /// knowing in itself: nobody switched this on, because you have to
+    /// scroll the SCI tab to find it.
+    Future<Switch> clockSwitch(WidgetTester tester) async {
+      final sw = find.byKey(const Key('clockHoldSwitch'));
+      await tester.scrollUntilVisible(
+        sw,
+        300,
+        scrollable: find
+            .ancestor(
+                of: find.text('Transmitted'), matching: find.byType(Scrollable))
+            .first,
+      );
+      await tester.pumpAndSettle();
+      expect(sw, findsOneWidget);
+      return tester.widget<Switch>(sw);
+    }
+
+    /// The shape of a config file written before holdClocks existed: the
+    /// bridge on, dialling TCP, and nothing said about clocks.
+    ///
+    /// Its reader fell back to true for one afternoon, which switched the
+    /// gate and the bridge's framing on in every window that had ever saved
+    /// a config -- and a closed gate used to spin, so the window locked up
+    /// with a spinning cursor the moment it was run. The parse is covered in
+    /// sim_config_test.dart; this is the half that matters to somebody using
+    /// the thing, which is whether the switch in the pane is off.
+    const asItWasWritten = SimConfig(
+      views: ViewConfig(memory: false, disassembly: false, sci: true),
+      sci: SciConfig(
+        channel: 0,
+        transport: 'tcp',
+        tcpPort: 5556,
+        tcpHost: 'localhost',
+        bridge: false, // not switched on here: a test must not dial out
+      ),
+    );
+
+    testWidgets('a config that does not mention it leaves it off',
+        (tester) async {
+      await pumpWith(tester, asItWasWritten);
+      expect((await clockSwitch(tester)).value, isFalse);
+    });
+
+    testWidgets('a config that asks for it gets it', (tester) async {
+      await pumpWith(
+          tester,
+          const SimConfig(
+            views: ViewConfig(memory: false, disassembly: false, sci: true),
+            sci: SciConfig(
+              channel: 0,
+              transport: 'tcp',
+              tcpPort: 5556,
+              holdClocks: true,
+            ),
+          ));
+      expect((await clockSwitch(tester)).value, isTrue);
+    });
+
+    testWidgets('and a serial transport cannot have it at all', (tester) async {
+      // There is nowhere to put a cycle count on a host serial port, and the
+      // far end of one is not another simulator anyway.
+      await pumpWith(
+          tester,
+          const SimConfig(
+            views: ViewConfig(memory: false, disassembly: false, sci: true),
+            sci: SciConfig(channel: 0, transport: 'serial', holdClocks: true),
+          ));
+      final sw = await clockSwitch(tester);
+      expect(sw.value, isFalse);
+      expect(sw.onChanged, isNull, reason: 'and cannot be switched on');
+    });
   });
 }

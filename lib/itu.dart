@@ -138,24 +138,33 @@ class ItuChannel {
       tcnt += chunk;
       steps -= chunk;
 
-      var cleared = false;
+      // The overflow is settled before the comparators are asked, because
+      // the counter that wraps past H'FFFF is at H'0000 afterwards and the
+      // comparators see that value like any other. A general register of
+      // H'0000 is otherwise never matched at all: the counter can only
+      // arrive at nought by wrapping, and the old order looked for the
+      // match before the wrap had happened.
+      //
+      // That is not a corner case invented for the sake of it. The module's
+      // stepper profile writes GRA from a speed table and indexes one past
+      // its end on the last step of a deceleration, which puts H'0000 in
+      // GRA3 and GRA4; the move then ends on the next compare match. With
+      // no match the axis stays in phase four for ever, its busy count at
+      // H'04, and the embroidery module waits on motors that never finish
+      // -- which the machine shows as the hourglass blinking and nothing
+      // else happening.
+      if (tcnt >= 0x10000) {
+        tcnt = 0;
+        tsr |= ItuStatus.ovf;
+      }
+
       if (tcnt == gra) {
         tsr |= ItuStatus.imfa;
-        if ((tcr & ItuControl.cclrMask) == ItuControl.cclrGra) {
-          tcnt = 0;
-          cleared = true;
-        }
+        if ((tcr & ItuControl.cclrMask) == ItuControl.cclrGra) tcnt = 0;
       }
       if (tcnt == grb) {
         tsr |= ItuStatus.imfb;
-        if ((tcr & ItuControl.cclrMask) == ItuControl.cclrGrb) {
-          tcnt = 0;
-          cleared = true;
-        }
-      }
-      if (!cleared && tcnt >= 0x10000) {
-        tcnt = 0;
-        tsr |= ItuStatus.ovf;
+        if ((tcr & ItuControl.cclrMask) == ItuControl.cclrGrb) tcnt = 0;
       }
     }
   }
@@ -414,13 +423,24 @@ class Itu {
   }
 
   /// Advances every running counter to [cycles].
+  /// Advances every running channel to [cycles].
+  ///
+  /// Call this on every instruction, running or not. [_lastCycles] is the
+  /// unit's only idea of what time it is, so a call skipped while the
+  /// channels were stopped is time this does not know has passed, and the
+  /// first call after one is started hands it the whole gap at once: the
+  /// firmware writes TCNT = 0, starts the channel, and a few states later
+  /// the counter is tens of thousands of counts along with the compare
+  /// flags already up. A stopped timer that fires the moment it is started
+  /// is a difficult thing to see from the firmware's side, and it is what
+  /// the module's byte-timeout channel was doing.
+  ///
+  /// Walking the channels is still skipped when none is running, which is
+  /// all the idle case ever saved.
   void tick(int cycles) {
     final delta = cycles - _lastCycles;
-    if (delta <= 0) {
-      _lastCycles = cycles;
-      return;
-    }
     _lastCycles = cycles;
+    if (delta <= 0) return;
     for (final c in channels) {
       if (c.running) c.advance(delta);
     }

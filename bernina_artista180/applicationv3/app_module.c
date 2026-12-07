@@ -798,7 +798,19 @@ void module_speed_show(u16 value, u16 hold)
  * when the hardware is at rest, and H'04 starts it unless H'114D96 says not.
  *
  * A tick answers H'01 on the last one and H'05 on the one before, which is
- * how the caller knows the run is ending. */
+ * how the caller knows the run is ending.
+ *
+ * Nothing re-arms it during a run. H'235DE8 loads the seven at state H'00,
+ * the handshake, and the only tick is in state H'0D, which runs once a
+ * stitch -- so the first run after the module is spoken to gets seven
+ * stitches, slows on the sixth (H'05 caps H'FFFECB at H'1E) and stops on
+ * the seventh, and after that H'11F572 is nought and every tick answers
+ * nought for good. One stop, early, and then never again: worth knowing
+ * before hunting for a fault, because it looks exactly like one.
+ *
+ * H'23E200's arm is gated on H'114D96, the all-colours toggle in box five,
+ * so pressing start on a pattern that has it set does not re-arm it either.
+ */
 u8 module_flash_step(u8 what)
 {
     if (what == 0x00) {

@@ -25,6 +25,11 @@ import 'itu.dart';
 import 'sci.dart';
 import 'sparse_memory.dart';
 import 'keypad.dart';
+import 'needle.dart';
+import 'presser_foot.dart';
+import 'bobbin_winder.dart';
+import 'foot_control.dart';
+import 'main_motor.dart';
 import 'undo.dart';
 import 'condition.dart';
 
@@ -87,10 +92,46 @@ class ExternalInputs {
   final int base;
   final int size;
 
+  /// The whole latch, held at one value. Set by the IO tab, which drives all
+  /// eight lines together because that is what a person typing a byte means.
   int? value;
 
+  /// Which lines a device attached to the latch is holding, and at what.
+  ///
+  /// Separate from [value] because a latch is not one thing. The artista
+  /// 180 hangs the handwheel's second sensor on bit 4 of this one and two
+  /// of the needle's three on bits 1 and 2, so a needle that wrote the
+  /// whole byte would park the handwheel every time it moved -- the two are
+  /// different sensors that happen to be wired to the same octal latch, and
+  /// the model has to let them be driven apart.
+  int drivenMask = 0;
+  int levels = 0;
+
+  /// What the CPU reads, given what plain memory holds there.
+  ///
+  /// Lines nobody is holding fall through, so a latch with one sensor on it
+  /// behaves exactly as it did before anything was attached.
+  int read(int fromMemory) {
+    final base = value ?? fromMemory;
+    if (drivenMask == 0) return base & 0xFF;
+    return ((base & ~drivenMask) | (levels & drivenMask)) & 0xFF;
+  }
+
+  /// Holds line [bit] at [high]. The line stays held until [release].
+  void hold(int bit, bool high) {
+    final m = 1 << (bit & 7);
+    drivenMask |= m;
+    levels = high ? (levels | m) : (levels & ~m);
+  }
+
+  void release(int bit) {
+    final m = 1 << (bit & 7);
+    drivenMask &= ~m;
+    levels &= ~m;
+  }
+
   bool owns(int addr) => addr >= base && addr < base + size;
-  bool get driven => value != null;
+  bool get driven => value != null || drivenMask != 0;
 }
 
 /// Describes one of the H8/3003's I/O ports (hardware manual section 9,
@@ -426,6 +467,176 @@ class H8Cpu {
     keypad = null;
   }
 
+  /// The main shaft's position sensors, when something is driving them.
+  ///
+  /// Null by default: with nothing attached the three lines read as the
+  /// memory image and the port register left them, which is how every tool
+  /// behaved before this existed -- and which is why a needle could never
+  /// be moved off whatever position the dump was taken at.
+  NeedleShaft? needle;
+
+  /// Puts the shaft on its one port pin and its two latch lines.
+  void attachNeedle(NeedleShaft n) {
+    n.holdPin = setPin;
+    n.holdLatch = (bit, high) {
+      externalInputFor(NeedleShaft.latchBase)?.hold(bit, high);
+    };
+    needle = n;
+    n.apply();
+  }
+
+  void detachNeedle() {
+    final n = needle;
+    if (n != null) {
+      releasePin(NeedleShaft.portBdr, NeedleShaft.portBbit);
+      final latch = externalInputFor(NeedleShaft.latchBase);
+      latch?.release(NeedleShaft.latchBitHigh);
+      latch?.release(NeedleShaft.latchBitLow);
+      n.holdPin = null;
+      n.holdLatch = null;
+    }
+    needle = null;
+  }
+
+  /// The presser foot lever, when something is driving its switch.
+  ///
+  /// Null by default, for the same reason as [needle]: with nothing
+  /// attached the line reads as the memory image left it and the lever can
+  /// never be moved.
+  PresserFoot? presserFoot;
+
+  /// Puts the lever on its one latch line.
+  void attachPresserFoot(PresserFoot f) {
+    f.holdLatch = (bit, high) {
+      externalInputFor(PresserFoot.latchBase)?.hold(bit, high);
+    };
+    presserFoot = f;
+    f.apply();
+  }
+
+  void detachPresserFoot() {
+    final f = presserFoot;
+    if (f != null) {
+      externalInputFor(PresserFoot.latchBase)?.release(PresserFoot.latchBit);
+      f.holdLatch = null;
+    }
+    presserFoot = null;
+  }
+
+  /// The bobbin winder switch, when something is driving it.
+  ///
+  /// Null by default, as the other sensors are -- but this one matters more
+  /// than most when it is absent, because the line is active low and the V3
+  /// dump leaves it low: with nothing attached the machine believes the
+  /// winder is engaged and will not sew at all.
+  BobbinWinder? bobbinWinder;
+
+  /// Puts the winder on its one latch line.
+  void attachBobbinWinder(BobbinWinder w) {
+    w.holdLatch = (bit, high) {
+      externalInputFor(BobbinWinder.latchBase)?.hold(bit, high);
+    };
+    bobbinWinder = w;
+    w.apply();
+  }
+
+  void detachBobbinWinder() {
+    final w = bobbinWinder;
+    if (w != null) {
+      externalInputFor(BobbinWinder.latchBase)?.release(BobbinWinder.latchBit);
+      w.holdLatch = null;
+    }
+    bobbinWinder = null;
+  }
+
+  /// The sewing motor, when one is attached.
+  ///
+  /// Null by default, like the rest: with nothing attached the shaft never
+  /// turns, so H'FFFEC0 holds whatever the needle control last put there
+  /// and every firmware wait on a phase waits for ever.
+  MainMotor? mainMotor;
+
+  /// Puts the motor on the PWM it reads and the shaft it turns.
+  ///
+  /// The shaft is [needle]'s, so a motor needs one attached; it drives the
+  /// same three sensor lines rather than a second set of its own, because
+  /// there is only one shaft on the machine.
+  void attachMainMotor(MainMotor m) {
+    final ch = itu.channels[MainMotor.pwmChannel];
+    m.readMark = () => ch.gra;
+    m.readPeriod = () => ch.grb;
+    m.readRunning = () => ch.running;
+    m.driveCode = (code) => needle?.drive(code);
+    m.holdChannel = adc.setInput8;
+    m.winderHasDrive = () => bobbinWinder?.isOff == false;
+    // The shaft is where it already is. Attaching a motor must not jerk it
+    // round to the start of its order: the needle control, or the memory
+    // image, has it somewhere, and that is the angle the machine is at.
+    final n = needle;
+    if (n != null) m.seekCode(n.code);
+    mainMotor = m;
+    m.apply();
+  }
+
+  void detachMainMotor() {
+    final m = mainMotor;
+    if (m != null) {
+      needle?.letGo();
+      m.readMark = null;
+      m.readPeriod = null;
+      m.readRunning = null;
+      m.driveCode = null;
+      m.holdChannel = null;
+      m.winderHasDrive = null;
+    }
+    mainMotor = null;
+  }
+
+  /// The foot control, when something is driving it.
+  ///
+  /// Null by default: with nothing attached channel 2 reads whatever the
+  /// A/D model's default is and the presence pin whatever the dump left,
+  /// so the pedal can never be pressed.
+  FootControl? footControl;
+
+  /// Puts the pedal on its A/D channel and its presence pin.
+  void attachFootControl(FootControl f) {
+    f.holdChannel = adc.setInput8;
+    f.holdPin = setPin;
+    footControl = f;
+    f.apply();
+  }
+
+  void detachFootControl() {
+    final f = footControl;
+    if (f != null) {
+      releasePin(FootControl.gateDr, FootControl.gateBit);
+      f.holdChannel = null;
+      f.holdPin = null;
+    }
+    footControl = null;
+  }
+
+  /// Input latches on the external bus.
+  ///
+  /// The artista 180 has one, which `app.h` calls INPUT_LATCH -- "the
+  /// switches, on the bus". `analog_scan` reads it once a pass and fans it
+  /// out into the flag bytes, and it is the only input latch the whole
+  /// application ROM reads apart from the key matrix at H'060000. What is
+  /// on which line, as far as it has been worked out:
+  ///
+  ///     bit 0   -> MACHINE_FLAGS bit 0        (what it is: not known)
+  ///     bit 1   -> needle position code bit 1  [NeedleShaft]
+  ///     bit 2   -> needle position code bit 0  [NeedleShaft]
+  ///     bit 3   -> SPEED_FLAGS bit 0, active low  [BobbinWinder]
+  ///     bit 4   -> the handwheel's second sensor, read by handwheel_track
+  ///     bit 5   -> not read anywhere
+  ///     bit 6   -> MACHINE_FLAGS bit 2        (what it is: not known)
+  ///     bit 7   -> the presser foot lever      [PresserFoot]
+  ///
+  /// Four of those are named because the firmware's use of them says what
+  /// they are; the rest say only where the bit goes, which is not the same
+  /// thing and is left unnamed on purpose.
   final List<ExternalInputs> externalInputs = [
     ExternalInputs(name: 'digital inputs', base: 0x080000, size: 0x020000),
   ];
@@ -707,6 +918,71 @@ class H8Cpu {
   int _instrPc = 0;
 
   // ---------------------------------------------------------------------
+  // What a bus cycle costs.
+  //
+  // The state counts in the manual's instruction table are for memory the
+  // processor can reach in a single state, which means on-chip. An external
+  // bus cycle takes at least two states on this core, and more if the bus
+  // controller has been told to insert waits. How much more is a property
+  // of the board, so the core charges nothing extra until something that
+  // knows the board says otherwise: a bare H8Cpu behaves as though all of
+  // its memory were on-chip, which is what test/h8cpu_test.dart measures
+  // against the table.
+  //
+  // It is not a cosmetic difference. The firmware times things by counting
+  // turns of a loop, and H'2351F4 -- the embroidery link's wait for the
+  // module to answer -- is four register instructions round a counter:
+  // twelve states a turn at one state an access, sixteen at two. Charged as
+  // though the application were on-chip, the whole timeout comes out a
+  // third short, the module's answer arrives after the window has closed,
+  // and the firmware concludes the hoop has lost its home and stops in the
+  // middle of a run. A third off a timeout is not a rounding error.
+  // ---------------------------------------------------------------------
+
+  /// Extra states for each instruction word fetched from outside the
+  /// on-chip RAM at [onChipRamStart]..[onChipRamEnd].
+  ///
+  /// One for the artista, which runs a two-and-a-half megabyte application
+  /// out of external flash: every fetch is an external bus cycle, and the
+  /// core's own minimum for one of those is two states where on-chip is
+  /// one.
+  ///
+  /// One is the floor, not a reading of this board. If its bus controller
+  /// inserts wait states the real figure is higher; the registers that
+  /// would say so have not been found in the H8/3003's map yet, and the
+  /// ITU's TSTR and TSNC sit at H'FFFF60 and H'FFFF61 where a first guess
+  /// puts ABWCR and ASTCR, so a guess there reads a timer and believes it.
+  /// What is known is that one is enough to make the firmware's own
+  /// timeouts come out right, and that nought is not.
+  int externalFetchStates = 0;
+
+  /// Extra states for each data access outside on-chip RAM, on the same
+  /// footing as [externalFetchStates].
+  ///
+  /// Left at nought for the artista, which is an approximation and not a
+  /// reading of the hardware: external RAM does cost the extra state. The
+  /// reason to leave it is that the figure that matters -- the one the
+  /// firmware's loops are built out of -- is the fetch, and a delay loop of
+  /// register instructions touches no data at all. Turning this on as well
+  /// slows the module's stitch arithmetic, which is what the machine is
+  /// waiting for, so it moves the link's margin the wrong way. Worth coming
+  /// back to with the real wait-state figures rather than guessing twice.
+  int externalDataStates = 0;
+
+  /// The on-chip RAM, which answers in a single state. Everything else goes
+  /// through the external bus.
+  static const int onChipRamStart = 0xFFFD10;
+  static const int onChipRamEnd = 0xFFFF0F;
+
+  static bool isOnChipRam(int addr) =>
+      addr >= onChipRamStart && addr <= onChipRamEnd;
+
+  /// External bus cycles in the instruction being executed, counted as they
+  /// happen so the extra states can be charged once at the end.
+  int _fetchCycles = 0;
+  int _dataCycles = 0;
+
+  // ---------------------------------------------------------------------
   // Profiling. Instruction fetches are *not* counted as data accesses (so
   // the data profile shows real operand traffic); each executed
   // instruction bumps instrExecCount at its address.
@@ -774,6 +1050,7 @@ class H8Cpu {
   }
 
   int readB(int addr) {
+    if (!isOnChipRam(addr)) _dataCycles++;
     addr &= 0xFFFFFF;
     if (profiling) dataAccessCount.bump(addr);
     if (dataBreaks.isNotEmpty && dataBreaks.contains(addr)) _noteBreak(addr);
@@ -792,8 +1069,7 @@ class H8Cpu {
     if (kp != null && kp.owns(addr)) return kp.read(addr);
     for (final e in externalInputs) {
       if (e.owns(addr)) {
-        final v = e.value;
-        if (v != null) return v;
+        if (e.driven) return e.read(mem.peek(addr));
         break;
       }
     }
@@ -804,6 +1080,7 @@ class H8Cpu {
   }
 
   void writeB(int addr, int value) {
+    if (!isOnChipRam(addr)) _dataCycles++;
     // Recorded before the write, so the log can say what was displaced. Only
     // when something is watching: an empty list costs one test.
     if (writeWatches.isNotEmpty) {
@@ -914,6 +1191,7 @@ class H8Cpu {
   /// the data-access profile and does not trigger data breakpoints.
   int _fetchW() {
     final a = pc & 0xFFFFFE;
+    if (!isOnChipRam(a)) _fetchCycles++;
     final w = (mem.peek(a) << 8) | mem.peek(a + 1);
     pc = (pc + 2) & 0xFFFFFF;
     return w;
@@ -1092,8 +1370,7 @@ class H8Cpu {
     if (port != null) return portRead(port);
     for (final e in externalInputs) {
       if (e.owns(addr)) {
-        final v = e.value;
-        if (v != null) return v;
+        if (e.driven) return e.read(mem.peek(addr));
         break;
       }
     }
@@ -1329,8 +1606,15 @@ class H8Cpu {
       final v = s.pendingVector();
       if (v != null && interrupt(v)) return 16;
     }
-    if (itu.anyRunning) itu.tick(cycles);
+    // Unconditional, unlike the others: the ITU measures time by the
+    // difference between calls, so skipping one loses that interval and it
+    // comes back the next time a channel starts. See [Itu.tick].
+    itu.tick(cycles);
     if (adc.running) adc.tick(cycles);
+    // The shaft, for the same reason the ITU is unconditional: it measures
+    // by the difference between calls. It is cheap when the motor is off --
+    // three register reads and out.
+    mainMotor?.tick(cycles);
     // The DMAC moves data before the CPU sees the peripheral interrupt: an
     // enabled channel takes the request instead of the processor.
     final dendVector = dmac.service();
@@ -1341,6 +1625,8 @@ class H8Cpu {
     if (adiVector != null && interrupt(adiVector)) return 16;
     if (halted) return sleeping ? sleepStates : 0;
     if (profiling) instrExecCount.bump(pc);
+    _fetchCycles = 0;
+    _dataCycles = 0;
     final instrStart = pc;
     _instrPc = pc;
     final w0 = _fetchW();
@@ -2031,6 +2317,13 @@ class H8Cpu {
         break;
     }
 
+    // The bus penalty is charged once, from the accesses the instruction
+    // actually made, so an instruction that fetches three words off a
+    // two-state bus pays for three.
+    if (externalFetchStates != 0 || externalDataStates != 0) {
+      states += _fetchCycles * externalFetchStates +
+          _dataCycles * externalDataStates;
+    }
     cycles += states;
     return states;
   }

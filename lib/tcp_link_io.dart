@@ -170,6 +170,16 @@ class TcpLink {
     _adopt(socket);
   }
 
+  /// Called the moment a connection comes up, before anything is read from
+  /// it, so that a caller with something to say first can say it first.
+  ///
+  /// The embroidery link's framing needs this. Its greeting has to be the
+  /// first thing on the wire or the far end reads a frame header as one, and
+  /// "when the bridge was switched on" is not that moment: a dialling link
+  /// is switched on long before anything answers, and a link that drops and
+  /// comes back needs to say it again.
+  void Function()? onConnected;
+
   /// Takes a connected socket, however it was got, and starts reading it.
   void _adopt(Socket socket) {
     // Nagle would hold a single byte back waiting for company, and a byte at
@@ -189,6 +199,9 @@ class TcpLink {
       onDone: _dropClient,
       cancelOnError: false,
     );
+    // After the reader is attached, so nothing that arrives in answer can be
+    // missed, and before the caller's own run loop gets a turn.
+    onConnected?.call();
   }
 
   void _dropClient() {

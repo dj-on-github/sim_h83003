@@ -12,7 +12,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'bobbin_winder.dart';
+import 'foot_control.dart';
+import 'main_motor.dart';
 import 'keypad.dart';
+import 'needle.dart';
+import 'presser_foot.dart';
 
 /// How far the pointer must be dragged for one detent of a knob.
 const double _pixelsPerDetent = 2.25;
@@ -32,9 +37,47 @@ class PanelView extends StatefulWidget {
     required this.repaint,
     this.askedFor,
     this.lightOn,
+    this.needle,
+    this.presserFoot,
+    this.bobbinWinder,
+    this.footControl,
+    this.mainMotor,
+    this.pedalMode,
+    this.speedFlags,
   });
 
   final Keypad keypad;
+
+  /// The main shaft, when one is attached, so the needle can be put up or
+  /// down from here.
+  ///
+  /// It belongs on this tab rather than on IO for the same reason the keys
+  /// do: it is a thing on the machine the operator works, not a port bit to
+  /// be poked. On the real artista 180 you turn the handwheel; the three
+  /// sensors it moves are what [NeedleShaft] drives.
+  final NeedleShaft? needle;
+
+  /// The presser foot lever, when one is attached. On the same tab and for
+  /// the same reason as [needle]: it is a thing on the machine the operator
+  /// works, and the firmware will not start an embroidery run until it is
+  /// up.
+  final PresserFoot? presserFoot;
+
+  /// The bobbin winder switch, when one is attached. On the panel because
+  /// swinging the winder in or out of the way is something the operator
+  /// does with a hand, and because with it engaged the machine will not sew
+  /// at all -- which is worth being able to see and change here.
+  final BobbinWinder? bobbinWinder;
+
+  /// The foot control, when one is attached. The pedal is the usual way to
+  /// start the machine sewing, embroidery runs included, so it belongs on
+  /// the panel next to the keys even though the real one sits on the floor.
+  final FootControl? footControl;
+
+  /// The sewing motor, when one is attached. Not a control -- the firmware
+  /// drives it -- but what it is doing belongs next to the needle, because
+  /// it is the thing turning the shaft the needle control otherwise holds.
+  final MainMotor? mainMotor;
 
   /// Ticked by the run loop, so the knobs turn on screen as the firmware
   /// takes their steps.
@@ -48,6 +91,17 @@ class PanelView extends StatefulWidget {
   /// the bulb off the drawing altogether, which is what a panel with no
   /// machine behind it wants.
   final bool Function()? lightOn;
+
+  /// PEDAL_MODE, H'FFFEC3 -- the zone the firmware has settled on. Shown
+  /// next to the pedal rather than the zone this side asked for, because
+  /// the firmware's answer is the thing worth knowing: it takes two passes
+  /// to reach mode 1, and three of the zones mean something else while a
+  /// stepper is still moving.
+  final int Function()? pedalMode;
+
+  /// SPEED_FLAGS, H'FFFEC7 -- bit 0 is the bobbin winder as
+  /// `presser_switch_read` leaves it.
+  final int Function()? speedFlags;
 
   @override
   State<PanelView> createState() => _PanelViewState();
@@ -226,6 +280,11 @@ class _PanelViewState extends State<PanelView> {
                     '${k.pending == 0 ? '' : ' ${k.pending > 0 ? '+' : ''}${k.pending}'}').join('  ')}',
                 style: mono,
               ),
+              if (widget.needle != null) _needleControl(theme, mono),
+              if (widget.presserFoot != null) _footControl(theme, mono),
+              if (widget.bobbinWinder != null) _winderControl(theme, mono),
+              if (widget.footControl != null) _pedalControl(theme, mono),
+              if (widget.mainMotor != null) _motorReadout(theme, mono),
               TextButton(
                 onPressed: () => setState(pad.releaseAll),
                 child: const Text('Release all'),
@@ -234,6 +293,193 @@ class _PanelViewState extends State<PanelView> {
           ),
         );
       },
+    );
+  }
+
+  /// The presser foot lever. The readout is bit 3 of MACHINE_FLAGS as the
+  /// firmware will read it, for the same reason the needle's is the code
+  /// rather than the setting.
+  Widget _footControl(ThemeData theme, TextStyle? mono) {
+    final f = widget.presserFoot!;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text('foot', style: mono),
+        SegmentedButton<FootPosition>(
+          key: const Key('footPosition'),
+          segments: const [
+            ButtonSegment(value: FootPosition.raised, label: Text('up')),
+            ButtonSegment(value: FootPosition.lowered, label: Text('down')),
+          ],
+          selected: {f.position},
+          showSelectedIcon: false,
+          style: const ButtonStyle(
+            visualDensity: VisualDensity.compact,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          onSelectionChanged: (picked) =>
+              setState(() => f.position = picked.first),
+        ),
+        Text(
+          "FFFEC1.3 ${f.isRaised ? '0' : '1'}",
+          style: mono,
+        ),
+      ],
+    );
+  }
+
+  /// The bobbin winder switch. The readout is bit 0 of SPEED_FLAGS, which
+  /// is the inverse of the latch line: the switch is active low.
+  Widget _winderControl(ThemeData theme, TextStyle? mono) {
+    final w = widget.bobbinWinder!;
+    final flags = widget.speedFlags?.call();
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text('winder', style: mono),
+        SegmentedButton<WinderPosition>(
+          key: const Key('winderPosition'),
+          segments: const [
+            ButtonSegment(value: WinderPosition.off, label: Text('off')),
+            ButtonSegment(
+                value: WinderPosition.engaged, label: Text('engaged')),
+          ],
+          selected: {w.position},
+          showSelectedIcon: false,
+          style: const ButtonStyle(
+            visualDensity: VisualDensity.compact,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          onSelectionChanged: (picked) =>
+              setState(() => w.position = picked.first),
+        ),
+        if (flags != null)
+          Text(
+            "FFFEC7.0 ${flags & 0x01}",
+            style: mono,
+          ),
+      ],
+    );
+  }
+
+  /// The foot control: how far it is pressed, and whether it is plugged in
+  /// at all.
+  ///
+  /// The readout is PEDAL_MODE as the firmware has it, not the zone this
+  /// control asked for, because the two are deliberately not the same
+  /// thing -- see [FootControl].
+  Widget _pedalControl(ThemeData theme, TextStyle? mono) {
+    final f = widget.footControl!;
+    final mode = widget.pedalMode?.call();
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text('pedal', style: mono),
+        SegmentedButton<PedalZone>(
+          key: const Key('pedalZone'),
+          segments: [
+            for (final z in PedalZone.values)
+              ButtonSegment(value: z, label: Text(z.label)),
+          ],
+          selected: {f.zone},
+          showSelectedIcon: false,
+          style: const ButtonStyle(
+            visualDensity: VisualDensity.compact,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          onSelectionChanged: (picked) =>
+              setState(() => f.zone = picked.first),
+        ),
+        // The presence line, because a pedal that is not plugged in is a
+        // state the firmware treats specially and so one worth being able
+        // to reach: every non-zero zone is gated on P4 bit 5.
+        FilterChip(
+          key: const Key('pedalPluggedIn'),
+          label: const Text('plugged in'),
+          selected: f.pluggedIn,
+          visualDensity: VisualDensity.compact,
+          onSelected: (v) => setState(() => f.pluggedIn = v),
+        ),
+        if (mode != null)
+          Text(
+            "FFFEC3 H'${mode.toRadixString(16).toUpperCase().padLeft(2, '0')}",
+            style: mono,
+          ),
+      ],
+    );
+  }
+
+  /// What the sewing motor is doing, read off the PWM the firmware is
+  /// driving. Nothing to click: the only way to make this move is to make
+  /// the firmware want to sew.
+  Widget _motorReadout(ThemeData theme, TextStyle? mono) {
+    final m = widget.mainMotor!;
+    final spm = m.stitchesPerMinute;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text('motor', style: mono),
+        Text(
+          m.turning
+              ? '${spm.round()} spm   demand '
+                  "H'${m.demand.toRadixString(16).toUpperCase()}"
+                  '   ${m.stitches} stitches'
+              : m.demand >= demandOff
+                  ? 'winding, shaft declutched'
+                  : 'stopped',
+          style: mono,
+        ),
+      ],
+    );
+  }
+
+  /// Where the needle is, and the two places it can be put.
+  ///
+  /// The readout is the code the firmware will actually find in H'FFFEC0,
+  /// not this widget's idea of it, because the whole point of the control
+  /// is the sensors -- showing the setting rather than the consequence
+  /// would hide a wiring fault instead of revealing one.
+  Widget _needleControl(ThemeData theme, TextStyle? mono) {
+    final n = widget.needle!;
+    String hex(int v) => v.toRadixString(16).toUpperCase().padLeft(2, '0');
+    // A Wrap, not a Row, for the reason the header itself is one: this pane
+    // gets narrow when several views share the window, and a Row overflows
+    // where a Wrap breaks.
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text('needle', style: mono),
+        SegmentedButton<NeedlePosition>(
+          key: const Key('needlePosition'),
+          segments: const [
+            ButtonSegment(value: NeedlePosition.up, label: Text('up')),
+            ButtonSegment(value: NeedlePosition.down, label: Text('down')),
+          ],
+          selected: {n.position},
+          showSelectedIcon: false,
+          style: const ButtonStyle(
+            visualDensity: VisualDensity.compact,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          onSelectionChanged: (picked) =>
+              setState(() => n.position = picked.first),
+        ),
+        Text(
+          "H'FFFEC0 H'${hex(n.code)}${n.inStopPosition ? " stop" : ""}"
+          "${n.isDriven ? ' (motor)' : ''}",
+          style: mono,
+        ),
+      ],
     );
   }
 }

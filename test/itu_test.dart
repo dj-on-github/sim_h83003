@@ -120,6 +120,35 @@ void main() {
       expect(ch.tsr & ItuStatus.ovf, ItuStatus.ovf);
     });
 
+    test('a general register of nought is matched when the counter wraps', () {
+      // The counter can only arrive at H'0000 by wrapping, so a GRA of
+      // H'0000 is matched there or not at all. The module's stepper profile
+      // writes exactly that on the last step of a deceleration -- it indexes
+      // one past the end of its speed table -- and the move ends on the
+      // compare match that follows. Without it the axis stays in phase four
+      // for ever, which is the embroidery screen's hourglass blinking and
+      // nothing else happening.
+      final cpu = H8Cpu();
+      cpu.reset();
+      final ch = cpu.itu.channels[3];
+      cpu.writeB(0xFFFF88, 0x00); // GRA3 = 0
+      cpu.writeB(0xFFFF89, 0x00);
+      cpu.writeB(0xFFFF82, 0x80 | ItuControl.cclrGra);
+      cpu.writeB(0xFFFF86, 0xB0); // TCNT3 part way up, as the firmware left it
+      cpu.writeB(0xFFFF87, 0x63);
+      cpu.writeB(0xFFFF60, 0x08); // start channel 3
+      // tick() takes a running total, not a step.
+      cpu.itu.tick(0x1000);
+      expect(ch.tsr & ItuStatus.imfa, 0,
+          reason: 'nothing has reached H\'0000 yet');
+      cpu.itu.tick(0x10000 - 0xB063);
+      expect(ch.tsr & ItuStatus.imfa, ItuStatus.imfa,
+          reason: 'the wrap to H\'0000 is a compare match against GRA');
+      expect(ch.tsr & ItuStatus.ovf, ItuStatus.ovf,
+          reason: 'and an overflow, which the match does not hide');
+      expect(ch.tcnt, 0);
+    });
+
     test('counting is exact across a long interval with a match inside', () {
       final cpu = H8Cpu();
       cpu.reset();
@@ -181,4 +210,50 @@ void main() {
       expect(cpu.halted, isFalse, reason: 'and wake the sleeping CPU');
     });
   });
+
+  group('a channel started after a long idle', () {
+    // The unit measures time by the difference between calls to tick, so a
+    // stretch where nobody called it is a stretch it has to not count. It
+    // used to be ticked only while a channel was running, and the gap came
+    // out of the first tick after one started: the firmware wrote TCNT = 0,
+    // set the bit in TSTR, and a few states later the counter was tens of
+    // thousands of counts along with IMFA already up. The module's link
+    // uses exactly this shape for its byte timeout -- GRA H'FFFF at phi/8,
+    // zero the counter, start the channel, poll IMFA -- so every frame it
+    // received was thrown away on the byte after the header.
+    test('starts from the counter it was given, not from the idle gap', () {
+      final cpu = H8Cpu();
+      cpu.reset();
+      cpu.writeB(0xFFFF6E, 0xA3); // TCR1: clear on GRA, internal phi/8
+      cpu.writeB(0xFFFF74, 0xFF); // GRA1 high
+      cpu.writeB(0xFFFF75, 0xFF); // GRA1 low
+      expect(cpu.itu.channels[1].running, isFalse);
+
+      // Time passes with the channel stopped -- several times over what it
+      // would take to run GRA1 out at phi/8.
+      cpu.itu.tick(50 * 0x10000 * 8);
+
+      cpu.writeB(0xFFFF72, 0x00); // TCNT1 = 0
+      cpu.writeB(0xFFFF73, 0x00);
+      cpu.writeB(0xFFFF60, cpu.readB(0xFFFF60) | 0x02); // start it
+      cpu.itu.tick(50 * 0x10000 * 8 + 100);
+
+      expect(cpu.itu.channels[1].tcnt, lessThan(0x10),
+          reason: 'the counter should be where the firmware left it');
+      expect(cpu.readB(0xFFFF71) & 0x01, 0,
+          reason: 'IMFA must not be up 100 states into a 524,288-state wait');
+    });
+
+    test('still counts its own time once running', () {
+      final cpu = H8Cpu();
+      cpu.reset();
+      cpu.writeB(0xFFFF6E, 0xA3);
+      cpu.writeB(0xFFFF74, 0x00);
+      cpu.writeB(0xFFFF75, 0x64); // GRA1 = 100 counts = 800 states
+      cpu.writeB(0xFFFF60, cpu.readB(0xFFFF60) | 0x02);
+      cpu.itu.tick(800);
+      expect(cpu.readB(0xFFFF71) & 0x01, 0x01, reason: 'IMFA at the match');
+    });
+  });
+
 }

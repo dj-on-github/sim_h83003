@@ -79,6 +79,17 @@ const List<PinRole> artista180PinRoles = [
   // ---- port B ------------------------------------------------------------
   PinRole(
     port: 'B',
+    bit: 0,
+    name: 'needle sensor C',
+    detail: 'The top bit of the three-bit needle position code. '
+        "sew_position_sense (H'20A47C) reads it with bits 1 and 2 of the "
+        "latch at H'080000 and packs all three into H'FFFEC0. Codes H'04 "
+        "and H'06 are the stop position the embroidery check at H'244D64 "
+        'demands; the other six get "Needle must be in the stop position". '
+        'Driven by the Buttons tab.',
+  ),
+  PinRole(
+    port: 'B',
     bit: 1,
     name: 'presser switch',
     detail: "Cleared into bit 3 of H'FFFEF8 by the motor service, alongside "

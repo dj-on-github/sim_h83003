@@ -342,10 +342,15 @@ void beep(u16 on, u16 off, u8 count)
 /* H'20946E. The zone the pedal is in, with hysteresis.
  *
  * The six zones are H'00-H'23 stopped, H'24-H'41, H'42-H'56, H'57-H'63,
- * H'64-H'D1 and H'D2 up. Three of them mean one thing when every stepper is
- * idle and another when one is still moving, which is what the flag built
- * at the top stands for. Bit 0 of H'114DD7 is the hold: a zone that wants
- * to act sets it, and only acts on the reading after that.
+ * H'64-H'D1 and H'D2 up. The top three mean one thing when all three of
+ * H'FFFED2, H'FFFED4 and H'FFFED6 are BUSY and another when any is idle,
+ * which is what the flag built at the top stands for -- note that the test
+ * is for those bytes being non-zero, so the flag is up when things ARE
+ * moving. Standing still it is down and the top three zones all come out as
+ * mode 1; only modes 0, 1 and 2 are reachable from rest. (The local is
+ * still called `idle` to match the original's register use. It is not what
+ * it reads as.) Bit 0 of H'114DD7 is the hold: a zone that wants to act
+ * sets it, and only acts on the reading after that.
  */
 void pedal_scan(void)
 {
@@ -432,12 +437,26 @@ void pedal_scan(void)
     }
 }
 
-/* H'2099FA. The pedal held back.
+/* H'2099FA. The REVERSE KEY held -- which is how a run is started without
+ * the pedal.
  *
- * While the machine is running and the pedal is held, H'114DDC counts. Past
- * about half a second it beeps three times to say it has been noticed, and
- * past a second it forces the mode to 5 and latches bit 1 so the release is
- * what takes effect rather than the hold. Letting go clears the count.
+ * The name is kept because it is the one app.h and the rest of this
+ * reconstruction use, but it is wrong, and so was the description that
+ * stood here. The key this routine watches is MACHINE_FLAGS bit 1, which
+ * `analog_scan` copies from P8 bit 1, and P8 bit 1 is the reverse button
+ * (panel code H'7B). The pedal appears only as its presence line,
+ * PEDAL_FLAGS bit 4, and as the requirement that PEDAL_MODE be 0 -- that
+ * is, that the pedal NOT be pressed.
+ *
+ * So: with the module present (PEDAL_FLAGS bit 0) and not holding the
+ * machine (bit 5 clear), the winder off (SPEED_FLAGS bit 0 clear), the
+ * presser foot DOWN (MACHINE_FLAGS bit 3), the pedal plugged in and let go,
+ * holding the reverse key runs H'114DDC up. `ms_counters_tick` adds two to
+ * it a millisecond, so H'1F4 is 250 ms -- where it beeps three times to say
+ * it has noticed -- and H'3E8 is 500 ms, where it forces PEDAL_MODE to 5
+ * and latches SPEED_STATE bit 1 so that `speed_target_set` goes straight to
+ * H'DC and stays there after the key comes back up. That is the automatic
+ * run. Letting go of the key, or unplugging the pedal, clears the count.
  */
 void pedal_hold_service(void)
 {

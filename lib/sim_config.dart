@@ -124,6 +124,7 @@ class SciConfig {
     this.tcpHost,
     this.phiHz = 11059200,
     this.bridge = false,
+    this.holdClocks = false,
   });
 
   /// 0 or 1. SCI1 is the machine's PC port.
@@ -155,6 +156,33 @@ class SciConfig {
   /// Whether to switch the bridge on at startup.
   final bool bridge;
 
+  /// Whether to hold this simulator's clock to the far end's, when the
+  /// transport is TCP. See PeerClock in lib/peer_clock.dart for what it is
+  /// for and LinkFramer in lib/link_frames.dart for how it shares the
+  /// bridge's socket.
+  ///
+  /// Off by default, because of what it costs rather than because of what it
+  /// does. It is the only thing that makes two separately scheduled
+  /// processes keep the same time whatever the host is doing, and it is the
+  /// only way to breakpoint one side of a conversation -- but the pair then
+  /// advances one lead limit per handshake between the two processes, which
+  /// on one host comes to about a megahertz against the hardware's 11.0592.
+  /// See PeerClock.defaultLeadLimit for the measurement and why the limit
+  /// cannot simply be raised.
+  ///
+  /// A Run speed both ends can actually hold is necessary either way, and
+  /// the SCI pane now says in as many words when the host is not delivering
+  /// the rate it was asked for. But it is not a substitute, and the
+  /// temptation to treat it as one is why this comment is this long. Two
+  /// processes paced to a matched 2 MHz on a host with room to spare keep a
+  /// visibly healthy link -- 46,000 bytes exchanged, not one lost-home
+  /// event, the walk reaching the progress page and the pedal engaging --
+  /// and the shaft does not turn once. Held, the same walk sews. So the
+  /// rate setting buys a working conversation and this switch buys a working
+  /// machine; anyone running the pair for real wants it on and should expect
+  /// the tenth speed.
+  final bool holdClocks;
+
   bool get useTcp => transport.toLowerCase() == 'tcp';
 
   /// True when the transport is TCP and a far end is named, so this end
@@ -169,6 +197,16 @@ class SciConfig {
         tcpHost: j['tcpHost']?.toString(),
         phiHz: j['phiHz'] is int ? j['phiHz'] as int : 11059200,
         bridge: j['bridge'] is bool ? j['bridge'] as bool : false,
+        // False when the key is absent, which is what every config file
+        // written before this field existed looks like. It read `true` for
+        // one afternoon and that was a bad bug: an absent key switched the
+        // clock gate and the bridge's framing on in both windows without
+        // anyone asking, which locks the window up while gated and makes
+        // the bridge speak a framed protocol at a far end that is not a
+        // simulator. A new option has to default to off for a file that
+        // predates it, or it is not an option.
+        holdClocks:
+            j['holdClocks'] is bool ? j['holdClocks'] as bool : false,
       );
 
   Map<String, dynamic> toJson() => {
@@ -179,6 +217,7 @@ class SciConfig {
         if (tcpHost != null) 'tcpHost': tcpHost,
         'phiHz': phiHz,
         'bridge': bridge,
+        'holdClocks': holdClocks,
       };
 }
 

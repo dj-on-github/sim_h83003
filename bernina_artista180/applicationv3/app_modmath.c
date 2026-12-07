@@ -917,7 +917,24 @@ static void module_state_0E(u8 *wait);
  * The speed is sixty over four thousandths of the reading, held down to
  * H'114DC0, less one. Two ways to the reading, by whether H'57FF80 says this
  * is a H'B4 machine: the other kind adds three to the tenths and takes five
- * off at the end. */
+ * off at the end.
+ *
+ * The step request in the middle of this is the tightest piece of timing in
+ * the machine, and the one a simulator gets wrong first. H'11A662 is set to
+ * H'1FFF, the request goes out, link_delay(8) runs, and if H'11A662 is still
+ * H'1FFF the module is declared lost: module_lost_home, which asks for a
+ * homing, which arms the settling sub-machine in H'114D65, which raises
+ * SPEED_FLAGS bit 6 and zeroes PEDAL_MODE -- so the machine stops in the
+ * middle of a run and, with the pedal still held, stays stopped, because
+ * MOTOR_MODE 4 waits for PEDAL_MODE to go back to nought.
+ *
+ * What has to fit inside that window, measured on the V3 pair: fourteen
+ * bytes out and the answer back at 57600 baud, with about 25,000 states of
+ * the module's own stitch arithmetic in the middle -- 52,000 to 66,000
+ * states in all. link_delay(8) is 86,000 to 91,000. The margin is real but
+ * it is not generous, and it is all in the delay loop's instruction fetches:
+ * charge them at on-chip rates instead of the external bus's and the window
+ * drops to 61,000 to 65,000, which loses about one request in ten. */
 static void module_state_0D(u8 *wait)
 {
     *wait = 0;

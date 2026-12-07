@@ -275,6 +275,160 @@ the code generation, which changes what the comparison sees.
   for — in Settings, or `"history": {"enabled": true}` in `~/.h8simrc`.
 - **Registers** — tap any register or CCR flag to edit it.
 
+## Running the pair: machine and embroidery module
+
+The embroidery module has an H8/3003, firmware and hoop of its own,
+simulated in the sibling checkout `sim_embroiderymodule`. The two are joined
+at SCI0 and the pair is the whole test rig for anything that crosses that
+link -- a frame leaves one, arrives at the other, and the hoop moves or it
+does not.
+
+There are two ways to run it, and they are not interchangeable.
+
+### Both processors in one window
+
+```bash
+cd ../sim_embroiderymodule
+flutter run -t lib/pair_main.dart
+```
+
+One window, one process, no socket: the machine's image in the CPU the
+window owns and the module's in a second one beside it, their SCI0s wired
+together, and the run loop bringing the second up to the first's cycle count
+after every batch of instructions. The window is the machine's -- its screen,
+its buttons, its debugger -- with a **Hoop** pane showing what the module did
+and a **Pair** pane reporting the module's state and how far apart the two
+clocks are.
+
+It picks a machine image and a module image whose versions agree, because an
+unmatched pair opens the module screen and then silently refuses the
+embroidery screen behind it -- which looks exactly like a broken link. In
+this checkout that is the NMMV03.01 machine dump with the SRMV03.01 module.
+Name your own with a path and `--module`; a pair that does not agree is
+loaded anyway with the mismatch spelt out beside the window title.
+
+Measured on that pairing, against the socket arrangement below, with the
+same walk through the UI to the progress page and the same 155M cycles of
+held pedal:
+
+| | two processes, clocks held | one process, cycle-coupled |
+|---|---|---|
+| effective clock | 0.6 to 0.72 MHz | **20.1 MHz** |
+| worst clock skew | 24,316 states | **26 states** |
+| shaft revolutions | 7, then the hourglass stop | **73, still sewing** |
+| run-to-run variation | every run differed | **identical, byte for byte** |
+
+Faster than the hardware it is simulating, three orders of magnitude tighter
+on the clock, and repeatable -- which the socket pair never was. The
+repeatability is not a bonus so much as the point: a bug that only happens
+when the scheduler is unkind is a bug nobody can bisect.
+
+The reason it is so much faster is not that anything was optimised. The
+socket pair's speed is made of handshakes, and a handshake between two
+operating-system processes costs what the scheduler charges -- about 240 a
+second on this host, however the waiting is written. In one process the two
+cycle counters are two fields in the same heap and there is nothing to
+negotiate: what was a 4,096-cycle lead limit becomes the length of one
+instruction, and it costs nothing to hold.
+
+What it cannot do: every debugger pane belongs to the CPU the window owns,
+which is the machine's. The module's code is not steppable there. The
+mechanism is in [lib/cpu_pair.dart](lib/cpu_pair.dart) and knows nothing
+about sewing machines -- a pair is two CPUs and the channel joining them --
+which is what lets it live here with the chip while the machine-and-module
+wiring lives in the package that has both images.
+
+### Two windows over a socket
+
+Still the only way to debug the module's own code, and the only way to run
+one end on another machine. In the SCI tab of each window:
+
+| | sim_h83003 | sim_embroiderymodule |
+|---|---|---|
+| Channel | SCI0 | SCI0 |
+| Transport | TCP | TCP |
+| Far end | *(empty -- it listens)* | `localhost` |
+| Port | 5556 | 5556 |
+| Hold clocks | on | on |
+| Clock phi | 11059200 | 11059200 |
+
+**Hold clocks is not optional in any real sense.** The firmware at each end
+measures the other's answers in its own cycles: state H'0D of the machine's
+module state machine allows the module about 88,000 of them to answer a
+request for the next stitch, and the exchange takes up to 80,000, so the
+worst-case margin is about 6,000 cycles and the typical one about 26,000.
+Everything below is about keeping the delays inside that.
+
+**Leave both windows at Max and nothing will work.** Each then advances at
+whatever rate its own workload allows, the two rates are never the same, and
+the faster end runs the slower one's timeouts out.
+
+**Asking for a rate the host cannot deliver is the same mistake wearing a
+number.** A host that cannot sustain 8 MHz *twice over* does not refuse the
+setting. The short end just runs slow, and nothing used to say so. The SCI
+tab now does, on every rebuild of the pane:
+
+> Run speed is set to 8.000 MHz. This host is only managing 4.812 MHz of it.
+> That is the drift: a rate the host cannot reach is a ceiling, both ends hit
+> a different one, and the link fails with nothing to show for it.
+
+So set a Run speed low enough that **both** windows report they are getting
+it, and read that line rather than assume. But it is necessary and not
+sufficient, and the temptation to treat it as a cure is worth resisting:
+paced to a matched 2 MHz, with CPU to spare at both ends, the link is
+visibly healthy -- 46,000 bytes exchanged, not one lost-home event, the walk
+reaching the progress page and the pedal engaging -- and the shaft does not
+turn once. Held, the same walk sews.
+
+| | both asked 8 MHz, drifting | both holding 2 MHz, matched | clocks held |
+|---|---|---|---|
+| shaft revolutions | **0** | **0** | **7 to 55** |
+| motor modes seen | 04, 00 -- braked, then idle | 04, 00 | 01, 02, 03, 04 |
+| lost-home events | 0 | 0 | 1 |
+| module to machine bytes | 406 | 46,456 | 5.4M, clock records included |
+
+With Hold clocks on, each end's cycle counter goes down the bridge beside
+the SCI's own bytes and neither end runs more than a lead limit ahead of the
+other. The wall clock stops mattering -- the pair runs at the speed of its
+slower half instead of failing, however slow or busy the host is.
+
+It costs the tenth speed in the first table, for the reason given there, and
+it buys two things besides correctness:
+
+- **It works across a network**, because what the two ends agree about is
+  cycles rather than time. `TcpLink` binds to loopback only and on purpose --
+  it hands out control of the simulated machine -- so reach another host with
+  an SSH tunnel (`ssh -L 5556:localhost:5556 there`) rather than by opening
+  the socket up. Without the switch, a second host buys each simulator a
+  whole machine to keep time with but puts the network's latency inside that
+  26,000-cycle margin: about 3.2 ms of round trip at 8 MHz, which a LAN will
+  fit and anything routed will not.
+- **A breakpoint in one window stops the other**, within the lead limit,
+  which is what makes one side of a conversation inspectable. The one-process
+  pair does the same thing within one instruction.
+
+#### Why the clock shares the bridge's socket
+
+Not an economy. Two TCP connections have no order between them, so a reply
+byte can still be sitting in the data socket while a clock record from after
+it has already arrived on the other one -- and the near end, satisfied that
+the two clocks are in step, runs its timeout out. On one socket TCP will not
+reorder the stream, so when this end sees the far end at cycle N it already
+holds every byte the far end sent before N. That is the guarantee the
+firmware's timeouts actually need. The first version of this used two sockets
+and lost about one step request in forty on a busy host.
+
+The cost is that the bridge stops being a bare byte stream, so the far end
+has to be another simulator with Hold clocks on too. It says hello in four
+bytes and anything that does not answer in kind is reported in the pane
+rather than guessed at -- but do not switch it on against a pty, socat, the
+burner or a real machine. A pair joined by real serial ports cannot carry any
+of it, and depends on both hosts genuinely keeping the modelled clock.
+
+The reasoning, the measurements and the wire format are in
+[lib/peer_clock.dart](lib/peer_clock.dart) and
+[lib/link_frames.dart](lib/link_frames.dart).
+
 ## Comparing two images
 
 `tool/lockstep.dart` runs two machines side by side and stops at the first

@@ -16,6 +16,9 @@ class TcpLink {
   /// Here for API parity with the dart:io link; nothing dials on web.
   Duration retryInterval = const Duration(seconds: 1);
 
+  /// Here for API parity too; nothing ever connects, so it never fires.
+  void Function()? onConnected;
+
   Future<String?> open(int port, int baud) async => lastError;
   Future<String?> connect(String host, int port, int baud) async => lastError;
   void setBaud(int baud) {}

@@ -9,7 +9,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sim_h83003/bobbin_winder.dart';
+import 'package:sim_h83003/foot_control.dart';
+import 'package:sim_h83003/main_motor.dart';
 import 'package:sim_h83003/keypad.dart';
+import 'package:sim_h83003/needle.dart';
+import 'package:sim_h83003/presser_foot.dart';
 import 'package:sim_h83003/panel_view.dart';
 
 /// A keypad with its wires stubbed: these tests are about the view.
@@ -199,6 +204,8 @@ void main() {
       expect(pad.down, isEmpty);
     });
   });
+  _needleControlTests();
+  _pedalAndWinderTests();
 }
 
 /// The lamp over the needle, shown on the panel as a bulb. It is an
@@ -251,6 +258,228 @@ void sewingLightTests() {
         (tester) async {
       await pumpWithLight(tester, null);
       expect(tester.takeException(), isNull);
+    });
+  });
+}
+
+// The needle control. The model side is in needle_test.dart; this is only
+// that the tab offers it and that pressing it moves the shaft.
+void _needleControlTests() {
+  Future<void> pumpWithNeedle(WidgetTester tester, NeedleShaft n) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: PanelView(
+          keypad: detachedPad(),
+          repaint: ValueNotifier<int>(0),
+          needle: n,
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+  }
+
+  group('the needle control', () {
+    testWidgets('is absent when no shaft is attached', (tester) async {
+      await pumpPanel(tester, detachedPad());
+      expect(find.byKey(const Key('needlePosition')), findsNothing);
+      expect(find.byKey(const Key('footPosition')), findsNothing);
+      expect(find.byKey(const Key('winderPosition')), findsNothing);
+      expect(find.byKey(const Key('pedalZone')), findsNothing);
+      expect(find.textContaining('spm'), findsNothing);
+    });
+
+    testWidgets('the foot goes down and back up', (tester) async {
+      final f = PresserFoot();
+      await tester.binding.setSurfaceSize(const Size(1200, 1000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: PanelView(
+            keypad: detachedPad(),
+            repaint: ValueNotifier<int>(0),
+            presserFoot: f,
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('footPosition')), findsOneWidget);
+      expect(f.isRaised, isTrue);
+      expect(find.textContaining('FFFEC1.3 0'), findsOneWidget);
+
+      await tester.tap(find.text('down'));
+      await tester.pumpAndSettle();
+      expect(f.position, FootPosition.lowered);
+      expect(find.textContaining('FFFEC1.3 1'), findsOneWidget);
+    });
+
+    testWidgets('puts the needle down and back up', (tester) async {
+      final n = NeedleShaft();
+      await pumpWithNeedle(tester, n);
+
+      expect(find.byKey(const Key('needlePosition')), findsOneWidget);
+      expect(n.position, NeedlePosition.up);
+      // The readout is the code the firmware would read, not the setting.
+      expect(find.textContaining("H'FFFEC0 H'04"), findsOneWidget);
+
+      await tester.tap(find.text('down'));
+      await tester.pumpAndSettle();
+      expect(n.position, NeedlePosition.down);
+      expect(n.inStopPosition, isFalse);
+      expect(find.textContaining("H'FFFEC0 H'00"), findsOneWidget);
+
+      await tester.tap(find.text('up'));
+      await tester.pumpAndSettle();
+      expect(n.position, NeedlePosition.up);
+      expect(find.textContaining('stop'), findsOneWidget);
+    });
+
+    testWidgets('lays out in a narrow pane without overflowing',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(520, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: PanelView(
+            keypad: detachedPad(),
+            repaint: ValueNotifier<int>(0),
+            needle: NeedleShaft(),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  });
+}
+
+// The pedal and the bobbin winder switch. The model side, and what the
+// firmware does with either of them, is in foot_control_test.dart; this is
+// only that the tab offers them and that working them moves the model.
+void _pedalAndWinderTests() {
+  Future<void> pump(
+    WidgetTester tester, {
+    BobbinWinder? winder,
+    FootControl? pedal,
+    MainMotor? motor,
+    int Function()? speedFlags,
+    int Function()? pedalMode,
+    Size size = const Size(1200, 1000),
+  }) async {
+    await tester.binding.setSurfaceSize(size);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: PanelView(
+          keypad: detachedPad(),
+          repaint: ValueNotifier<int>(0),
+          bobbinWinder: winder,
+          footControl: pedal,
+          mainMotor: motor,
+          speedFlags: speedFlags,
+          pedalMode: pedalMode,
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+  }
+
+  group('the bobbin winder control', () {
+    testWidgets('engages and swings away again', (tester) async {
+      final w = BobbinWinder();
+      var flags = 0x02;
+      await pump(tester, winder: w, speedFlags: () => flags);
+
+      expect(find.byKey(const Key('winderPosition')), findsOneWidget);
+      expect(w.isOff, isTrue, reason: 'a machine about to sew has it away');
+      expect(find.textContaining('FFFEC7.0 0'), findsOneWidget);
+
+      await tester.tap(find.text('engaged'));
+      await tester.pumpAndSettle();
+      expect(w.position, WinderPosition.engaged);
+    });
+
+    testWidgets('leaves the readout off when nothing can be asked',
+        (tester) async {
+      await pump(tester, winder: BobbinWinder());
+      expect(find.byKey(const Key('winderPosition')), findsOneWidget);
+      expect(find.textContaining('FFFEC7.0'), findsNothing);
+    });
+  });
+
+  group('the pedal control', () {
+    testWidgets('presses to each zone and lets go', (tester) async {
+      final f = FootControl();
+      await pump(tester, pedal: f, pedalMode: () => 0x02);
+
+      expect(find.byKey(const Key('pedalZone')), findsOneWidget);
+      expect(f.isReleased, isTrue);
+      expect(find.textContaining("FFFEC3 H'02"), findsOneWidget);
+
+      await tester.tap(find.text('slow'));
+      await tester.pumpAndSettle();
+      expect(f.zone, PedalZone.slow);
+
+      await tester.tap(find.text('released'));
+      await tester.pumpAndSettle();
+      expect(f.isReleased, isTrue);
+    });
+
+    testWidgets('unplugs, which is a state of its own', (tester) async {
+      final f = FootControl();
+      await pump(tester, pedal: f);
+      expect(f.pluggedIn, isTrue);
+      await tester.tap(find.byKey(const Key('pedalPluggedIn')));
+      await tester.pumpAndSettle();
+      expect(f.pluggedIn, isFalse);
+    });
+
+    testWidgets('lays out in a narrow pane without overflowing',
+        (tester) async {
+      await pump(
+        tester,
+        pedal: FootControl(),
+        winder: BobbinWinder(),
+        size: const Size(520, 800),
+      );
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+
+  group('the motor readout', () {
+    /// A motor with no CPU behind it, standing at [demand].
+    MainMotor standing(int demand, {bool winder = false}) {
+      final m = MainMotor();
+      final mark = demand < demandOff
+          ? MainMotor.markOff
+          : MainMotor.sewingPeriod - (demand - 1) * 0x2B;
+      m.readMark = () => mark;
+      m.readPeriod = () => MainMotor.sewingPeriod;
+      m.readRunning = () => true;
+      m.winderHasDrive = () => winder;
+      m.driveCode = (_) {};
+      m.holdChannel = (_, _) {};
+      m.tick(0);
+      return m;
+    }
+
+    testWidgets('says stopped when the PWM is parked', (tester) async {
+      await pump(tester, motor: standing(0x00));
+      expect(find.textContaining('stopped'), findsOneWidget);
+    });
+
+    testWidgets('says how fast it is going when it is going', (tester) async {
+      await pump(tester, motor: standing(0xDC));
+      expect(find.textContaining('spm'), findsOneWidget);
+      expect(find.textContaining("demand H'DC"), findsOneWidget);
+    });
+
+    testWidgets('says the winder has the drive when it has', (tester) async {
+      await pump(tester, motor: standing(0xDC, winder: true));
+      expect(find.textContaining('declutched'), findsOneWidget);
     });
   });
 }

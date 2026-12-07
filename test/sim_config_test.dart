@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sim_h83003/sim_config.dart';
 
 void main() {
+  absentKeysAreTheDeclaredDefaults();
   snapshotConfigTests();
   watchConfigTests();
   historyConfigTests();
@@ -285,6 +286,80 @@ void historyConfigTests() {
       expect(SimConfig.parse('{"history": {"steps": -5}}').history.steps, 200000);
       expect(SimConfig.parse('{"history": {"steps": "lots"}}').history.steps,
           200000);
+    });
+  });
+}
+
+/// A key the file does not mention has to parse as the value the constructor
+/// declares, and the two are written in different places.
+///
+/// This caught a real one. `holdClocks` was added to [SciConfig] with a
+/// default of false and a doc comment explaining why it is off unless asked
+/// for -- and its reader fell back to *true*, so every config file written
+/// before the field existed, which is every config file there was, silently
+/// switched the clock gate and the bridge's framing on in both windows. The
+/// window then locked up with a spinning cursor as soon as it was run,
+/// because a closed gate used to be a spin.
+///
+/// Nothing about that was visible in a test of the field itself: a test
+/// that sets the key and reads it back passes either way. What catches it is
+/// comparing the whole of a parsed empty object against the whole of a
+/// default-constructed config, which is what this does, and which will catch
+/// the next field added with the same slip.
+void absentKeysAreTheDeclaredDefaults() {
+  group('a key the file does not mention', () {
+    test('parses as the default the constructor declares', () {
+      // Through JSON both ways, so the comparison is of values rather than
+      // of object identity, and so a field missing from toJson shows up too.
+      final fromEmpty = jsonEncode(SimConfig.parse('{}').toJson());
+      final fromDefaults = jsonEncode(const SimConfig().toJson());
+      expect(fromEmpty, fromDefaults);
+    });
+
+    test('every SCI key, named one at a time so a failure says which', () {
+      const defaults = SciConfig();
+      final parsed = SimConfig.parse('{"sci": {}}').sci;
+      expect(parsed.channel, defaults.channel);
+      expect(parsed.transport, defaults.transport);
+      expect(parsed.port, defaults.port);
+      expect(parsed.tcpPort, defaults.tcpPort);
+      expect(parsed.tcpHost, defaults.tcpHost);
+      expect(parsed.phiHz, defaults.phiHz);
+      expect(parsed.bridge, defaults.bridge);
+      expect(parsed.holdClocks, defaults.holdClocks);
+    });
+
+    test('a config file written before holdClocks existed leaves it off', () {
+      // The shape of a real ~/.h8simrc-emb from before the field: the
+      // bridge on, dialling TCP, and no mention of holding clocks.
+      const before = '''
+      {
+        "sci": {
+          "channel": 0,
+          "transport": "tcp",
+          "tcpPort": 5556,
+          "tcpHost": "localhost",
+          "phiHz": 11059200,
+          "bridge": true
+        },
+        "appearance": {"cpuHz": 8000000}
+      }''';
+      final c = SimConfig.parse(before);
+      expect(c.sci.bridge, isTrue, reason: 'what the file does say');
+      expect(c.sci.holdClocks, isFalse,
+          reason: 'what it does not say must not be switched on for it');
+    });
+
+    test('an explicit true is still honoured', () {
+      expect(SimConfig.parse('{"sci": {"holdClocks": true}}').sci.holdClocks,
+          isTrue);
+      expect(SimConfig.parse('{"sci": {"holdClocks": false}}').sci.holdClocks,
+          isFalse);
+    });
+
+    test('and it survives a round trip', () {
+      const on = SimConfig(sci: SciConfig(holdClocks: true));
+      expect(SimConfig.parse(jsonEncode(on.toJson())).sci.holdClocks, isTrue);
     });
   });
 }
