@@ -7088,3 +7088,401 @@ void module_number_centred(short n, u16 x0, u16 y0, u16 x1, u16 y1)
     text_draw((const char *)0x0011F2D6UL, x0, y0, x1, y1,
               0x0001, 0x02, (const u8 *)0x00119A66UL);
 }
+
+/* ---- the grid of patterns to pick from ---------------------------------
+ * H'238DF2 and the five routines under it: the walk that asks the module for
+ * the patterns it holds and fills the three-by-three grid on screens H'13
+ * and H'14 with them.
+ *
+ * It calls six, but one of them was already here: H'249B3A is the
+ * module_arrow_11 above, which was reconstructed from its caller without
+ * anyone writing its address down. The transcription from H'249B3A came out
+ * identical to it, which is the only independent check this part got.
+ *
+ * This is what H'114D7E gates, and H'114D7E is not a flag -- it is the step
+ * number, one to ten, and the walk only finishes by writing it back down to
+ * nought. Until it does, the owner dispatcher holds the module link on
+ * purpose, because a fetch is supposed to be in progress. That is why
+ * leaving this one routine out stopped the embroidery screen dead: an empty
+ * grid, and a link claimed for ever by a fetch that never ran.
+ */
+
+/* H'24451C. Two of the three buffers module_buffers_clear empties, and bit
+ * 14 of H'114D4C with them. The slot and the module's state are left alone,
+ * which is the difference: this is for starting a fresh list, not a fresh
+ * module. */
+void module_pattern_buffers_clear(void)
+{
+    short i;
+
+    for (i = 0; i < 0x00AC; i++) REG8(0x00104C98UL + (u16)i) = 0x00;
+    for (i = 0; i < 0x0400; i++) REG8(0x000FFE80UL + (u16)i) = 0x00;
+    REG16(0x00114D4CUL) = (u16)(REG16(0x00114D4CUL) & ~0x4000);
+}
+
+/* H'249842. The slot's number as four characters, written into twelve bytes
+ * of the routine's own stack frame and then thrown away: nothing reads the
+ * buffer, and ER7 is put back before it returns.
+ *
+ * It is kept because the original keeps it -- step eight calls it before
+ * sending message 4 sub-code 3, so the cost is real even though the result
+ * is not. The four source bytes are H'100260 onwards; anything that is not
+ * an ASCII digit becomes '0', and a NUL goes after the fourth.
+ *
+ * The buffer is volatile so that the work actually happens. Without that
+ * gcc proves the whole routine has no effect and deletes it, and a hole
+ * that the compiler can delete cannot be seen from outside -- which is the
+ * same trap the stubs in app_service.c fell into.
+ */
+void module_slot_number_text(void)
+{
+    volatile u8 text[12];
+    u8 n;
+
+    if (REG8(0x0011A41DUL + 0x12 * (u16)REG8(0x0011A660UL)) != 0x01) return;
+
+    for (n = 0; n < 4; n++) {
+        const u8 c = REG8(0x00100260UL + n);
+
+        text[n] = (c >= '0' && c <= '9') ? REG8(0x00100260UL + n) : (u8)'0';
+    }
+    text[4] = 0x00;
+    (void)text;     /* written and thrown away, exactly as the ROM does */
+}
+
+/* H'23749E. Message 4 sub-code 6, and the caller's step moved on once it
+ * has gone. H'114D85 is this routine's own two-step counter, so the send
+ * and the wait are separate passes and nothing spins.
+ *
+ * The two waits are not the same test: going out wants the full six reads,
+ * coming back wants only the H'22 mask and the two counters. That is the
+ * original's asymmetry, not a simplification.
+ */
+void module_request_06_step(u8 *step)
+{
+    if (REG8(0x00114D85UL) == 0x00) {
+        if (!module_link_quiet()) return;
+
+        REG8(0x0011F2A1UL) = 0x04;
+        REG8(0x0011F2A2UL) = 0x06;
+        link_send_start();
+        REG8(0x00114D85UL) = (u8)(REG8(0x00114D85UL) + 1);
+        return;
+    }
+
+    if (REG8(0x00114D85UL) != 0x01) return;
+
+    if ((REG8(0x00114D50UL) & 0x22) != 0) return;
+    if (REG8(0x0011F29EUL) != 0) return;
+    if (REG8(0x0011F2B6UL) != 0) return;
+
+    *step = (u8)(*step + 1);
+    REG8(0x00114D85UL) = 0x00;
+}
+
+/* H'24272C. Message 7 -- the same one module_key sends by hand when the
+ * module key is pressed, and gated by the same bit 6 of H'114D51 -- with
+ * the current slot carried across the slots being cleared.
+ *
+ * H'11A63D is the step. Nought sends it, one runs the stop sequence, and
+ * anything else waits for the two counters and moves the caller on. With
+ * bit 6 down there is nothing to send and the caller is moved on at once.
+ *
+ * The slot is nine words at H'11A41A plus H'12 for each slot number in
+ * H'11A660, saved to the stack and put back after module_slots_clear() has
+ * been through all of them. The ROM really does copy it out and in rather
+ * than teaching the clear to skip one.
+ */
+void module_message_07_step(u8 *step)
+{
+    u16 saved[9];
+    const u32 slot = 0x0011A41AUL + 0x12 * (u16)REG8(0x0011A660UL);
+    const u8 n = REG8(0x0011A63DUL);
+    u8 i;
+
+    if (n == 0x00) {
+        if (!(REG8(0x00114D51UL) & 0x40)) {
+            *step = (u8)(*step + 1);
+            return;
+        }
+        if (!module_link_quiet()) return;
+
+        REG8(0x00114D51UL) &= (u8)~0x40;
+        REG16(0x00114D4CUL) = (u16)(REG16(0x00114D4CUL) & ~0x0002);
+
+        for (i = 0; i < 9; i++) saved[i] = REG16(slot + 2 * i);
+        module_slots_clear();
+        for (i = 0; i < 9; i++) REG16(slot + 2 * i) = saved[i];
+
+        REG8(0x0011F2A1UL) = 0x07;
+        link_send_start();
+        REG8(0x0011A63DUL) = (u8)(REG8(0x0011A63DUL) + 1);
+        return;
+    }
+
+    if (n == 0x01) {
+        module_stop_sequence((u8 *)0x0011A63DUL);
+        return;
+    }
+
+    if (REG8(0x0011F29EUL) != 0 || REG8(0x0011F2B6UL) != 0) return;
+
+    *step = (u8)(*step + 1);
+    REG8(0x0011A63DUL) = 0x00;
+}
+
+/* How many of the three cells in a row have a pattern behind them: what is
+ * left of the list from [base] on, capped at three. Negative means the row
+ * is past the end and is not drawn at all, which the callers test for
+ * separately -- a count of nought is still drawn, and clears the cells. */
+static short module_grid_run(u16 base)
+{
+    const short left = (short)((short)(u16)REG8(0x000FFE80UL) - (short)base);
+
+    return left > 3 ? (short)3 : left;
+}
+
+/* H'239BDC. The three rows painted from whatever the list now holds, and
+ * the two arrows set to match. Nought back means there was nothing to do.
+ *
+ * H'114DAD is the request -- it is taken down on the way in, so one ask
+ * paints once. H'114D8B is where the window sits in the list and H'114D8C
+ * how far the module's own numbering is ahead of the machine's, so
+ * H'114D8B - H'114D8C is the same row counted the module's way.
+ *
+ * Which rows come from RAM and which from the data depends on two things:
+ * the kind, which is H'114D8B taken modulo H'1B and has to be H'15 or H'18
+ * for anything to happen at all, and whether H'114DAF and H'114D8C are both
+ * set. Those four cases differ only in which of the three rows is the odd
+ * one out, and the ROM writes all four out in full.
+ */
+u8 module_grid_paint(void)
+{
+    const u8 top = REG8(0x00114D8BUL);
+    const u8 ahead = REG8(0x00114D8CUL);
+    u8 kind;
+    short run;
+
+    if (REG8(0x00114DADUL) == 0) return 0x00;
+    REG8(0x00114DADUL) = 0x00;
+
+    kind = REG8(0x00114D8BUL);
+    while (kind > 0x1B) kind = (u8)(kind - 0x1B);
+
+    if (REG8(0x00114DAFUL) != 0 && ahead != 0) {
+        if (kind == 0x15) {
+            run = module_grid_run(top);
+            if (run >= 0) module_pick_row(0, 0x0000, (u16)run, 0x0001);
+            run = module_grid_run((u16)(top + 3));
+            if (run >= 0) module_pick_row(1, 0x0003, (u16)run, 0x0001);
+            run = module_grid_run((u16)(top + 6));
+            if (run >= 0)
+                module_pick_row(2, (u8)(top - ahead + 6), (u16)run, 0x0000);
+        } else if (kind == 0x18) {
+            run = module_grid_run(top);
+            if (run >= 0) module_pick_row(0, 0x0003, (u16)run, 0x0001);
+            run = module_grid_run((u16)(top + 3));
+            if (run >= 0)
+                module_pick_row(1, (u8)(top - ahead + 3), (u16)run, 0x0000);
+            run = module_grid_run((u16)(top + 6));
+            if (run >= 0)
+                module_pick_row(2, (u8)(top - ahead + 6), (u16)run, 0x0000);
+        } else {
+            return 0x00;
+        }
+    } else if (kind == 0x18) {
+        run = module_grid_run(top);
+        if (run >= 0) module_pick_row(0, (u8)(top - ahead), (u16)run, 0x0000);
+        run = module_grid_run((u16)(top + 3));
+        if (run >= 0) module_pick_row(1, 0x0000, (u16)run, 0x0001);
+        run = module_grid_run((u16)(top + 6));
+        if (run >= 0) module_pick_row(2, 0x0003, (u16)run, 0x0001);
+    } else if (kind == 0x15) {
+        run = module_grid_run(top);
+        if (run >= 0) module_pick_row(0, (u8)(top - ahead), (u16)run, 0x0000);
+        run = module_grid_run((u16)(top + 3));
+        if (run >= 0)
+            module_pick_row(1, (u8)(top - ahead + 3), (u16)run, 0x0000);
+        run = module_grid_run((u16)(top + 6));
+        if (run >= 0) module_pick_row(2, 0x0000, (u16)run, 0x0001);
+    } else {
+        return 0x00;
+    }
+
+    module_arrow_10(REG8(0x00114D8BUL) != 0 ? 0x01 : 0x00);
+    module_arrow_11(
+        (short)((short)(u16)REG8(0x000FFE80UL)
+                - (short)(u16)REG8(0x00114D8BUL)) > 9 ? 0x01 : 0x00);
+    return 0x01;
+}
+
+/* One row of step nine or ten, which differ from the four in
+ * module_grid_paint only in where the row's first pattern is counted from.
+ * [offset] is 0, 3 or 6 -- which of the three rows -- and [module_side]
+ * says whether the number handed over is counted the module's way. */
+static void module_grid_row(u8 row, u16 offset, u8 module_side)
+{
+    const u8 top = REG8(0x00114D8BUL);
+    const short run = module_grid_run((u16)(top + offset));
+    const u16 first = module_side != 0
+        ? (u16)(u8)(top - REG8(0x00114D8CUL) + offset)
+        : offset;
+
+    if (run < 0) return;
+    module_pick_row(row, first, (u16)run, module_side != 0 ? 0x0000 : 0x0001);
+}
+
+/* H'238DF2. The fetch itself: ten steps on H'114D7E, one step a pass.
+ *
+ *    1  the list emptied and a H'7D pass delay started
+ *    2  the delay run down, then the arrows dimmed and the link checked
+ *    3  message 7, through module_message_07_step
+ *    4  the grid painted if H'114DAD asks; otherwise message 1 goes out
+ *    5  message 4 sub-code 6, through module_request_06_step
+ *    6  message 3 with H'08 in H'11A61B
+ *    7  message 4 sub-code 1
+ *    8  message 4 sub-code 3, if H'114D9B asked for it
+ *    9  the rows painted as the answers arrive, counted by H'11F55C
+ *   10  the three rows painted once more, the arrows set, and H'114D7E put
+ *       back to nought -- which is what hands the link back
+ *
+ * Steps nine and ten are the same three rows twice over. Nine draws each
+ * row as soon as the module has sent enough for it -- H'11F2B7 is how far
+ * it has got and H'11F55C how many rows are done -- and ten draws all three
+ * again from the finished list, so a row that was drawn early with a short
+ * count is drawn again complete.
+ */
+void module_grid_fetch(void)
+{
+    switch (REG8(0x00114D7EUL)) {
+    case 0x01:
+        REG8(0x00114D96UL) = 0x00;
+        REG8(0x0011F55BUL) = 0x7D;
+        REG8(0x0011F55CUL) = 0x00;
+        REG8(0x00114D7EUL) = (u8)(REG8(0x00114D7EUL) + 1);
+        return;
+
+    case 0x02:
+        /* H'7D passes of nothing, and H'11B0A8 puts the whole count back
+         * rather than letting it through. */
+        if (REG8(0x0011F55BUL) != 0) {
+            REG8(0x0011F55BUL) = (u8)(REG8(0x0011F55BUL) - 1);
+            return;
+        }
+        if (REG8(0x0011B0A8UL) != 0) {
+            REG8(0x0011F55BUL) = 0x7D;
+            return;
+        }
+        module_arrow_10(0x00);
+        module_arrow_11(0x00);
+        REG8(0x0011F534UL) = 0x00;
+        REG8(0x00114D7EUL) = (u8)(REG8(0x00114D7EUL) + 1);
+        return;
+
+    case 0x03:
+        module_message_07_step((u8 *)0x00114D7EUL);
+        return;
+
+    case 0x04:
+        /* A repaint asked for here does not move the step on: it puts
+         * H'114D7E to ten, paints, and only then clears it. That is the
+         * early way out of the whole walk. */
+        if (REG8(0x00114DADUL) != 0) {
+            REG8(0x00114D7EUL) = 0x0A;
+            if (module_grid_paint() != 0) REG8(0x00114D7EUL) = 0x00;
+            return;
+        }
+        if (!module_link_quiet()) return;
+        REG8(0x0011F2A1UL) = 0x01;
+        link_send_start();
+        REG8(0x00114D7EUL) = (u8)(REG8(0x00114D7EUL) + 1);
+        return;
+
+    case 0x05:
+        module_request_06_step((u8 *)0x00114D7EUL);
+        return;
+
+    case 0x06:
+        if ((REG8(0x00114D50UL) & 0x22) != 0) return;
+        if (REG8(0x0011F29EUL) != 0) return;
+        if (REG8(0x0011F2B6UL) != 0) return;
+        REG8(0x0011F2A1UL) = 0x03;
+        REG8(0x0011A61BUL) = 0x08;
+        link_send_start();
+        REG8(0x00114D7EUL) = (u8)(REG8(0x00114D7EUL) + 1);
+        return;
+
+    case 0x07:
+        if ((REG8(0x00114D50UL) & 0x21) != 0) return;
+        if (REG8(0x0011F29EUL) != 0) return;
+        if (REG8(0x0011F2B6UL) != 0) return;
+        REG8(0x0011F2A1UL) = 0x04;
+        REG8(0x0011F2A2UL) = 0x01;
+        link_send_start();
+        REG8(0x00114D7EUL) = (u8)(REG8(0x00114D7EUL) + 1);
+        return;
+
+    case 0x08:
+        if (REG8(0x00114D9BUL) == 0) {
+            REG8(0x00114D7EUL) = (u8)(REG8(0x00114D7EUL) + 1);
+            return;
+        }
+        if (!module_link_quiet()) return;
+        module_slot_number_text();
+        REG8(0x0011F2A1UL) = 0x04;
+        REG8(0x0011F2A2UL) = 0x03;
+        link_send_start();
+        REG8(0x00114D7EUL) = (u8)(REG8(0x00114D7EUL) + 1);
+        REG8(0x00114D9BUL) = 0x00;
+        return;
+
+    case 0x09:
+        /* Bit 14 of H'114D4C says the list that is arriving has to start
+         * from an empty one. */
+        if (REG16(0x00114D4CUL) & 0x4000) module_pattern_buffers_clear();
+
+        if ((short)(u16)(u8)(REG8(0x00114D8BUL) + 1)
+                <= (short)(u16)REG8(0x0011F2B7UL) &&
+            REG8(0x0011F55CUL) == 0) {
+            module_grid_row(0, 0, 0x01);
+            REG8(0x0011F55CUL) = (u8)(REG8(0x0011F55CUL) + 1);
+        }
+        if ((short)(u16)(u8)(REG8(0x00114D8BUL) + 8)
+                <= (short)(u16)REG8(0x0011F2B7UL) &&
+            REG8(0x0011F55CUL) == 0x01) {
+            module_grid_row(1, 3, 0x01);
+            REG8(0x0011F55CUL) = (u8)(REG8(0x0011F55CUL) + 1);
+        }
+        if ((short)(u16)(u8)(REG8(0x00114D8BUL) + 0x0C)
+                <= (short)(u16)REG8(0x0011F2B7UL) &&
+            REG8(0x0011F55CUL) == 0x02) {
+            module_grid_row(2, 6, 0x01);
+            REG8(0x0011F55CUL) = (u8)(REG8(0x0011F55CUL) + 1);
+        }
+
+        /* The step only moves on when the link has gone quiet, or when all
+         * three rows are already drawn. */
+        if (module_link_quiet() || REG8(0x0011F55CUL) >= 0x03)
+            REG8(0x00114D7EUL) = (u8)(REG8(0x00114D7EUL) + 1);
+        return;
+
+    case 0x0A:
+        if (!module_link_quiet()) return;
+
+        /* A row already counted in step nine is not drawn again here. */
+        if (REG8(0x0011F55CUL) < 0x01) module_grid_row(0, 0, 0x01);
+        if (REG8(0x0011F55CUL) < 0x02) module_grid_row(1, 3, 0x01);
+        if (REG8(0x0011F55CUL) < 0x03) module_grid_row(2, 6, 0x01);
+
+        module_arrow_10(REG8(0x00114D8BUL) != 0 ? 0x01 : 0x00);
+        module_arrow_11(
+            (short)((short)(u16)REG8(0x000FFE80UL)
+                    - (short)(u16)REG8(0x00114D8BUL)) > 9 ? 0x01 : 0x00);
+
+        REG8(0x00114D7EUL) = 0x00;
+        return;
+
+    default:
+        return;
+    }
+}

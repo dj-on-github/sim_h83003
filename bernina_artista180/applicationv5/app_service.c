@@ -85,11 +85,14 @@ void machine_init(void)
  * before the module has said anything.
  */
 
-/* The twenty-eight routines state H'04 and the teardown fan out to that are
+/* The twenty-seven routines state H'04 and the teardown fan out to that are
  * not reconstructed yet, named for their addresses because nothing about
  * them is known beyond the byte that gates each one -- and a wrong name
  * would be believed. Measured: 6135 instructions between them, with
- * H'232436 the largest at over a thousand. None of them is on the path
+ * H'232436 the largest at over a thousand. H'238DF2, which used to be
+ * among them, is reconstructed -- it is module_grid_fetch, and leaving it
+ * out was what stopped the embroidery screen dead. None of them is on the
+ * path
  * from H'EE to H'04, which is why the identity exchange works without
  * them; every one is either part of the running screen's upkeep or of the
  * teardown.
@@ -124,7 +127,6 @@ EMB_STUB(module_sub_246794, 246794)   /* second in state H'04, unconditional */
 EMB_STUB(module_sub_237A60, 237A60)   /* H'114D69 */
 EMB_STUB(module_sub_238318, 238318)   /* H'114D7B */
 EMB_STUB(module_sub_236F34, 236F34)   /* H'114D98 */
-EMB_STUB(module_sub_238DF2, 238DF2)   /* H'114D7E */
 EMB_STUB(module_sub_243DDA, 243DDA)   /* H'114D84 */
 EMB_STUB(module_sub_239942, 239942)   /* H'114D87 */
 EMB_STUB(module_sub_23E476, 23E476)   /* the word at H'11A63A */
@@ -324,7 +326,7 @@ void embroidery_service(void)
         if (REG8(0x00114D69UL) != 0) module_sub_237A60();
         if (REG8(0x00114D7BUL) != 0) module_sub_238318();
         if (REG8(0x00114D98UL) != 0) module_sub_236F34();
-        if (REG8(0x00114D7EUL) != 0) module_sub_238DF2();
+        if (REG8(0x00114D7EUL) != 0) module_grid_fetch();
         if (REG8(0x00114D84UL) != 0) module_sub_243DDA();
         if (REG8(0x00114D87UL) != 0) module_sub_239942();
         if (REG8(0x00114D8AUL) > 0x05) module_screen_step();

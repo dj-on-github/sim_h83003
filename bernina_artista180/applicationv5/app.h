@@ -1378,6 +1378,12 @@ void queue_record_set(u8 mark, u16 slot,
                       u8 set_g, u8 g);
 void module_arrow_10(u8 lit);
 void module_arrow_11(u8 lit);
+void module_pattern_buffers_clear(void);
+void module_slot_number_text(void);
+void module_request_06_step(u8 *step);
+void module_message_07_step(u8 *step);
+u8 module_grid_paint(void);
+void module_grid_fetch(void);
 void module_stitch_marks_clear(void);
 void module_number_label(short n, u16 x0, u16 y0, u16 x1, u16 y1, u16 mark);
 void module_number_centred(short n, u16 x0, u16 y0, u16 x1, u16 y1);

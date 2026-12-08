@@ -2345,20 +2345,21 @@ class _SimulatorPageState extends State<SimulatorPage>
 
   /// Picks a program file (local storage or a cloud provider, via the OS
   /// document picker) and loads it.
-  Future<void> _loadHexFile() async {
-    await _pause();
-    if (!mounted) return;
+  /// Opens a file through the picker. [into] is the processor it goes to,
+  /// and null is the one this window owns. See [_loadProgramBytes].
+  Future<void> _loadHexFile({H8Cpu? into}) async {
+    _pause();
     FilePickerResult? picked;
     try {
-        picked = await FilePicker.pickFiles(
-                // FileType.any keeps cloud sources selectable; some providers hide
-                // files when a custom extension filter is applied.
-                type: FileType.any,
-                withData: true,
-                );
+      picked = await FilePicker.pickFiles(
+        // FileType.any keeps cloud sources selectable; some providers hide
+        // files when a custom extension filter is applied.
+        type: FileType.any,
+        withData: true,
+      );
     } catch (e) {
-        _showSnack('Could not open the file picker: $e');
-        return;
+      _showSnack('Could not open the file picker: $e');
+      return;
     }
     if (picked == null || picked.files.isEmpty) return; // user cancelled
 
@@ -2376,10 +2377,13 @@ class _SimulatorPageState extends State<SimulatorPage>
   /// panel that will not let anything be selected, a provider that hides
   /// files); this route needs nothing but a readable path, and it is also
   /// the quickest way to reopen a dump you have open in a terminal.
-  Future<void> _loadHexFileByPath() async {
-    await _pause();
-    if (!mounted) return;
-    final path = await _askProgramPath();
+  Future<void> _loadHexFileByPath({H8Cpu? into}) async {
+    _pause();
+    final path = await _askProgramPath(
+      title: into == null
+          ? 'Open by path'
+          : 'Open by path: the ${widget.coupledName}',
+    );
     if (path == null || path.trim().isEmpty) return;
     final clean = path.trim();
     // readFileBytes and not readBytesFromPath: the same read, synchronously,
@@ -2449,10 +2453,22 @@ class _SimulatorPageState extends State<SimulatorPage>
   }
 
   /// Everything after the bytes are in hand, shared by both open routes.
-  Future<void> _loadProgramBytes(
-      String name, List<int> data, String? path) async {
-    await _pause();
-    if (!mounted) return;
+  ///
+  /// [into] is the processor the bytes are poked into, and null means the
+  /// one this window owns. The only other thing it can be is the pair's
+  /// follower, which has no window of its own and so is loaded through the
+  /// leader's controls.
+  ///
+  /// Nothing here resets anything, for the follower least of all: the two
+  /// cycle counters share a datum taken when the pair was last reset, and
+  /// putting one of them back to nought on its own would leave every
+  /// timeout either firmware measures against the wrong zero. A freshly
+  /// loaded image wants [_reset], which does both.
+  Future<void> _loadProgramBytes(String name, List<int> data, String? path,
+      {H8Cpu? into}) async {
+    final target = into ?? cpu;
+    final mine = target == cpu;
+    final whose = mine ? '' : ' into the ${widget.coupledName}';
     final format = detectProgramFormat(data);
     final HexResult result;
     if (format == ProgramFormat.raw) {
@@ -2482,10 +2498,14 @@ class _SimulatorPageState extends State<SimulatorPage>
     _workerFailed = false;
 
     setState(() {
-      _loadTouchCalibration();
-      _memRev++;
-      _codeRev++;
-      if (result.startAddress != null) cpu.pc = result.startAddress!;
+      // The memory and disassembly views are this window's own, so they
+      // only have anything to redraw when it was this processor's memory
+      // that changed.
+      if (mine) {
+        _memRev++;
+        _codeRev++;
+      }
+      if (result.startAddress != null) target.pc = result.startAddress!;
     });
 
     if (mine) {
