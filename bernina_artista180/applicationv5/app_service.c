@@ -47,21 +47,425 @@ void machine_init(void)
     display_init();
 }
 
-/* The two subsystems that are still to be reconstructed, and the only two
- * stubs left in the application.
+/* ---- the embroidery module ---------------------------------------------
+ * H'2354AE, called first in every pass of both main loops. It is the whole
+ * of the machine's side of the module: bringing the link up, asking the
+ * module to name itself, and then, once it has, running the thirty-odd
+ * things the embroidery screens need done every pass.
  *
- *   H'22382A  the screen dispatcher: one switch on H'11A169 over 79 screens,
- *             through the table at H'2238B0. It reaches 354 routines and
- *             about 200 KB of the image -- every screen the operator sees.
+ * It was the last stub in the application, and that is why a machine with a
+ * module fitted recognised it and then sat on screen H'12 for ever: the
+ * state at H'114D78 never left H'00, so nothing was ever sent, and the
+ * reply buffer at H'104C90 stayed empty for module_generation() to read.
  *
- *   H'2354AE  the embroidery module's state machine, 420 instructions of
- *             sequencing over a further 150 routines in H'23xxxx-H'24xxxx.
+ * The state is one byte, H'114D78, and it only ever goes forwards:
  *
- * Both are called from the loops below. Returning from them leaves the
- * machine running with a blank screen and no module, which is what a stub
- * has to do; nothing else in the loops depends on either one.
+ *   H'EE  nothing fitted, or the teardown has finished. Returns at once.
+ *   H'00  cold. Sets the link's hardware up and moves to H'01.
+ *   H'01  waiting for the module to announce itself -- bit 7 of H'114D51,
+ *         which the receive interrupt raises. Re-inits the SCI up to H'C8
+ *         times while it waits. When it comes, bit 0 of H'FFFEC4 goes up
+ *         and the state moves to H'02.
+ *   H'02  the identity exchange: message 3 with H'40 in H'11A61A, then
+ *         message 4 sub-code H'0D, which is the request the module answers
+ *         with "V01.48." into H'104C90. Moves to H'03.
+ *   H'03  hands the line back, borrows ITU1 for the link's timing, clears
+ *         the state and the slots, and moves to H'04.
+ *   H'04  running. Everything below the identity exchange.
+ *   H'FF  going away, in three steps on H'114D81, ending at H'EE.
+ *
+ * Bit 0 of H'FFFEC4 is the fork at the top: clear means the module has not
+ * answered yet and only H'00 and H'01 can run; set means it has, and the
+ * dispatch below it takes over. Bit 5 of the same byte is raised at every
+ * state change -- it is what asks for the screen to be redrawn.
+ *
+ * Three of the exits return without the tail at the bottom: H'EE, and both
+ * ways out of H'01. That is deliberate in the original and kept here --
+ * there is no point looking at the link's timer or the design outline
+ * before the module has said anything.
  */
-STUB(embroidery_service, 2354AE)
+
+/* The twenty-eight routines state H'04 and the teardown fan out to that are
+ * not reconstructed yet, named for their addresses because nothing about
+ * them is known beyond the byte that gates each one -- and a wrong name
+ * would be believed. Measured: 6135 instructions between them, with
+ * H'232436 the largest at over a thousand. None of them is on the path
+ * from H'EE to H'04, which is why the identity exchange works without
+ * them; every one is either part of the running screen's upkeep or of the
+ * teardown.
+ *
+ * Each hole has to be visible from outside, because that is how the next one
+ * to reconstruct gets chosen: put a breakpoint on all of them, work the
+ * embroidery screen, and it says which it is calling and how often. Getting
+ * that took two attributes and a barrier, and the first two were not enough.
+ *
+ *   static        -- gcc inlines an empty body to nothing, so there is no
+ *                    symbol in app.sym to break on at all.
+ *   noinline      -- now there is a symbol, but gcc still proves an empty
+ *                    body has no effect and deletes the CALL as well. The
+ *                    routine sits in the image unreferenced, the breakpoint
+ *                    never fires, and a probe reports that the machine never
+ *                    wanted it -- which is a lie, and cost an hour.
+ *   asm volatile  -- an empty barrier gcc may not reason through. Now the
+ *                    JSR is really emitted and the hole is really visible.
+ *
+ * The original does call these, so a JSR and an RTS is honest cost as well
+ * as an honest measurement.
+ */
+#define EMB_STUB(name, addr)                                                  \
+    __attribute__((noinline)) void name(void) {                               \
+        /* H'addr -- NOT RECONSTRUCTED */                                     \
+        __asm__ volatile("");                                                 \
+    }
+
+EMB_STUB(module_sub_2484DE, 2484DE)   /* every pass, and on the H'01 retry */
+EMB_STUB(module_sub_247D42, 247D42)   /* first in state H'04, unconditional */
+EMB_STUB(module_sub_246794, 246794)   /* second in state H'04, unconditional */
+EMB_STUB(module_sub_237A60, 237A60)   /* H'114D69 */
+EMB_STUB(module_sub_238318, 238318)   /* H'114D7B */
+EMB_STUB(module_sub_236F34, 236F34)   /* H'114D98 */
+EMB_STUB(module_sub_238DF2, 238DF2)   /* H'114D7E */
+EMB_STUB(module_sub_243DDA, 243DDA)   /* H'114D84 */
+EMB_STUB(module_sub_239942, 239942)   /* H'114D87 */
+EMB_STUB(module_sub_23E476, 23E476)   /* the word at H'11A63A */
+EMB_STUB(module_sub_23BDFE, 23BDFE)   /* H'1040B4 */
+EMB_STUB(module_sub_249200, 249200)   /* every pass, unconditional */
+EMB_STUB(module_sub_249126, 249126)   /* every pass, unconditional */
+EMB_STUB(module_sub_2377C4, 2377C4)   /* bit 3 of H'114D4F, or H'114D80 */
+EMB_STUB(module_sub_23737C, 23737C)   /* H'114DAE */
+EMB_STUB(module_sub_249E5C, 249E5C)   /* H'114DB0 */
+EMB_STUB(module_sub_249F44, 249F44)   /* H'114DB3 */
+EMB_STUB(module_sub_249EC6, 249EC6)   /* H'114DB5 */
+EMB_STUB(module_sub_246408, 246408)   /* every pass, unconditional */
+EMB_STUB(module_sub_249CB6, 249CB6)   /* every pass, unconditional */
+EMB_STUB(module_sub_23CF56, 23CF56)   /* every pass, unconditional */
+EMB_STUB(module_sub_23A12E, 23A12E)   /* H'114D7F */
+EMB_STUB(module_sub_23871C, 23871C)   /* bit 2 of H'114D50, with the blink */
+EMB_STUB(module_sub_23515A, 23515A)   /* IMFA of the borrowed ITU1 */
+EMB_STUB(module_sub_2375BE, 2375BE)   /* the host-link confirmation flag */
+
+/* H'232436. Builds whatever H'114D5E asked for and says whether there is
+ * anything to send; returning nought means nothing goes out, which is the
+ * safe answer for a stub -- link_send_start() would otherwise push an empty
+ * message at the module. */
+__attribute__((noinline)) u8 module_sub_232436(void)
+{
+    /* H'232436 -- NOT RECONSTRUCTED */
+    __asm__ volatile("");
+    return 0x00;
+}
+
+/* H'246DAA and H'23E258, both called with the address of a state byte --
+ * H'114D90 for the first, H'114D81 for the teardown's own step counter. The
+ * teardown relies on H'23E258 to move H'114D81 on, so with it stubbed the
+ * first step of going away never completes. */
+__attribute__((noinline)) void module_sub_246DAA(u32 state)
+{
+    (void)state;    /* H'246DAA -- NOT RECONSTRUCTED */
+    __asm__ volatile("");
+}
+
+__attribute__((noinline)) void module_sub_23E258(u32 step)
+{
+    (void)step;     /* H'23E258 -- NOT RECONSTRUCTED */
+    __asm__ volatile("");
+}
+
+/* The shorter form of module_link_quiet(): the first three of its six
+ * reads, the H'21 mask and the two message counters, without the second
+ * pass over the H'22 mask. Five of the sites below use this one and six use
+ * the full test, and the original writes both out in full every time. */
+static u8 link_send_clear(void)
+{
+    if ((REG8(0x00114D50UL) & 0x21) != 0) return 0x00;
+    if (REG8(0x0011F29EUL) != 0) return 0x00;
+    if (REG8(0x0011F2B6UL) != 0) return 0x00;
+    return 0x01;
+}
+
+/* The hoop's panel wiped back to its background, which both the redraw in
+ * state H'04 and the blink below ask for with the same five numbers. */
+static void module_hoop_panel_clear(void)
+{
+    draw_rect(0x0026, 0x0053, 0x00C1, 0x00EA, LCD_FRAME_A, 0x00, 0x01);
+}
+
+void embroidery_service(void)
+{
+    u8 state;
+
+    rom_host_service();
+
+    if (REG8(0x00114D78UL) == 0xEE) return;
+
+    /* H'2354C8. Cold: the SCI, the three bytes the module's screen works
+     * from, an empty reply buffer so that a stale answer cannot be read as
+     * a fresh one, and the pointer tables. */
+    if (REG8(0x00114D78UL) == 0x00) {
+        sci0_module_init();
+        REG8(0x00114DBEUL) = 0x12;
+        REG8(0x00114DBFUL) = 0x38;
+        REG8(0x00114DC0UL) = 0xC8;
+        REG8(0x00104C90UL) = 0x00;
+        pointer_table_init();
+        REG8(0x00114D78UL) = 0x01;
+    }
+
+    /* H'2354F8. Until the module has answered, only this half runs. */
+    if (!(REG8(0x00FFFEC4UL) & 0x01)) {
+        if (!(REG8(0x00114D51UL) & 0x80)) {
+            /* Still nothing. H'114D7A counts the attempts and the SCI is
+             * set up again on each one, up to H'C8 of them; after that the
+             * waiting carries on without re-initialising. */
+            if (REG8(0x00114D7AUL) < 0xC8) {
+                REG8(0x00114D7AUL) = (u8)(REG8(0x00114D7AUL) + 1);
+                sci0_module_init();
+            }
+            module_sub_2484DE();
+            return;
+        }
+
+        /* H'23552A. It has answered: the module is really there. */
+        REG8(0x00FFFEC4UL) |= 0x01;
+        REG8(0x00FFFEC4UL) |= 0x20;
+        REG8(0x00114D78UL) = 0x02;
+        module_talk_end();
+        module_go_settings();
+        return;
+    }
+
+    /* The state is read again here, because the cold block above may have
+     * just moved it on, and H'01 reaches the tail rather than any of the
+     * cases below. */
+    state = REG8(0x00114D78UL);
+
+    if (state == 0x02) {
+        /* H'235558. The identity exchange, and the only place the machine
+         * asks the module what it is. Both messages wait for a quiet link
+         * first; H'11B0A8 is the third thing that has to be clear. */
+        if (module_link_quiet() && REG8(0x0011B0A8UL) == 0) {
+            link_delay(0x03E8);
+
+            REG8(0x0011F2A1UL) = 0x03;
+            REG8(0x0011A61AUL) = 0x40;
+            link_send_start();
+
+            /* The second message cannot be laid down until the first has
+             * gone, and nothing else will drive the link meanwhile, so the
+             * wait is a spin with the host-link service in it. */
+            while (!module_link_quiet()) rom_host_service();
+
+            REG8(0x0011F2A1UL) = 0x04;
+            REG8(0x0011F2A2UL) = 0x0D;
+            link_send_start();
+
+            REG8(0x00114D78UL) = 0x03;
+            REG8(0x00114DBAUL) = 0x01;
+            REG8(0x00FFFEC4UL) |= 0x20;
+        }
+    } else if (state == 0x03) {
+        /* H'23562E. The line goes back, ITU1 is borrowed for the link's
+         * own timing, and everything the module will fill in is cleared. */
+        link_line_release();
+        itu1_borrow();
+        module_state_clear();
+        module_slots_clear();
+        REG8(0x00114D78UL) = 0x04;
+        REG8(0x0011F4E7UL) = 0x01;
+        REG8(0x00FFFEC4UL) |= 0x20;
+    } else if (state == 0x04) {
+        /* H'235662. Running. Two unconditional calls, then the module's
+         * own state machine if H'114D66 asks for it -- and that one can
+         * take the rest of the pass away: a motor mode that is neither
+         * H'00 nor H'05, or H'114D62 at H'0F or more, means the machine is
+         * doing something that the upkeep below must not interrupt. */
+        module_sub_247D42();
+        module_sub_246794();
+
+        if (REG8(0x00114D66UL) != 0) {
+            const u8 mode = REG8(0x00FFFEC6UL);
+
+            module_state_machine();
+
+            if (mode != 0x00 && mode != 0x05) goto tail;
+            if (REG8(0x00114D62UL) >= 0x0F) goto tail;
+        }
+
+        /* H'235694. Message 3 again, this time with whatever H'11A61A
+         * already holds: H'114D5D is how the rest of the application asks
+         * for one to be sent. */
+        if (REG8(0x00114D5DUL) != 0 && link_send_clear()) {
+            REG8(0x0011F2A1UL) = 0x03;
+            link_send_start();
+            REG8(0x00114D5DUL) = 0x00;
+        }
+
+        /* H'2356CA. The hoop drawn again from nothing. */
+        if (REG8(0x00114D74UL) != 0 && link_send_clear()) {
+            module_hoop_panel_clear();
+            module_hoop_outline();
+            module_hoop_pictures();
+            REG8(0x00114D50UL) |= 0x10;
+            REG8(0x00114D74UL) = 0x00;
+        }
+
+        /* H'235738. The one message that is built rather than named, and
+         * so the one send that can decide there is nothing to send. */
+        if (REG8(0x00114D5EUL) != 0 && module_link_quiet()) {
+            if (module_sub_232436() != 0) {
+                link_send_start();
+                REG8(0x00114D5EUL) = 0x00;
+            }
+        }
+
+        /* H'235788. Thirteen things each gated by its own byte, in the
+         * order the original has them. */
+        if (REG8(0x00114D9CUL) != 0) module_reset_wait();
+        if (REG8(0x00114D69UL) != 0) module_sub_237A60();
+        if (REG8(0x00114D7BUL) != 0) module_sub_238318();
+        if (REG8(0x00114D98UL) != 0) module_sub_236F34();
+        if (REG8(0x00114D7EUL) != 0) module_sub_238DF2();
+        if (REG8(0x00114D84UL) != 0) module_sub_243DDA();
+        if (REG8(0x00114D87UL) != 0) module_sub_239942();
+        if (REG8(0x00114D8AUL) > 0x05) module_screen_step();
+        if (REG16(0x0011A63AUL) != 0) module_sub_23E476();
+        if (REG8(0x0011F52CUL) != 0) module_run_control(0x05);
+        if (REG8(0x001040B4UL) != 0) module_sub_23BDFE();
+        if (REG8(0x001040B6UL) != 0) module_start_step(0x05);
+        if (REG8(0x001040B8UL) != 0) module_sew_step(0x01);
+
+        /* H'23582E. Four more every pass, whatever the state of anything. */
+        module_sub_246DAA(0x00114D90UL);
+        module_sub_2484DE();
+        module_sub_249200();
+        module_sub_249126();
+
+        /* H'235844. The word is read and bit 5 of its low half tested,
+         * which is bit 5 of H'114D4D. */
+        if (REG16(0x00114D4CUL) & 0x0020) link_claim(0x08);
+
+        if ((REG8(0x00114D4FUL) & 0x08) || REG8(0x00114D80UL) != 0)
+            module_sub_2377C4();
+        if (REG8(0x00114DAEUL) != 0) module_sub_23737C();
+        if (REG8(0x00114DB0UL) != 0) module_sub_249E5C();
+        if (REG8(0x00114DB3UL) != 0) module_sub_249F44();
+        if (REG8(0x00114DB5UL) != 0) module_sub_249EC6();
+
+        /* H'23589A. Bit 4 of H'114D4F is the request to go back to the
+         * settings screen. It is taken down either way; the work is only
+         * done if the module's own screen is not already there. */
+        if (REG8(0x00114D4FUL) & 0x10) {
+            if (REG8(0x00114D8EUL) != 0x01) {
+                module_buffers_clear();
+                REG8(0x00114D9EUL) = 0x01;
+                REG8(0x00114D66UL) = 0x00;
+                REG8(0x00114D62UL) = 0x00;
+                module_go_settings();
+            }
+            REG8(0x00114D4FUL) &= (u8)~0x10;
+        }
+
+        /* H'2358D6. The screen's own upkeep. module_cursor_line() is given
+         * H'104040 whatever it holds, so it is the one call here with no
+         * test in front of it. */
+        module_sub_246408();
+        module_screen_tick();
+        module_sub_249CB6();
+        module_sub_23CF56();
+        if (REG8(0x00114D7FUL) != 0) module_sub_23A12E();
+        module_cursor_line(REG8(0x00104040UL));
+        if (REG8(0x00104042UL) != 0) module_send_step();
+        module_colour_step_service();
+
+        /* H'23590C. H'114D67 is the blink: non-zero means the panel is
+         * flashing, and the count is also the step. One is the first pass,
+         * which wipes the panel and draws the hoop before going on to two;
+         * from there the blink just runs. */
+        if (REG8(0x00114D67UL) != 0) {
+            module_panel_blink(0x01);
+
+            if (REG8(0x00114D67UL) == 0x01) {
+                module_hoop_panel_clear();
+                module_hoop_outline();
+                REG8(0x00114D67UL) = (u8)(REG8(0x00114D67UL) + 1);
+            }
+
+            if (REG8(0x00114D50UL) & 0x04) {
+                REG8(0x00114D50UL) &= (u8)~0x04;
+                module_fixed_box(0x01);
+                module_sub_23871C();
+                module_hoop_outline();
+            }
+
+            /* Bit 3 going down is the end of it: the blink stops, the
+             * panel is told so, and the fourteen words the flashing worked
+             * through are cleared. H'11F2EC is in the middle of them and
+             * is deliberately left alone. */
+            if (!(REG8(0x00114D50UL) & 0x08)) {
+                REG8(0x00114D67UL) = 0x00;
+                module_panel_blink(0x00);
+
+                REG16(0x0011F2E4UL) = 0x0000;
+                REG16(0x0011F2E6UL) = 0x0000;
+                REG16(0x0011F2E8UL) = 0x0000;
+                REG16(0x0011F2EAUL) = 0x0000;
+                REG16(0x0011F2EEUL) = 0x0000;
+                REG16(0x0011F2F0UL) = 0x0000;
+                REG16(0x0011F2F2UL) = 0x0000;
+                REG16(0x0011F2F4UL) = 0x0000;
+                REG16(0x0011F2F6UL) = 0x0000;
+                REG16(0x0011F2F8UL) = 0x0000;
+                REG16(0x0011F2FAUL) = 0x0000;
+                REG16(0x0011F2FCUL) = 0x0000;
+                REG16(0x0011F2FEUL) = 0x0000;
+                REG16(0x0011F300UL) = 0x0000;
+            }
+        }
+    } else if (state == 0xFF) {
+        /* H'2359FC. Going away, in three steps on H'114D81. */
+        const u8 step = REG8(0x00114D81UL);
+
+        if (step == 0x00) {
+            module_sub_23E258(0x00114D81UL);
+        } else if (step == 0x01) {
+            /* Message 3 with H'02 in H'11A61A: the module is told to stop. */
+            if (module_link_quiet()) {
+                REG8(0x0011F2A1UL) = 0x03;
+                REG8(0x0011A61AUL) = 0x02;
+                link_send_start();
+                REG8(0x00114D81UL) = (u8)(REG8(0x00114D81UL) + 1);
+            }
+        } else if (step == 0x02) {
+            /* The short quiet test here, not the full one. */
+            if (link_send_clear()) {
+                REG8(0x00114D50UL) &= (u8)~0x02;
+                REG8(0x00114D50UL) &= (u8)~0x01;
+                itu1_return();
+                REG8(0x00114D78UL) = 0xEE;
+                REG8(0x00114D51UL) &= (u8)~0x80;
+                REG8(0x00FFFEC4UL) &= (u8)~0x20;
+                REG8(0x00FFFEC4UL) &= (u8)~0x01;
+                REG8(0x00114D81UL) = 0x00;
+                REG8(0x00114DA0UL) = 0x00;
+                REG8(0x00114D98UL) = 0x00;
+            }
+        }
+    }
+
+tail:
+    /* H'235ADE. The tail every state but H'EE and H'01 reaches.
+     *
+     * Bit 0 of H'FFFF71 is IMFA of the ITU1 that state H'03 borrowed -- a
+     * compare match since the last pass, which is the link's own clock.
+     * The original compares the host-link flag to exactly one rather than
+     * to anything non-zero; rom_host_confirmed() is the accessor the rest
+     * of the tree uses for it and the flag only ever holds nought or one.
+     */
+    if (REG8(0xFFFF71UL) & 0x01) module_sub_23515A();
+    if (rom_host_confirmed()) module_sub_2375BE();
+    if (REG8(0x00114D50UL) & 0x10) module_design_outline();
+    rom_host_service();
+}
 
 /* ---- the diagnostics screen -------------------------------------------
  * H'201802. Forty-seven numbers put on the screen in four columns, and one

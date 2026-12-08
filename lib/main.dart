@@ -168,6 +168,7 @@ class SimH8App extends StatefulWidget {
     this.hiddenPanes = const {},
     this.onCpuReady,
     this.couple,
+    this.coupledName = 'coupled processor',
   });
 
   /// A hex file named on the command line (path/contents/error), if any.
@@ -231,6 +232,16 @@ class SimH8App extends StatefulWidget {
   /// Null for an ordinary single-board window, which is nearly all of them.
   final CpuPair? Function(H8Cpu cpu)? couple;
 
+  /// What to call the pair's follower on the controls that act on it.
+  ///
+  /// The follower has no window of its own, so it is reached through this
+  /// one's -- and a control that says "follower" tells you where the
+  /// processor sits in the pair rather than what it is. The paired embroidery
+  /// rig passes 'embroidery module', and the button then says so.
+  ///
+  /// Unused when [couple] is null, because there is nothing else to name.
+  final String coupledName;
+
   @override
   State<SimH8App> createState() => _SimH8AppState();
 }
@@ -271,6 +282,7 @@ class _SimH8AppState extends State<SimH8App> {
         hiddenPanes: widget.hiddenPanes,
         onCpuReady: widget.onCpuReady,
         couple: widget.couple,
+        coupledName: widget.coupledName,
       ),
     );
   }
@@ -290,6 +302,7 @@ class SimulatorPage extends StatefulWidget {
     this.hiddenPanes = const {},
     this.onCpuReady,
     this.couple,
+    this.coupledName = 'coupled processor',
   });
 
   /// Views this board adds, after the thirteen built-in ones. See [SimPane].
@@ -306,6 +319,9 @@ class SimulatorPage extends StatefulWidget {
 
   /// A second processor in this same process. See [SimH8App.couple].
   final CpuPair? Function(H8Cpu cpu)? couple;
+
+  /// What to call it on the controls. See [SimH8App.coupledName].
+  final String coupledName;
 
   /// What the window calls itself, in the title bar and along the top of
   /// the window. See [SimH8App.title].
@@ -2158,7 +2174,9 @@ class _SimulatorPageState extends State<SimulatorPage>
 
   /// Picks a program file (local storage or a cloud provider, via the OS
   /// document picker) and loads it.
-  Future<void> _loadHexFile() async {
+  /// Opens a file through the picker. [into] is the processor it goes to,
+  /// and null is the one this window owns. See [_loadProgramBytes].
+  Future<void> _loadHexFile({H8Cpu? into}) async {
     _pause();
     FilePickerResult? picked;
     try {
@@ -2180,7 +2198,7 @@ class _SimulatorPageState extends State<SimulatorPage>
       _showSnack('Could not read "${file.name}".');
       return;
     }
-    await _loadProgramBytes(file.name, data, file.path);
+    await _loadProgramBytes(file.name, data, file.path, into: into);
   }
 
   /// Loads a program from a path the user typed, without going through the
@@ -2188,18 +2206,29 @@ class _SimulatorPageState extends State<SimulatorPage>
   /// panel that will not let anything be selected, a provider that hides
   /// files); this route needs nothing but a readable path, and it is also
   /// the quickest way to reopen a dump you have open in a terminal.
-  Future<void> _loadHexFileByPath() async {
+  Future<void> _loadHexFileByPath({H8Cpu? into}) async {
     _pause();
-    final path = await _askProgramPath();
+    final path = await _askProgramPath(
+      title: into == null
+          ? 'Open by path'
+          : 'Open by path: the ${widget.coupledName}',
+    );
     if (path == null || path.trim().isEmpty) return;
     final clean = path.trim();
-    final bytes = await readBytesFromPath(clean);
+    // readFileBytes and not readBytesFromPath: the same read, synchronously,
+    // which is what the config and snapshot paths next door already do for
+    // files of this kind and larger. It costs nothing -- the parse that
+    // follows is synchronous anyway -- and it buys the one thing the async
+    // version cannot have, which is a test: an await on real disk I/O never
+    // completes inside a widget test's fake clock, so this whole route was
+    // only ever exercised by hand.
+    final bytes = readFileBytes(clean);
     if (!mounted) return;
     if (bytes == null) {
       _showSnack('Could not read "$clean".');
       return;
     }
-    await _loadProgramBytes(_baseName(clean), bytes, clean);
+    await _loadProgramBytes(_baseName(clean), bytes, clean, into: into);
   }
 
   /// Asks for a filesystem path. Defaults to the last one loaded.
@@ -2253,18 +2282,37 @@ class _SimulatorPageState extends State<SimulatorPage>
   }
 
   /// Everything after the bytes are in hand, shared by both open routes.
-  Future<void> _loadProgramBytes(
-      String name, List<int> data, String? path) async {
+  ///
+  /// [into] is the processor the bytes are poked into, and null means the
+  /// one this window owns. The only other thing it can be is the pair's
+  /// follower, which has no window of its own and so is loaded through the
+  /// leader's controls.
+  ///
+  /// Nothing here resets anything, for the follower least of all: the two
+  /// cycle counters share a datum taken when the pair was last reset, and
+  /// putting one of them back to nought on its own would leave every
+  /// timeout either firmware measures against the wrong zero. A freshly
+  /// loaded image wants [_reset], which does both.
+  Future<void> _loadProgramBytes(String name, List<int> data, String? path,
+      {H8Cpu? into}) async {
+    final target = into ?? cpu;
+    final mine = target == cpu;
+    final whose = mine ? '' : ' into the ${widget.coupledName}';
     final format = detectProgramFormat(data);
     final HexResult result;
     if (format == ProgramFormat.raw) {
       // A flat binary carries no addresses, so ask where it goes.
-      final base = await _askRawLoadAddress(name, data.length);
+      final base = await _askRawLoadAddress(name, data.length,
+          // An image for the other processor is that processor's whole ROM,
+          // from its reset vector up. Where this window's memory view
+          // happens to be parked has nothing to do with it.
+          suggest: mine ? null : 0,
+          whose: whose);
       if (base == null || !mounted) return; // cancelled
-      result = loadRawBinary(data, base, cpu.mem.poke);
+      result = loadRawBinary(data, base, target.mem.poke);
     } else {
       // Intel HEX and S-records are plain ASCII text.
-      result = parseHexFile(String.fromCharCodes(data), cpu.mem.poke);
+      result = parseHexFile(String.fromCharCodes(data), target.mem.poke);
     }
 
     if (result.isEmpty) {
@@ -2277,15 +2325,21 @@ class _SimulatorPageState extends State<SimulatorPage>
     _lastProgramPath = path ?? _lastProgramPath;
 
     setState(() {
-      _memRev++;
-      _codeRev++;
-      if (result.startAddress != null) cpu.pc = result.startAddress!;
+      // The memory and disassembly views are this window's own, so they
+      // only have anything to redraw when it was this processor's memory
+      // that changed.
+      if (mine) {
+        _memRev++;
+        _codeRev++;
+      }
+      if (result.startAddress != null) target.pc = result.startAddress!;
     });
 
-    final target = result.startAddress ?? result.minAddress ?? _memBase;
-    _scrollToAddress(target);
+    if (mine) {
+      _scrollToAddress(result.startAddress ?? result.minAddress ?? _memBase);
+    }
 
-    final msg = StringBuffer('Loaded ${result.bytesLoaded} bytes');
+    final msg = StringBuffer('Loaded ${result.bytesLoaded} bytes$whose');
     if (result.minAddress != null) {
       msg.write(
           " (H'${_hex6(result.minAddress!)}–H'${_hex6(result.maxAddress!)})");
@@ -2296,24 +2350,30 @@ class _SimulatorPageState extends State<SimulatorPage>
     if (result.errors.isNotEmpty) {
       msg.write(' — ${result.errors.length} warning(s)');
     }
+    if (!mine) {
+      msg.write('. Reset to start the pair from it.');
+    }
     _showSnack(msg.toString());
 
     // If the assembler wrote a "<name>_sym.json" beside the file, load it
     // so the disassembly shows labels without picking the file by hand.
-    await _autoLoadSymbols(path);
+    // This window's disassembly is of its own processor, so an image for the
+    // other one brings no symbols with it.
+    if (mine) await _autoLoadSymbols(path);
   }
 
   /// Asks where a flat binary should be loaded. A file exactly the size of
   /// the address space is a full dump and defaults to H'000000; anything
   /// else defaults to the address the memory view is showing.
-  Future<int?> _askRawLoadAddress(String name, int length) async {
+  Future<int?> _askRawLoadAddress(String name, int length,
+      {int? suggest, String whose = ''}) async {
     final wholeSpace = length == SparseMemory.size;
-    final suggested = wholeSpace ? 0 : _memBase;
+    final suggested = suggest ?? (wholeSpace ? 0 : _memBase);
     final controller = _selectedController(_hex6(suggested));
     return showDialog<int>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Load binary'),
+        title: Text('Load binary$whose'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2673,6 +2733,7 @@ class _SimulatorPageState extends State<SimulatorPage>
             icon: const Icon(Icons.file_upload_outlined),
           ),
           PopupMenuButton<int>(
+            key: const Key('openProgramButton'),
             tooltip: 'Open a program file (Intel HEX, S-record or raw binary)',
             icon: const Icon(Icons.folder_open_outlined),
             onSelected: (v) => v == 0 ? _loadHexFile() : _loadHexFileByPath(),
@@ -2681,6 +2742,27 @@ class _SimulatorPageState extends State<SimulatorPage>
               PopupMenuItem(value: 1, child: Text('Open by path…')),
             ],
           ),
+          // The second processor's own Open, next to the first's, and only
+          // where there is a second processor. The button beside this one
+          // loads the chip this window owns, which in a paired rig is the
+          // sewing machine and never the module -- so without this there is
+          // no way to put a different module image in front of a machine
+          // image short of editing the config file or the command line.
+          if (_pair != null)
+            PopupMenuButton<int>(
+              key: const Key('openCoupledProgramButton'),
+              tooltip: 'Open a program file for the ${widget.coupledName} '
+                  '(Intel HEX, S-record or raw binary)',
+              icon: const Icon(Icons.folder_special_outlined),
+              onSelected: (v) => unawaited(v == 0
+                  ? _loadHexFile(into: _pair!.follower)
+                  : _loadHexFileByPath(into: _pair!.follower)),
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                    value: 0, child: Text('Open ${widget.coupledName} file…')),
+                const PopupMenuItem(value: 1, child: Text('Open by path…')),
+              ],
+            ),
           IconButton(
             tooltip: 'Save allocated memory to .hex file (Intel HEX)',
             onPressed: _saveHexFile,

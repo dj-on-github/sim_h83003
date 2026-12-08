@@ -5684,6 +5684,126 @@ Nine cases, and all eight mutations killed -- including the three that swap
 the alignment, which is the one thing here that could have been misread and
 still drawn something plausible.
 
+## 44. `embroidery_service`, the last stub
+
+With the screens done, one stub was left in the whole application:
+`H'2354AE`, four hundred and twenty instructions, called first in every pass
+of both main loops. What it cost was visible from outside: a machine with a
+V5 application and a V1.48 module fitted recognised the module -- the module
+announces itself without being asked -- and then sat on screen `H'12` for
+ever. The pair simulator measured the difference against the original ROM
+running the same module image:
+
+| over 240M cycles | V5 with the stub | the original V3 ROM |
+| --- | --- | --- |
+| bytes machine to module | 2 (`AA AA`) | 20 |
+| bytes module to machine | 12 | 33 |
+| reply buffer `H'104C90` | all zero | `"V01.48."` |
+| `H'FFFEC4` | `H'00` | `H'21` |
+| `H'114D78` | `H'00` | `H'04` |
+
+The two conversations are byte-identical to 17.47M cycles; the original
+starts sending at 36.60M, and its stack at that moment is
+`H'20021C -> H'208E28 -> H'2086BA` -- `main_loop_normal` plus four, which is
+the return from `embroidery_service`. A V5 application with a **V3** module
+fails the same way, so this was never about V1 support.
+
+### What the routine is
+
+A state machine on one byte, `H'114D78`, which only ever goes forwards:
+
+| state | what it does |
+| --- | --- |
+| `H'EE` | nothing fitted, or the teardown has finished. Returns at once |
+| `H'00` | cold: the SCI, three screen bytes, an empty reply buffer, the pointer tables |
+| `H'01` | waiting for bit 7 of `H'114D51`, which the receive interrupt raises |
+| `H'02` | the identity exchange -- message 3 with `H'40`, then message 4 sub-code `H'0D` |
+| `H'03` | the line handed back, ITU1 borrowed, the state and slots cleared |
+| `H'04` | running: thirty-odd things each gated by its own byte |
+| `H'FF` | going away, in three steps on `H'114D81` |
+
+Bit 0 of `H'FFFEC4` is the fork at the top -- clear means only `H'00` and
+`H'01` can run -- and bit 5 of the same byte is raised at every state change,
+which is what asks for a redraw. Three of the exits skip the tail at
+`H'235ADE`: `H'EE`, and both ways out of `H'01`. That is deliberate in the
+original and kept: there is nothing to look at before the module has spoken.
+
+State `H'02` is the one that mattered. It is the only place the machine asks
+the module what it is, and `module_generation()` reads the answer out of
+`H'104C90`. With the stub in place nothing ever asked, so the buffer stayed
+empty and every path that waits on an identity waited for ever.
+
+### What is reconstructed and what is not
+
+The routine itself, in full. Its callees are another matter: of the fifty-nine
+addresses it calls, **twenty-eight are not reconstructed** -- 6,135
+instructions between them, measured, with `H'232436` the largest. They are
+stubbed by address, `module_sub_247D42` and so on, and `static` because this
+is the only routine that calls any of them. Naming them for what their gate
+byte suggests would have been guessing, and a wrong name is worse than no
+name because it will be believed.
+
+Three of them do not fit the `STUB` macro, which expands to `void f(void)`:
+`H'232436` returns a byte that decides whether a message goes out -- nought
+is the safe answer, because `link_send_start()` would otherwise push an
+empty message at the module -- and `H'246DAA` and `H'23E258` each take the
+address of a state byte.
+
+Two of the fifty-nine turned out to be routines the tree already had under
+other names, found by following the thunk table at `H'250AE8`:
+`H'250AF4` is `JMP @@H'58`, which is `rom_host_confirmed()`, and `H'2449E2`
+is `itu1_return()`. `H'243A8C` is `module_run_control()`.
+
+**None of the twenty-eight is on the path from `H'EE` to `H'04`.** That is
+why the bring-up works without them: states `H'00` through `H'03` call only
+`sci0_module_init`, `pointer_table_init`, `rom_host_service`,
+`module_talk_end`, `module_go_settings`, `link_delay`, `link_send_start`,
+`link_line_release`, `itu1_borrow`, `module_state_clear` and
+`module_slots_clear`, every one of which was already there.
+
+### What it does now
+
+Against the same V1.48 module image, the rebuild's conversation with the
+module is **byte for byte what the original ROM's is** -- 20 out, 33 back,
+the same `30 00`-run, the same `40 00 00 00`, the same `70`, the same
+`"V01.48."` into `H'104C90`, `H'FFFEC4` at `H'21` and `H'114D78` at `H'04`.
+Screen `H'12` is no longer a dead end: its first box opens an embroidery
+screen with the design grid, the arrows and the hoop icon on it.
+
+The grid's cells are empty, and the screen it lands on is `H'13` where the
+original reaches `H'3E`. Both of those are the twenty-eight stubs showing
+through -- `module_kind_screen` itself passes all fourteen of its comparison
+cases, so the divergence is downstream of it, in state `H'04`'s fan-out.
+
+### Cases
+
+Thirteen, in `hand_cases.json`. They cover every state that does **not** go
+through a stub: `H'EE`, a state the routine does not know, the two ways
+`H'01` can end, `H'02` blocked two different ways, `H'03` with ITU1 free and
+with it already borrowed, and all three of the teardown's steps. All
+thirteen pass.
+
+Two things had to be arranged for them. ITU1 and the block at `H'11F2D4`
+that holds its saved settings are seeded on both sides, because the two
+images do not leave the timer in the same state after the same boot --
+different code for the same work reaches the call with a different count --
+and `H'FFFF76`, ITU1's own count, is excluded because it runs on while the
+two sides take different numbers of instructions to finish.
+
+There is no case for state `H'02` carried through to the end. It spins on
+`while (!module_link_quiet()) rom_host_service();`, and with no module on
+the other end of the wire the link never goes quiet, so **both** images run
+to the step limit. That one is measured in the pair simulator instead,
+which is where a second processor exists to answer.
+
+The two stubs on the state-`H'00` and `H'01` retry path mean those states
+cannot be compared either: `H'2484DE` is called on every pass that is still
+waiting, and whatever it writes is not written by the rebuild.
+
+With this in, `STUB` itself is no longer used anywhere. The macro stays in
+`app.h`: the next routine to be left for later should be left in the same
+visible way.
+
 ## The tools
 
 Everything the comparison suite needs now lives in `tool/`, run from the
