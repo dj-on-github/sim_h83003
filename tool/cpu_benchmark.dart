@@ -12,16 +12,33 @@ import 'package:sim_h83003/emulator_runner.dart';
 import 'package:sim_h83003/hex_files.dart';
 import 'package:sim_h83003/undo.dart';
 import 'package:sim_h83003/native_cpu.dart';
+import 'package:sim_h83003/bobbin_winder.dart';
+import 'package:sim_h83003/foot_control.dart';
+import 'package:sim_h83003/i2c_eeprom.dart';
+import 'package:sim_h83003/keypad.dart';
+import 'package:sim_h83003/main_motor.dart';
+import 'package:sim_h83003/needle.dart';
+import 'package:sim_h83003/presser_foot.dart';
 
-const benchmarkWorkloads = ['alu', 'ram', 'peripherals', 'dma', 'firmware'];
+const benchmarkWorkloads = [
+  'alu',
+  'ram',
+  'peripherals',
+  'dma',
+  'firmware',
+  'sewing',
+];
 const _usage = '''
-Usage: cpu_benchmark [--workload alu|ram|peripherals|dma|firmware|all]
+Usage: cpu_benchmark [--workload alu|ram|peripherals|dma|firmware|sewing|all]
   [--steps N] [--samples N] [--warmup N] [--image FILE]
   [--profile] [--history] [--worker] [--native] [--output FILE]
 
 Defaults: all synthetic workloads, 1000000 steps, 5 samples, 1 warm-up.
 --image adds firmware from reset (raw binary loaded at address zero).
 --workload firmware requires --image. Warm-ups use fresh machines.
+--workload sewing requires --image and prepares continuous sewing using the
+reverse key, with the motor, shaft, pedal, foot and winder attached.
+Sewing setup runs outside timing and is not included by --workload all.
 Rates count step() calls, including interrupt entry and sleeping ticks,
 not necessarily retired instructions. An illegal halt fails the benchmark.
 --worker includes Run/Pause state transfers and display updates, and reports
@@ -74,8 +91,8 @@ class BenchmarkOptions {
     if (workload != 'all' && !benchmarkWorkloads.contains(workload)) {
       throw FormatException('Unknown workload: $workload');
     }
-    if (workload == 'firmware' && image == null) {
-      throw const FormatException('--workload firmware requires --image');
+    if ((workload == 'firmware' || workload == 'sewing') && image == null) {
+      throw FormatException('--workload $workload requires --image');
     }
   }
 
@@ -105,12 +122,21 @@ class BenchmarkOptions {
 
 H8Cpu createBenchmarkCpu(String workload, {Uint8List? image}) {
   final cpu = H8Cpu();
-  if (workload == 'firmware') {
+  if (workload == 'firmware' || workload == 'sewing') {
     if (image == null || image.isEmpty || image.length > 0x1000000) {
       throw ArgumentError('Firmware must contain 1..16777216 bytes');
     }
+    if (workload == 'sewing') {
+      cpu.attachKeypad(Keypad());
+      cpu.attachEeprom(I2cEeprom());
+    }
     loadRawBinary(image, 0, cpu.mem.poke);
+    if (workload == 'sewing') {
+      final p4 = H8Cpu.ports.firstWhere((p) => p.name == '4');
+      cpu.setPin(p4.drAddr, 7, true);
+    }
     cpu.reset();
+    if (workload == 'sewing') _prepareSewing(cpu);
     return cpu;
   }
   final List<int> code;
@@ -168,6 +194,28 @@ H8Cpu createBenchmarkCpu(String workload, {Uint8List? image}) {
   return cpu;
 }
 
+void _prepareSewing(H8Cpu cpu) {
+  cpu.attachNeedle(NeedleShaft());
+  cpu.attachPresserFoot(PresserFoot());
+  cpu.attachBobbinWinder(BobbinWinder());
+  cpu.attachFootControl(FootControl());
+  cpu.attachMainMotor(MainMotor());
+  cpu.presserFoot!.position = FootPosition.lowered;
+  runBenchmarkSteps(cpu, 40000000);
+  cpu.mem.poke(0xFFFEC4, (cpu.peekBus(0xFFFEC4) | 1) & ~0x20);
+  runBenchmarkSteps(cpu, 1000000);
+  final reverse = Keypad.panelKeys.firstWhere((k) => k.code == 0x7B);
+  cpu.keypad!.setDown(reverse, true);
+  for (var i = 0; i < 8 && cpu.peekBus(0xFFFEC3) != 5; i++) {
+    runBenchmarkSteps(cpu, 2000000);
+  }
+  cpu.keypad!.setDown(reverse, false);
+  runBenchmarkSteps(cpu, 2000000);
+  if (!cpu.mainMotor!.turning || cpu.peekBus(0xFFFEC6) != 1) {
+    throw StateError('Firmware did not enter continuous sewing');
+  }
+}
+
 /// Fixed step budget, with no clock reads or logging in the hot loop.
 int runBenchmarkSteps(H8Cpu cpu, int steps, {NativeCpu? native}) {
   final before = cpu.cycles;
@@ -207,6 +255,22 @@ Map<String, Object> benchmarkState(H8Cpu cpu) {
     'state': cpu.saveState(),
     'memoryHash': memory.toRadixString(16).padLeft(8, '0'),
     'allocatedBanks': cpu.mem.allocatedBankCount,
+    if (cpu.mainMotor case final motor?)
+      'motor': {
+        'phase': motor.phase,
+        'stitches': motor.stitches,
+        'demand': motor.demand,
+        'duty': motor.duty,
+        'code': motor.code,
+        'needleCode': cpu.needle?.code,
+        'pinDriven': {
+          for (final entry in cpu.pinDriven.entries)
+            '${entry.key}': entry.value,
+        },
+        'pinLevel': {
+          for (final entry in cpu.pinLevel.entries) '${entry.key}': entry.value,
+        },
+      },
   };
 }
 

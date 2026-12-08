@@ -272,6 +272,104 @@ void main() {
   });
 
   group('the motor on its own', () {
+    test('PWM readbacks follow live configuration and restore public values', () {
+      final motor = MainMotor();
+      var mark = 0, period = MainMotor.sewingPeriod;
+      var running = true;
+      var tacho = -1, holds = 0;
+      motor.readMark = () => mark;
+      motor.readPeriod = () => period;
+      motor.readRunning = () => running;
+      motor.holdChannel = (channel, value) {
+        expect(channel, MainMotor.tachoChannel);
+        tacho = value;
+        holds++;
+      };
+      final fullDuty = (0xDC - 1) * 0x2B / MainMotor.sewingPeriod;
+      for (final config in [
+        (markFor(0x19), MainMotor.sewingPeriod, true),
+        (markFor(0x19), MainMotor.sewingPeriod, true),
+        (markFor(0xDC), MainMotor.sewingPeriod, true),
+        (markFor(0xDC), MainMotor.sewingPeriod, false),
+        (markFor(0xDC), MainMotor.sewingPeriod, true),
+        (MainMotor.markOff, MainMotor.sewingPeriod, true),
+        (0x0E67 - (0x40 - 1) * 0x0E, 0x0E67, true),
+        (0, 0, true),
+        (markFor(0x19), MainMotor.sewingPeriod, true),
+      ]) {
+        (mark, period, running) = config;
+        motor.duty = -1;
+        motor.demand = -1;
+        motor.tick(0);
+        if (!running || period <= 0 || mark >= period) {
+          expect(motor.duty, 0);
+          expect(motor.demand, 0);
+          expect(tacho, 0);
+        } else {
+          final duty = (period - mark) / period;
+          final step = period == MainMotor.sewingPeriod ? 0x2B : 0x0E;
+          expect(motor.duty, duty);
+          expect(motor.demand, ((period - mark) / step).round() + 1);
+          expect(tacho, (tachoFloor + (0xFF - tachoFloor) *
+              (duty / fullDuty).clamp(0.0, 1.0)).round().clamp(0, 0xFF));
+        }
+      }
+      expect(holds, 9);
+    });
+
+    test('cached rates follow PWM, clock and phase-order changes exactly', () {
+      final b = bench(0xDC);
+      var cycles = 0;
+      var mark = markFor(0xDC);
+      b.motor.readMark = () => mark;
+      b.motor.tick(cycles);
+      for (final (hz, demand) in [
+        (11059200.0, 0xDC),
+        (11059200.0, 0x40),
+        (5529600.0, 0x40),
+        (22118400.0, 0xDC),
+      ]) {
+        mark = markFor(demand);
+        b.motor.tick(cycles);
+        b.motor.cpuHz = hz;
+        b.motor.phaseOrder = b.motor.phaseOrder.reversed.toList();
+        b.motor.seekCode(b.motor.phaseOrder.first);
+        b.codes.clear();
+        final before = b.motor.stitches;
+        final period = hz * 60 / b.motor.stitchesPerMinute;
+        for (var phase = 1; phase <= 80; phase++) {
+          b.motor.tick(cycles + (period * phase / 8).ceil());
+        }
+        cycles += (period * 10).ceil();
+        expect(b.motor.stitches, before + 10);
+        expect(b.codes, List.generate(80, (i) => b.motor.phaseOrder[(i + 1) % 8]));
+      }
+    });
+
+    test('unchanged PWM still drives callbacks and responds to the winder', () {
+      final b = bench(0xDC);
+      var winding = false;
+      b.motor.winderHasDrive = () => winding;
+      b.motor.tick(0);
+      b.motor.tick(100);
+      b.channels.clear();
+      b.motor.tick(200);
+      expect(b.codes, [defaultPhaseOrder.first, defaultPhaseOrder.first]);
+      expect(b.channels[MainMotor.tachoChannel], 0xFF);
+      winding = true;
+      b.motor.tick(10000000);
+      expect(b.motor.stitches, 0);
+      expect(b.codes, hasLength(2));
+      expect(b.channels[MainMotor.tachoChannel], 0xFF);
+      winding = false;
+      var held = -1;
+      b.motor.holdChannel = (_, value) => held = value;
+      b.motor.tick(10000100);
+      expect(b.motor.stitches, 0);
+      expect(b.codes, hasLength(3));
+      expect(held, 0xFF);
+    });
+
     test('the demand comes back out of the mark the firmware wrote', () {
       // main_motor_speed_set is the only thing that writes GRA4 for the
       // sewing motor, so the mark and the period are between them the

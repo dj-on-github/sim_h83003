@@ -538,7 +538,7 @@ Add a full memory dump to include execution from the firmware's reset vector:
 .\build\cpu_benchmark.exe --image bernina_artista180\Bernina180_20260816.bin --steps 5000000 --samples 5 --warmup 2 --output build\cpu_firmware.json
 ```
 
-Use `--workload alu|ram|peripherals|dma|firmware` to select one workload;
+Use `--workload alu|ram|peripherals|dma|firmware|sewing` to select one workload;
 the default is all synthetic workloads, plus firmware when `--image` is
 provided. The synthetic cases exercise arithmetic/branches, word RAM
 accesses, five running timers with SCI register reads, and timer-triggered
@@ -547,10 +547,46 @@ same 200,000-step undo depth as the UI default. Both are off otherwise.
 
 Image loading, CPU setup, warm-up runs and final-state checksums are excluded
 from timing. Each warm-up starts from reset too: it warms execution code,
-not the guest machine. Firmware binaries are loaded at address zero with the
-existing core peripherals, without configuration files, scripted inputs, or
+not the guest machine. The `firmware` workload loads binaries at address
+zero with the existing core peripherals, without configuration files, scripted inputs, or
 automatically attached keypad, EEPROM or flash devices. This measures a
 repeatable boot segment, not a complete interactive-machine workload.
+
+For active sewing rather than boot, use the NMMV03.01 machine image:
+
+```powershell
+dart build cli --target tool\cpu_benchmark.dart --output build\native_benchmark
+.\build\native_benchmark\bundle\bin\cpu_benchmark.exe --native --workload sewing --image bernina_artista180\applicationv3\MemoryDump-SewingMachine-2026-08-16_13-07-11.bin --steps 10000000 --samples 3 --warmup 1 --output build\cpu_sewing.json
+```
+
+This attaches the keypad, EEPROM, needle shaft, presser foot, bobbin winder,
+pedal and main motor, boots the firmware, and requests continuous sewing
+with the reverse key as in the motor regression tests. Preparation runs
+outside timing and fails if the firmware does not start sewing. It is
+deliberately excluded from `--workload all`: booting each fresh machine
+adds substantial setup time. Final-state JSON also includes motor phase,
+stitch count, demand, duty, needle code and driven GPIO levels.
+
+The motor caches PWM-derived duty/demand, tacho and shaft-period calculations
+until their inputs change. PWM, winder and clock changes remain live, and
+sensor/ADC callbacks still occur in the same order on every instruction.
+Timer advancement and native-event deadline calculations compare GRA/GRB
+directly instead of creating temporary target lists.
+
+Local Windows AOT measurements with these motor/timer changes, comparing
+the same native-hybrid backend before and after:
+
+| Workload | Before Msteps/s | After Msteps/s | Speedup |
+| --- | ---: | ---: | ---: |
+| Continuous sewing (real firmware) | 1.899 | 2.268 | 1.19x |
+| Five timers with SCI polling | 3.290 | 5.227 | 1.59x |
+
+These are medians of four sewing and six timer samples, each measuring ten
+million steps. Sewing uses fresh machines without a warm-up; timers use one
+warm-up. Alternating before/after runs confirmed the gains. CPU/peripheral
+states, cycle counts, memory checksums, motor state and GPIO snapshots
+matched, including sewing through the worker. Absolute rates depend on host
+load; this is not a GUI frame-rate measurement.
 
 Output reports the median rate and every sample duration. **Msteps/s counts
 calls to `step()`, including interrupt entries and sleeping ticks, not

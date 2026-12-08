@@ -38,6 +38,7 @@ void main() {
       ['--steps'],
       ['--workload', 'missing'],
       ['--workload', 'firmware'],
+      ['--workload', 'sewing'],
       ['--unknown'],
     ]) {
       expect(() => BenchmarkOptions(args), throwsFormatException);
