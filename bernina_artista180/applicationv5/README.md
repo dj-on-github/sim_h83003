@@ -5804,6 +5804,125 @@ With this in, `STUB` itself is no longer used anywhere. The macro stays in
 `app.h`: the next routine to be left for later should be left in the same
 visible way.
 
+## 45. Why the embroidery screen opens and then does nothing
+
+The screen opens, the grid is empty, and no press does anything. The
+measurement that found out why is worth recording before the answer is,
+because the first version of it lied.
+
+### The instrument that lied
+
+Each of the twenty-eight holes is an empty function, so the obvious probe is
+a breakpoint on every one of them: work the screen and see which the machine
+wants. Run it and **not one of them is ever called** -- on a screen whose
+state byte says the routine that calls nine of them unconditionally is
+running, eight thousand times over.
+
+The code was right and the instrument was wrong, in three stages:
+
+* `static void f(void) {}` is inlined to nothing. There is no symbol in
+  `app.sym` to break on.
+* `__attribute__((noinline))` gives the symbol back, and the disassembly
+  shows why that is not enough: gcc proves an empty body has no effect and
+  **deletes the call site too**, turning `sci0_module_init(); stub();` into a
+  tail jump to `sci0_module_init`. The routine sits in the image with nothing
+  referring to it, the breakpoint never fires, and the probe reports that the
+  machine never wanted it.
+* `__asm__ volatile("")` in the body is a barrier gcc will not reason
+  through. Now the `JSR` is really emitted.
+
+With the barrier in, the same run says what it should have said the first
+time. Nine stubs run every pass on screen `H'12`:
+
+```
+module_sub_2484DE 7930  module_sub_249CB6 7924  module_sub_249126 7922
+module_sub_246408 7920  module_sub_246DAA 7919  module_sub_249200 7919
+module_sub_23CF56 7915  module_sub_246794 7914  module_sub_247D42 7910
+```
+
+and on screen `H'13` a tenth joins them, `module_sub_238DF2`, gated by
+`H'114D7E`.
+
+**A stub that the compiler can delete is not a stub.** It is a hole that
+cannot be seen from outside, and an afternoon was spent believing what it
+said.
+
+### Two things ruled out
+
+The synthetic presses were suspect, because the hit test adds the table's own
+origin -- `HITBOX_X0` at `H'11B0B2`, `HITBOX_Y0` at `H'11B0B4` -- to every box
+before it compares. On these screens the origin is `0,0`, so the presses were
+landing where they should. Not that.
+
+And the original V3 ROM, walked the same way, gets stuck too: screen `H'12`
+box one takes it to `H'3E` with the link claimed by owner `H'0B`, which is
+`module_kind_screen`'s "the module will not say what it is". That is correct
+original behaviour -- `module_identify()` in a V3 ROM wants `"V03.0"` out of
+the reply buffer and the module on the wire is a V1.48. So the rebuild
+reaching `H'13` where the original reaches `H'3E` is not a divergence at all:
+it is V5's added V1 support doing exactly what it was added for, and the
+earlier note in part 44 that called it a divergence was wrong.
+
+### What actually holds it
+
+`module_kind_screen` does two things on the way into screen `H'13`:
+
+```c
+REG8(0x00114D7EUL) = 0x01;
+...
+(void)link_claim(0x05);
+```
+
+Nothing in the tree ever clears `H'114DB9`, the link owner, and
+`module_can_talk()` refuses every message while it is non-zero. A static scan
+of the original finds seven writes to it in the whole code region: one is
+`link_claim` itself, and the other six are all inside `H'246794`-`H'246D7E`,
+which is `module_sub_246794` -- one of the nine unconditional stubs. So the
+owner dispatcher is the only thing that ever hands the link back.
+
+Disassembled, `H'246794` is a jump table on the owner code: `owner - 1`
+indexes thirty-four longwords at `H'24683E`, which resolve to twelve distinct
+handlers. Most of them beep a message and fall into `H'246A0A`, which clears
+`H'11F535` and runs the message walk at `H'246A20`. Ten owners go straight to
+`H'2469FA`, which is the plain release -- `H'114DB9` and `H'114D86` both to
+nought.
+
+Owner `H'05`, the one in our way, is at `H'2468FE`, and it does **not**
+release:
+
+```c
+if (REG8(0x114D86UL) != 0) goto done;
+if (REG8(0x11F4E7UL) == 0) goto release;
+if (!(REG8(0xFFFEC1UL) & 0x04)) goto release;
+if (REG8(0x114D7EUL) != 0) return;      /* still working: keep the link */
+message_beep(0x0003);
+```
+
+So holding the link is **correct** while `H'114D7E` is non-zero. The grid
+fetch is supposed to be in progress.
+
+`H'114D7E` is not a flag. `H'238DF2` reads and writes it at twenty-two
+different points across its 425 instructions: it is a step counter, and
+`H'238DF2` is the walk that fetches the pattern list out of the module and
+fills the grid, ending at `H'23937C` by writing it back down.
+
+That closes the chain:
+
+1. `module_kind_screen` sets `H'114D7E` to one and claims the link as owner 5.
+2. `embroidery_service` state `H'04` calls `H'238DF2` every pass because
+   `H'114D7E` is non-zero -- measured, 3229 times over 40M cycles.
+3. `H'238DF2` is a stub, so `H'114D7E` is never walked and never cleared.
+4. The owner-5 handler therefore holds the link for ever, by design.
+5. `module_can_talk()` refuses everything: no pattern list is ever asked
+   for, the grid stays empty, and every press lands on a screen that has
+   nothing to select.
+
+Both symptoms, one stub. **`H'238DF2` is the next routine to reconstruct**:
+425 instructions, and six callees that do not exist yet -- `H'249B3A`
+(called three times), `H'249842`, `H'24451C`, `H'24272C`, `H'239BDC` and
+`H'23749E`. `H'246794` is the one after it, 483 instructions but only four
+unnamed callees, of which two are its own tail and one is `rom_host_service`.
+
 ## The tools
 
 Everything the comparison suite needs now lives in `tool/`, run from the
