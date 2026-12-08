@@ -475,12 +475,18 @@ also uses the native accelerator described below.
 ### Native desktop CPU acceleration
 
 Windows, macOS and Linux Run mode uses a hybrid C++17/Dart CPU backend
-inside the worker. Common arithmetic, logic, shifts, branches, calls and
-byte/word/longword RAM moves execute in native batches. Unsupported
+inside the worker. Common arithmetic, logic, shifts, branches, calls,
+register bit operations (including `BTST`) and byte/word/longword RAM moves
+execute in native batches. Register status-bit polling can therefore stay
+native without changing peripheral timing or interrupt checks. Unsupported
 instructions, device accesses and peripheral event boundaries return to
 the reference Dart interpreter at the exact next instruction, not through
 per-byte FFI callbacks. SCI, ITU, ADC, DMA, flash, panel and EEPROM models
 remain in Dart.
+
+DMA transfers mirror only the active eight-byte register half (short mode)
+or sixteen-byte channel (full mode), rather than all 64 DMA registers.
+Register reads and debugger-visible memory retain the same values.
 
 Allocated sparse-memory banks share native backing during Run, so CPU
 writes and instruction fetches see the same bytes, including self-modifying
@@ -610,7 +616,8 @@ Dart fallback cannot masquerade as native work.
 Direct native sample timings exclude allocation/setup but include detaching
 RAM back to Dart-owned memory at completion.
 
-Local Windows AOT medians (5 million steps, three samples, one warm-up):
+Earlier Windows AOT medians, before register-bit acceleration and selective
+DMA mirroring (5 million steps, three samples, one warm-up):
 
 | Workload | Dart Msteps/s | Native hybrid Msteps/s | Ratio |
 | --- | ---: | ---: | ---: |
@@ -629,6 +636,29 @@ this run, including copying the returned 16 MiB image. Host load is variable:
 these are local measurements, not cross-platform guarantees or a measured
 Flutter rendering speedup. Firmware benchmarking still uses the bare core
 configuration described above, not every attached board model.
+
+#### Register-bit acceleration and selective DMA mirroring
+
+A subsequent Windows AOT comparison used the same hybrid backend before
+and after these optimizations, with five million steps, one warm-up, five
+samples per direct workload and three per worker workload:
+
+| Workload | Before Msteps/s | After Msteps/s | Ratio |
+| --- | ---: | ---: | ---: |
+| Arithmetic/branches | 69.415 | 67.527 | 0.97x |
+| Word RAM accesses | 57.159 | 55.677 | 0.97x |
+| Timers/SCI reads | 2.181 | 2.279 | 1.04x |
+| Timer-triggered DMA | 2.056 | 3.899 | 1.90x |
+| Firmware boot segment | 10.096 | 20.990 | 2.08x |
+| Firmware through worker | 13.306 | 23.788 | 1.79x |
+
+Final CPU/peripheral states, cycles and allocated-memory checksums matched
+the original backend and the Dart reference. Firmware steps executed
+natively increased from 89.5% to 98.9%. Alternating before/after runs also
+confirmed the firmware and DMA improvements; absolute rates varied with
+host load. Pure arithmetic/RAM microbenchmarks were about 3% slower in the
+comparison above. These remain fixed-work boot measurements, not a GUI
+rendering or active-motor performance guarantee.
 
 The native differential tests exercise all 65,536 first instruction words,
 RAM alignment/aliasing, sparse allocation, device/flash windows, peripheral

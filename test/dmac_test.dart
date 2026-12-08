@@ -69,6 +69,62 @@ void main() {
       cpu.writeB(0xFFFF26, 0xB3); // IOAR0A
       expect(cpu.mem.peek(0xFFFF26), 0xB3);
     });
+
+    test(
+      'transfers mirror only the active register set and retain live bytes',
+      () {
+        for (final full in [false, true]) {
+          for (final halfBase in [0xFFFF20, 0xFFFF58]) {
+            if (full && halfBase == 0xFFFF58) continue;
+            final cpu = H8Cpu()..reset();
+            cpu.mem.poke(0x2000, 0xA5);
+            setMar(cpu, halfBase, 0x2000);
+            setEtcr(cpu, halfBase, 2);
+            if (full) {
+              setMar(cpu, halfBase + 8, 0x3000);
+              cpu.writeB(
+                halfBase + 7,
+                DmacControl.dte | DmacControlA.saide | DmacControl.fullAddress,
+              );
+              cpu.writeB(
+                halfBase + 15,
+                DmacControlB.dtme | DmacControlB.daide | 1,
+              );
+            } else {
+              cpu.writeB(halfBase + 6, 0x10);
+              cpu.writeB(halfBase + 7, DmacControl.dte | DmacControl.dtie);
+            }
+            final mirrored = <int>[];
+            cpu.dmac.mirror = (address, value) {
+              mirrored.add(address);
+              cpu.mem.poke(address, value);
+            };
+            for (var transfer = 0; transfer < 2; transfer++) {
+              mirrored.clear();
+              cpu.itu.channels[0].tsr |= ItuStatus.imfa;
+              final vector = cpu.dmac.service();
+              expect(
+                vector,
+                !full && transfer == 1
+                    ? (halfBase == 0xFFFF20 ? 44 : 51)
+                    : null,
+              );
+              expect(
+                mirrored,
+                List.generate(full ? 16 : 8, (i) => halfBase + i),
+              );
+              for (var address = Dmac.base; address <= Dmac.end; address++) {
+                expect(
+                  cpu.mem.peek(address),
+                  cpu.dmac.read(address),
+                  reason: address.toRadixString(16),
+                );
+              }
+            }
+          }
+        }
+      },
+    );
   });
 
   group('short address mode', () {

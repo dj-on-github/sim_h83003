@@ -366,13 +366,14 @@ class Dmac {
           h.etcr = h.etcrReload;
         } else {
           h.dtcr &= ~DmacControl.dte; // done
-          syncToMemory();
+          _syncHalf(c.base + (identical(h, c.a) ? 0 : 8), h);
           if ((h.dtcr & DmacControl.dtie) != 0) {
             return c.vectorBase + (identical(h, c.a) ? 0 : 1);
           }
+          return null;
         }
       }
-      syncToMemory();
+      _syncHalf(c.base + (identical(h, c.a) ? 0 : 8), h);
       return null; // one transfer per service call
     }
     return null;
@@ -407,14 +408,14 @@ class Dmac {
       c.a.etcr = (c.a.etcr - 1) & 0xFFFF;
       if (c.a.etcr == 0) {
         c.a.dtcr &= ~DmacControl.dte;
-        syncToMemory();
+        _syncChannel(c);
         if ((c.a.dtcr & DmacControl.dtie) != 0) return c.vectorBase;
         return null;
       }
       // Guard against a runaway burst if the count is enormous.
     } while (burst && moved < 0x10000);
     _acknowledgeFull(c);
-    syncToMemory();
+    _syncChannel(c);
     return null;
   }
 
@@ -472,11 +473,27 @@ class Dmac {
     }
   }
 
-  void syncToMemory() {
+  void _syncHalf(int base, DmacHalf h) {
     final m = mirror;
     if (m == null) return;
-    for (var a = base; a <= end; a++) {
-      m(a, read(a));
+    m(base, 0xFF);
+    m(base + 1, (h.mar >> 16) & 0xFF);
+    m(base + 2, (h.mar >> 8) & 0xFF);
+    m(base + 3, h.mar & 0xFF);
+    m(base + 4, (h.etcr >> 8) & 0xFF);
+    m(base + 5, h.etcr & 0xFF);
+    m(base + 6, h.ioar);
+    m(base + 7, h.dtcr);
+  }
+
+  void _syncChannel(DmacChannel c) {
+    _syncHalf(c.base, c.a);
+    _syncHalf(c.base + 8, c.b);
+  }
+
+  void syncToMemory() {
+    for (final c in channels) {
+      _syncChannel(c);
     }
   }
 }

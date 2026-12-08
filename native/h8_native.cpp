@@ -455,8 +455,38 @@ struct Cpu {
           states = bits == 16 ? 4 : 6;
           break;
         }
-        default:
-          return false;
+        default: {
+          // Keep register-bit decoding off the main dispatch table.
+          if ((op & 0xFC) == 0x60 || (op & 0xFC) == 0x70) {
+            if (op >= 0x70 && (b & 0x80)) return false;
+            const uint32_t bit = op < 0x70 ? read(src, 8) & 7 : src;
+            const uint32_t mask = 1u << bit, value = read(dst, 8);
+            switch (op & 3) {
+              case 0: write(dst, value | mask, 8); break;
+              case 1: write(dst, value ^ mask, 8); break;
+              case 2: write(dst, value & ~mask, 8); break;
+              default: ccr = (ccr & ~Z) | ((value & mask) ? 0 : Z); break;
+            }
+          } else if (op == 0x67) {
+            const uint32_t mask = 1u << (src & 7), value = read(dst, 8);
+            const bool set = ((ccr & C) != 0) != ((b & 0x80) != 0);
+            write(dst, set ? value | mask : value & ~mask, 8);
+          } else if ((op & 0xFC) == 0x74) {
+            const uint32_t bit = ((read(dst, 8) >> (src & 7)) & 1) ^ (src >> 3);
+            const uint32_t carry = ccr & C;
+            uint32_t result;
+            switch (op & 3) {
+              case 0: result = carry | bit; break;
+              case 1: result = carry ^ bit; break;
+              case 2: result = carry & bit; break;
+              default: result = bit; break;
+            }
+            ccr = (ccr & ~C) | result;
+          } else {
+            return false;
+          }
+          break;
+        }
       }
     }
     last_pc = pc;

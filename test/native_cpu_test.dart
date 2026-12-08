@@ -206,6 +206,91 @@ void main() {
     expect(native.executedSteps, greaterThan(4000));
   });
 
+  test(
+    'native register bit operations preserve flags and register aliases',
+    () {
+      final actual = H8Cpu()..externalFetchStates = 1;
+      final expected = H8Cpu()..externalFetchStates = 1;
+      final native = NativeCpu(actual);
+      addTearDown(native.dispose);
+      for (final op in [
+        0x60,
+        0x61,
+        0x62,
+        0x63,
+        0x67,
+        0x70,
+        0x71,
+        0x72,
+        0x73,
+        0x74,
+        0x75,
+        0x76,
+        0x77,
+      ]) {
+        for (var operand = 0; operand <= 0xFF; operand++) {
+          if (op >= 0x70 && op <= 0x73 && operand >= 0x80) continue;
+          final bytes = Uint8List.fromList([op, operand]);
+          actual.mem.writeRange(0x1000, bytes);
+          expected.mem.writeRange(0x1000, bytes);
+          for (final pattern in [0, 0xFFFFFFFF, 0xA55A3CC3]) {
+            for (final flags in [0, 0xFF]) {
+              actual.pc = expected.pc = 0x1000;
+              actual.ccr = expected.ccr = flags;
+              actual.cycles = expected.cycles = 0;
+              for (var r = 0; r < 8; r++) {
+                actual.er[r] = expected.er[r] = pattern ^ (r * 0x01010101);
+              }
+              final reason =
+                  '${op.toRadixString(16)} '
+                  '${operand.toRadixString(16)}, pattern $pattern, CCR $flags';
+              expect(native.run(1), 1, reason: reason);
+              expected.step();
+              expect(
+                [...actual.er, actual.pc, actual.ccr, actual.cycles],
+                [...expected.er, expected.pc, expected.ccr, expected.cycles],
+                reason: reason,
+              );
+            }
+          }
+        }
+      }
+    },
+  );
+
+  test('native batches retain firmware-style status bit polling loops', () {
+    H8Cpu create() {
+      final cpu = H8Cpu()
+        ..pc = 0x1000
+        ..ccr = H8Flag.i
+        ..externalFetchStates = 1;
+      cpu.mem.poke(0x114DCF, 0x80);
+      cpu.mem.writeRange(
+        0x1000,
+        Uint8List.fromList([
+          0x6A, 0x2E, 0x00, 0x11, 0x4D, 0xCF, // MOV.B @114DCF:24,R6L
+          0x73, 0x7E, // BTST #7,R6L
+          0x46, 0xF6, // BNE loop
+          0x73, 0x4E, // BTST #4,R6L
+          0x47, 0xF2, // BEQ loop
+          0x40, 0xF0, // BRA loop
+        ]),
+      );
+      return cpu;
+    }
+
+    final actual = create(), expected = create();
+    final native = NativeCpu(actual);
+    addTearDown(native.dispose);
+    for (final value in [0x80, 0, 0x10]) {
+      actual.mem.poke(0x114DCF, value);
+      expected.mem.poke(0x114DCF, value);
+      expect(native.run(4096), 4096);
+      runBenchmarkSteps(expected, 4096);
+      expect(benchmarkState(actual), benchmarkState(expected));
+    }
+  });
+
   test('native decoding agrees with Dart for every first instruction word', () {
     final actual = H8Cpu()
       ..externalFetchStates = 1
