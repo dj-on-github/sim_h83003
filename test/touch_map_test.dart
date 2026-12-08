@@ -1,11 +1,14 @@
 // The click-to-A/D mapping, against the readings traced on the machine:
 // Y arrives in ADDRA and X in ADDRB, both running from zero across the
-// panel. The firmware's H'4C floor on Y is a dead band at the top of the
-// screen, not a threshold the mapping has to clear.
+// panel. Zero readings release the panel; firmware debounce and hit testing
+// are separate from this voltage mapping.
+
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sim_h83003/adc.dart';
 import 'package:sim_h83003/h8300h.dart';
+import 'package:sim_h83003/touch_map.dart';
 
 /// Converts a fraction across the panel the way the UI does.
 int map(int min, int max, double f) => (min + f * (max - min)).round();
@@ -24,6 +27,42 @@ int convert(H8Cpu cpu, int channel) {
 }
 
 void main() {
+  test('firmware calibration maps V2, V3 and inverted axes back to pixels', () {
+    for (final coefficients in [
+      [1.340782, 1.584158, -9.10894, -152.7673],
+      [1.325967, 1.006289, 0.720993, -0.757862],
+      [-1.4, -1.0, 340.0, 240.0],
+    ]) {
+      final data = ByteData(16);
+      for (var i = 0; i < coefficients.length; i++) {
+        data.setFloat32(i * 4, coefficients[i], Endian.big);
+      }
+      final ranges = readFirmwareTouchRanges(
+        (address) => data.getUint8(address - 0x57FFA0),
+      )!;
+      for (final (x, y) in [(0, 0), (159, 119), (319, 239)]) {
+        final rawX = map(ranges.xMin, ranges.xMax, x / 319);
+        final rawY = map(ranges.yMin, ranges.yMax, y / 239);
+        expect(rawX * coefficients[0] + coefficients[2], closeTo(x, 2));
+        expect(rawY * coefficients[1] + coefficients[3], closeTo(y, 2));
+      }
+    }
+  });
+
+  test('unusable firmware calibration is reported as unavailable', () {
+    expect(readFirmwareTouchRanges((_) => 0), isNull);
+    expect(readFirmwareTouchRanges((_) => 0xFF), isNull);
+    for (final scale in [double.nan, double.infinity, 0.0, 0.001]) {
+      final data = ByteData(16)
+        ..setFloat32(0, scale, Endian.big)
+        ..setFloat32(4, 1, Endian.big);
+      expect(
+        readFirmwareTouchRanges((address) => data.getUint8(address - 0x57FFA0)),
+        isNull,
+      );
+    }
+  });
+
   // The defaults both axes use.
   const min = 0x00, max = 0xF0;
 
@@ -39,16 +78,6 @@ void main() {
     test('the map is linear across the panel', () {
       expect(map(min, max, 0.5), 0x78);
       expect(map(min, max, 0.25), 0x3C);
-    });
-
-    test("the firmware's H'4C floor is a dead band near the top", () {
-      // Below H'4C the firmware ignores the reading, so a press in roughly
-      // the top third of the screen does nothing — as it does on the machine.
-      expect(map(min, max, 0.0), lessThan(0x4C));
-      expect(map(min, max, 0.30), lessThan(0x4C));
-      expect(map(min, max, 0.35), greaterThanOrEqualTo(0x4C));
-      // The boundary, as a fraction of the screen height.
-      expect(0x4C / max, closeTo(0.317, 0.001));
     });
   });
 

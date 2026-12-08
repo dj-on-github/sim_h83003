@@ -44,9 +44,21 @@ class PanelView extends StatefulWidget {
     this.mainMotor,
     this.pedalMode,
     this.speedFlags,
+    this.onKeysChanged,
+    this.onKnobTurned,
+    this.onNeedleChanged,
+    this.onPresserFootChanged,
+    this.onBobbinWinderChanged,
+    this.onFootControlChanged,
   });
 
   final Keypad keypad;
+  final VoidCallback? onKeysChanged;
+  final void Function(int index, int detents)? onKnobTurned;
+  final VoidCallback? onNeedleChanged;
+  final VoidCallback? onPresserFootChanged;
+  final VoidCallback? onBobbinWinderChanged;
+  final VoidCallback? onFootControlChanged;
 
   /// The main shaft, when one is attached, so the needle can be put up or
   /// down from here.
@@ -116,6 +128,15 @@ class _PanelViewState extends State<PanelView> {
 
   Keypad get pad => widget.keypad;
 
+  @override
+  void didUpdateWidget(covariant PanelView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.keypad != pad && _turning != null) {
+      final index = oldWidget.keypad.knobs.indexOf(_turning!);
+      _turning = index < 0 ? null : pad.knobs[index];
+    }
+  }
+
   /// Art coordinates for a point in the widget, given the box it is drawn in.
   Offset _toArt(Offset p, Size size) {
     final scale = math.min(
@@ -155,6 +176,7 @@ class _PanelViewState extends State<PanelView> {
     // A latched key is let go by clicking it again.
     if (pad.latched.contains(key.code)) {
       setState(() => pad.setDown(key, false));
+      widget.onKeysChanged?.call();
       _lastDownCode = null;
       return;
     }
@@ -176,6 +198,7 @@ class _PanelViewState extends State<PanelView> {
         _lastDownAt = now;
       }
     });
+    widget.onKeysChanged?.call();
   }
 
   void _move(Offset art, Offset delta, Size size) {
@@ -190,6 +213,7 @@ class _PanelViewState extends State<PanelView> {
     if (detents == 0) return;
     _dragRemainder -= detents * _pixelsPerDetent;
     setState(() => pad.turn(knob, detents));
+    widget.onKnobTurned?.call(pad.knobs.indexOf(knob), detents);
   }
 
   void _up() {
@@ -199,6 +223,7 @@ class _PanelViewState extends State<PanelView> {
       if (k != null && !pad.latched.contains(k.code)) pad.setDown(k, false);
       _held = null;
     });
+    widget.onKeysChanged?.call();
   }
 
   @override
@@ -286,7 +311,10 @@ class _PanelViewState extends State<PanelView> {
               if (widget.footControl != null) _pedalControl(theme, mono),
               if (widget.mainMotor != null) _motorReadout(theme, mono),
               TextButton(
-                onPressed: () => setState(pad.releaseAll),
+                onPressed: () {
+                  setState(pad.releaseAll);
+                  widget.onKeysChanged?.call();
+                },
                 child: const Text('Release all'),
               ),
             ],
@@ -319,8 +347,10 @@ class _PanelViewState extends State<PanelView> {
             visualDensity: VisualDensity.compact,
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
-          onSelectionChanged: (picked) =>
-              setState(() => f.position = picked.first),
+          onSelectionChanged: (picked) {
+            setState(() => f.position = picked.first);
+            widget.onPresserFootChanged?.call();
+          },
         ),
         Text(
           "FFFEC1.3 ${f.isRaised ? '0' : '1'}",
@@ -354,8 +384,10 @@ class _PanelViewState extends State<PanelView> {
             visualDensity: VisualDensity.compact,
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
-          onSelectionChanged: (picked) =>
-              setState(() => w.position = picked.first),
+          onSelectionChanged: (picked) {
+            setState(() => w.position = picked.first);
+            widget.onBobbinWinderChanged?.call();
+          },
         ),
         if (flags != null)
           Text(
@@ -393,8 +425,10 @@ class _PanelViewState extends State<PanelView> {
             visualDensity: VisualDensity.compact,
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
-          onSelectionChanged: (picked) =>
-              setState(() => f.zone = picked.first),
+          onSelectionChanged: (picked) {
+            setState(() => f.zone = picked.first);
+            widget.onFootControlChanged?.call();
+          },
         ),
         // The presence line, because a pedal that is not plugged in is a
         // state the firmware treats specially and so one worth being able
@@ -404,7 +438,10 @@ class _PanelViewState extends State<PanelView> {
           label: const Text('plugged in'),
           selected: f.pluggedIn,
           visualDensity: VisualDensity.compact,
-          onSelected: (v) => setState(() => f.pluggedIn = v),
+          onSelected: (v) {
+            setState(() => f.pluggedIn = v);
+            widget.onFootControlChanged?.call();
+          },
         ),
         if (mode != null)
           Text(
@@ -471,8 +508,10 @@ class _PanelViewState extends State<PanelView> {
             visualDensity: VisualDensity.compact,
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
-          onSelectionChanged: (picked) =>
-              setState(() => n.position = picked.first),
+          onSelectionChanged: (picked) {
+            setState(() => n.position = picked.first);
+            widget.onNeedleChanged?.call();
+          },
         ),
         Text(
           "H'FFFEC0 H'${hex(n.code)}${n.inStopPosition ? " stop" : ""}"

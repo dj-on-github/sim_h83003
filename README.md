@@ -15,7 +15,11 @@ the Artista 180 firmware dumped directly from an Artista 180.
 
 ## Getting a checkout to the point where it can verify
 
-The simulator itself needs nothing but Flutter. The firmware
+The simulator needs Flutter and the standard desktop C++ toolchain:
+Visual Studio C++ tools on Windows, Xcode/Clang on macOS, or GCC/Clang on
+Linux. The native CPU library is built and bundled automatically by a Dart
+build hook; desktop tests also need that compiler. Web and mobile retain
+the Dart CPU path. The firmware
 reconstructions under `bernina_artista180/` need two more things, because
 they are not just built but CHECKED -- every rebuilt routine is run against
 the original in the memory dump and compared byte for byte:
@@ -114,18 +118,27 @@ the code generation, which changes what the comparison sees.
   renders as a blank screen. The Invert button renders it the other way up.
   The frame buffer defaults to `H'040000` and can be pointed elsewhere from
   the header, since the SED1351's start-address registers can move it. The
-  panel repaints every Run tick, independently of the throttled memory and
-  disassembly views.
+  panel repaints on display updates, independently of the throttled memory
+  and disassembly views.
 
   **Clicking the panel presses the touch screen.** The artista 180 reads a
-  4-wire resistive panel through the A/D converter — the X axis on AN4 and
-  the Y axis on AN6, using the top eight bits of each conversion — so a
-  click feeds those two channels and the firmware sees a finger. Dragging
-  moves the touch; releasing drives both channels to zero, which is what the
-  firmware reads as no touch (it ignores anything below `H'4C`). The strip
-  under the panel shows the readings being injected, and **Calibrate** sets
-  the endpoints of the linear pixel-to-reading map — the panel's real
-  calibration is not known, so those are adjustable rather than guessed at.
+  4-wire resistive panel through the A/D converter. By default the simulator
+  drives X on AN5 and AN1 (ADDRB), and Y on AN4 and AN0 (ADDRA), using the
+  top eight bits of each conversion. Driving both inputs of each pair keeps
+  readings stable as the firmware scans channels. Dragging moves the touch;
+  releasing drives these inputs to zero. **Run must be active** for the
+  firmware to process input; while paused, pressing only changes the input
+  voltages. Hold briefly to allow the firmware's debounce scans to settle.
+  Readings close to zero can mean no touch, but there is no general `H'4C`
+  cutoff or top-third dead zone: the bundled firmware accepts lower Y values.
+  The strip under the panel shows the readings being injected, and
+  **Calibrate** adjusts channels, paired inputs and the endpoints of the
+  linear pixel-to-reading map. Loading a program, flash image or snapshot
+  initializes these endpoints by inverting the four calibration floats at
+  `H'57FFA0` when valid. This matters across firmware dumps: V2's Y range is
+  roughly `H'60-H'F7`, not `H'00-H'F0`. Without that adjustment a centre press
+  can land near the top of the firmware's hit-test area. Missing or invalid
+  calibration leaves the manual `H'00-H'F0` defaults, reported in **Calibrate**.
 - **SCI view** — the two serial channels. Shows `SMR`, `BRR`, `SCR`, `TDR`,
   `SSR` and `RDR` with their addresses and values, the `SCR` and `SSR` bits
   as labelled flags, the framing and bit rate the registers currently
@@ -428,6 +441,292 @@ of it, and depends on both hosts genuinely keeping the modelled clock.
 The reasoning, the measurements and the wire format are in
 [lib/peer_clock.dart](lib/peer_clock.dart) and
 [lib/link_frames.dart](lib/link_frames.dart).
+## Execution off the UI thread
+
+On desktop and mobile, **Run** executes the Dart CPU and its peripherals in
+a persistent worker isolate instead of consuming the Flutter UI thread.
+The worker yields between roughly 2 ms execution slices so it can process
+Pause and live inputs. Touch, panel keys and knobs, needle, presser foot,
+bobbin winder, pedal, external inputs, GPIO
+and incoming serial bytes are forwarded to the running machine; serial
+ports, relay connections and file persistence stay on the UI isolate.
+
+The UI receives packed framebuffer/register updates about every 32 ms and
+heavier memory, log and profiling updates about every 300 ms. Only one
+ordinary display update can be awaiting acknowledgement, preventing a slow
+UI from accumulating a queue of frames.
+
+Pause waits for acknowledgement and returns the complete live machine,
+including peripheral transactions and undo history. Step and Back still
+execute locally while paused. Operations that edit or replace machine
+state wait for this pause before proceeding; inputs crossing the pause
+boundary are retained. Run/Pause transfers copy the model between isolates,
+so large memory images, logs or history can still cause a brief delay at
+these boundaries.
+
+Web, cycle-coupled CPUs, host serial/network bridges, and embedded boards
+using `onCpuReady` retain the UI-timer execution loop. This preserves paired
+clock agreement, frequent serial pumping, and board-owned callbacks. Changing
+a bridge while a worker is running first pauses it; resume Run to use the
+linked execution loop. Thread isolation
+alone does not increase single-core instruction throughput; desktop Run
+also uses the native accelerator described below.
+
+### Native desktop CPU acceleration
+
+Windows, macOS and Linux Run mode uses a hybrid C++17/Dart CPU backend
+inside the worker. Common arithmetic, logic, shifts, branches, calls,
+register bit operations (including `BTST`) and byte/word/longword RAM moves
+execute in native batches. Register status-bit polling can therefore stay
+native without changing peripheral timing or interrupt checks. Unsupported
+instructions, device accesses and peripheral event boundaries return to
+the reference Dart interpreter at the exact next instruction, not through
+per-byte FFI callbacks. SCI, ITU, ADC, DMA, flash, panel and EEPROM models
+remain in Dart.
+
+DMA transfers mirror only the active eight-byte register half (short mode)
+or sixteen-byte channel (full mode), rather than all 64 DMA registers.
+Register reads and debugger-visible memory retain the same values.
+
+Allocated sparse-memory banks share native backing during Run, so CPU
+writes and instruction fetches see the same bytes, including self-modifying
+code. Unallocated reads still return zero without allocating; a first write
+allocates through Dart. Dirty pages still feed the display. The complete
+machine returns to ordinary Dart-owned memory before Pause/Stop transfers
+it back; no native pointer is sent to the UI isolate. Native storage uses a
+16 MiB address-space buffer plus execution metadata per active worker and
+is released on stop, with a native finalizer as a shutdown safety net.
+
+History recording, profiling, instruction/data breakpoints, stop conditions,
+write watches, enabled DMA and active motor PWM use Dart execution rather
+than approximating their behavior. The worker still owns execution while
+the motor is active. Native batches include external-memory wait states,
+keep stopped timers' clock baselines current and tick an idle motor.
+Short device-heavy paths also tier back to Dart for the
+current Run session when native batching would cost more than it saves.
+Consequently this is not yet a complete native CPU/peripheral port, and
+some workloads can be slightly slower. Step and Back remain Dart operations.
+
+To force the original desktop execution backend:
+
+```powershell
+flutter run -d windows --dart-define=H8_NATIVE=false
+```
+
+Use the corresponding desktop device on macOS/Linux. Explicit SIMD is not
+used: this interpreter executes a sequential instruction stream. Batching,
+native dispatch and shared RAM are the acceleration mechanisms.
+
+## CPU performance benchmarks
+
+The headless benchmark runs the same fixed amount of work on a fresh machine
+for every sample. Compile it to a native Dart AOT executable for comparisons;
+`dart run` includes JIT effects and Flutter debug mode is not a useful speed
+baseline. Benchmarks use the Dart backend unless `--native` is supplied.
+
+On Windows, from the repository root:
+
+```powershell
+New-Item -ItemType Directory -Force build | Out-Null
+dart compile exe tool\cpu_benchmark.dart -o build\cpu_benchmark.exe
+.\build\cpu_benchmark.exe --steps 5000000 --samples 5 --warmup 2 --output build\cpu_baseline.json
+```
+
+Add a full memory dump to include execution from the firmware's reset vector:
+
+```powershell
+.\build\cpu_benchmark.exe --image bernina_artista180\Bernina180_20260816.bin --steps 5000000 --samples 5 --warmup 2 --output build\cpu_firmware.json
+```
+
+Use `--workload alu|ram|peripherals|dma|firmware|sewing` to select one workload;
+the default is all synthetic workloads, plus firmware when `--image` is
+provided. The synthetic cases exercise arithmetic/branches, word RAM
+accesses, five running timers with SCI register reads, and timer-triggered
+repeat DMA. `--profile` enables address counters; `--history` enables the
+same 200,000-step undo depth as the UI default. Both are off otherwise.
+
+Image loading, CPU setup, warm-up runs and final-state checksums are excluded
+from timing. Each warm-up starts from reset too: it warms execution code,
+not the guest machine. The `firmware` workload loads binaries at address
+zero with the existing core peripherals, without configuration files, scripted inputs, or
+automatically attached keypad, EEPROM or flash devices. This measures a
+repeatable boot segment, not a complete interactive-machine workload.
+
+For active sewing rather than boot, use the NMMV03.01 machine image:
+
+```powershell
+dart build cli --target tool\cpu_benchmark.dart --output build\native_benchmark
+.\build\native_benchmark\bundle\bin\cpu_benchmark.exe --native --workload sewing --image bernina_artista180\applicationv3\MemoryDump-SewingMachine-2026-08-16_13-07-11.bin --steps 10000000 --samples 3 --warmup 1 --output build\cpu_sewing.json
+```
+
+This attaches the keypad, EEPROM, needle shaft, presser foot, bobbin winder,
+pedal and main motor, boots the firmware, and requests continuous sewing
+with the reverse key as in the motor regression tests. Preparation runs
+outside timing and fails if the firmware does not start sewing. It is
+deliberately excluded from `--workload all`: booting each fresh machine
+adds substantial setup time. Final-state JSON also includes motor phase,
+stitch count, demand, duty, needle code and driven GPIO levels.
+
+The motor caches PWM-derived duty/demand, tacho and shaft-period calculations
+until their inputs change. PWM, winder and clock changes remain live, and
+sensor/ADC callbacks still occur in the same order on every instruction.
+Timer advancement and native-event deadline calculations compare GRA/GRB
+directly instead of creating temporary target lists.
+
+Local Windows AOT measurements with these motor/timer changes, comparing
+the same native-hybrid backend before and after:
+
+| Workload | Before Msteps/s | After Msteps/s | Speedup |
+| --- | ---: | ---: | ---: |
+| Continuous sewing (real firmware) | 1.899 | 2.268 | 1.19x |
+| Five timers with SCI polling | 3.290 | 5.227 | 1.59x |
+
+These are medians of four sewing and six timer samples, each measuring ten
+million steps. Sewing uses fresh machines without a warm-up; timers use one
+warm-up. Alternating before/after runs confirmed the gains. CPU/peripheral
+states, cycle counts, memory checksums, motor state and GPIO snapshots
+matched, including sewing through the worker. Absolute rates depend on host
+load; this is not a GUI frame-rate measurement.
+
+Output reports the median rate and every sample duration. **Msteps/s counts
+calls to `step()`, including interrupt entries and sleeping ticks, not
+necessarily retired instructions.** MHz is simulated cycles per wall-clock
+second, without UI pacing. Illegal instructions or unexpected debugger stops
+fail the run instead of reporting inflated throughput.
+
+JSON includes runtime information, settings, steps, cycles, raw durations,
+rates, saved CPU/peripheral state and an allocated-memory checksum. Repeated
+samples must reach matching saved state and checksums. For a before/after
+comparison, retain both executables, use identical inputs and settings,
+alternate their runs, and compare the work counts and final states as well
+as timings. Checksums are a regression signal, not a substitute for tests
+or instruction-by-instruction differential validation.
+
+### Worker responsiveness benchmark
+
+Use the same executable with `--worker` to measure isolated execution:
+
+```powershell
+.\build\cpu_benchmark.exe --worker --image bernina_artista180\Bernina180_20260816.bin --steps 5000000 --samples 5 --warmup 2 --output build\cpu_worker.json
+```
+
+Worker sample timings include Run/Pause model transfers and application of
+display updates to a parent-isolate mirror. Warm-up normally excludes lazy
+worker startup from the measured samples. JSON additionally records
+`workerCyclesPerSecond` (worker-side rates excluding inter-isolate model transfers),
+`maxHeartbeatGapMicroseconds` (maximum gap between parent-isolate 4 ms
+timer callbacks per sample), and `pauseMicroseconds` (one separate
+request-to-acknowledgement probe, including the returned model).
+
+Compare work counts and `final` states/checksums with a direct run before
+interpreting rates. The heartbeat is not a Flutter rendering-latency
+measurement, and the direct headless baseline has no GUI scheduling budget:
+these numbers cannot establish a precise GUI speedup. Host load, enabled
+peripherals, memory size and history all affect the result.
+
+One local Windows AOT run (5 million firmware steps, three samples, one
+warm-up) measured 4.677 Msteps/s through the worker versus 5.397 directly,
+with identical final states, cycle counts and memory checksums. The pause
+probe took 2.4 ms; maximum parent heartbeat gaps were 7.0-10.5 ms. These are
+noisy local observations, not responsiveness or throughput guarantees.
+
+### Native CPU benchmark
+
+Native AOT execution needs a bundle containing the shared library, not just
+`dart compile exe`. Build once, then compare the same executable with and
+without `--native`:
+
+```powershell
+dart build cli --target tool\cpu_benchmark.dart --output build\native_benchmark
+.\build\native_benchmark\bundle\bin\cpu_benchmark.exe --image bernina_artista180\Bernina180_20260816.bin --steps 5000000 --samples 3 --warmup 1 --output build\native_dart.json
+.\build\native_benchmark\bundle\bin\cpu_benchmark.exe --native --image bernina_artista180\Bernina180_20260816.bin --steps 5000000 --samples 3 --warmup 1 --output build\native_cpp.json
+```
+
+On macOS/Linux the bundle executable has no `.exe` suffix. Keep the bundle's
+`lib` directory with `bin`. `dart run tool/cpu_benchmark.dart --native` also
+builds/loads native assets, but includes JIT effects. Add `--worker` to
+measure the actual worker path. Benchmark backend selection is explicit:
+`--worker` without `--native` still measures the Dart worker regardless of
+the GUI default. JSON records `native` and `nativeSteps` per sample, so a
+Dart fallback cannot masquerade as native work.
+Direct native sample timings exclude allocation/setup but include detaching
+RAM back to Dart-owned memory at completion.
+
+Earlier Windows AOT medians, before register-bit acceleration and selective
+DMA mirroring (5 million steps, three samples, one warm-up):
+
+| Workload | Dart Msteps/s | Native hybrid Msteps/s | Ratio |
+| --- | ---: | ---: | ---: |
+| Arithmetic/branches | 12.540 | 67.194 | 5.36x |
+| Word RAM accesses | 9.955 | 55.291 | 5.55x |
+| Timers/SCI reads | 3.727 | 3.511 | 0.94x |
+| Timer-triggered DMA | 3.824 | 3.566 | 0.93x |
+| Firmware boot segment | 4.605 | 15.657 | 3.40x |
+| Firmware through worker | 4.061 | 11.913 | 2.93x |
+
+Final saved states, cycles and allocated-memory checksums matched for all
+five workloads and both worker modes. About 89% of firmware benchmark steps
+executed natively; timer/SCI polling and DMA mostly or entirely used Dart,
+with some dispatch overhead. The native worker pause probe took 4.2 ms in
+this run, including copying the returned 16 MiB image. Host load is variable:
+these are local measurements, not cross-platform guarantees or a measured
+Flutter rendering speedup. Firmware benchmarking still uses the bare core
+configuration described above, not every attached board model.
+
+#### Register-bit acceleration and selective DMA mirroring
+
+A subsequent Windows AOT comparison used the same hybrid backend before
+and after these optimizations, with five million steps, one warm-up, five
+samples per direct workload and three per worker workload:
+
+| Workload | Before Msteps/s | After Msteps/s | Ratio |
+| --- | ---: | ---: | ---: |
+| Arithmetic/branches | 69.415 | 67.527 | 0.97x |
+| Word RAM accesses | 57.159 | 55.677 | 0.97x |
+| Timers/SCI reads | 2.181 | 2.279 | 1.04x |
+| Timer-triggered DMA | 2.056 | 3.899 | 1.90x |
+| Firmware boot segment | 10.096 | 20.990 | 2.08x |
+| Firmware through worker | 13.306 | 23.788 | 1.79x |
+
+Final CPU/peripheral states, cycles and allocated-memory checksums matched
+the original backend and the Dart reference. Firmware steps executed
+natively increased from 89.5% to 98.9%. Alternating before/after runs also
+confirmed the firmware and DMA improvements; absolute rates varied with
+host load. Pure arithmetic/RAM microbenchmarks were about 3% slower in the
+comparison above. These remain fixed-work boot measurements, not a GUI
+rendering or active-motor performance guarantee.
+
+The native differential tests exercise all 65,536 first instruction words,
+RAM alignment/aliasing, sparse allocation, device/flash windows, peripheral
+deadlines, interrupts and worker ownership. A firmware regression also
+compares execution with flash, panel and EEPROM attached when the dump is
+available. Windows builds were validated locally; macOS/Linux use the same
+source and build hook but require validation on those hosts.
+
+### First optimization measurements
+
+The first changes skip pending-interrupt scans while CCR.I masks delivery
+(devices still advance and DMA still runs), and service DMA channels in one
+pass rather than pre-scanning the controller for enabled channels.
+
+Windows Dart AOT measurements on the development machine, alternating
+before/after executables, gave the following medians across nine samples
+per executable. Synthetic cases used 2 million steps; firmware used the
+first 5 million steps of `Bernina180_20260816.bin` from reset.
+
+| Workload | Before, Msteps/s | After, Msteps/s | Ratio |
+| --- | ---: | ---: | ---: |
+| Arithmetic/branches | 12.154 | 15.140 | 1.246x |
+| Word RAM accesses | 9.783 | 11.506 | 1.176x |
+| Timers/SCI reads | 3.233 | 3.210 | 0.993x |
+| Timer-triggered DMA | 2.693 | 3.645 | 1.354x |
+| Firmware boot segment | 4.347 | 4.739 | 1.090x |
+
+Saved machine states, cycle counts and memory checksums matched before and
+after. This shared host showed substantial timing variation; treat these as
+local observations, with the timer/SCI case effectively unchanged, not
+portable performance guarantees. These earlier measurements use only the
+Dart backend, providing a baseline for native acceleration.
 
 ## Comparing two images
 
@@ -539,6 +838,13 @@ distribution, which the app is not aimed at.
 | File | Contents |
 | --- | --- |
 | `lib/h8300h.dart` | The H8/300H CPU core: registers, bus, decode/execute, exceptions, cycle counting |
+| `lib/emulator_runner.dart` | Worker API, display updates and live-input commands |
+| `lib/emulator_worker_io.dart` | Persistent desktop/mobile isolate, execution slices and ownership transfer |
+| `lib/emulator_worker_stub.dart` | Web fallback selection |
+| `lib/native_cpu.dart` | Platform-neutral native execution session and fallback contract |
+| `lib/native_cpu_io.dart` | FFI ownership, shared RAM, device barriers and event-bounded batches |
+| `native/h8_native.cpp` | Portable C++ CPU/RAM executor; unsupported operations return to Dart |
+| `hook/build.dart` | Compiles and bundles the desktop native code asset |
 | `lib/h8disasm.dart` | The disassembler (Renesas syntax; agrees with the core on lengths) |
 | `lib/sparse_memory.dart` | The banked 16-Mbyte sparse memory and sparse profiling counters |
 | `lib/hex_files.dart` | Intel HEX / S-record parsing and Intel HEX generation |

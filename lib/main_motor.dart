@@ -191,6 +191,13 @@ class MainMotor {
   /// is measured from.
   int _lastCycles = 0;
 
+  int? _pwmMark, _pwmPeriod;
+  double _pwmDuty = 0;
+  int _pwmDemand = 0;
+  double? _tachoDuty, _rateDuty, _rateHz;
+  int _tachoValue = 0;
+  double _rateValue = 0;
+
   /// The demand recovered from the PWM on the last tick, H'00 when off.
   int demand = 0;
 
@@ -238,12 +245,16 @@ class MainMotor {
       return;
     }
 
-    duty = (period - mark) / period;
-    // Back out the demand the firmware asked for, which is the number the
-    // ROM's own scale is in. The two branches are the two periods
-    // main_motor_speed_set works back from.
-    final step = period == sewingPeriod ? 0x2B : 0x0E;
-    demand = ((period - mark) / step).round() + 1;
+    if (_pwmMark != mark || _pwmPeriod != period) {
+      _pwmDuty = (period - mark) / period;
+      // The two scales are the periods main_motor_speed_set works back from.
+      final step = period == sewingPeriod ? 0x2B : 0x0E;
+      _pwmDemand = ((period - mark) / step).round() + 1;
+      _pwmMark = mark;
+      _pwmPeriod = period;
+    }
+    duty = _pwmDuty;
+    demand = _pwmDemand;
 
     if (!turning) {
       // The winder has the drive: the motor turns, the shaft does not, and
@@ -276,9 +287,14 @@ class MainMotor {
 
   /// States per revolution at the current duty.
   double get _cyclesPerStitch {
-    final spm = stitchesPerMinute;
-    if (spm <= 0) return 0;
-    return cpuHz * 60 / spm;
+    if (demand < demandOff) return 0;
+    if (_rateDuty != duty || _rateHz != cpuHz) {
+      final spm = stitchesPerMinute;
+      _rateValue = spm <= 0 ? 0 : cpuHz * 60 / spm;
+      _rateDuty = duty;
+      _rateHz = cpuHz;
+    }
+    return _rateValue;
   }
 
   /// The clock the shaft's speed is reckoned against. The artista 180 runs
@@ -289,8 +305,13 @@ class MainMotor {
   /// The tacho reading for the current duty: the whole turning range above
   /// the firmware's own H'32 threshold. See [tachoFloor].
   int _tacho() {
-    final frac = (duty / _fullDuty).clamp(0.0, 1.0);
-    return (tachoFloor + (0xFF - tachoFloor) * frac).round().clamp(0, 0xFF);
+    if (_tachoDuty != duty) {
+      final frac = (duty / _fullDuty).clamp(0.0, 1.0);
+      _tachoValue =
+          (tachoFloor + (0xFF - tachoFloor) * frac).round().clamp(0, 0xFF);
+      _tachoDuty = duty;
+    }
+    return _tachoValue;
   }
 
   /// Drives the sensors and the tacho to match where the shaft is standing.

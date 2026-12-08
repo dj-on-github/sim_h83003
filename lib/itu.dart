@@ -128,12 +128,9 @@ class ItuChannel {
     // interval costs no more than the number of matches inside it.
     while (steps > 0) {
       var chunk = 0x10000 - tcnt; // distance to overflow
-      for (final target in [gra, grb]) {
-        if (target > tcnt) {
-          final d = target - tcnt;
-          if (d < chunk) chunk = d;
-        }
-      }
+      final toA = gra - tcnt, toB = grb - tcnt;
+      if (toA > 0 && toA < chunk) chunk = toA;
+      if (toB > 0 && toB < chunk) chunk = toB;
       if (chunk > steps) chunk = steps;
       tcnt += chunk;
       steps -= chunk;
@@ -456,6 +453,25 @@ class Itu {
       if (c.running) return true;
     }
     return false;
+  }
+
+  /// Stop native batches before any compare/overflow can become observable.
+  int? get nextEventCycle {
+    int? next;
+    for (final c in channels) {
+      final div = c.divisor;
+      if (!c.running || div == null) continue;
+      var ticks = 0x10000 - c.tcnt;
+      final toA = c.gra > c.tcnt
+          ? c.gra - c.tcnt : 0x10000 - c.tcnt + c.gra;
+      final toB = c.grb > c.tcnt
+          ? c.grb - c.tcnt : 0x10000 - c.tcnt + c.grb;
+      if (toA < ticks) ticks = toA;
+      if (toB < ticks) ticks = toB;
+      final event = _lastCycles + ticks * div - c._prescale;
+      if (next == null || event < next) next = event;
+    }
+    return next;
   }
 
   /// The highest-priority vector any channel is requesting, or null.

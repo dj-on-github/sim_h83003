@@ -47,14 +47,90 @@ class SparseMemory {
   /// state one write ago. Null, and nothing is recorded.
   Map<int, int>? undoLog;
 
+  /// Optional 256-byte page tracking for a running machine's display mirror.
+  Set<int>? dirtyPages;
+
+  Uint8List Function(int bank)? _bankAllocator;
+  void Function()? _backingCleared;
+  bool get hasExternalBacking => _bankAllocator != null;
+
+  Uint8List _newBank(int bank) =>
+      _bankAllocator?.call(bank) ?? Uint8List(bankSize);
+
+  /// Shares allocated banks with a native session without changing sparsity.
+  void attachBacking(Uint8List Function(int bank) allocate,
+      void Function() cleared) {
+    if (hasExternalBacking) throw StateError('Memory already has external backing');
+    final replacements = List<Uint8List?>.filled(numBanks, null);
+    for (var i = 0; i < numBanks; i++) {
+      final old = _banks[i];
+      if (old != null) {
+        final replacement = allocate(i);
+        replacement.setAll(0, old);
+        replacements[i] = replacement;
+      }
+    }
+    _banks.setAll(0, replacements);
+    _bankAllocator = allocate;
+    _backingCleared = cleared;
+  }
+
+  /// Detaches all native views before their allocation is freed or transferred.
+  void detachBacking() {
+    final replacements = List<Uint8List?>.filled(numBanks, null);
+    for (var i = 0; i < numBanks; i++) {
+      final bank = _banks[i];
+      if (bank != null) replacements[i] = Uint8List.fromList(bank);
+    }
+    _banks.setAll(0, replacements);
+    _bankAllocator = null;
+    _backingCleared = null;
+  }
+
   /// Writes one byte, allocating the containing 64K bank on first touch.
   void poke(int addr, int value) {
     addr &= addrMask;
-    final bank = _banks[addr >> bankBits] ??= Uint8List(bankSize);
+    final bank = _banks[addr >> bankBits] ??= _newBank(addr >> bankBits);
     final offset = addr & (bankSize - 1);
     final log = undoLog;
     if (log != null && !log.containsKey(addr)) log[addr] = bank[offset];
     bank[offset] = value & 0xFF;
+    dirtyPages?.add(addr >> 8);
+  }
+
+  Uint8List readRange(int address, int length) {
+    RangeError.checkValueInInterval(length, 0, size, 'length');
+    final bytes = Uint8List(length);
+    var offset = 0;
+    while (offset < length) {
+      final addr = (address + offset) & addrMask;
+      final within = addr & (bankSize - 1);
+      final count = (length - offset).clamp(0, bankSize - within);
+      final bank = _banks[addr >> bankBits];
+      if (bank != null) bytes.setRange(offset, offset + count, bank, within);
+      offset += count;
+    }
+    return bytes;
+  }
+
+  /// Bulk display updates; retains ordinary write semantics when logging.
+  void writeRange(int address, Uint8List bytes) {
+    RangeError.checkValueInInterval(bytes.length, 0, size, 'bytes.length');
+    if (undoLog != null || dirtyPages != null) {
+      for (var i = 0; i < bytes.length; i++) {
+        poke(address + i, bytes[i]);
+      }
+      return;
+    }
+    var offset = 0;
+    while (offset < bytes.length) {
+      final addr = (address + offset) & addrMask;
+      final within = addr & (bankSize - 1);
+      final count = (bytes.length - offset).clamp(0, bankSize - within);
+      final bank = _banks[addr >> bankBits] ??= _newBank(addr >> bankBits);
+      bank.setRange(within, within + count, bytes, offset);
+      offset += count;
+    }
   }
 
   /// True when the bank containing [addr] has been allocated.
@@ -64,7 +140,7 @@ class SparseMemory {
   /// on-chip RAM bank so it shows as real memory from the start).
   void allocate(int addr) {
     addr &= addrMask;
-    _banks[addr >> bankBits] ??= Uint8List(bankSize);
+    _banks[addr >> bankBits] ??= _newBank(addr >> bankBits);
   }
 
   /// The allocated portions of the address space as a list of
@@ -89,6 +165,7 @@ class SparseMemory {
     for (var i = 0; i < numBanks; i++) {
       _banks[i] = null;
     }
+    _backingCleared?.call();
   }
 }
 
@@ -109,6 +186,13 @@ class SparseCounters {
   int at(int addr) {
     final bank = _banks[(addr & SparseMemory.addrMask) >> SparseMemory.bankBits];
     return bank == null ? 0 : bank[addr & (SparseMemory.bankSize - 1)];
+  }
+
+  /// Takes ownership of counters received for a read-only display mirror.
+  void replaceWith(SparseCounters other) {
+    for (var i = 0; i < _banks.length; i++) {
+      _banks[i] = other._banks[i];
+    }
   }
 
   /// All nonzero (address, count) entries, unordered.
