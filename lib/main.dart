@@ -2348,7 +2348,8 @@ class _SimulatorPageState extends State<SimulatorPage>
   /// Opens a file through the picker. [into] is the processor it goes to,
   /// and null is the one this window owns. See [_loadProgramBytes].
   Future<void> _loadHexFile({H8Cpu? into}) async {
-    _pause();
+    await _pause();
+    if (!mounted) return;
     FilePickerResult? picked;
     try {
       picked = await FilePicker.pickFiles(
@@ -2378,7 +2379,8 @@ class _SimulatorPageState extends State<SimulatorPage>
   /// files); this route needs nothing but a readable path, and it is also
   /// the quickest way to reopen a dump you have open in a terminal.
   Future<void> _loadHexFileByPath({H8Cpu? into}) async {
-    _pause();
+    await _pause();
+    if (!mounted) return;
     final path = await _askProgramPath(
       title: into == null
           ? 'Open by path'
@@ -2466,6 +2468,8 @@ class _SimulatorPageState extends State<SimulatorPage>
   /// loaded image wants [_reset], which does both.
   Future<void> _loadProgramBytes(String name, List<int> data, String? path,
       {H8Cpu? into}) async {
+    await _pause();
+    if (!mounted) return;
     final target = into ?? cpu;
     final mine = target == cpu;
     final whose = mine ? '' : ' into the ${widget.coupledName}';
@@ -2502,6 +2506,7 @@ class _SimulatorPageState extends State<SimulatorPage>
       // only have anything to redraw when it was this processor's memory
       // that changed.
       if (mine) {
+        _loadTouchCalibration();
         _memRev++;
         _codeRev++;
       }

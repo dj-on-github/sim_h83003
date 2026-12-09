@@ -377,7 +377,7 @@ arguments belong and the harness places them.
 
 `routines.json` itself is not in the repository any more: at 40 MB it was
 past what GitHub takes comfortably. `make routines.json` builds it from
-`hand_cases.json` -- the 4,834 hand-written cases, factored and compact,
+`hand_cases.json` -- the 4,902 hand-written cases, factored and compact,
 4.2 MB, the only copy of those -- and the 1,979 cases `tool/gen_cases.py`
 makes (eight minutes), through `tool/build_routines.py`. The result is case
 for case what the committed file held when the split was made. Edits to
@@ -5922,6 +5922,129 @@ Both symptoms, one stub. **`H'238DF2` is the next routine to reconstruct**:
 (called three times), `H'249842`, `H'24451C`, `H'24272C`, `H'239BDC` and
 `H'23749E`. `H'246794` is the one after it, 483 instructions but only four
 unnamed callees, of which two are its own tail and one is `rom_host_service`.
+
+## 46. `module_grid_fetch`, and the step counter that is not a flag
+
+`H'238DF2` is reconstructed. It is `module_grid_fetch` in `app_module.c`, 425
+instructions in the original, and it is the walk part 45 ended on: the one
+that asks the module for the patterns it holds and fills the three-by-three
+grid on screens `H'13` and `H'14`.
+
+### The jump table says how many steps there are
+
+`H'238E1E` is a ten-entry jump table on `H'114D7E`, and that settles the
+question part 45 left open. The counter runs one to ten, and the C is a
+`switch` with those ten arms in that order:
+
+| step | what it does |
+| --- | --- |
+| 1 | wipes the slate: `module_pattern_buffers_clear`, then step 2 |
+| 2 | sits out the pass delay in `H'11F55B`, which `H'11B0A8` can put back |
+| 3 | waits for anything already in flight to finish |
+| 4 | message 1; or, if `H'114DAD` is up, repaint instead and *jump to step 10* |
+| 5 | message 4, sub-code 6 (`module_request_06_step`) |
+| 6 | message 3 with `H'08` |
+| 7 | message 4, sub-code 1 |
+| 8 | asks for the slot, if one is wanted (`H'114D9B`) |
+| 9 | draws rows as they arrive, counting them in `H'11F55C` |
+| 10 | draws whatever step 9 missed, sets the two arrows, `H'114D7E := 0` |
+
+That last write is the whole point. `H'114D7E` going back to nought is what
+lets the owner-5 handler at `H'2468FE` release the link, which is why a stub
+here looked like a lock-up somewhere else entirely.
+
+Step 9 is the interesting one. It does not wait for the list and then draw
+it; it draws each row the moment the module has sent enough for that row,
+testing `H'114D8B + 1`, `+ 8` and `+ H'0C` against how far the module has
+got in `H'11F2B7`, and advancing `H'11F55C` one row at a time. Step 10 then
+draws only the rows step 9 did not reach. Both steps can therefore draw the
+same screen, and which of them does depends on the timing of the link --
+which is why the grid appears a row at a time on a real machine.
+
+### Five new routines, and one that was already here
+
+`H'238DF2` calls six routines that had no C. Five were written:
+
+| address | name | what it is |
+| --- | --- | --- |
+| `H'24451C` | `module_pattern_buffers_clear` | clears `H'104C98:AC` and `H'0FFE80:400`, then drops bit 14 of `H'114D4C` |
+| `H'249842` | `module_slot_number_text` | formats the slot number into a twelve-byte stack buffer and throws it away |
+| `H'23749E` | `module_request_06_step` | the two-step send of message 4 sub-code 6 |
+| `H'24272C` | `module_message_07_step` | the three-step send of message 7, saving nine words of the slot across `module_slots_clear` |
+| `H'239BDC` | `module_grid_paint` | the repaint: four arms over `H'114DAF` x `H'114D8C` and kind `H'15`/`H'18` |
+
+The sixth, `H'249B3A` -- the one called three times -- turned out to be
+`module_arrow_11`, which has been in `app_module.c` since the arrows were
+done, reconstructed from one of its other callers without anyone writing its
+address down. The transcription from `H'249B3A` came out identical to the
+code already there, line for line. That agreement is the only independent
+check this part of the work got, and it is worth more than it sounds: two
+independent readings of the same bytes, arrived at from different callers,
+agreeing.
+
+`module_slot_number_text` is the odd one. It builds four digits in a local
+buffer, maps anything that is not a digit to `'0'`, puts a NUL after them --
+and returns without the buffer having been read by anybody. The original
+really does this. The C keeps the stores (`volatile`, then `(void)text;`)
+because the comparison harness checks what was written to the stack frame,
+and a routine that writes nothing is not the same routine.
+
+### What it measured
+
+Wire traffic between the two CPUs on the pair view, booting to screen `H'13`:
+
+| | before | after |
+| --- | --- | --- |
+| bytes machine -> module | 20 | 87 |
+| bytes module -> machine | 33 | 11,402 |
+
+Eleven thousand bytes is the pattern list. The grid fills with nine numbered
+patterns, and a press on box 1 now produces twelve more bytes of traffic
+where before it produced none.
+
+### What it did not fix
+
+Screen `H'13` still does not go anywhere. The grid draws, the presses are
+seen, and the depth-2 walk finds nothing behind any of the nine boxes -- the
+twenty-seven stubs that are left. `H'246794` is still the next one worth
+doing, for the reason part 45 gave: 483 instructions, four unnamed callees,
+two of which are its own tail and one is `rom_host_service`.
+
+### Forty-five cases, and two of them lied first
+
+`hand_cases.json` gained 45 cases for the six routines: 24 for
+`module_grid_fetch`, one per step plus the branches inside steps 2, 4, 6, 7,
+8, 9 and 10, and the two non-steps; 9 for `module_grid_paint`; 6 for
+`module_message_07_step`; 5 for `module_request_06_step`; one for
+`module_pattern_buffers_clear`. None for `module_slot_number_text`, which
+only writes its own frame.
+
+Every case that draws a row carries `"fill": {"0E0200:700": "00"}`. The
+thumbnails `module_pick_row` reads out of RAM are not the same in the two
+images after the same boot, so a known pattern goes over the block first.
+
+All 45 passed on the first run, and two of them passed for the wrong reason.
+The generator built each case's seed as `case-specific + base`, and `seed`
+is a JSON object: the later key wins, so the base list silently overwrote
+`H'11F2B7` in *step nine, no row ready yet* and `H'11F55C` in *step ten, two
+rows already drawn*. Both became byte-for-byte copies of the case above
+them. The tell was in the output and nowhere else -- identical step counts
+on two cases that were supposed to differ:
+
+```
+  pass  module_grid_fetch (step nine, no row ready yet)    (935384 vs 823176 steps, 143 bytes written)
+  pass  module_grid_fetch (step nine, the first row ready) (935384 vs 823176 steps, 143 bytes written)
+```
+
+Corrected, they read 50 vs 45 steps and 0 bytes, and 314166 vs 277582 steps
+and 57 bytes. **Read the step counts, not just the verdict.** A case whose
+seed collides with another case's is not a failure, it is a case that is not
+there, and the only thing that shows it is two lines of output that agree
+too well. `gen_cases.py` warns about this; the warning is easy to read and
+still make the mistake, because the collision is in the *order* of a list
+that is correct in content. The audit is one line of Python -- group the
+cases by `(routine, seed, fill, original, steps)` and look for a group with
+more than one name in it -- and it now runs over every case added by hand.
 
 ## The tools
 
