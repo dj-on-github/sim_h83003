@@ -2119,3 +2119,219 @@ void isr_sci0_rxi_body(void)
 
     rx_byte_done();
 }
+
+/* H'23515A. The borrowed frame timer ran out.
+ *
+ * ITU1 is started on a frame (bit 1 of TSTR, at H'FFFF60) and stopped again
+ * by rx_frame_done; while it runs, a compare match means the module did not
+ * finish what it was sending. The service loop tests IMFA -- bit 0 of ITU1's
+ * TSR at H'FFFF71 -- at the end of every pass and comes here when it is up.
+ *
+ * What it does is put the link back to nothing: the timer stopped and its
+ * count zeroed, both busy bytes cleared, the transmitter turned off and the
+ * line handed back to the receiver, bit 6 of H'114D4C raised to say a frame
+ * was lost, the two busy bits of H'114D50 down, the two pending-message
+ * bytes cleared, the twelve bytes at H'11A612 cleared, and the three timer
+ * flags cleared the way the hardware wants -- read, then write back with
+ * them off, which is what the H'F8 is.
+ *
+ * Then it asks again, by sending message 7 -- unless message 9 is already
+ * the one queued, which is left alone. Nine is the only message that
+ * survives a timeout.
+ */
+void link_timeout(void)
+{
+    REG8(0xFFFF60UL) &= (u8)~0x02;
+    REG16(0xFFFF72UL) = 0x0000;
+    REG8(0x0011F2B6UL) = 0x00;
+    REG8(0x0011F29EUL) = 0x00;
+
+    link_send_stop();
+
+    REG16(0x00114D4CUL) = (u16)(REG16(0x00114D4CUL) | 0x0040);
+    REG8(0x00114D50UL) &= (u8)~0x01;
+    REG8(0x00114D50UL) &= (u8)~0x02;
+    REG8(0x00114D5DUL) = 0x00;
+    REG8(0x00114D5EUL) = 0x00;
+
+    link_clear_11A612();
+
+    REG8(0xFFFF71UL) = (u8)(REG8(0xFFFF71UL) & 0xF8);
+
+    if (REG8(0x0011F2A1UL) != 0x09) {
+        REG8(0x0011F2A1UL) = 0x07;
+        link_send_start();
+    }
+}
+
+/* H'2352BE. The two serial channels bridged to each other, and watched.
+ *
+ * Both ring buffers are emptied, bit 2 of H'FFFD1C is dropped, and an 'O'
+ * is put on channel 1 once its transmitter is free. Then an endless loop
+ * with six blocks in it:
+ *
+ *   what arrives on channel 0 is pushed into the H'0FFC1A ring and sent out
+ *   of channel 1; what arrives on channel 1 is pushed into the H'0FFC8D
+ *   ring and sent out of channel 0. Each ring is H'6F bytes and its index
+ *   wraps past H'6E. An error on either channel costs the byte and puts a
+ *   '!' on channel 1.
+ *
+ * So it is a bridge, and the counting is the point of it: every byte it
+ * forwards is compared against the one byte it expects next, and the
+ * expected byte is picked from the running count -- nought wants 'T', one
+ * wants 'r', two wants 'M', three wants 'E'. A match steps the count and
+ * anything else puts it back to nought. The routine returns only when BOTH
+ * directions have counted to four, which is to say both have carried 'T',
+ * 'r', 'M', 'E' in order.
+ *
+ * Two things in it are not defensible and are written down rather than
+ * tidied away:
+ *
+ *   - the expected byte is ONE register shared by both directions. Channel
+ *     0's arrivals set it from one count and channel 1's from the other, so
+ *     the two directions overwrite each other's expectation and which
+ *     sequence is really being matched depends on how the traffic
+ *     interleaves.
+ *   - the test for "the count is nought" is made against a register the
+ *     routine never loads. Its own compiler evidently believed nought was
+ *     in it; written here as the comparison against nought that it means,
+ *     because that is the only reading under which the sequence starts at
+ *     all.
+ *
+ * There is also a two-byte local set to one and never read again.
+ *
+ * None of this can be reached by a case: the routine spins on serial status
+ * bits that only real traffic moves. */
+u8 link_host_sync(void)
+{
+    u16 n01 = 0x0000;   /* channel 0 into channel 1 */
+    u16 n10 = 0x0000;   /* channel 1 into channel 0 */
+    u8  want = 0x00;
+
+    link_clear_0FFC18();
+    link_clear_0FFC16();
+
+    REG8(0x00FFFD1CUL) &= (u8)~0x04;
+
+    while ((REG8(0xFFFFBCUL) & 0x80) == 0) { }
+    REG8(0xFFFFBBUL) = 0x4F;                      /* 'O' */
+    REG8(0xFFFFBCUL) &= (u8)~0x80;
+
+    for (;;) {
+        if (n01 == 0x0004 && n10 == 0x0004) return 0x01;
+
+        if ((REG8(0xFFFFBCUL) & 0x80) != 0) {
+            if (REG8(0x000FFC18UL) != REG8(0x000FFC19UL)) {
+                const u8 at = REG8(0x000FFC19UL);
+                u8 b;
+
+                REG8(0x000FFC19UL) = (u8)(at + 1);
+                b = REG8(0x000FFC1AUL + (u32)at);
+                REG8(0xFFFFBBUL) = b;
+                if (b == want) n01 = (u16)(n01 + 1);
+                else           n01 = 0x0000;
+                REG8(0xFFFFBCUL) &= (u8)~0x80;
+                if (REG8(0x000FFC19UL) > 0x6E) REG8(0x000FFC19UL) = 0x00;
+            }
+        }
+
+        if ((REG8(0xFFFFB4UL) & 0x80) != 0) {
+            if (REG8(0x000FFC16UL) != REG8(0x000FFC17UL)) {
+                const u8 at = REG8(0x000FFC17UL);
+                u8 b;
+
+                REG8(0x000FFC17UL) = (u8)(at + 1);
+                b = REG8(0x000FFC8DUL + (u32)at);
+                REG8(0xFFFFB3UL) = b;
+                if (b == want) n10 = (u16)(n10 + 1);
+                else           n10 = 0x0000;
+                REG8(0xFFFFB4UL) &= (u8)~0x80;
+                if (REG8(0x000FFC17UL) > 0x6E) REG8(0x000FFC17UL) = 0x00;
+            }
+        }
+
+        if ((u8)(REG8(0xFFFFB4UL) & 0x38) != 0) {
+            (void)REG8(0xFFFFB5UL);
+            REG8(0xFFFFB4UL) = (u8)(REG8(0xFFFFB4UL) & 0xC7);
+            REG8(0xFFFFBBUL) = 0x21;              /* '!' */
+            REG8(0xFFFFBCUL) &= (u8)~0x80;
+        }
+
+        if ((REG8(0xFFFFB4UL) & 0x40) != 0) {
+            const u8 at = REG8(0x000FFC18UL);
+
+            REG8(0x000FFC18UL) = (u8)(at + 1);
+            REG8(0x000FFC1AUL + (u32)at) = REG8(0xFFFFB5UL);
+            if (REG8(0x000FFC18UL) > 0x6E) REG8(0x000FFC18UL) = 0x00;
+            REG8(0xFFFFB4UL) &= (u8)~0x40;
+
+            if      (n01 == 0x0000) want = 0x54;  /* 'T' */
+            else if (n01 == 0x0001) want = 0x72;  /* 'r' */
+            else if (n01 == 0x0002) want = 0x4D;  /* 'M' */
+            else if (n01 == 0x0003) want = 0x45;  /* 'E' */
+        }
+
+        if ((u8)(REG8(0xFFFFBCUL) & 0x38) != 0) {
+            (void)REG8(0xFFFFBDUL);
+            REG8(0xFFFFBCUL) = (u8)(REG8(0xFFFFBCUL) & 0xC7);
+            REG8(0xFFFFBBUL) = 0x21;              /* '!' */
+            REG8(0xFFFFBCUL) &= (u8)~0x80;
+        }
+
+        if ((REG8(0xFFFFBCUL) & 0x40) != 0) {
+            const u8 at = REG8(0x000FFC16UL);
+
+            REG8(0x000FFC16UL) = (u8)(at + 1);
+            REG8(0x000FFC8DUL + (u32)at) = REG8(0xFFFFBDUL);
+            if (REG8(0x000FFC16UL) > 0x6E) REG8(0x000FFC16UL) = 0x00;
+            REG8(0xFFFFBCUL) &= (u8)~0x40;
+
+            if      (n10 == 0x0000) want = 0x54;  /* 'T' */
+            else if (n10 == 0x0001) want = 0x72;  /* 'r' */
+            else if (n10 == 0x0002) want = 0x4D;  /* 'M' */
+            else if (n10 == 0x0003) want = 0x45;  /* 'E' */
+        }
+    }
+}
+
+/* H'2379EE. Channel 0's receiver put back to a known state, with the
+ * interrupt mask up around the whole of it.
+ *
+ * The receive interrupt is disabled, the link's own bytes cleared, the
+ * sender stopped and the bridge above run; then channel 0's five status
+ * flags are cleared one at a time, its data register read to flush it, the
+ * receive interrupt re-enabled and the sender stopped a second time. The
+ * ITU1 flags and H'114D4C go with them, and bit 4 of H'114D4F is raised on
+ * the way out, after the mask comes down.
+ *
+ * The read of the data register is for its effect and not its value, which
+ * is why it is written as a cast to void. */
+void link_receiver_reset(void)
+{
+    interrupts_off();
+
+    REG8(0xFFFFB2UL) &= (u8)~0x40;
+    REG8(0x00114D5DUL) = 0x00;
+    REG8(0x00114D5EUL) = 0x00;
+
+    link_clear_11A612();
+    link_send_stop();
+    (void)link_host_sync();
+
+    (void)REG8(0xFFFFB5UL);
+    REG8(0xFFFFB4UL) &= (u8)~0x80;
+    REG8(0xFFFFB4UL) &= (u8)~0x40;
+    REG8(0xFFFFB4UL) &= (u8)~0x20;
+    REG8(0xFFFFB4UL) &= (u8)~0x10;
+    REG8(0xFFFFB4UL) &= (u8)~0x08;
+    REG8(0xFFFFB2UL) |= 0x40;
+
+    link_send_stop();
+    REG8(0x00114D60UL) = 0x00;
+    REG8(0xFFFF71UL) = (u8)(REG8(0xFFFF71UL) & 0xF8);
+    REG16(0x00114D4CUL) = 0x0000;
+
+    interrupts_on();
+
+    REG8(0x00114D4FUL) |= 0x10;
+}

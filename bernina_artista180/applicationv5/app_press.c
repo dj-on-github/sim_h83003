@@ -1182,3 +1182,42 @@ void screen_action(u16 value, u16 index, u8 second)
         break;
     }
 }
+
+/* H'232436. Whether the one queued message may go out yet.
+ *
+ * The service loop at H'235738 has a message asked for in H'114D5E and the
+ * link quiet, and asks this before sending. Nought means hold it back.
+ *
+ * All it does is run the hit test over a range of boxes and answer nought
+ * if the operator has a finger on one of them: boxes five to seven in
+ * state H'08, and two to four or nine to H'0B in state H'09. Every other
+ * state says yes without looking.
+ *
+ * It is not a pure question. touch_hit writes H'11A19D and H'11A19E, and
+ * through hitbox_press it can change a box's state -- so asking costs the
+ * same as a press being handled, which is the point: the press is handled
+ * here and the message waits a pass.
+ *
+ * The comment that stood in app_service.c while this was a stub said it
+ * "builds whatever H'114D5E asked for". It builds nothing, and never reads
+ * H'114D5E. The stub's nought was still the safe answer, but for a reason
+ * nobody had worked out: nought is "a box is being pressed", not "there is
+ * nothing to send".
+ */
+u8 module_send_allowed(void)
+{
+    u16 value, index;
+
+    if (REG8(0x00114D8EUL) == 0x08) {
+        if (touch_hit(0x0005, 0x0007, &value, &index) == 0x03) return 0x00;
+        return 0x01;
+    }
+
+    if (REG8(0x00114D8EUL) == 0x09) {
+        if (touch_hit(0x0002, 0x0004, &value, &index) == 0x03) return 0x00;
+        if (touch_hit(0x0009, 0x000B, &value, &index) == 0x03) return 0x00;
+        return 0x01;
+    }
+
+    return 0x01;
+}

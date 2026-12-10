@@ -377,7 +377,7 @@ arguments belong and the harness places them.
 
 `routines.json` itself is not in the repository any more: at 40 MB it was
 past what GitHub takes comfortably. `make routines.json` builds it from
-`hand_cases.json` -- the 4,902 hand-written cases, factored and compact,
+`hand_cases.json` -- the 5,929 hand-written cases, factored and compact,
 4.2 MB, the only copy of those -- and the 1,979 cases `tool/gen_cases.py`
 makes (eight minutes), through `tool/build_routines.py`. The result is case
 for case what the committed file held when the split was made. Edits to
@@ -6046,6 +6046,189 @@ that is correct in content. The audit is one line of Python -- group the
 cases by `(routine, seed, fill, original, steps)` and look for a group with
 more than one name in it -- and it now runs over every case added by hand.
 
+## 47. `module_link_owner_service`, and four lessons about the harness
+
+`H'246794` is reconstructed. It is `module_link_owner_service` in
+`app_module.c`, 483 instructions in the original, and it is the routine part
+45 named as the thing that holds the module link: the only code in the ROM
+that ever gives it back.
+
+### What it is
+
+`H'114DB9` holds the owner code -- which part of the machine is talking to
+the module. One pass goes:
+
+1. With nobody holding the link and bit 0 of `H'114D55` up, a message
+   waiting in `H'114D4E` appoints an owner: `H'07` becomes owner `H'0F`,
+   `H'01` and `H'03` become `H'04`, `H'00` becomes `H'1B`. Four of the
+   thirty-four owners are only ever reached this way.
+2. Four bytes can take the pass away: `H'114D62` at `H'0C` or more, or
+   `H'11B0A8`, `H'114D7B` or `H'114D69` up.
+3. The jump table at `H'24683E` -- thirty-four longwords on `owner - 1` --
+   picks one of twelve handlers.
+
+The table is mostly two answers. Ten owners go straight to the release at
+`H'2469FA`, and eight more only beep message `H'06`. Four matter:
+
+| owner | what it does |
+| --- | --- |
+| `H'05` | releases unless `H'11F4E7` and bit 2 of `input_flags` are both up; then **holds the link while `H'114D7E` is non-zero** |
+| `H'07` | releases, but only while `H'114D9F` is down |
+| `H'08` | the only owner whose teardown sends a message of its own |
+| `H'04`/`H'0F`/`H'1B` | the only handler that sends: takes bit 0 of `H'114D55` down, beeps, and if the link is quiet puts message 3 out |
+
+Owner `H'05` is the embroidery screen's, and what it does is correct:
+`H'114D7E` is `module_grid_fetch`'s step counter, and holding the link while
+the grid is still arriving is the point. Part 45 had this right from the
+disassembly; reconstructing it only confirmed it.
+
+Everything that is not a release falls into `H'246A0A`, which clears
+`H'11F535` and runs the message walk at `H'246A20` -- six steps on
+`H'114D86`, which is the byte `link_owner_waiting` tests for three because
+three is the step that waits. Step five fans out through a *second*
+thirty-four entry table at `H'246BC6`, where twenty owners have nothing to
+do and ten more share the out-of-range arm, so only four reach anything.
+Then the teardown at `H'246CBC` hands the link back, catches the screen up
+according to `H'114D8E`, and lets a claim that `link_claim` refused and left
+in `H'11F536` through -- which is how the next owner gets its turn without
+anybody polling.
+
+### Only two callees were new
+
+Thirteen of the fifteen routines it calls already had C. The two that did
+not are both small:
+
+* `H'2465F6` -- `module_double_beep`, two beeps of `H'32` with a
+  `link_delay(H'64)` between them, which is what owners `H'21` and `H'22`
+  get instead of a message.
+* `H'246D9A` -- the third of a trio on `H'114DA4`, next to
+  `message_state_clear` at `H'246D8C` and `message_state_set` at `H'246D7E`.
+  It is `message_state_get`, and it went into `app_screen.c` beside its two
+  neighbours rather than into `app_module.c` with the rest of this work.
+
+Part 45 said "four unnamed callees, of which two are its own tail and one is
+`rom_host_service`". That was a static count and it was close: the tail is
+`H'246A20`, `rom_host_service` is the thunk at `H'250AE8`, and of the rest
+`H'217A26` and `H'2403A2` turned out to be `module_box4_press` and
+`module_stitches_draw`, already written but with no case recording their
+addresses.
+
+### Two arms that cannot be reached
+
+Steps one and four of the walk each have an arm on `H'11B0A8`. Neither can
+run. A static scan finds exactly one caller for `H'246A20` -- `H'246A18`,
+the tail of this routine -- and this routine has already returned at its own
+`H'11B0A8` hold-off before it gets there. They are kept because they are in
+the original, and they are the only arms of either routine with no
+comparison case, for want of any way to drive them.
+
+### What it changed
+
+On the pair view, with the V1.48 module attached:
+
+| | before | after |
+| --- | --- | --- |
+| press box 1 on screen `H'13` | `H'13` -> `H'13` | `H'13` -> **`H'3E`** |
+
+Picking a pattern out of the grid now goes somewhere. Before, the press was
+seen -- it put twelve bytes on the wire -- and the screen stayed where it
+was. Now it moves to `H'3E`, and `H'3E` paints: it is the dialog that says
+
+> Drop the feed-dog / Free arm system: Do not connect hoop until processing
+> is completed and check button (layout 1) is pushed.
+
+which is the right screen for having just chosen a design. The framebuffer
+captured in the same pass as the press is still the grid, byte for byte --
+the dialog is drawn a pass later -- so the first screenshot taken after the
+press is misleading and the one to look at is the next.
+
+Wire traffic is unchanged at 87 out and 11,402 back. This routine fetches
+nothing; it only decides who may, and the grid was already arriving before
+it was written.
+
+`H'3E` is not where it stops, though it took a better probe to see that.
+`H'3E` is not a screen of the embroidery flow at all: it is the **generic
+message screen**. `message_show` switches to it and points `H'115D12` at the
+message's record, so the dialog is simply whichever message was asked for --
+in this case the one the owner-`H'05` walk puts up at step two, with
+`message_show(owner)`.
+
+Its one box acknowledges the message, and `message_wait_screen` -- already
+written, in `app_panel.c` -- takes it down, pops the screen and releases the
+link. Driven properly the whole sequence runs:
+
+| press | screen | `H'114D8E` | owner |
+| --- | --- | --- | --- |
+| pick a pattern | `H'13` | `02` | `05` |
+| pick again | `H'3E` | `02` | `05` |
+| acknowledge | `H'13` | `02` | `00` |
+| pick again | **`H'23`** | **`04`** | `00` |
+
+`H'23` is the sewing screen, and `H'114D8E` of `04` is the module sewing.
+The machine draws it: menu, colour, the two layout buttons, `M+` and `M-`.
+
+The acknowledgement is not a workaround, it is the machine. `module_busy`
+in state `02` reports busy while `H'114DB9` is non-zero, and the owner-`H'05`
+walk holds the link until its message is acknowledged -- so the first press
+after picking a pattern is *supposed* to be refused. The walker in
+`walk.dart` is depth-first and will not revisit a screen it has seen, so it
+pressed once, went back to `H'13` and declared the screen a dead end. It was
+the probe that was stuck, not the firmware.
+
+What is still missing is inside `H'23`: the design area is blank. That, and
+the eight stubs that run on every pass of both screens -- `H'246DAA`,
+`H'2484DE`, `H'249200`, `H'249126`, `H'247D42`, `H'246408`, `H'23CF56` and
+`H'249CB6` -- are where the next work is. `H'246DAA` is the one to look at
+first: it is the only one of the eight that takes a step pointer
+(`H'114D90`), which makes it the job's own state machine.
+
+### Sixty-eight cases, and four things the harness taught
+
+68 cases went into `hand_cases.json`: 3 for `message_state_get` and 65 for
+`module_link_owner_service`, which is the only way in -- the walk and the
+teardown are static and gcc inlines them, so every arm of both is driven by
+seeding `H'114DB9` and `H'114D86` and letting the dispatcher fall through.
+The first run was **49 passed, 19 failed**, and every failure was worth
+having.
+
+**One was a real bug.** Nine cases differed at `H'FFFEC1`. The disassembly
+reads `MOV.B @input_flags:24,R6L`, the listing substitutes the name, and
+when the C was written the address underneath it came out as `H'FFFEC4`.
+`input_flags` is `H'FFFEC1`. Part 45 of this file had it right; the typo was
+introduced transcribing from the README into the C, which is the one place
+nobody was checking. Owner `H'05` therefore tested the wrong register and
+released the link where it should have held it. **No amount of reading would
+have found this** -- the C looked exactly like the prose it came from.
+
+**Seventeen were a device the boot leaves differently.** `H'FFFFC7` is
+`P4DR`, and the beep drives it. The two images' boots leave its bit 0 at
+different values, so every case that beeps differed by one bit. The fix is
+the one the `embroidery_service` cases already needed for ITU1: state the
+register in the seed rather than inherit it.
+
+**Two were a case that could not run.** Both images spun for sixty million
+steps in `box5_draw`. `hang_profile.dart` put the whole of it in
+`mem_fill` under `draw_rect`, which said the rectangle was enormous. The
+reason took bisecting the seed, then the fill, and then every one of the 205
+entries of the fill base that the working `box5_draw` cases carry, one case
+per entry, until a single key fell out: `11B0BB:1`. A box is drawn from a
+table whose base is a pointer at `H'11B0BA`, and the image is a **full
+memory dump**, so after a boot that pointer holds whatever the real machine
+had -- nought. The table therefore lands in the vector table at `H'5A` and
+the rectangle runs from `H'2328` to `H'FFFE`.
+
+The trap inside the trap: filling `11B0B0:10` with nought, which is what I
+tried first, zeroes the pointer *too*, and is the same thing again. The spec
+does it in the right order -- zero the block, then write `H'0E2000` into the
+pointer a byte at a time, then zero the table so each box takes its
+already-in-that-state exit. Any new case that draws a box needs that
+prelude, and it is in the generator now with the reason beside it.
+
+**The fourth lesson is the audit from part 46, and it earned its keep.** It
+refused three duplicate cases before the first run: two owners that differed
+only in a byte I had not seeded, and a "teardown at `H'114D8E` nought" that
+was already the base. Three cases that would have passed and tested nothing.
+
 ## The tools
 
 Everything the comparison suite needs now lives in `tool/`, run from the
@@ -6102,3 +6285,1474 @@ The application reaches boot ROM routines through the low vector slots with
 result in `R6` — which is why those wrappers in `app.c` are assembly. The
 boot ROM's own shims translate in the other direction. See
 `../bootrom/README.md`.
+
+## 48. `module_job_step`, and a wall the harness cannot climb
+
+`H'246DAA` is the last of the routines that run unconditionally on every
+pass of the module screens, and the only one of the eight that takes an
+argument: a pointer to a step byte. The one caller passes `H'114D90`.
+
+83 instructions, and -- unusually -- no new callees. All five were already
+reconstructed: `module_colour_run` (`H'23D150`), `module_sew_step`
+(`H'23C6FE`), `module_run_fetch` (`H'242868`), `embroidery_panel_save`
+(`H'230EA8`) and `screen_switch` (`H'21F09E`). It is pure glue, which is
+exactly what made it worth doing and what made it hard to test.
+
+It is not a walk. Every arm puts the step byte back to nought before it
+leaves, so one call is one whole job: a "do it now" request rather than a
+state machine that advances. Three jobs are known:
+
+| step | what it does |
+| --- | --- |
+| `1` | one colour's run, and done |
+| `8` | `module_sew_step(1)`, then `module_run_fetch(1)`; if neither refuses, `H'114D72 = 1` and screen `H'15` |
+| `4` | the same two on `H'15`; then, only with the link quiet, the panel saved and screen `H'23` with six bytes |
+
+Anything else is dropped, with the step byte cleared just the same.
+
+### The absolute read and the pointer
+
+The guard reads `H'114D90` **by address**; the switch reads **through the
+pointer**. In the only caller they are the same byte, so every ordinary case
+passes whichever way round you write it. Five cases aim the pointer at
+`H'114D91` instead, which is the only way to tell the two reads apart.
+
+A step of nought skips the guard altogether, so a request can be made in the
+same pass that `H'11B0A8` or `H'11A177` would otherwise have held off.
+
+### Three arms that are read and not run
+
+`module_sew_step` answers "yes" only from its step nought, and step nought
+opens with `module_send_0B`, which sends message `H'0B` and then spins until
+`H'11F29E` comes back down. Only the SCI transmit interrupt lowers it, and
+`compare_routines` masks interrupts on purpose -- so the wait never ends.
+
+That is not a guess. Traced, both images stop in the boot ROM's host service,
+the original at `H'1090` and the rebuild at `H'10B2`. It is the same stop on
+both sides, so it hides no difference between them, but it does mean three
+arms are read and not run:
+
+* step eight with both allowing -- `H'114D72 = 1` and screen `H'15`
+* step four with the fetch refusing
+* step four with both allowing -- the panel saved, screen `H'23`, six bytes
+
+`module_run_fetch` sits behind the same wall, since it is only ever reached
+through that answer. 28 cases cover everything in front of it: both
+hold-offs, the pointer-versus-address pair, the colour run, both refusals,
+and eight steps it does not know. All 28 pass, and the full regression is
+6,977 passed, 0 failed with the three pinned differences exactly as pinned.
+
+### It changes nothing yet, and that is the finding
+
+The flow still runs the same: `H'12` to `H'13`, pick, acknowledge, pick,
+`H'23`. `H'114D90` stays at nought throughout, so every one of the ~3,100
+calls a screen-full of cycles makes takes the step-nought arm and returns.
+
+The byte is written in one place only -- screen `H'4C`'s press,
+`module_menu_screen`, which sets it to 1, 4 or 8 -- and `H'4C` is reached
+from one place only, `module_fault_report`, when the module sends code
+`H'80`, `H'81`, `H'82` or `H'84`. That routine ignores every code unless
+`H'114D8E` is `04`, `08`, `09`, or `07` for code `H'83`. So this routine is
+correct, verified and dormant: it is the handler for the module reporting a
+fault mid-job, and nothing has yet asked it to do anything.
+
+## 49. `host_takeover_step`, and a routine that was never about the module
+
+`H'2484DE` was in the module stub block and is not a module routine at all.
+It is the handshake that hands the whole machine to a host on the serial
+link -- the service tool -- and it is the reason it has two call sites where
+the others have one.
+
+64 instructions, one real callee, and that callee already written:
+`service_dispatch` (`H'20BC9A`), the machine's own service loop.
+
+`H'11F547` walks it and `H'11F548` is the host's half of it. The pair was
+already half-known: part 30 records that `press_host_box` treats both bytes
+holding `H'CA` as "a press is arriving down the link, with the box number in
+`H'11F549`, instead of off the glass". This routine is how they get there.
+
+| `H'11F547` | with `H'11F548` agreed | what happens |
+| --- | --- | --- |
+| `AC` | yes | state `H'11`, screen `H'17`, and on to `AD` |
+| `AD` | yes | on to `CA`; the host now has the glass |
+| `CA` | — | in state `H'11`, the service loop run from in here until the host lets go |
+| anything else | — | both bytes cleared |
+
+At every step a value other than `H'CA` in `H'11F548` means the host is not
+really there, and both bytes are cleared. The `H'11B0A8` test on the first
+two steps holds the walk off while a screen is still being laid out, so the
+switch to `H'17` cannot land in the middle of someone else's paint.
+
+### Why two call sites
+
+One is in the every-pass block; the other is on the path where the module
+has not answered the identity exchange yet. A host must be able to take over
+a machine with no module on the end of it at all -- which is exactly what a
+service tool is for, and the detail that says what this routine is.
+
+### One arm read and not run
+
+The `CA` arm does not return. `do { service_dispatch(); } while (H'11F547 !=
+0)` is the machine's whole main loop, run from inside this routine, and only
+the host -- writing down the serial link -- puts `H'11F547` back to nought.
+`compare_routines` masks interrupts, so the SCI never delivers that write
+and the loop never ends, in either image. Same non-return on both sides, so
+it hides no difference, but it cannot be a case. The same wall as the three
+arms in part 48, and for the same reason.
+
+28 cases cover everything else: both hold-offs, every disagreement on
+`H'11F548`, both halves of the handshake, the give-back, and eleven values
+that are not steps. All 28 pass. Full regression 7,005 passed, 0 failed,
+with the three pinned differences exactly as pinned.
+
+The embroidery flow is unchanged by it, as it should be: `H'11F547` is
+nought unless a host is asking, so every pass takes the first line and
+returns. What changed is that the stub block is now 24 routines, and one
+of the eight that run on every pass of the module screens turns out not to
+belong to the module story at all.
+
+## 50. The last of the every-pass block, and a service display
+
+`H'249126`, `H'249200` and `H'249CB6` are three of the eight that run on
+every pass of the module screens. Taken together they came to five
+routines, because two small helpers underneath them had no C either --
+`H'231F14` and `H'239FAA` -- and everything else they call was already
+written, the whole arrow family included.
+
+| address | name | instructions |
+| --- | --- | --- |
+| `H'231F14` | `number_text_draw` | 28 |
+| `H'239FAA` | `module_halftone_box` | 38 |
+| `H'249126` | `module_send_runtime` | 54 |
+| `H'249200` | `module_link_debug_overlay` | 443 |
+| `H'249CB6` | `module_arrow_service` | 55 |
+
+### `module_send_runtime`: the module's share of the hours
+
+`sew_counters_tick` keeps two counts of the same thing. `H'11A6E0` is the
+machine's own, and `H'11A6DC` is the same count gated on bit 0 of
+`H'FFFEC4` -- so it only runs while a module is really there. This routine
+is what hands the second one over and puts it back to nought, so the module
+can keep its own lifetime total.
+
+Eight things have to be true first and they are strict: the link quiet by
+the long test, nothing in `H'114D7C` or `H'114D72`, at least five counted,
+the state at `H'04`, `H'FFFEC0` at `H'04` or `H'06`, `H'FFFEC6` at nought
+and `H'114D62` at `H'0C`. Message `H'0D` sub-code `H'02` carries it.
+
+### `module_link_debug_overlay`: 443 instructions nobody was meant to see
+
+The big one is a service display. Bits 6 and 7 of key bank nought held
+together latch it on -- `H'11F4FC` goes up, and **nothing in this routine
+ever puts it down again**, so once asked for it stays for the rest of the
+run. `H'11F502` remembers the chord from last pass so that letting go
+forces one last redraw. None of the three bytes is touched anywhere else in
+the firmware.
+
+With it on, a black column from `H'CC,H'2D` to `H'EA,H'EA` carries fourteen
+numbers, `H'0C` apart, with a gap of `H'05` before the eighth, the twelfth
+and the fourteenth -- four groups:
+
+`H'114D4C` `H'114D4D` `H'114D4F` `H'114D50` `H'114D51` `H'114D54` `H'114D58`
+· `H'11A641` `H'11A63B` `H'11A63C` `H'11A640`
+· `H'11A41D[H'12 × H'11A660]` `H'11A660`
+· `H'1040B2`
+
+It redraws only when the word at `H'114D4C` changes, and only while some bit
+of it other than **bit 8** is up. The fifteen `BTST`s step over bit 0 of the
+high half and test the other fifteen, which is why the C says `& 0xFEFF`
+rather than `!= 0`. One case seeds exactly that bit and nothing else, and
+it is the case that would have caught the test written the easy way.
+
+The six layout words are written out to RAM and read back rather than kept
+in registers, which is why they appear as named addresses in the C and not
+as constants.
+
+### `module_arrow_service`, and a helper that greys one box
+
+Bits 7 and 6 of `H'114D4F` are "this arrow needs repainting", and which
+pair they mean depends on the state: at `H'04` back-2 and forward-3, at
+`H'05` back-1 and forward-2. The argument is nought every time, so it only
+ever un-lights.
+
+The `H'04` back arrow carries one extra thing: `H'114D89` plus one rendered
+into a four-byte scratch on the stack, **cut to two characters** by putting
+nought in the third, and drawn at the top only if `H'114D91` says so. Two
+cases pin that truncation, one with the count at `H'62` and one at `H'FF`.
+
+`module_halftone_box` is the forward arrow's companion: every other pixel in
+`x H'CB..H'E1`, `y H'12..H'22` put to colour nought with the offset flipping
+each row -- the checkerboard that greys a box out. Nothing about it is a
+parameter, so it greys that one box and no other. Because `plot_pixel` is
+read-modify-write -- four pixels to a byte, two bits each -- every case
+here fills the frame buffer first; the two boots are never at the same
+point, and trusting it would have made every pixel a difference that says
+nothing.
+
+### Verification
+
+57 cases: eleven for `number_text_draw` including both signs and the
+extremes, four for the half-tone over four different backgrounds, fifteen
+walking `module_send_runtime`'s eight-deep guard one break at a time,
+fourteen for the overlay's chord and latch and change test, and thirteen
+for the arrow flags. All 57 pass.
+
+## 51. The last two, and what a stub costs downstream
+
+`H'247D42` and `H'246408` were the last two module stubs that ran on every
+pass. Between them they needed five routines, because three underneath had
+no C either -- and everything else they call was already written, which is
+what twenty-odd reconstructions buys you.
+
+| address | name | instructions |
+| --- | --- | --- |
+| `H'230F40` | `module_labels_brief` | 87 |
+| `H'23107C` | `module_labels_full` | 149 |
+| `H'23C248` | `module_card_refresh` | 53 |
+| `H'246408` | `module_card_change_service` | 97 |
+| `H'247D42` | `module_screen_request` | 245 |
+
+### The card bit, and an edge detector
+
+Bit 0 of `H'114D51` is the module's card bit -- `rx_msg_09` is what raises
+it, and `module_link_lost` already described it as "what was attached".
+`H'11F59A` holds what that bit was last pass, and `module_card_change_service`
+ends by writing this pass's value there, so the two arms in its middle are
+a **rising edge** and a **falling edge**. What a change means depends on the
+state: at `H'07` it re-measures a hoop corner or refreshes the card; at
+`H'04` and `H'05` nothing is done now, only `H'114DAC` raised to say it
+happened; anywhere else the machine goes back to the settings screen.
+
+That last arm is why `H'114DAC` exists: a card swapped while the sewing
+screen was up is remembered and acted on when the screen changes.
+
+### `module_screen_request`: a request byte, not a state
+
+`H'114D72` is not a state -- it is a request, a number left by whatever
+finished saying which screen is wanted next. This serves it, sets
+`H'114D8E` to the state that goes with it, lays the screen out, and puts
+`H'114D72` back to nought. `H'11F302` then holds it off for `H'7D` passes.
+
+| `H'114D72` | state | what is laid out |
+| --- | --- | --- |
+| `1`, `4` | `H'08` | brief labels, box from `H'11A25F`, hoop pictures, stitches |
+| `2` | `H'09` | full labels, hoop pictures, stitches |
+| `3` | `H'04` | counters cleared and box `H'0A` greyed, or just a blink |
+| `5` | `H'04` | colours picture, minutes, box five, percent, two arrows |
+| `6`, `H'3E`, `H'3F` | `H'07` | the area restored and box three greyed |
+| `H'2D` | `H'05` | sizes, minutes, the other two arrows, the colour bitmap |
+
+A request it does not know is **left alone, not even cleared**, so it stays
+until something else takes it away.
+
+Arms `1` and `4` carry a second main loop inside them: with no message
+waiting and `H'1040BA` between one and three, the whole machine --
+`module_run_step`, the owner service, the keys, the screens, the tick and
+the host -- is run from in here until `module_run_step` says it is done.
+
+### What a stub costs downstream
+
+The `6`/`H'3E`/`H'3F` arm has **no cases**, and the reason is worth
+recording: it calls `H'23BDFE`, which is still a stub. The rebuild would
+run an empty function where the original runs a whole routine, so any case
+would fail for a reason that has nothing to do with `module_screen_request`.
+A stub does not only lose its own coverage -- it takes a slice out of every
+routine above it.
+
+`module_card_refresh` has no cases of its own either, and neither do the
+two arms that reach it. It sends message `H'03` sub-code `H'06` and then
+waits for the SCI, the same wall as parts 48 and 49. Both arms that call it
+are read and not run. The two measure routines next to them *can* be run:
+each has an early return on `H'1040B1`, seeded to one and to four, which
+reaches the arm without reaching the wait.
+
+### Verification
+
+56 cases: nine for the two label lay-outs including the first-time path
+that puts bit 4 up instead of drawing, twenty-two walking the card-change
+edges and the tail, and twenty-five for the request dispatcher including
+both boundaries of the range it does not take. All 56 pass.
+
+Nineteen stubs are left, down from twenty-six when this run of work
+started, and none of them now runs on every pass of the module screens.
+
+## 52. The stub that was costing coverage upstream
+
+Part 51 ended by naming `H'23BDFE` as the one remaining stub that took a
+slice out of an already-reconstructed routine. It is `module_load_step`,
+and it needed only **one** routine under it that had no C -- `H'23BD8A`,
+now `module_send_0A`. Everything else it calls was already written: of the
+eighteen call targets in it, seventeen were already C functions.
+That is what twenty-odd reconstructions in a row buys. The first of these
+needed five routines to land one; this one needed two.
+
+| address | name | instructions |
+| --- | --- | --- |
+| `H'23BD8A` | `module_send_0A` | 33 |
+| `H'23BDFE` | `module_load_step` | 283 |
+
+### Ten steps, one per pass
+
+`H'1040B4` is the step byte, and nought means nothing is happening -- which
+is why both `module_is_idle` and `module_busy` read it. Each call runs one
+step and moves the byte on, so the sequence takes ten passes of the service
+loop at `H'235804`, which runs it only while the byte is not nought. The
+one place that starts it from nought is `module_screen_request`'s
+`H'06` / `H'3E` / `H'3F` arm, calling straight in.
+
+| step | what it does |
+| --- | --- |
+| `0` | the step byte moved on, `H'1040B9` cleared |
+| `1` | `module_fetch_step` |
+| `2` | state `H'07`, then `module_hoop_check` |
+| `3` | the run control asked; `H'01` in `H'11A617` if it says yes |
+| `4` | the bar run up to a hundred from where it stands, if past fifty |
+| `5` | the module told, the card refreshed, a corner measured |
+| `6` | the speed shown, held until `H'1040B6` is nought |
+| `7` | the bar drawn once more |
+| `8` | bit 14 of `H'114D4C` down, message 3 with `H'09` |
+| `>8` | the stitches drawn, the area saved, the link handed back |
+
+Steps `1` and `2` are the odd ones: each hands `&H'1040B4` to a routine
+that advances it itself, so the machine is driven on from *inside* those
+steps rather than by the tail. `module_fetch_step` walks nine states of
+its own through that same byte.
+
+Every step but the last ends on `module_panel_blink(1)` -- the box blinks
+for as long as the sequence runs. The last step calls it with nought
+instead, and `return`s before the tail, which is how the blinking stops.
+
+### What is and is not covered
+
+**39 cases, all passing.** Steps `0`, `1`, `2`, `3`, `4`, `6`, `7`, `8` and
+the finish, with both sides of every branch in them: the link busy and
+quiet, the bar below fifty, at fifty, at a hundred and past it, bit 3 of
+`H'114D52` up and down, `H'1040BA` inside the range and at both its edges
+and just past, `H'11F4E7` set so the link is claimed twice, and the step
+byte at `H'09`, `H'0A` and `H'FF` to show the finish takes anything past
+eight.
+
+**Step `5` has no cases**, and neither does `module_send_0A`. Both run into
+the wall from parts 48 to 51: `module_send_0A` sends message 3 with
+sub-code `H'0A` and then waits for the link to go quiet, and
+`link_send_start` is what makes it busy, so only the SCI transmit interrupt
+can end that wait -- and the harness masks interrupts on purpose. Step `5`
+opens with that routine and then calls `module_card_refresh`, which has the
+same shape. Read and not run, like the others.
+
+What `H'0A` means to the module is **not known from this side**. The name
+says the sub-code and nothing more, which is the honest thing to call it.
+
+### The arm that came back
+
+Reconstructing this gave `module_screen_request`'s `H'06` / `H'3E` / `H'3F`
+arm back: it called this stub, so while this was empty the rebuild would
+have run nothing where the original runs a whole sequence, and no case
+could have told the two apart for any reason to do with that arm. That is
+the shape of the cost -- a stub does not only lose its own coverage.
+
+Eighteen stubs are left.
+
+## 53. The one that ran on every pass
+
+`H'23CF56` was the only stub the service loop called with **nothing gating
+the call**: at `H'2358E2` there is no test in front of it at all. That made
+it the one worth taking next -- whatever it does was happening constantly
+on the running screen.
+
+It is `module_hoop_watch`, 100 instructions, and it is the first in this
+whole series to need **no new routines underneath it**. All four of its
+call targets -- `module_hoop_sewable`, `link_claim`, `module_box34_pick`
+and `module_start_step` -- were already written.
+
+### The gates are on the inside
+
+Nothing guards the call because all four guards live in the routine:
+`H'11F305`, `H'11B0A8`, `H'1040B4` and `H'114D72`. Any one of them set and
+it returns at once. Between them that is "the screen tick has the floor",
+"a pattern is being loaded" and "a screen has been asked for" -- it keeps
+out of the way of the other three machines rather than being kept out.
+
+Only state `H'07` interests it. **Any other state resets the lot**, so the
+ten-pass settle in `H'11F56A` is counted out afresh every time the ready
+screen comes up, and nothing here acts for the first ten passes.
+
+### Three steps, and the hoop is what moves them
+
+| `H'11F56C` | |
+| --- | --- |
+| `0` | hoop not sewable: the link claimed, `H'11` if the card is in and `H'18` if not, and `H'11F304` raised if `H'1040B5` says so. Sewable instead, and the step moves on. |
+| `1` | boxes three and four picked for whichever corner `H'1040B1` holds |
+| `2+` | the hoop watched, and the step put back to nought if it stops being sewable |
+
+`H'11F56D` and `H'11F56E` are what keep the two claims from being made
+twice over. The last arm of the tail clears both, so a hoop taken off and
+put back on claims again -- which is the behaviour you would want and not
+obviously what the code says until you notice which arm does the clearing.
+
+### Fully covered, for once
+
+**37 cases, all passing, and nothing excluded.** This is the first routine
+in parts 48 to 53 with no arm behind the SCI wall: `module_start_step`
+returns rather than waits when the link is busy, and nothing else here
+sends anything. All four gates, both ways out of the state test, the settle
+at ten and at one and a whole word wide, both routes through
+`module_hoop_sewable` and the failing one, every branch of both claims
+including the latch already up, both corners at step one, and all nine
+combinations the tail can take.
+
+Seventeen stubs are left, and none of them is called unconditionally.
+
+## 54. The biggest hole was the smallest routine
+
+Part 53 said the two candidates left were `H'23CF56`, the one called on
+every pass, and `H'232436`, "the largest at two thousand". `H'232436` is
+**fifty-nine instructions**, and it has exactly one callee, which was
+already written.
+
+The two thousand came from this repository's own measurement, and the
+comment that carried it said plainly what it was: *an upper bound, because
+a routine is measured to the next call target above it rather than traced*.
+Nothing above `H'232436` is called from anywhere, so the bound ran on for
+two thousand instructions of code belonging to other routines. It was out
+by a factor of thirty-five. The number was never wrong -- it was an upper
+bound and it bounded -- but it was read as an estimate for three parts of
+this document, including the paragraph recommending which to do next.
+
+### What it actually does
+
+It is `module_send_allowed`, and it builds nothing.
+
+The service loop at `H'235738` has a message asked for in `H'114D5E` and
+the link quiet, and asks this before sending. Nought means hold it back.
+All the routine does is run the hit test over a range of boxes and answer
+nought if the operator has a finger on one:
+
+| `H'114D8E` | boxes looked at |
+| --- | --- |
+| `H'08` | 5 to 7 |
+| `H'09` | 2 to 4, then 9 to `H'0B` |
+| anything else | none -- the answer is yes without looking |
+
+So the rule is: **a queued message waits while a finger is on one of the
+boxes of the screen it belongs to.** The press is handled here, on this
+pass, and the message goes out on the next one.
+
+It is not a pure question. `touch_hit` writes `H'11A19D` and `H'11A19E`,
+and through `hitbox_press` it can run a screen action outright -- asking
+costs the same as a press being handled, which is the point.
+
+### The comment that was wrong
+
+While this was a stub, app_service.c said it *"builds whatever `H'114D5E`
+asked for and says whether there is anything to send"*. It builds nothing
+and never reads `H'114D5E`. The stub's nought was still the right answer to
+return, but not for the stated reason: nought means "a box is being
+pressed", not "there is nothing to send". A stub that returns the safe
+value for the wrong reason reads as understood, which is worse than one
+that reads as unknown -- the old comment has been replaced rather than
+amended, and the wrong guess is recorded here instead.
+
+### Measuring the glass instead of computing it
+
+The cases need raw A/D readings that land in known boxes, and the arithmetic
+in `tool/touch_coords.dart` gives the wrong answer here: at the boot point
+these cases use, the calibration floats at `H'11A87E` are not the data-flash
+values that comment describes. A first set of cases was labelled from the
+computed coordinates and three labels were wrong -- one case called "box 12,
+in neither range" was box `H'0B`, which is in range, and passed with the
+opposite result to the one its name claimed.
+
+So the grid was **measured**: 2,352 throwaway cases calling `touch_hit`
+itself with one-box ranges over fourteen x readings and eight y readings,
+and the box that answers 3 is the box. What came back:
+
+|  | `y=11` | `y=25` | `y=38` | `y=48` | `y=60` |
+| --- | --- | --- | --- | --- | --- |
+| `x=0A` | 1 | 5 | 9 | `0D` | `11` |
+| `x=4A` | 2 | 6 | `0A` | `0E` | `12` |
+| `x=70` | 3 | 7 | `0B` | `0F` | `13` |
+| `x=9C` | 4 | 8 | `0C` | `10` | `14` |
+
+`x=05`, `x` at `C6` and above, `y=05` and `y=80` are off every box. Four
+columns, not the twelve the arithmetic predicted -- x is compressed into
+`H'0A` to `H'B8`.
+
+### A second thing the fill order will do to you
+
+Six cases then passed with the right answer for the wrong reason. `f003`,
+the shared fill, covers `H'11A160:40`, and the fill is applied **after** the
+seed -- so seeding `H'11A16F` or `H'11A19D` or the link bytes does nothing
+at all, and those six cases were silently duplicates of the plain hit.
+Anything inside a `fillBase` range has to go in the case's own fill, which
+is appended after it. The results are what caught it: a case named "the
+press is still down from the last screen" answering as though it were not.
+
+### Verification
+
+**42 cases, all passing, and every label checked against the measured
+result rather than against what the code was expected to do.** Both states
+and their four ranges, every box just outside each range on all four sides,
+nothing touched at all, pressed off the glass on three edges, the press
+swallowed after a screen change, `H'11A16F` taking the action route, and a
+host driving the link naming a box inside the range and outside it.
+
+One branch is deliberately not covered: the repeat-press arm of
+`hitbox_press`, where the value matches `H'11A19E` and the hold-off is still
+running. At the boot point these cases use the hold-off has never been
+started, so it always answers done and the press reads as fresh. That is
+`touch_hit`'s branch, not this routine's, and the `screen_touch` cases
+reach it.
+
+Sixteen stubs are left.
+
+## 55. The step the teardown could not get past
+
+`H'23E258` was one of the two stubs that did not fit the `EMB_STUB` macro,
+because it takes the address of a state byte and is expected to move it on.
+The note beside it said what that cost: *"the teardown relies on it to move
+H'114D81 on, so with it stubbed the first step of going away never
+completes."* That was right, and this part shows it costing exactly that.
+
+It is `module_leave_step`, 81 instructions, one callee (`link_send_start`),
+nothing new underneath it.
+
+### Three sub-steps inside one step
+
+State `H'FF` of the module service is "going away", three steps on
+`H'114D81`. This is step nought, and it has three sub-steps of its own in
+`H'11F573`:
+
+| `H'11F573` | |
+| --- | --- |
+| `0` | is the module in a state to be told anything? If not, `H'114D81` moves on with nothing said. If so, straight on to sub-step one on the same pass. |
+| `1` | message 3 with `H'30` in `H'11A61A`, once the link is quiet |
+| `2+` | the link waited on again, then `H'114D81` moves on |
+
+The test in sub-step nought is the same pair `module_can_talk` (`H'244D64`)
+makes: `H'FFFEC0` holding `H'04` or `H'06` -- which `pin_roles.dart` already
+names as the needle's stop position -- and bit 3 of `H'FFFEC1` taking it
+away again. It is written out rather than called, because `module_can_talk`
+also reads `H'114DB9` and hands the link to an owner on a refusal, and this
+does neither.
+
+So the rule is: **the module is told `H'30` on the way out only if it is in
+a state to hear it.** Step one of the teardown then sends `H'02`, the stop,
+either way.
+
+### Measured, not asserted
+
+The flow probe used in parts 51 to 54 only ever brings the module up, so it
+said "no change" here -- it never enters the teardown at all. Forcing
+`H'114D78` to `H'FF` and watching, on the image from part 54 and on this
+one:
+
+```
+  before (H'23E258 a stub)        after
+  pass 1: D78 FF  D81 00          pass 1: D78 EE  D81 00
+  pass 2: D78 FF  D81 00          -> reached H'EE
+  ...                             wire 122
+  pass 6: D78 FF  D81 00
+  wire 107
+```
+
+Thirty million cycles, six passes, `H'114D81` never leaving nought and
+nothing going out. Now it reaches `H'EE` on the first pass and fifteen more
+bytes go down the wire -- step one's stop message, which the teardown could
+never previously get to.
+
+### What the probe cannot show
+
+The arm where the message *does* go out is not in that run. `H'FFFEC0` is
+written from the needle sensor on every pass, so poking `H'04` into it does
+not survive: the probe printed it back at `H'00` by the end of the pass it
+was set in. Driving it properly means driving port B bits 0 to 2 and the
+latch at `H'080000`. The comparison cases reach that arm directly instead,
+which is what they are for -- the probe is for "does the machine behave
+differently", and it does.
+
+### Verification
+
+**26 cases, all passing, nothing excluded.** Eight needle codes that are not
+a stop position, both stop codes with bit 3 up and down, the fall-through
+from sub-step nought into the send on one pass, the send held by each of the
+four things `module_link_quiet` looks at, sub-steps two, three and `H'FF` on
+the same arm, and the step byte at nought, six, seven and `H'FF` to show it
+is added to and wraps.
+
+Nothing waits on the SCI here: the send is the last thing sub-step one does,
+and the waiting is sub-step two's job on a later pass. That is what makes
+the whole routine reachable, and it is worth noticing as a pattern -- the
+routines that split "send" and "wait" across passes are testable, and the
+ones that do both in a line are not.
+
+Fifteen stubs are left, and all fifteen now fit the macro: there are no
+hand-written stubs in app_service.c any more.
+
+## 56. The picture the module sends
+
+`H'23871C` is `module_design_bitmap`, 137 instructions. Its four call
+targets look like four new routines and are not: `H'20E154` is `plot_pixel`,
+already written, and `H'20046C`, `H'2006C8` and `H'200700` are `__mulsf3`,
+`__fixsfsi` and `__floatsisf` -- the soft-float runtime. Writing float
+arithmetic in C gets gcc's own copies, exactly as `touch_hit` already does.
+So: no new routines, for the third part running.
+
+### What the bit means
+
+The service loop calls it when bit 2 of `H'114D50` comes up: it clears the
+bit, puts the fixed three-way box up, draws this, and draws the hoop
+rectangle round it. The bit is set by the link. Sub-code 5 carries a block
+whose length is *the two bytes at `H'1040BC` multiplied together plus five*
+-- that is the header `H'1040BC` to `H'1040C0`, then the bitmap at
+`H'1040C1`. `H'1040BC` is the width **in bytes** and `H'1040BD` the height
+in rows; `module_state_clear` starts them at `H'14` and `H'96`, so a
+hundred and sixty pixels across by a hundred and fifty down.
+
+One bit to a pixel, high bit first, colour three for set and nought for
+clear. **It is not a blit** -- every pixel is a `plot_pixel` call, the clear
+ones included, so the whole rectangle is painted over whatever was beneath
+it. Twenty-four thousand calls at the size the module actually sends.
+
+### Where it goes
+
+The slot's own centre: the pair of words at `H'11A266` and `H'11A268` that
+`pattern_run_extent` already works in, sixteen bytes apart per slot, picked
+by `H'11A660`. Scaled by five times `H'0.076` and taken out from the same
+centre `module_hoop_outline` uses, x `H'73` and y `H'9E`, less half the
+bitmap. The y is negated -- the hoop's y counts the other way from the
+screen's.
+
+The scale is written `5.0f * k` and not the folded constant, because that
+is the order the original multiplies in: `cx * (5 * k)`, not `(cx * 5) * k`.
+Those are two different roundings and C would pick the second one from
+`cx * 5.0f * k`. It happens that both give the same answer here, but the
+cases could not tell you that in advance and the source should say what the
+original does.
+
+### Verification
+
+**29 cases, all passing, nothing excluded.** No rows, no columns, neither;
+one byte in all six patterns that matter including both end bits; two by
+three, one by eight and four by two so the row stride and the pixel counter
+are both exercised; eight positions for the centre including both far
+corners and one unit, which the scale rounds away to nothing; three slot
+indices plus a case with slot nought and slot one seeded differently to show
+which is read; the full `H'14` by `H'96` the module really sends, filled and
+empty; and three that run off the edges of the screen.
+
+The full-size case writes six thousand bytes, which is twenty-four thousand
+pixels at four to the byte -- the whole rectangle, as expected for something
+that plots the clear pixels too. The empty one writes nothing at all,
+because the buffer the cases fill is already nought and nought over nought
+is not a change.
+
+The flow probe says "no change" again, and this time correctly: bit 2 of
+`H'114D50` never comes up in it. The probe reaches the embroidery screen and
+sits there; it never gets the module to send a design.
+
+Fourteen stubs are left.
+
+## 57. The borrowed timer running out
+
+`H'23515A` is `link_timeout`, 28 instructions. Three callees, all three
+already written and all three its immediate neighbours in the ROM:
+`link_send_stop` at `H'23514A` just above it, `link_clear_11A612` at
+`H'2351C4` just below, and `link_send_start` at `H'2350AE`. It belongs with
+them, so it is in app_sci.c and not with the module code that calls it.
+
+### What the IMFA test in the service tail was for
+
+The tail of the module service loop has carried this line since part 21:
+
+> Bit 0 of `H'FFFF71` is IMFA of the ITU1 that state `H'03` borrowed
+
+`H'FFFF71` is ITU1's TSR. The timer is started on a frame -- bit 1 of TSTR
+at `H'FFFF60`, which `rx_frame_done` clears again when the frame completes
+-- so a compare match while it runs means **the module stopped partway
+through sending**. The service loop tests that flag at the end of every pass
+and comes here when it is up.
+
+What it does is put the link back to nothing:
+
+* the timer stopped and its count zeroed
+* both busy bytes, `H'11F2B6` and `H'11F29E`, cleared
+* the transmitter turned off and the line handed back to the receiver
+* bit 6 of `H'114D4C` raised, which is how a lost frame is recorded
+* the two busy bits of `H'114D50` down, and the two pending-message bytes
+  `H'114D5D` and `H'114D5E` cleared
+* the twelve bytes at `H'11A612` cleared
+* the three timer flags cleared the way the hardware wants -- read, then
+  write back with them off, which is what the `H'F8` is, and the same idiom
+  `itu1_return` already uses
+
+Then it asks again by sending message 7. **Unless message 9 is the one
+queued**, which is left alone and not sent -- nine is the only message that
+survives a timeout.
+
+### Two cases that prove a negative
+
+`link_send_start` raises a different "busy" bit depending on which message
+is queued: bit 0 for message 3, bit 1 for 1 and 4, bit 5 for `H'0D`. None of
+those can happen from here, because `H'11F2A1` has already been set to 7 by
+the time it is called. Two cases queue message 3 with `H'11A616` clear and
+message `H'0D` with `H'11F2A2` set -- the two conditions that would raise a
+bit if the message had survived -- and neither bit appears.
+
+A third case seeds `H'11F29E` set. That one is a negative too: the byte is
+cleared before the send, so `link_send_start` always sees nought and always
+raises it again. It writes one byte fewer than the others for exactly that
+reason, because the value ends where it started.
+
+### Verification
+
+**22 cases, all passing, nothing excluded.** Nine queued messages replaced
+by 7 and one left alone, both busy bits of `H'114D50` separately and
+together and the other six left untouched, bit 6 of `H'114D4C` already up
+and the rest of the word untouched, both pending-message bytes, both busy
+bytes, and the two negatives above.
+
+Thirteen stubs are left.
+
+## 58. The five pattern jobs
+
+`H'23E476` is `module_job_dispatch`, and it is the largest piece of this
+whole reconstruction: **fifteen routines, about 2,330 instructions.** The
+dispatcher itself is fifty of them.
+
+That figure is a traced call graph, not a bound. Part 54 recorded getting
+this exactly wrong the other way -- `H'232436` was listed at two thousand
+instructions and turned out to be fifty-nine, because the measurement ran
+on through code belonging to other routines. This one was measured by
+walking the calls and following each routine to its own return, which is why
+it can be trusted where the old per-stub numbers could not.
+
+### What the word at H'11A63A is
+
+A word of requests. The bits are tested in order and the first one up wins,
+so it is a priority and not a queue:
+
+| bit | job | what it does |
+| --- | --- | --- |
+| 0 | `module_pattern_save_step` | add a pattern, or save the one in hand |
+| 1 | `module_pattern_load_step` | read one out of the stream and show it |
+| 2 | `module_pattern_delete_step` | take one out |
+| 3 | `module_pattern_clear_step` | empty everything |
+| 5 | `module_run_fetch(1)` | fetch a whole run, already written |
+
+**Bit 4 is never tested.** A word with only bit 4 up falls through to the
+bottom arm, which clears the word -- so it is not a job that waits, it is a
+request that gets thrown away. Bit 15 goes the same way, which matters
+because `module_send_sub` raises bit 15 itself while a send is out.
+
+All five jobs keep their state in the **same byte**, `H'11A63D`. That is why
+the priority matters: two jobs asked for at once would walk each other's
+steps. `module_run_fetch`'s own comment, written back in part 23, already
+said it walked `H'11A63D` -- this is where that turns out to be a shared
+counter rather than its own.
+
+The panel box is blinked on at the top of every pass and off again after the
+job runs, but only when `H'11A63A` has gone to nought in the meantime. A job
+still in progress leaves the box lit.
+
+### The fifteen
+
+Two of the dispatcher's six call targets were already written --
+`H'2498BE` is `module_panel_blink` and `H'242868` is `module_run_fetch`. The
+other four opened up a subtree of eleven more beneath them.
+
+| | | |
+| --- | --- | --- |
+| `H'241732` | `module_slot_mark` | 45 |
+| `H'2401DA` | `module_send_sub` | 54 |
+| `H'24011C` | `pattern_record_delete` | 65 |
+| `H'24029E` | `module_send_sub_slot` | 74 |
+| `H'2413AE` | `pattern_record_put` | 71 |
+| `H'23E742` | `module_slot_unchanged` | 82 |
+| `H'240016` | `module_block_load` | 85 |
+| `H'23FB10` | `module_pattern_labels` | 100 |
+| `H'23FC5C` | `module_block_store` | 114 |
+| `H'23FDAC` | `module_block_replace` | 201 |
+| `H'23EEA4` | `module_pattern_load_step` | 241 |
+| `H'23F216` | `module_pattern_delete_step` | 334 |
+| `H'23F680` | `module_pattern_clear_step` | 354 |
+| `H'23E85A` | `module_pattern_save_step` | 463 |
+| `H'23E476` | `module_job_dispatch` | 50 |
+
+### An alignment trap worth knowing about
+
+`pattern_record_delete` hung in the rebuild and not in the original, on
+every case that actually copied anything. The cause is worth recording
+because it will come up again:
+
+`pattern_record_at` takes an opaque `u8 *rec`, so gcc has to assume the
+`REG32` store to `rec + H'10` is aligned and emits one `mov.l`. A caller
+that puts its record on the stack at an ODD offset -- which gcc will happily
+do, because a `u8` array needs no alignment -- makes gcc split the matching
+*read* into four byte loads, while the H8 quietly drops bit 0 of the
+`mov.l`. The write lands four bytes lower than the read, the pointer comes
+back as rubbish, and the copy loop never ends.
+
+The original has its three records at `H'00`, `H'16` and `H'2C` of its frame
+-- all even. So the fix is not a workaround but a match: the records are
+declared `__attribute__((aligned(2)))`. Every routine here that puts a
+record on the stack does the same.
+
+`pattern_half_extent`, which has been in the tree since part 23, gets away
+with a bare `u8 rec[0x18]` because gcc happens to have put it at `SP+H'50`.
+That is luck, not design, and worth knowing if it ever moves.
+
+### A stale register that does not matter, and why
+
+`module_pattern_delete_step` tests whether the slot it just deleted was the
+last one, to decide whether to step `H'11A660` and `H'11A63F` back. It builds
+that test out of R5, whose high byte it only cleared *before* the shuffle
+loop -- and the loop leaves R5 holding the low word of its `H'11A42C` copy
+pointer, always `H'A4xx` or `H'A5xx`. So once the loop has run, the
+comparison can never be equal and both decrements are skipped.
+
+It would be easy to copy that faithfully and easy to ignore it, and both
+would be wrong without checking. It turns out not to matter: the loop only
+runs when the slot is below count less one, which is exactly when the
+comparison should be false anyway, and the one case where it should be true
+is the one case where the loop does not run and the high byte is still
+nought. So the straightforward C is right. The reason is written down in the
+source rather than left for the next person to re-derive.
+
+### Two shapes that keep recurring
+
+**Eight counter bytes in a crossed-over order.** `module_block_load` reads,
+and both store routines write, eight of the fourteen counter words at
+`H'11F2E4` in the order E4, E8, E6, EA, EE, F2, F0, F4 -- two pairs swapped.
+The stores use the LOW byte of each word (`H'11F2E5` and not `H'11F2E4`).
+Deliberate in the original and kept.
+
+**The record's byte 5 is padding.** `pattern_record_put` copies fifteen
+bytes -- 0 to 4 and then 6 to `H'0F` -- skipping byte 5, which sits between
+the five header bytes and the five words and holds nothing.
+
+### Verification
+
+**202 cases, all passing, nothing excluded.** Every state of every state
+machine, both arms of every refusal, the grow, shrink and no-move paths of
+the resize, the bitmap at its real `H'14` by `H'96`, all five dispatcher bits
+plus bit 4 alone and bit 15 alone, and the priority pairs.
+
+Two labels had to be corrected after the byte counts gave them away, both
+the same old trap:
+
+* A `10C27A:60` entry in the shared fill was wiping the stream the cases had
+  seeded, because **fill is applied after seed**. Three `clear_step` cases
+  were answering about an empty stream while claiming to be about a full
+  one. This is the third time that has caught something; it is written up in
+  part 54 and it still caught me.
+* A "bad kind byte" case was not reaching the bad byte at all. Slot nought
+  asks for record 1, whose walk never runs, so a bad byte at the head of the
+  stream is never read. It takes slot 2 -- record 3, two blocks walked --
+  for the test to mean anything. The case passed either way; the step count
+  being identical to its neighbour's is what gave it away.
+
+And one real bug, found by the cases rather than by reading: the bit 5 arm
+of the dispatcher was wired to `module_send_sub_slot` when the original
+calls `module_run_fetch(1)`. The argument is a word, not a byte, and I had
+read the wrong one of the six call targets.
+
+Twelve stubs are left.
+
+## 59. The colour boundary
+
+`H'239942` is `module_colour_step`, 144 instructions, with one new callee:
+`H'239B40`, `module_grid_copy`, 53 more. Everything else under it was
+already written.
+
+### What it finishes
+
+`module_page_back` and `module_page_on` -- the two keys that page the
+picking grid, written back in part 41 -- have a behaviour that has been sat
+in their comment since then without anything acting on it:
+
+> the colours are `H'1B` patterns apart, and if one falls inside the step the
+> page does not move at all -- instead `H'114D8C` is put on the boundary,
+> `H'114D87` says which way it was reached
+
+This is what `H'114D87` was for. The key stops dead on the boundary and
+leaves this routine to tell the module about the new colour, a pass at a
+time, and then to finish the page move the key never made.
+
+Six states in `H'114D87`, and the service loop only calls at all when it is
+not nought:
+
+| state | what happens |
+| --- | --- |
+| 1, 2 | which key it was, 1 forward and 2 back, kept as one or nought in `H'11F55D`; that direction's grid block copied in; the boundary turned into a sub-code. Then straight into state 3's body in the same pass. |
+| 3 | message 3 sent |
+| 4 | message 4 with `H'11F2A2` at 3 |
+| 5 | the box turned off, the paging key finished properly, `H'114D87` back to nought |
+| else | `H'114D87` to nought and nothing else |
+
+**State 3 waits on the short three-read quiet test; states 4 and 5 wait on
+the six-read one.** Three states of one routine, two different tests, and
+the difference is deliberate -- a case with only bit 1 of `H'114D50` up
+passes state 3 and is stopped by state 4.
+
+The box is blinked on at the end of states 1 to 4, and at the end of state 5
+only when the link was too busy to get on with it. The single path that turns
+the box off is the one that finishes the job.
+
+### Ten boundaries
+
+`H'114D8C` holds the boundary, and it maps to a sub-code in `H'11A61B`:
+
+```
+H'00 H'1B H'36 H'51 H'6C H'87 H'A2 H'BD H'D8 H'F3
+H'0C H'0D H'0E H'0F H'10 H'11 H'12 H'13 H'14 H'15
+```
+
+Ten values `H'1B` apart -- nought through nine times `H'1B`, and `H'F3` is
+the last multiple of twenty-seven that fits in a byte, which is why there
+are exactly ten. The original spells all ten out as separate comparisons,
+re-reading `H'114D8C` each time; nothing can change it in between, so the
+switch here is the same ten tests in the same order.
+
+**A value that is none of the ten leaves `H'11A61B` alone.** Seven cases
+check that, either side of every edge of the ladder.
+
+### Dead code kept
+
+`module_grid_copy` copies a constant `H'0D14` bytes, and still tests that
+count against a ceiling of `H'16F8` -- and would clamp it and raise bit 5 of
+`H'114D4C` if it were over. `H'0D14` is not over `H'16F8`, so the clamp and
+the bit never happen in this build.
+
+It is written out in the C anyway, because it is in the original and because
+the ceiling is the only thing that says what the destination buffer at
+`H'0E0200` can take. gcc folds it away where the original's compiler did
+not, so the two binaries still agree.
+
+### Verification
+
+**38 cases, all passing, nothing excluded.** Both arms of the copy and a
+case with the two source blocks swapped over to show they really are
+different blocks; all ten boundaries and seven values that are not; every
+state including three past the end; and the quiet tests separated by a case
+that bit 1 of `H'114D50` lets through and a case it stops.
+
+Eleven stubs are left.
+
+## 60. Four quiet tests in one routine
+
+`H'237A60` is `module_design_fetch`, 257 instructions, and it is the first
+round in a while with **no new callees at all** -- both of the routines it
+calls, `pattern_attr_bit3` and `link_send_start`, were already written.
+
+### What it asks for
+
+Seven states in `H'114D69`, one message a pass. The answers land in the
+three words the receive side fills in -- the width at `H'104CCE`, the height
+at `H'104D06` and the third at `H'104C96`, each indexed by twice the slot's
+pattern byte.
+
+| state | message |
+| --- | --- |
+| 1 | the three words cleared, `H'114D98` and `H'104040` with them, then message 1 |
+| 2 | message 3 with sub-code 4 |
+| 3 | message 4 with `H'11F2A2` at 2, and bit 1 of `H'114D50` raised |
+| 4 | message 4 with `H'11F2A2` at 1, bit 1 raised again |
+| 5 | the colour count out of `H'0FFE9C` into `H'114D8D`, then message 2 |
+| 6 | `H'114D98` cleared again, message 3 with `H'11A61A` at 1 |
+| 7 | no message: the two ceilings checked, `H'114D69` back to nought |
+
+State 1 clearing the words before asking is the point of state 1: a design
+whose answer never arrives reads as nothing rather than as the last one's.
+
+Bit 3 of the pattern's attribute byte abandons the whole sequence --
+`H'114D69` to nought on the spot, no message sent. The test is at the top,
+so it is re-asked every pass and can stop the sequence part-way through.
+Four cases enter at four different states with the bit up to show that.
+
+### The four tests
+
+This is the interesting thing about the routine, and it is why it is written
+up at this length for 257 instructions. The seven states do not all wait on
+the same link-quiet test. They use **four different ones**:
+
+| states | test |
+| --- | --- |
+| 1, 4 | the six-read `module_link_quiet`, `H'21` mask first |
+| 2 | a three-read on the **`H'22`** mask |
+| 3 | the three-read on `H'21` -- `link_idle3` |
+| 5, 6, 7 | the six-read with the masks **the other way round** |
+
+`H'21` is bits 0 and 5; `H'22` is bits 1 and 5. So bit 0 and bit 1 of
+`H'114D50` tell the masks apart, and the cases use them to do exactly that:
+
+```
+state 2, the three-read on H'22, bit 0 up   5 bytes written   -- sends
+state 2, the three-read on H'22, bit 1 up   0 bytes written   -- waits
+state 3, the three-read on H'21, bit 0 up   0 bytes written   -- waits
+state 3, the three-read on H'21, bit 1 up   5 bytes written   -- sends
+```
+
+Two states of one routine, one bit apart, opposite answers. That is not a
+guess about which mask each state uses; it is the behaviour.
+
+The two six-read forms are harder, because they ask the same question --
+both masks clear and both flag bytes nought -- and none of the six reads has
+a side effect. They are the same predicate and could have been one function.
+The **step counts** are what separate them:
+
+```
+state 1  (H'21 first)  bit 0 up  29 steps   bit 1 up  36 steps
+state 5  (H'22 first)  bit 0 up  44 steps   bit 1 up  37 steps
+```
+
+Failing on the first read is cheaper than failing on the fourth, so the
+cheaper bit says which mask is read first -- and the two states disagree.
+Both binaries show the same split, which is the only evidence that the
+distinction was ever in the ROM. That is why the reversed form is written
+out as its own helper rather than folded into `module_link_quiet`:
+collapsing them would be behaviour-neutral and would throw the evidence
+away.
+
+### Two smaller oddities
+
+**The state advances before the send in states 1 to 4 and after it in states
+5 and 6.** Written as it stands rather than tidied, because nothing here
+proves `link_send_start` does not look at `H'114D69`.
+
+**Bit 3 of `H'114D4F` in state 2 advances the state and sends nothing.** Not
+a wait and not a skip of the step -- the sequence moves on having said
+nothing, so state 2's message is optional in a way the other six are not.
+
+### The ceilings
+
+State 7 checks the width against `H'060E` and the height against `H'07D0` --
+1550 and 2000, which at a tenth of a millimetre each is 155 by 200, the
+stitchable field.
+
+A value over its ceiling is **not clamped to it** but thrown away to nought.
+Six cases sit on and either side of both ceilings; `H'060E` and `H'07D0`
+exactly are kept, one more than either is discarded.
+
+### Verification
+
+**71 cases, all passing, nothing excluded.** Every state including four that
+do nothing, all four quiet tests told apart by bit, both flag bytes failing
+each of the seven states, the attribute gate at four entry points, both arms
+of the `H'114D4F` bit, and three different slots to confirm the pattern-byte
+index.
+
+Ten stubs are left.
+
+## 61. The whole design at once
+
+`H'238318` is `module_preview_step`, 185 instructions, with one new callee:
+`H'2388D6`, `module_colour_overlay`, 206 more.
+
+### A sibling, not a new routine
+
+`module_colour_overlay` is `module_colour_bitmap` from part 23 with four
+changes, and the four changes are the whole point of it:
+
+| | `module_colour_bitmap` | `module_colour_overlay` |
+| --- | --- | --- |
+| first | `region_copy` to rub the panel out | nothing, so colours pile up |
+| label | none | the colour's own number |
+| colour | always 3 | depends on what was already there |
+| extent | none | the box at `H'11A62E` |
+
+Everything else is shared: the record walk, the sixteen-bit offset that
+wraps, the `H'114D49` limit and the `H'2000` bit it raises.
+
+The colour rule is the interesting one, and it is why `read_pixel` appears
+here and not in the sibling. An empty pixel takes 2. A pixel already down
+takes **nought** -- rubbing it back out -- but only from colour 2 onwards.
+Colours nought and one always write 2, so **the first two colours cannot
+erase each other.**
+
+That rule is easy to state and hard to prove, because each colour index
+selects a different record, so changing the index changes the geometry too.
+Four cases seed **four identical records** -- same size, same place, same
+bits -- so the index is the only thing that varies:
+
+```
+drawn as colour 0   140 bytes written
+drawn as colour 1   132 bytes written
+drawn as colour 2   134 bytes written
+drawn as colour 3   134 bytes written
+```
+
+Colours 2 and 3 agree exactly, which is the erase arm. Colour 1 differs from
+them, which is the arm that cannot erase. Colour 0 is colour 1 plus exactly
+eight bytes, which is the four words of the box being reset. Every one
+matches the ROM byte for byte.
+
+### The five states
+
+`H'114D7B` walks it, and the states are 1, 2, 3, 4 and -- a long way off --
+`H'14`:
+
+| state | what happens |
+| --- | --- |
+| 1 | `H'11F558` set to one, the colour counter `H'11F55A` to nought |
+| 2 | `H'11F558` counted down; the state moves on only at nought |
+| 3 | the panel wiped to an outlined box, bit 3 of `H'114D50` raised and bit 2 dropped, message 3 with `H'11A619` at 2 |
+| 4 | the colours, one a pass, and then the finish |
+| `H'14` | the panel fetched back out of the store and the single current colour drawn again |
+
+State 2 is a one-pass wait written as a countdown that could have been
+longer. Three cases exercise it with one tick, three ticks, and nought
+already in it -- which wraps, and is worth having on record.
+
+State 4 is the body. Bit 2 of `H'114D50` means the module's answer has
+arrived: a colour goes down and the counter steps. Bit 3 still up means the
+answer is not in yet, so it waits. Otherwise, with colours left, bit 2 is
+raised to ask for the next and the pass ends.
+
+### The finish, and the undo
+
+When the last colour is down, four things happen in a row:
+
+1. **The picture is stippled.** Every other pixel inside `H'2A`..`H'E5` by
+   `H'30`..`H'E5` is set to nought, the offset alternating by row -- a
+   checkerboard, which halftones the whole thing down.
+2. **The panel is copied OUT to the store** at `H'F1610`. Every other
+   `region_copy` in this part of the ROM goes the other way; this one is the
+   save.
+3. The label is put back to "1".
+4. The current colour's own outline is drawn over the top by the sibling
+   routine, the box blinked off, `H'114D7B` dropped.
+
+So what is left on screen is **the whole design greyed out with the one
+colour being worked on standing out of it** -- and state `H'14` is the undo
+that puts the plain panel back.
+
+The save and the undo show up plainly in the cases: finishing over a blank
+panel writes 33 bytes and finishing over a full one writes 18,407, at
+*identical* step counts, because the stipple runs either way and only the
+pixels it actually changes get counted.
+
+### Verification
+
+**46 cases, all passing, nothing excluded.** Every state including six past
+the end, both the wait arm and the ask arm of state 4, the finish reached
+three different ways, the undo, three hoop offsets including one whose shift
+goes negative, three empty records, and the four identical records that
+isolate the erase rule.
+
+Two cases pin the `H'114D49` limit by walking a deliberately huge record so
+the data lands either side of it: one starts a byte past the limit, so every
+byte is skipped and the `H'2000` bit goes up; the other straddles it, so two
+bytes draw and two are skipped.
+
+Nine stubs are left.
+
+## 62. The crosshair, and who reads the box
+
+`H'236F34` is `module_preview_cursor`, 312 instructions. Its subtree looked
+like seven routines and is one: the other six are the soft-float library
+this README named back in part 44 -- `H'20046C` multiply, `H'200530` divide,
+`H'2005FE` subtract, `H'2006C8` float-to-int, `H'20070C` unsigned
+int-to-float, and two helpers under them. That identification was made once
+and has now paid for itself three rounds running.
+
+### It reads the box
+
+Part 61 gave `module_colour_overlay` a bounding box at `H'11A62E` that it
+fills in as it draws and nothing then used. **This is its reader, and the
+only one.** The box turns a position in the design's own units into a place
+on the panel:
+
+```
+x = (H'88 - vx) + (box centre x - H'88) + 5
+      + (int)((box width  * H'11A636) / the pattern's H'104CCE word)
+```
+
+and the same for y with `H'8B`, `+3`, `H'11A638` and `H'104D06`. So
+`H'11A636` and `H'11A638` are where the needle is in design units, and the
+box -- the extent of the design as actually drawn -- is the scale that maps
+them onto the preview. The two halves are kept in `H'11A62A` and `H'11A62C`.
+
+The result is then clamped into the hoop: not below the origin, not above
+twice the hoop offset past it. Both clamps fire in the cases, and the
+coordinates in the case names are **computed by a model of the arithmetic in
+the generator rather than written by hand** -- which is how the labels can
+say "lands at (`H'CD`, `H'CB`) after clamping x high and y high" and be
+trusted.
+
+### Every conversion is unsigned
+
+All eight int-to-float calls are `H'20070C`, the **unsigned** one. So a box
+that came out inside-out, or a scale that went negative, is read as a large
+positive rather than as a negative. Written as `(float)(u32)` to keep that,
+and one case turns the box inside out to exercise it.
+
+Two more cases divide by nought -- the pattern's width or height word at
+zero -- which the soft-float divide answers with an infinity that
+`__fixsfsi` then converts. Both binaries do the same thing with it, which is
+worth having on record rather than assuming.
+
+### The blink
+
+`H'11F550` is a frame counter that runs 1 to `H'C9` and starts over. The
+crosshair is touched on exactly two of those counts:
+
+| count | what |
+| --- | --- |
+| `H'C8` | drawn, colour 3 |
+| `H'64` | drawn again in colour **nought**, which rubs it out |
+
+So it is lit for a hundred passes and dark for the next hundred and one, and
+every other pass falls straight through to the tail. The wrap test is
+**signed**, so a count that somehow got above `H'7FFF` is not reset -- two
+cases sit at `H'8000` and `H'FFFF` to pin that.
+
+### The patch under it
+
+The crosshair is twelve pixels each way, and the square under it is saved to
+`H'F6110` and put back on the way past; `H'11F4DC` and `H'11F4DE` are where
+it was last time. Two skips:
+
+* the restore is skipped when **either** old coordinate is nought, because
+  then nothing was ever saved;
+* both the save and the restore are skipped when the crosshair has not
+  moved.
+
+That second one is plain in the numbers -- drawing where it already was
+takes 3,719 steps and 34 bytes, against 23,176 and 211 for a move.
+
+### Three gates that skip the counter too
+
+`H'114D8E` must be 4 or 5, `H'114D99` must be nought, and bit 5 of
+`H'114D50` must be down. Failing any of the three returns before the
+counter is wound on, not just before the drawing -- so a blocked cursor does
+not quietly keep its blink phase advancing. Four cases enter with
+`H'114D8E` out of range and write nothing at all.
+
+### Verification
+
+**39 cases, all passing, nothing excluded.** Both ends of the `H'114D8E`
+range and four values outside it, all three gates, seven counter values that
+only run the tail, both crosshair counts, the wrap and both signed-negative
+counts, five box-and-scale combinations with the landing point derived
+rather than guessed, both divides by nought, the inside-out box, all four
+save/restore paths, and the tail with the link quiet and with each flag byte
+up.
+
+And that was the last of them. **No stubs are left.**
+
+## 63. The last eight
+
+Eight stubs were left, and they came out as thirteen routines and 1,358
+instructions. They are the end of the reconstruction: every call site in
+`app_service.c` now names a real routine, and the `EMB_STUB` macro that made
+the holes observable is gone with them.
+
+| stub | routine | instr | gated by |
+|---|---|---|---|
+| `H'243DDA` | `module_size_step` | 524 | `H'114D84` |
+| `H'2377C4` | `module_rewind_step` | 144 | bit 3 of `H'114D4F` |
+| `H'23A12E` | `module_picker_open_step` | 170 | `H'114D7F` |
+| `H'2375BE` | `module_handover_step` | 135 | the host-link flag |
+| `H'23737C` | `module_box_until_quiet` | 38 | `H'114DAE` |
+| `H'249E5C` | `module_nudge_hold` | 44 | `H'114DB0` |
+| `H'249F44` | `module_turn_hold` | 44 | `H'114DB3` |
+| `H'249EC6` | `module_rotate_hold` | 44 | `H'114DB5` |
+
+and under them `module_nudge_stop` (`H'237548`),
+`module_arrows_first_page` (`H'23A318`), `module_thumbs_redraw`
+(`H'23A670`), and in `app_sci.c` `link_receiver_reset` (`H'2379EE`) and
+`link_host_sync` (`H'2352BE`).
+
+### Two jump tables
+
+Both of the big ones dispatch through a table rather than a ladder, and both
+tables were read out of the ROM bytes and checked entry by entry.
+`H'2377C4` has eight states in `H'114D80` with its table at `H'2377EC`;
+`H'243DDA` has ten in `H'114D84` with its table at `H'243F9A`, indexed by
+the state *less one*.
+
+The difference that matters is what happens to a byte out of range. A ladder
+falls through to a default arm; a table does not. So state nought of the
+rewind, and anything past 7, returns having done nothing at all -- and in
+the size step, a byte of nought or past ten lands on the arm that drops
+`H'114D84` and `H'114DAB` and puts the box out. Nine cases enter past the
+end of each table to hold that down.
+
+### `touch_hit` cannot return nought
+
+The three key-hold routines -- nudge, turn and rotate -- are the same
+routine three times over with a different pair of bytes and a different box
+range. Each reads as
+
+```c
+if (touch_hit(lo, hi, &value, &index) != 0) {
+    held = (count >= 5) ? 1 : 0;
+} else {
+    stop();
+}
+if (index < lo || index > hi) stop();
+```
+
+and the `else` is dead. `touch_hit` returns `0x02` or `0x03` and nothing
+else: it ends either in `remote_hit`, which returns `0x02` on every refusal,
+or in `hitbox_press`, whose five returns are three `0x02` and two `0x03`.
+There is no path that yields nought. The arm is written anyway, because the
+original has it, but the real handling of "nothing was touched" is the
+second test, not the first.
+
+Which leads to the other half of it. `index` is only written when a box in
+range was found -- `remote_hit` returns `0x02` without touching it, and so
+does the not-touched arm of `touch_hit`. So the test that decides whether to
+stop reads an **uninitialised local** on exactly the passes where nothing
+was touched. It is harmless, and only because of an accident: the
+out-of-range arm does precisely what the dead not-touched arm would have
+done, and both are idempotent, so whichever way the garbage falls the
+routine does the right thing. It is still worth writing down, because it is
+not a reading of the code -- it is a property of what the code happens to
+call.
+
+### A routine that runs three of its states in one pass
+
+`module_handover_step` has six states in `H'114D9D`, and states nought, 1
+and 2 are not separate passes. State nought's five refusals -- the link
+quiet, `H'114D80` and `H'114D86` nought, `H'11A63A` empty -- end in setting
+`H'11F556` from whether a slot is selected and stepping the byte, and then
+the code *falls through* into state 1's body, and state 1's two arms both
+fall through into state 2's. So one call that enters with nought can leave
+with 3 in the byte, having cleared the slots and entered the stop sequence
+on the way. Two cases enter at nought, one with a slot and one without, and
+four more fail one gate each.
+
+### The size step's two arms
+
+`H'243DDA` is the largest single routine in the reconstruction and it is
+really two machines sharing a gate. `H'11A177` shuts the whole thing off.
+After that, screen 7 has three states reached by comparison and screens 8
+and 9 share the ten-state table.
+
+Screen 7's first state is a card test with an odd shape: bit 1 of `H'114D51`
+with `H'1040B1` not at one lets it straight through, and everything else
+falls to the same pair of conditions on `H'114D53` -- the top three bits
+reading `H'40` *and* bit 4 up. Nine cases walk it, including `H'40` with no
+bit 4 and `H'70` whose top bits are not `H'40`.
+
+Its second state is an animation on two counters, and the interesting part
+is that the second counter is only stepped on the nought pass. The state
+moves on when `H'11F598` is past 5, so the five is five full cycles of the
+fifteen boxes, not five passes.
+
+The one thing in the eight-and-nine arm worth singling out is state 1's
+detour. Only when `PAT_B(3)` reads 3, the sixteen bytes of the slot are
+copied onto the stack, the stitch settings are reset, the fit is tested, and
+the sixteen bytes are put **back** -- on both outcomes. So the reset is
+undone whichever way the test goes, and the copy exists only so the test can
+be made without keeping its effect. A design that does not fit also raises
+bit 4 of `H'11A641`.
+
+### A bridge, and a register two directions fight over
+
+`link_host_sync` is the strangest routine of the thirteen. It empties both
+serial ring buffers, puts an `'O'` on channel 1, and then relays: what
+arrives on channel 0 goes into the `H'0FFC1A` ring and out of channel 1,
+what arrives on channel 1 goes into the `H'0FFC8D` ring and out of channel
+0, each ring `H'6F` bytes wrapping past `H'6E`, an error on either channel
+costing the byte and putting a `'!'` on channel 1. It returns when both
+directions have carried `'T'`, `'r'`, `'M'`, `'E'` in order.
+
+Two things in it are not defensible, and both are written down in the source
+rather than tidied away. The byte it expects next is **one register shared
+by both directions**, set from one count by channel 0's arrivals and from
+the other by channel 1's, so the two directions overwrite each other's
+expectation and which sequence is really being matched depends on how the
+traffic interleaves. And the test for "the count is nought" is made against
+a register the routine never loads; written here as the comparison against
+nought it plainly means, because that is the only reading under which the
+sequence starts at all. There is also a two-byte local set to one and never
+read.
+
+### What could not be verified
+
+Four pieces, 330 instructions, cannot be reached by a case, and all four for
+the same reason: the harness masks interrupts on purpose, so anything that
+waits on serial hardware waits forever.
+
+* `module_handover_step`'s last arm sends message 6 and then spins on
+  `H'114D60` until the receive interrupt puts `H'FD` in it.
+* `link_receiver_reset` is only called from there, and calls the next one.
+* `link_host_sync` spins on serial status bits that only real traffic moves.
+* state 5 of `module_picker_open_step` sends and *then* calls
+  `module_thumbs_redraw`, which spins until the link goes quiet -- so the
+  send it just made is what stops it. Its four refusals are tested; the arm
+  it takes when the gate passes is not.
+
+The original hangs in all four exactly as the rebuild does, which is
+consistent but is not evidence. These are read-and-checked against the
+listing, not verified by comparison, and that distinction should stay
+attached to them.
+
+### The pointer that had to be seeded
+
+Two cases in the first batch failed in a way worth recording, because the
+failure was in the harness and not the code. `module_arrows_first_page` did
+not return **on either side**, and one key-hold case disagreed about
+`H'11A1A2`.
+
+`HITBOX_TABLE` is not an address, it is `REG32(0x11B0BA)` -- a pointer the
+screen setup leaves in RAM. Nothing had seeded it, so each side indexed
+whatever its own boot had left there, which is not the same byte in the two
+images because the app region differs. One side read a sane rectangle and
+the other read a rectangle wide enough that the drawing never finished.
+Seeding `H'11B0BA`, the origin at `H'11B0B2`/`H'11B0B4`, and a built table of
+`H'19` entries fixed all of it at once: 46 of 46.
+
+Any future case that reaches a box or a blit needs that table seeded. It is
+the second time a pointer-in-RAM has done this -- `H'11A660` was the first --
+and the pattern is the same: an address that looks like a constant in the
+source is a variable in the machine.
+
+### One real bug, caught by a case
+
+`module_rewind_step`'s state nought calls `H'23180C`, and the first draft
+called `module_go_stitch`. It is `module_go_sewing`.
+
+The two sit four lines apart under one comment that reads `H'231776`,
+`H'231794` and `H'23180C` -- three addresses heading the three functions
+that follow it, which is correct, and which I misread as three addresses for
+the first function. The family is six routines of the same shape, each
+setting `H'114D8E` and switching to one screen:
+
+| | `H'114D8E` | screen | |
+|---|---|---|---|
+| `H'231776` | 3 | `H'14` | `module_go_stitch` |
+| `H'231794` | 2 | `H'13` | `module_go_menu` |
+| `H'2317B2` | 8 | `H'15` | `module_to_screen_15` |
+| `H'2317D0` | `H'0C` | `H'4C` | `module_go_check` |
+| `H'2317EE` | `H'0E` | `H'49` | `module_go_report` |
+| `H'23180C` | 4 | `H'23` | `module_go_sewing` |
+
+The case said `H'114D8E` original `04`, rebuild `03`, and `H'11A169`
+original `23`, rebuild `14` -- which is the wrong member of the family named
+exactly. Six routines that differ only in two constants is the shape most
+likely to be got wrong and least likely to be noticed, and the only reason
+it was noticed is that something compared the two.
+
+### Verification
+
+**199 cases, all passing, nothing excluded**, taking the suite to
+**5,929 hand-written plus 1,979 generated = 7,908, all passing.**
+
+Both jump tables walked state by state with nine entries past the end of
+each; every gate of the size step's two arms including the three readings of
+`H'114D53` and the two of the card test; the animation at all four of its
+counter values; the fit-test detour with a hoop that fits and one that does
+not; the fall-through in the handover step entered at nought both with a
+slot and without, and each of its five refusals; the four link-quiet tests
+of the rewind step, including the two states that run on the two-read test
+after the gate that asked for them has been let go; all three key-hold
+routines at both ends of their box ranges, one box either side, no box at
+all, and with the remote path switched off so the touch panel is read; and
+five counter values around the five that decides a hold.
+
+Three of the thirteen routines, and one state of a fourth, are not among
+these. They are listed above.

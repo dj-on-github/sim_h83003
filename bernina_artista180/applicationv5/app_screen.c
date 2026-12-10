@@ -112,6 +112,14 @@ void message_state_set(void)
     REG8(0x114DA4UL) = 0x01;
 }
 
+/* H'246D9A. The third of the trio on H'114DA4: whether a message is
+ * showing, as nought or one rather than as the byte itself. Step three of
+ * the owner message walk is the only caller. */
+u8 message_state_get(void)
+{
+    return REG8(0x114DA4UL) != 0 ? 0x01 : 0x00;
+}
+
 /* H'21F40E. Remembers which screen is showing, in one of four slots, and
  * says a screen change has happened. */
 void screen_remember(u8 slot)
@@ -1792,4 +1800,23 @@ void screen_stack_clear(void)
 {
     REG8(0x0011A18BUL) = 0x00;
     REG8(0x0011A17CUL) = 0x00;
+}
+
+/* H'231F14. A number drawn as decimal text inside a box.
+ *
+ * The scratch string lives at H'11F2D6, and H'11F2DB -- its sixth byte --
+ * is put to nought before int_to_decimal writes, which is what ends the
+ * string whatever length the number turns out to be. Alignment H'02 and a
+ * gap of one, out of the font at H'119A66.
+ *
+ * The four corners come in on the stack and are passed straight through,
+ * so the caller decides where it lands; nothing here is fixed but the
+ * buffer, the font and the alignment.
+ */
+void number_text_draw(short v, u16 x0, u16 y0, u16 x1, u16 y1)
+{
+    REG8(0x0011F2DBUL) = 0x00;
+    int_to_decimal(v, (char *)0x0011F2D6UL);
+    text_draw((const char *)0x0011F2D6UL, x0, y0, x1, y1,
+              0x0001, 0x02, (const u8 *)0x00119A66UL);
 }

@@ -50,7 +50,7 @@ mergeapp: mergeapp.c
 	$(HOSTCC) $(HOSTCFLAGS) $< -o $@
 
 # The comparison spec is not committed (40 MB, and one past version was 60).
-# It is 4,902 hand-written cases, kept in hand_cases.json, plus 1,979 that
+# It is 5,929 hand-written cases, kept in hand_cases.json, plus 1,979 that
 # tool/gen_cases.py makes -- eight minutes' work, so this is not part of
 # `all`. Run it once after a fresh checkout, and again after editing
 # hand_cases.json or gen_cases.py.

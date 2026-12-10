@@ -7486,3 +7486,3928 @@ void module_grid_fetch(void)
         return;
     }
 }
+
+/* ---- who has the module link, and giving it back ----------------------
+ * H'246794 and the three routines under it: the owner dispatcher. This is
+ * the half of the embroidery screen that part 45 of the README traced the
+ * lock-up to, and it is the only thing in the ROM that lets the link go.
+ *
+ * H'114DB9 holds the owner code -- which part of the machine is talking to
+ * the module. A static scan of the whole code region finds seven writes to
+ * it: one in link_claim, and six in here.
+ *
+ * It calls thirteen routines that already had C, and two that did not:
+ * H'2465F6, the double beep below, and H'246D9A, which turned out to be the
+ * third of the trio on H'114DA4 and so went next to its two neighbours in
+ * app_screen.c rather than here.
+ */
+
+/* H'2465F6. Two beeps of the same length with a wait between them, which is
+ * what owners H'21 and H'22 get instead of a message. */
+static void module_double_beep(void)
+{
+    beep(0x0032, 0x0001, 0x01);
+    link_delay(0x0064);
+    beep(0x0032, 0x0001, 0x01);
+}
+
+/* H'246CBC. Not a routine of its own -- it is the label every arm of step
+ * five falls into -- but it is long enough to read better on its own.
+ *
+ * The link is handed back here: H'114D86 and H'114DB9 both to nought. Then
+ * H'114D8E decides what on the screen has to catch up with what the message
+ * did, and finally a claim that was refused while this owner held the link
+ * (link_claim leaves it in H'11F536) is let through, which is how the next
+ * owner gets its turn without anybody polling. */
+static void module_owner_teardown(void)
+{
+    REG8(0x00114D86UL) = 0x00;
+    REG8(0x00114DB9UL) = 0x00;
+
+    switch (REG8(0x00114D8EUL)) {
+    case 0x04:
+        box5_draw(REG8(0x00114D96UL));
+        pause_button_draw(REG8(0x0011F30EUL));
+        label_percent();
+        /* H'11F59E remembers that H'114D98 was up when the message began,
+         * and puts it back now the message has gone. */
+        if (REG8(0x0011F59EUL) != 0) REG8(0x00114D98UL) = 0x01;
+        module_panel_blink(0x00);
+        break;
+
+    case 0x08:
+        module_box4_press(
+            REG8(0x0011A25FUL + 0x10 * (u32)REG8(0x0011A660UL)));
+        module_stitches_draw();
+        REG8(0x00114D50UL) |= 0x10;
+        module_panel_blink(0x00);
+        break;
+
+    case 0x07:
+        REG8(0x0011F304UL) = 0x01;
+        module_panel_blink(0x00);
+        break;
+
+    case 0x06:
+        REG8(0x00114D99UL) = 0x00;
+        break;
+
+    default:
+        break;
+    }
+
+    message_state_clear();
+
+    if (REG8(0x0011F536UL) != 0) {
+        REG8(0x00114DB9UL) = REG8(0x0011F536UL);
+        REG8(0x0011F536UL) = 0x00;
+    }
+}
+
+/* H'246A20. The six steps of putting one message on the screen and taking
+ * it down again, walked by H'114D86 -- which is the byte link_owner_waiting
+ * tests for three, because three is the step that waits.
+ *
+ *   0  clears the message, starts the H'7D counter, and remembers in
+ *      H'11F59E whether H'114D98 was up
+ *   1  waits for the link to go quiet and for the counter to run out,
+ *      and H'11B0A8 puts the counter back the whole way
+ *   2  shows the message, one per owner
+ *   3  waits until the message really is showing
+ *   4  the same counter again, so the message stays up to be read
+ *   5  what this owner has to do now the message is done with, then the
+ *      teardown above
+ *
+ * H'114D98 is cleared at the top of every step from one on, not once -- the
+ * original does it four times over and so does this.
+ *
+ * The two H'11B0A8 arms, in steps one and four, cannot be reached. A static
+ * scan finds exactly one caller for this routine -- H'246A18, the tail of
+ * module_link_owner_service -- and that routine has already returned at its
+ * own H'11B0A8 hold-off before it gets there, so H'11B0A8 is nought at
+ * every entry. They are kept because they are in the original and because
+ * nothing stops a handler between the hold-off and here from setting it;
+ * they are the only arms of either routine with no comparison case, for
+ * want of any way to drive them. */
+static void module_owner_message_step(u8 owner)
+{
+    const u8 step = REG8(0x00114D86UL);
+
+    switch (step) {
+    case 0x00:
+        message_state_clear();
+        REG16(0x0011F59CUL) = 0x007D;
+        REG8(0x00114D86UL) = (u8)(REG8(0x00114D86UL) + 1);
+        if (REG8(0x00114D98UL) != 0) {
+            REG8(0x00114D98UL) = 0x00;
+            REG8(0x0011F59EUL) = 0x01;
+        } else {
+            REG8(0x0011F59EUL) = 0x00;
+        }
+        if (REG8(0x00114D8EUL) == 0x06) REG8(0x00114D99UL) = 0x01;
+        return;
+
+    case 0x01:
+        if (!module_link_quiet()) return;
+        if (REG16(0x0011F59CUL) != 0) {
+            REG16(0x0011F59CUL) = (u16)(REG16(0x0011F59CUL) - 1);
+            return;
+        }
+        if (REG8(0x0011B0A8UL) != 0) {
+            REG16(0x0011F59CUL) = 0x007D;
+            return;
+        }
+        REG16(0x0011F59CUL) = 0x007D;
+        REG8(0x00114D86UL) = (u8)(step + 1);
+        return;
+
+    case 0x02:
+        REG8(0x00114D98UL) = 0x00;
+        message_show(owner);
+        REG8(0x00114D86UL) = (u8)(REG8(0x00114D86UL) + 1);
+        return;
+
+    case 0x03:
+        REG8(0x00114D98UL) = 0x00;
+        if (message_state_get() != 0)
+            REG8(0x00114D86UL) = (u8)(REG8(0x00114D86UL) + 1);
+        return;
+
+    case 0x04:
+        REG8(0x00114D98UL) = 0x00;
+        if (REG16(0x0011F59CUL) != 0) {
+            REG16(0x0011F59CUL) = (u16)(REG16(0x0011F59CUL) - 1);
+            return;
+        }
+        if (REG8(0x0011B0A8UL) != 0) {
+            REG16(0x0011F59CUL) = 0x007D;
+            return;
+        }
+        REG8(0x00114D86UL) = (u8)(REG8(0x00114D86UL) + 1);
+        return;
+
+    case 0x05:
+        break;
+
+    default:
+        return;
+    }
+
+    REG8(0x00114D98UL) = 0x00;
+
+    /* A second jump table at H'246BC6, the same thirty-four owners as the
+     * first one. Twenty of them have nothing to do here and ten more share
+     * the out-of-range arm, which also has nothing to do, so only four
+     * owners reach anything at all. */
+    switch (owner) {
+    case 0x08:
+        /* The link has to be clear before this message can go, and this is
+         * the one place that spins on it rather than coming back next pass.
+         * rom_host_service is what moves the bytes. */
+        while (REG8(0x0011F29EUL) != 0 || REG8(0x0011F2B6UL) != 0)
+            rom_host_service();
+        REG16(0x00114D4CUL) &= (u16)~0x0020;
+        REG8(0x0011F2A1UL) = 0x07;
+        link_send_start();
+        break;
+
+    case 0x05:
+        REG8(0x0011F4E7UL) = 0x00;
+        if (REG8(0x00114DA1UL) == 0x01 && !(REG8(0x00114D51UL) & 0x01))
+            REG8(0x00114DACUL) = 0x01;
+        break;
+
+    case 0x10:
+        label_minutes(0);
+        break;
+
+    case 0x1E:
+        REG8(0x00114D52UL) = 0x00;
+        break;
+
+    default:
+        break;
+    }
+
+    module_owner_teardown();
+}
+
+/* H'246794. One pass of whoever has the module link.
+ *
+ * With nobody holding it and bit 0 of H'114D55 up, a message waiting in
+ * H'114D4E appoints an owner first -- H'07 becomes owner H'0F, H'01 and
+ * H'03 become H'04, H'00 becomes H'1B. Four of the thirty-four owners are
+ * only ever reached this way.
+ *
+ * Then four bytes can hold the whole thing off for this pass: a mode in
+ * H'114D62 of H'0C or more, and H'11B0A8, H'114D7B or H'114D69 up.
+ *
+ * The jump table at H'24683E is thirty-four longwords on owner - 1, and
+ * resolves to twelve handlers. Ten owners go straight to the release and
+ * eight more only beep message H'06, so the table is mostly one of two
+ * answers; the four that matter are H'05, H'07, H'08 and the H'04/H'0F/H'1B
+ * group, and an owner past H'22 releases like the ten.
+ *
+ * Owner H'05 is the one the embroidery screen waits on. It holds the link
+ * on purpose while H'114D7E is non-zero, because H'114D7E is the step
+ * counter of module_grid_fetch and the grid is still arriving. That is
+ * correct, and it is why a stubbed module_grid_fetch looked like a dead
+ * screen rather than like a missing routine: nothing here is wrong, it is
+ * just waiting for a counter that nobody was walking.
+ */
+void module_link_owner_service(void)
+{
+    u8 owner;
+
+    if (REG8(0x00114DB9UL) == 0 && (REG8(0x00114D55UL) & 0x01)) {
+        const u8 waiting = REG8(0x00114D4EUL);
+        if (waiting == 0x07)                        REG8(0x00114DB9UL) = 0x0F;
+        else if (waiting == 0x01 || waiting == 0x03) REG8(0x00114DB9UL) = 0x04;
+        else if (waiting == 0x00)                   REG8(0x00114DB9UL) = 0x1B;
+    }
+
+    owner = REG8(0x00114DB9UL);
+    if (owner == 0) return;
+    if (REG8(0x00114D62UL) >= 0x0C) return;
+    if (REG8(0x0011B0A8UL) != 0) return;
+    if (REG8(0x00114D7BUL) != 0) return;
+    if (REG8(0x00114D69UL) != 0) return;
+
+    switch (owner) {
+    case 0x08:                                      /* H'2468CA */
+    case 0x09: case 0x1C:                           /* H'246938 */
+    case 0x17: case 0x18: case 0x19:                /* H'2468C6 */
+        break;
+
+    case 0x1E:                                      /* H'2468CE */
+        if (REG8(0x00114D86UL) == 0) beep(0x07D0, 0x0001, 0x01);
+        break;
+
+    case 0x21: case 0x22:                           /* H'2468EE */
+        if (REG8(0x00114D86UL) == 0) module_double_beep();
+        break;
+
+    case 0x05:                                      /* H'2468FE */
+        if (REG8(0x00114D86UL) != 0) break;
+        if (REG8(0x0011F4E7UL) == 0) goto release;
+        /* Bit 2 of input_flags, which input_scan packs the digital inputs
+         * into. Which input it is has not been established, so it is not
+         * named here. */
+        if (!(REG8(0x00FFFEC1UL) & 0x04)) goto release;
+        if (REG8(0x00114D7EUL) != 0) return;  /* the grid is still coming */
+        message_beep(0x0003);
+        break;
+
+    case 0x1A:                                      /* H'24693C */
+        if (REG8(0x00114D86UL) == 0) message_beep(0x0007);
+        break;
+
+    case 0x01: case 0x02: case 0x03: case 0x0B:
+    case 0x0C: case 0x0E: case 0x11: case 0x1F:     /* H'246950 */
+        if (REG8(0x00114D86UL) == 0) message_beep(0x0006);
+        break;
+
+    case 0x10:                                      /* H'246964 */
+        if (REG8(0x00114D86UL) == 0) message_beep(0x0008);
+        break;
+
+    case 0x07:                                      /* H'246978 */
+        if (REG8(0x00114D86UL) != 0) break;
+        if (REG8(0x00114D9FUL) != 0) break;
+        goto release;
+
+    case 0x04: case 0x0F: case 0x1B:                /* H'24698C */
+        /* The only handler that sends anything itself. Bit 0 of H'114D55 is
+         * the message it was appointed for, and it is taken down here so the
+         * appointment does not happen again next pass. */
+        if (!(REG8(0x00114D55UL) & 0x01)) break;
+        REG8(0x00114D55UL) &= (u8)~0x01;
+        message_beep(0x0006);
+        REG8(0x00114DBAUL) = 0x01;
+        if (!module_link_quiet()) break;
+        REG8(0x0011F2A1UL) = 0x03;
+        REG8(0x0011A613UL) = 0x02;
+        link_send_start();
+        break;
+
+    default:                                        /* H'2469FA */
+        goto release;
+    }
+
+    /* H'246A0A. */
+    REG8(0x0011F535UL) = 0x00;
+    module_owner_message_step(REG8(0x00114DB9UL));
+    return;
+
+release:
+    REG8(0x00114DB9UL) = 0x00;
+    REG8(0x00114D86UL) = 0x00;
+}
+
+/* H'246DAA. The embroidery job's own state machine, and the last of the
+ * routines that run unconditionally on every pass of the module screens.
+ *
+ * It takes a pointer to its step byte, and the one caller passes H'114D90 --
+ * the byte screen H'4C's press sets to one, four or eight to say which job
+ * to run. Every arm puts the step back to nought before it leaves, so one
+ * pass is one whole job: this is a "do it now" request rather than a walk,
+ * and the three jobs it can be asked for are each a walk of their own that
+ * it kicks and watches.
+ *
+ * The guard is on the absolute byte and the switch is on the pointer, which
+ * in the only caller are the same byte. Both are kept as the original has
+ * them. A step of nought skips the guard altogether, so a request can be
+ * made in the same pass that H'11B0A8 or H'11A177 would have held off.
+ *
+ *   1  one colour's run (module_colour_run), and done
+ *   8  start a design: module_sew_step then module_run_fetch, both on 1,
+ *      and if neither refuses, ask for screen H'15
+ *   4  the same two on H'15, and then -- only with the link quiet -- the
+ *      panel saved and the sewing screen H'23 put up with the six bytes
+ *      that go with it
+ *
+ * In both 8 and 4, a non-zero answer from either step means "not yet" and
+ * the request is dropped rather than retried. The caller asks again by
+ * writing the step byte again.
+ */
+void module_job_step(u8 *step)
+{
+    if (REG8(0x00114D90UL) != 0) {
+        if (REG8(0x0011B0A8UL) != 0) return;
+        if (REG8(0x0011A177UL) != 0) return;
+    }
+
+    switch (*step) {
+    case 0x00:
+        return;
+
+    case 0x01:
+        module_colour_run();
+        break;
+
+    case 0x08:
+        if (module_sew_step(0x01) != 0) break;
+        if (module_run_fetch(0x0001) != 0) break;
+        REG8(0x00114D72UL) = 0x01;
+        screen_switch(0x15, 0x01, 0x00);
+        break;
+
+    case 0x04:
+        if (module_sew_step(0x15) != 0) break;
+        if (module_run_fetch(0x0015) != 0) break;
+        if (module_link_quiet()) {
+            embroidery_panel_save();
+            screen_switch(0x23, 0x01, 0x00);
+            REG8(0x00114D66UL) = 0x01;
+            REG8(0x00114D62UL) = 0x00;
+            REG8(0x00114D65UL) = 0x00;
+            REG8(0x00114D72UL) = 0x03;
+            REG8(0x00114D89UL) = 0x00;
+            REG8(0x00114D97UL) = 0x01;
+        }
+        break;
+
+    default:
+        break;
+    }
+
+    *step = 0x00;
+}
+
+/* ---- the three that run on every pass of the module screens -----------
+ * H'239FAA, H'249126, H'249200 and H'249CB6, and the number drawer under
+ * them. None of the four is on the path to sewing; three are upkeep and
+ * one is a service display that is normally invisible.
+ */
+
+/* H'239FAA. One fixed rectangle half-toned out: every other pixel in
+ * x H'CB..H'E1 and y H'12..H'22 put to colour nought, the offset flipping
+ * each row, which is the checkerboard that greys a box out.
+ *
+ * Nothing about it is a parameter -- the corners, the buffer and the
+ * colour are all built in -- so it greys that one box and no other.
+ */
+void module_halftone_box(void)
+{
+    u16 y;
+    u8  odd = 0x00;
+
+    for (y = 0x0012; y < 0x0023; y++) {
+        u16 x;
+
+        odd = (u8)(odd == 0x01 ? 0x00 : 0x01);
+        for (x = 0x00CB; x < 0x00E2; x += 2) {
+            plot_pixel((u16)(x + odd), y, 0x00040000UL, 0x00);
+        }
+    }
+}
+
+/* H'249126. The module's share of the running time handed over.
+ *
+ * sew_counters_tick keeps two counts of the same thing: H'11A6E0, which is
+ * the machine's own, and H'11A6DC, which only counts while bit 0 of
+ * H'FFFEC4 is up -- that is, only while a module is really there. This is
+ * what gives the second one to the module and puts it back to nought, so
+ * the module can keep its own lifetime total.
+ *
+ * Eight things have to be true first, and they are strict: the link quiet
+ * by the long test, nothing in H'114D7C or H'114D72, at least five counted,
+ * the state at H'04, H'FFFEC0 at H'04 or H'06, H'FFFEC6 at nought and
+ * H'114D62 at H'0C. Message H'0D with sub-code H'02 carries it, the long
+ * going into the send buffer at H'104C8A.
+ *
+ * Bit 5 of H'FFFEC4 goes up as it sends and H'114DAE after, which is what
+ * the pass after this one picks up.
+ */
+void module_send_runtime(void)
+{
+    if (module_link_quiet() == 0) return;
+    if (REG8(0x00114D7CUL) != 0) return;
+    if (REG8(0x00114D72UL) != 0) return;
+    if (REG32(0x0011A6DCUL) < 0x00000005UL) return;
+    if (REG8(0x00114D8EUL) != 0x04) return;
+    if (REG8(0x00FFFEC0UL) != 0x04 && REG8(0x00FFFEC0UL) != 0x06) return;
+    if (REG8(0x00FFFEC6UL) != 0) return;
+    if (REG8(0x00114D62UL) != 0x0C) return;
+
+    REG8(0x00FFFEC4UL) |= 0x20;
+    REG32(0x00104C8AUL) = REG32(0x0011A6DCUL);
+    REG8(0x0011F2A1UL) = 0x0D;
+    REG8(0x0011F2A2UL) = 0x02;
+    link_send_start();
+    REG32(0x0011A6DCUL) = 0x00000000UL;
+    REG8(0x00114DAEUL) = 0x01;
+}
+
+/* H'249200. The link-state display, which is a service tool and not part
+ * of anything the sewer sees.
+ *
+ * Bits 6 and 7 of key bank nought held together latch it on: H'11F4FC goes
+ * up and nothing in this routine ever puts it down again, so once it has
+ * been asked for it stays for the rest of the run. H'11F502 remembers the
+ * chord from last pass so that letting go forces one last redraw.
+ *
+ * With it on, it redraws only when the word at H'114D4C changes, and only
+ * while some bit of that word other than bit 8 is up -- bit 8 is bit 0 of
+ * H'114D4C, the high half, and it is the one bit the test steps over.
+ * H'11F4FE remembers what was last drawn.
+ *
+ * The panel is a black column from H'CC,H'2D to H'EA,H'EA with fourteen
+ * numbers down it, H'0C apart, and a gap of H'05 before the eighth, the
+ * twelfth and the fourteenth -- four groups. The six layout words are
+ * written out to RAM and read back rather than kept in registers, which is
+ * why they are here as named addresses and not as constants.
+ */
+void module_link_debug_overlay(void)
+{
+    const u16 pitch = 0x000C;   /* H'11F4F6, after H'11F4F8 is added to it */
+    const u16 gap   = 0x0005;   /* H'11F4F4 */
+    u16 x0, y0, x1, y1;
+
+    if ((REG8(0x00FFFEDBUL) & 0x40) && (REG8(0x00FFFEDBUL) & 0x80)) {
+        REG16(0x0011F502UL) = 0x0001;
+        REG16(0x0011F4FCUL) = 0x0001;
+    } else if (REG16(0x0011F502UL) != 0) {
+        REG16(0x0011F502UL) = 0x0000;
+        goto draw;                       /* the chord let go: one last pass */
+    }
+
+    if (REG16(0x0011F4FCUL) == 0) return;
+    if ((REG16(0x00114D4CUL) & 0xFEFF) == 0) return;
+    if (REG16(0x0011F4FEUL) == REG16(0x00114D4CUL)) return;
+    REG16(0x0011F4FEUL) = REG16(0x00114D4CUL);
+
+draw:
+    REG16(0x0011F4ECUL) = 0x00CC;
+    REG16(0x0011F4EEUL) = 0x002D;
+    REG16(0x0011F4FAUL) = 0x001E;
+    REG16(0x0011F4F8UL) = 0x0008;
+    REG16(0x0011F4F6UL) = 0x0004;
+    REG16(0x0011F4F4UL) = gap;
+    REG16(0x0011F4F0UL) = (u16)(REG16(0x0011F4FAUL) + REG16(0x0011F4ECUL));
+    REG16(0x0011F4F2UL) = (u16)(REG16(0x0011F4EEUL) + REG16(0x0011F4F8UL));
+    REG16(0x0011F4F6UL) = (u16)(REG16(0x0011F4F8UL) + REG16(0x0011F4F6UL));
+
+    x0 = REG16(0x0011F4ECUL);
+    x1 = REG16(0x0011F4F0UL);
+    y0 = REG16(0x0011F4EEUL);
+    y1 = REG16(0x0011F4F2UL);
+
+    draw_rect(x0, y0, x1, 0x00EA, 0x00040000UL, 0x00, 0x01);
+
+#define DBG_ROW(n, gaps, value)                                            \
+    do {                                                                   \
+        const u16 d = (u16)((u16)((n) * pitch) + (u16)((gaps) * gap));     \
+        REG16(0x0011F500UL) = (u16)(u8)(value);                            \
+        number_text_draw((short)REG16(0x0011F500UL),                       \
+                         x0, (u16)(y0 + d), x1, (u16)(y1 + d));            \
+    } while (0)
+
+    DBG_ROW( 0, 0, REG8(0x00114D4CUL));
+    DBG_ROW( 1, 0, REG8(0x00114D4DUL));
+    DBG_ROW( 2, 0, REG8(0x00114D4FUL));
+    DBG_ROW( 3, 0, REG8(0x00114D50UL));
+    DBG_ROW( 4, 0, REG8(0x00114D51UL));
+    DBG_ROW( 5, 0, REG8(0x00114D54UL));
+    DBG_ROW( 6, 0, REG8(0x00114D58UL));
+    DBG_ROW( 7, 1, REG8(0x0011A641UL));
+    DBG_ROW( 8, 1, REG8(0x0011A63BUL));
+    DBG_ROW( 9, 1, REG8(0x0011A63CUL));
+    DBG_ROW(10, 1, REG8(0x0011A640UL));
+    DBG_ROW(11, 2, REG8(0x0011A41DUL
+                        + (u32)(0x12 * (u16)REG8(0x0011A660UL))));
+    DBG_ROW(12, 2, REG8(0x0011A660UL));
+    DBG_ROW(13, 3, REG8(0x001040B2UL));
+
+#undef DBG_ROW
+}
+
+/* H'249CB6. The two "this arrow needs repainting" flags served.
+ *
+ * Bits 7 and 6 of H'114D4F are the requests, and which pair of arrows they
+ * mean depends on the state: at H'04 it is back-2 and forward-3, at H'05
+ * back-1 and forward-2. Each is put back to plain -- the argument is nought
+ * every time, so this only ever un-lights -- and the flag cleared.
+ *
+ * The H'04 back arrow carries one extra thing with it: H'114D89 plus one
+ * rendered into a four-byte scratch on the stack, cut to two characters by
+ * putting nought in the third, and drawn at the top only if H'114D91 says
+ * so. The forward arrow at H'04 greys its box out as it goes.
+ */
+void module_arrow_service(void)
+{
+    char scratch[4];
+
+    if (REG8(0x00114D8EUL) == 0x04) {
+        if (REG8(0x00114D4FUL) & 0x80) {
+            module_arrow_back_2(0x00);
+            int_to_decimal((short)(u16)(REG8(0x00114D89UL) + 1), scratch);
+            scratch[2] = 0x00;
+            if (REG8(0x00114D91UL) != 0) text_top_CB(scratch);
+            REG8(0x00114D4FUL) = (u8)(REG8(0x00114D4FUL) & (u8)~0x80);
+        }
+        if (REG8(0x00114D4FUL) & 0x40) {
+            module_arrow_fwd_3(0x00);
+            module_halftone_box();
+            REG8(0x00114D4FUL) = (u8)(REG8(0x00114D4FUL) & (u8)~0x40);
+        }
+        return;
+    }
+
+    if (REG8(0x00114D8EUL) == 0x05) {
+        if (REG8(0x00114D4FUL) & 0x80) {
+            module_arrow_back_1(0x00);
+            REG8(0x00114D4FUL) = (u8)(REG8(0x00114D4FUL) & (u8)~0x80);
+        }
+        if (REG8(0x00114D4FUL) & 0x40) {
+            module_arrow_fwd_2(0x00);
+            REG8(0x00114D4FUL) = (u8)(REG8(0x00114D4FUL) & (u8)~0x40);
+        }
+    }
+}
+
+/* ---- the last two of the every-pass block, and three under them -------
+ * H'247D42 and H'246408 were the last two module stubs that ran on every
+ * pass. Between them they needed three more routines written: H'230F40 and
+ * H'23107C, the two label lay-outs, and H'23C248, which tells the module
+ * the card has changed.
+ */
+
+/* H'230F40. The brief label lay-out: one scale figure and one weight.
+ *
+ * H'11F4E6 is "the background has been put down once already". The first
+ * time through it is not: bit 4 of H'114D50 goes up instead and the copy is
+ * left to whatever picks that bit up. Every time after, the background
+ * comes from H'0ECB10.
+ *
+ * The scale is the slot's two bytes at H'11A25A and H'11A25B added, with a
+ * H'25 -- '%' -- put after it, in the right-top label. The weight is the
+ * word at H'11F292 with a H'67 -- 'g' -- after it, in the right-foot one.
+ * The two sizes it is handed go straight to module_size_labels.
+ *
+ * Called from here and from H'24433C.
+ */
+void module_labels_brief(short across, short down)
+{
+    const u32 e16 = (u32)(long)(short)(u16)((u16)REG8(0x0011A660UL) << 4);
+
+    if (REG8(0x0011F4E6UL) == 0) {
+        REG8(0x00114D50UL) |= 0x10;
+        REG8(0x0011F4E6UL) = 0x01;
+    } else {
+        region_copy(0x0026, 0x0053, 0x00C1, 0x00EA, 0x0053,
+                    0x000ECB10UL, 0x00040000UL);
+    }
+
+    int_to_decimal((short)(u16)(REG8(0x0011A25BUL + e16)
+                                + REG8(0x0011A25AUL + e16)),
+                   (char *)0x0011F2D6UL);
+    REG8(0x0011F294UL) = 0x25;
+    REG8(0x0011F295UL) = 0x00;
+    (void)str_append((char *)0x0011F2D6UL, (const char *)0x0011F294UL);
+    module_label_right_top((const char *)0x0011F2D6UL);
+
+    int_to_decimal((short)REG16(0x0011F292UL), (char *)0x0011F2D6UL);
+    REG8(0x0011F294UL) = 0x67;
+    REG8(0x0011F295UL) = 0x00;
+    (void)str_append((char *)0x0011F2D6UL, (const char *)0x0011F294UL);
+    module_label_right_foot((const char *)0x0011F2D6UL);
+
+    module_size_labels(across, down);
+}
+
+/* H'23107C. The full label lay-out: four scale figures, the sizes, and the
+ * speed and hook labels.
+ *
+ * The same H'11F4E6 first-time test and the same background. Two of the
+ * four are the slot's bytes doubled; the other two are H'C8 less the byte
+ * doubled, which is the same number read from the other end. All four get
+ * a H'25 after them.
+ *
+ *   H'11A25A x2        -> mid top
+ *   H'11A25B x2        -> mid second
+ *   H'C8 - H'11A261 x2 -> right low
+ *   H'C8 - H'11A25C x2 -> right mid
+ *
+ * Called from here and from H'2443C0.
+ */
+void module_labels_full(short across, short down)
+{
+    const u32 e16 = (u32)(long)(short)(u16)((u16)REG8(0x0011A660UL) << 4);
+
+    if (REG8(0x0011F4E6UL) == 0) {
+        REG8(0x00114D50UL) |= 0x10;
+        REG8(0x0011F4E6UL) = 0x01;
+    } else {
+        region_copy(0x0026, 0x0053, 0x00C1, 0x00EA, 0x0053,
+                    0x000ECB10UL, 0x00040000UL);
+    }
+
+    int_to_decimal((short)(u16)((u16)REG8(0x0011A25AUL + e16) << 1),
+                   (char *)0x0011F2D6UL);
+    REG8(0x0011F294UL) = 0x25;
+    REG8(0x0011F295UL) = 0x00;
+    (void)str_append((char *)0x0011F2D6UL, (const char *)0x0011F294UL);
+    module_label_mid_top((const char *)0x0011F2D6UL);
+
+    int_to_decimal((short)(u16)((u16)REG8(0x0011A25BUL + e16) << 1),
+                   (char *)0x0011F2D6UL);
+    REG8(0x0011F294UL) = 0x25;
+    REG8(0x0011F295UL) = 0x00;
+    (void)str_append((char *)0x0011F2D6UL, (const char *)0x0011F294UL);
+    module_label_mid_second((const char *)0x0011F2D6UL);
+
+    int_to_decimal((short)(u16)(0x00C8
+                       - (u16)((u16)REG8(0x0011A261UL + e16) << 1)),
+                   (char *)0x0011F2D6UL);
+    REG8(0x0011F294UL) = 0x25;
+    REG8(0x0011F295UL) = 0x00;
+    (void)str_append((char *)0x0011F2D6UL, (const char *)0x0011F294UL);
+    module_label_right_low((const char *)0x0011F2D6UL);
+
+    int_to_decimal((short)(u16)(0x00C8
+                       - (u16)((u16)REG8(0x0011A25CUL + e16) << 1)),
+                   (char *)0x0011F2D6UL);
+    REG8(0x0011F294UL) = 0x25;
+    REG8(0x0011F295UL) = 0x00;
+    (void)str_append((char *)0x0011F2D6UL, (const char *)0x0011F294UL);
+    module_label_right_mid((const char *)0x0011F2D6UL);
+
+    module_size_labels(across, down);
+    module_label_speed();
+    module_label_hook();
+}
+
+/* H'23C248. The card changed: the two boxes re-picked, the module told,
+ * and the colours drawn again.
+ *
+ * Bit 0 of H'114D51 is the card bit -- rx_msg_09 is what raises it -- and
+ * box three or box four is lit by it, the other way round from what the
+ * bit says. Then message H'03 sub-code H'06 goes out, with a wait on each
+ * side of it, and H'1040B1 is set from H'1040AE: four when it is H'1C, one
+ * otherwise, and one again when bit 1 of H'114D51 is down.
+ *
+ * Both waits are written out in full, as everywhere else in this cluster.
+ */
+void module_card_refresh(void)
+{
+    if (REG8(0x00114D51UL) & 0x01) module_box34_pick(0x00);
+    else                           module_box34_pick(0x01);
+
+    while (REG8(0x0011F29EUL) != 0 || REG8(0x0011F2B6UL) != 0) {
+        rom_host_service();
+    }
+
+    REG8(0x0011F2A1UL) = 0x03;
+    REG8(0x0011A61BUL) = 0x06;
+    link_send_start();
+
+    while ((REG8(0x00114D50UL) & 0x21) != 0
+           || REG8(0x0011F29EUL) != 0 || REG8(0x0011F2B6UL) != 0) {
+        rom_host_service();
+    }
+
+    REG8(0x001040B0UL) = 0x00;
+
+    if (REG8(0x00114D51UL) & 0x02) {
+        if (REG8(0x001040AEUL) == 0x1C) {
+            REG8(0x001040B1UL) = 0x04;
+            module_box34_pick(0x01);
+        } else {
+            REG8(0x001040B1UL) = 0x01;
+            module_box34_pick(0x00);
+        }
+    } else {
+        REG8(0x001040B1UL) = 0x01;
+    }
+
+    module_colours_show();
+}
+
+/* H'246408. The card bit watched for a change.
+ *
+ * H'11F59A holds what bit 0 of H'114D51 was last pass, and the tail puts
+ * this pass's value there, so the two arms in the middle are a rising edge
+ * and a falling edge. What a change means depends on the state:
+ *
+ *   H'07  with bit 1 up: rising re-measures the first corner, falling the
+ *         second, and either, with H'114DA1 at one, puts H'10 in H'1040B2.
+ *         With bit 1 down: either edge refreshes the card, and H'1040B2 at
+ *         H'02 becomes H'10.
+ *   H'04 or H'05: nothing done now, only H'114DAC raised to say it happened
+ *         -- and only with no message walking, H'114DA1 at one and the card
+ *         bit down.
+ *   anything else: the settings screen, if H'114DA1 is one, nothing is
+ *         walking, and either the card bit is down or H'114DAC says a
+ *         change was noticed while the screen was busy. H'114DAC is then
+ *         cleared whether it fired or not.
+ *
+ * Last of all, bit 4 of H'114D52 sends H'1E to H'24662C.
+ */
+void module_card_change_service(void)
+{
+    const u8 state = REG8(0x00114D8EUL);
+
+    if (state == 0x07) {
+        if (REG8(0x00114D51UL) & 0x02) {
+            if ((REG8(0x00114D51UL) & 0x01) && REG8(0x0011F59AUL) == 0) {
+                module_measure_first();
+                if (REG8(0x00114DA1UL) == 0x01) REG8(0x001040B2UL) = 0x10;
+            }
+            if (!(REG8(0x00114D51UL) & 0x01) && REG8(0x0011F59AUL) != 0) {
+                module_measure_second();
+                if (REG8(0x00114DA1UL) == 0x01) REG8(0x001040B2UL) = 0x10;
+            }
+        } else {
+            if ((REG8(0x00114D51UL) & 0x01) && REG8(0x0011F59AUL) == 0) {
+                module_card_refresh();
+                if (REG8(0x001040B2UL) == 0x02) REG8(0x001040B2UL) = 0x10;
+            }
+            if (!(REG8(0x00114D51UL) & 0x01) && REG8(0x0011F59AUL) != 0) {
+                module_card_refresh();
+                if (REG8(0x001040B2UL) == 0x02) REG8(0x001040B2UL) = 0x10;
+            }
+        }
+    } else if (state == 0x04 || state == 0x05) {
+        if (REG8(0x00114D86UL) == 0
+            && REG8(0x00114DA1UL) == 0x01
+            && !(REG8(0x00114D51UL) & 0x01)) {
+            REG8(0x00114DACUL) = 0x01;
+        }
+    } else {
+        if (REG8(0x00114DA1UL) == 0x01 && REG8(0x00114D86UL) == 0) {
+            if (!(REG8(0x00114D51UL) & 0x01) || REG8(0x00114DACUL) != 0) {
+                module_buffers_clear();
+                (void)module_home_request();
+                module_go_settings();
+            }
+        }
+        REG8(0x00114DACUL) = 0x00;
+    }
+
+    if (REG8(0x00114D51UL) & 0x01) REG8(0x0011F59AUL) = 0x01;
+    else                           REG8(0x0011F59AUL) = 0x00;
+
+    if (REG8(0x00114D52UL) & 0x10) (void)link_claim(0x1E);
+}
+
+/* H'247D42. The screen the module asked for, laid out.
+ *
+ * H'114D72 is the request: a number saying which screen is wanted next,
+ * left there by whatever finished. This serves it, sets H'114D8E to the
+ * state that goes with it, lays the screen out and puts H'114D72 back to
+ * nought. H'11F302 is a hold-off of H'7D passes after each one, so the
+ * lay-out does not run again straight away; H'11B0A8 being up postpones
+ * the whole thing by the same H'7D.
+ *
+ * The two sizes every arm works from are read once at the top: the slot's
+ * byte at H'11A41A doubled is an index into H'104CCE and H'104D06, and
+ * each word is divided by ten.
+ *
+ *   1, 4  state H'08, the brief labels, the box from H'11A25F pressed,
+ *         the hoop pictures and the stitches. Then, with no message
+ *         waiting and H'1040BA between one and three, the whole machine
+ *         is run from in here until module_run_step says it is done.
+ *   2     state H'09, the full labels, the hoop pictures and the stitches
+ *   3     state H'04; with H'114D69 up it only blinks and comes back in
+ *         one pass instead of H'7D
+ *   5     state H'04 again, but the colours picture, the minutes, box
+ *         five, the percent and two arrows lit
+ *   6, or H'3E to H'3F   state H'07, the area restored and box three greyed
+ *   H'2D  state H'05, the sizes and minutes, bit 5 of H'FFFEC4 up, the
+ *         other two arrows lit and the colour bitmap for H'114D89
+ *
+ * Three arms wait on H'1040BB with module_design_outline, which is the
+ * same spin written out three times; bit 4 of H'114D50 is what starts it.
+ * Anything H'114D72 holds that is not in the list is left alone -- not
+ * even cleared -- so an unknown request stays until something else takes
+ * it away.
+ */
+void module_screen_request(void)
+{
+    u8  done;
+    u32 e16, ed;
+
+    if (REG8(0x00114D72UL) == 0) return;
+
+    if (REG16(0x0011F302UL) != 0) {
+        REG16(0x0011F302UL) = (u16)(REG16(0x0011F302UL) - 1);
+        return;
+    }
+
+    if (REG8(0x0011B0A8UL) != 0) {
+        REG16(0x0011F302UL) = 0x007D;
+        return;
+    }
+
+    ed = (u32)(long)(short)(u16)((u16)(REG8(0x0011A41AUL
+             + (u32)(long)(short)(u16)(0x0012 * (u16)REG8(0x0011A660UL))) << 1));
+    REG16(0x0011F4E0UL) = (u16)(REG16(0x00104CCEUL + ed) / 10);
+    REG16(0x0011F4E2UL) = (u16)(REG16(0x00104D06UL + ed) / 10);
+
+    e16 = (u32)(long)(short)(u16)((u16)REG8(0x0011A660UL) << 4);
+
+    switch (REG8(0x00114D72UL)) {
+    case 0x01:
+    case 0x04:
+        REG8(0x00114D8EUL) = 0x08;
+        REG8(0x00114D93UL) = 0x00;
+        module_labels_brief((short)REG16(0x0011F4E0UL),
+                            (short)REG16(0x0011F4E2UL));
+        if (REG8(0x00114D50UL) & 0x10) REG8(0x001040BBUL) = 0x01;
+        while (REG8(0x001040BBUL) != 0) module_design_outline();
+        module_box4_press(REG8(0x0011A25FUL + e16));
+        module_hoop_pictures();
+        module_stitches_draw();
+        REG8(0x00114D72UL) = 0x00;
+        REG8(0x00114D98UL) = 0x00;
+        if (REG8(0x00114D4EUL) == 0) {
+            const u8 v = REG8(0x001040BAUL);
+
+            if (v >= 0x01 && v <= 0x03) {
+                done = 0x00;
+                while (done == 0) {
+                    module_run_step(&done);
+                    module_link_owner_service();
+                    key_and_diag();
+                    screen_dispatch();
+                    service_tick();
+                    rom_host_service();
+                }
+                REG8(0x001040BBUL) = 0x01;
+                while (REG8(0x001040BBUL) != 0) module_design_outline();
+                REG8(0x001040BAUL) = 0x00;
+                module_panel_blink(0x00);
+            }
+        }
+        REG16(0x0011F302UL) = 0x007D;
+        return;
+
+    case 0x02:
+        REG8(0x00114D8EUL) = 0x09;
+        REG8(0x00114D93UL) = 0x00;
+        module_labels_full((short)REG16(0x0011F4E0UL),
+                           (short)REG16(0x0011F4E2UL));
+        if (REG8(0x00114D50UL) & 0x10) REG8(0x001040BBUL) = 0x01;
+        while (REG8(0x001040BBUL) != 0) module_design_outline();
+        module_hoop_pictures();
+        module_stitches_draw();
+        REG8(0x00114D72UL) = 0x00;
+        REG8(0x00114D98UL) = 0x00;
+        REG16(0x0011F302UL) = 0x007D;
+        return;
+
+    case 0x03:
+        REG8(0x00114D8EUL) = 0x04;
+        if (REG8(0x00114D69UL) == 0) {
+            REG8(0x00114D93UL) = 0x01;
+            REG8(0x00114D66UL) = 0x01;
+            REG8(0x00114D62UL) = 0x00;
+            REG8(0x00114D65UL) = 0x00;
+            REG8(0x00114D72UL) = 0x00;
+            REG16(0x0011F302UL) = 0x007D;
+            module_boxA_grey();
+        } else {
+            REG16(0x0011F302UL) = 0x0001;
+            module_panel_blink(0x01);
+        }
+        return;
+
+    case 0x05:
+        REG8(0x00114D8EUL) = 0x04;
+        module_size_labels((short)REG16(0x0011F4E0UL),
+                           (short)REG16(0x0011F4E2UL));
+        REG8(0x00114D91UL) = 0x01;
+        REG8(0x00114D93UL) = 0x01;
+        label_colours_picture();
+        if (REG16(0x0011F4E4UL) != 0) {
+            label_minutes((short)REG16(0x0011F4E4UL));
+        }
+        REG8(0x00114D72UL) = 0x00;
+        REG16(0x0011F302UL) = 0x007D;
+        REG8(0x00114D98UL) = 0x01;
+        box5_draw(REG8(0x00114D96UL));
+        label_percent();
+        module_arrow_back_2(0x01);
+        module_arrow_fwd_3(0x01);
+        module_boxA_grey();
+        return;
+
+    case 0x06:
+    case 0x3E:
+    case 0x3F:
+        REG8(0x00114D8EUL) = 0x07;
+        REG8(0x00114D93UL) = 0x00;
+        module_area_restore();
+        if (REG8(0x00114D50UL) & 0x10) REG8(0x001040BBUL) = 0x01;
+        while (REG8(0x001040BBUL) != 0) module_design_outline();
+        module_load_step();
+        module_box3_grey();
+        REG8(0x00114D72UL) = 0x00;
+        REG16(0x0011F302UL) = 0x007D;
+        return;
+
+    case 0x2D:
+        REG8(0x00114D8EUL) = 0x05;
+        REG8(0x00114D93UL) = 0x01;
+        module_size_labels((short)REG16(0x0011F4E0UL),
+                           (short)REG16(0x0011F4E2UL));
+        if (REG16(0x0011F4E4UL) != 0) {
+            label_minutes((short)REG16(0x0011F4E4UL));
+        }
+        REG8(0x00114D91UL) = 0x00;
+        REG8(0x00114D72UL) = 0x00;
+        REG16(0x0011F302UL) = 0x007D;
+        REG8(0x00FFFEC4UL) |= 0x20;
+        module_arrow_fwd_2(0x01);
+        module_arrow_back_1(0x01);
+        module_colour_bitmap(REG8(0x00114D89UL));
+        return;
+
+    default:
+        return;
+    }
+}
+
+/* ------------------------------------------------------------------------
+ * The sequence that gets a pattern ready to sew, and the one message it
+ * opens with.
+ *
+ * H'1040B4 is the step. Nought means nothing is happening, which is why
+ * module_is_idle and module_busy both read it; the service loop at H'235804
+ * runs the machine on every pass only while it is not nought. The one place
+ * that starts it from nought is module_screen_request's H'06 / H'3E / H'3F
+ * arm, which calls straight in.
+ * --------------------------------------------------------------------- */
+
+/* H'23BD8A. Message 3, sub-code H'0A, with the link quiet on both sides of
+ * it. What the module makes of H'0A is not known from this side. */
+void module_send_0A(void)
+{
+    while (module_link_quiet() == 0) rom_host_service();
+
+    REG8(0x0011F2A1UL) = 0x03;
+    REG8(0x0011A61BUL) = 0x0A;
+    link_send_start();
+
+    while (link_idle3() == 0) rom_host_service();
+}
+
+/* H'23BDFE. Nine steps and a tenth that finishes. Each call runs one step
+ * and moves H'1040B4 on, so the whole thing takes ten passes of the service
+ * loop; the panel box is left blinking between them and only stops when the
+ * last step puts the step byte back to nought.
+ *
+ *   0  the step byte moved on, H'1040B9 cleared
+ *   1  module_fetch_step, which walks its own nine states in H'1040B4
+ *   2  state H'07, then module_hoop_check, which walks H'1040B4 too
+ *   3  the run control asked, and message 3 with H'01 in H'11A617 sent
+ *   4  the bar run up to 100 from wherever it stands, if it is past 50
+ *   5  the module told, the card refreshed, the corner measured, the bar
+ *      set from the hoop code in H'1040AE or H'1040AF
+ *   6  the speed shown, and the step held until H'1040B6 is nought
+ *   7  the bar drawn once more
+ *   8  bit 14 of H'114D4C down and message 3 with H'09 in H'11A61B
+ *   >8 the stitches drawn, the area saved, the link handed back
+ *
+ * Steps 1 and 2 hand H'1040B4 to a routine that advances it itself, so the
+ * machine does not sit on those steps -- it is driven on from inside them.
+ */
+void module_load_step(void)
+{
+    u8  hoop;
+    u16 pct;
+
+    switch (REG8(0x001040B4UL)) {
+    case 0x00:
+        REG8(0x001040B4UL) = (u8)(REG8(0x001040B4UL) + 1);
+        REG8(0x001040B9UL) = 0x00;
+        break;
+
+    case 0x01:
+        module_fetch_step((u8 *)0x001040B4UL);
+        break;
+
+    case 0x02:
+        REG8(0x00114D8EUL) = 0x07;
+        module_hoop_check((u8 *)0x001040B4UL);
+        break;
+
+    case 0x03:
+        while (module_link_quiet() == 0) rom_host_service();
+
+        if (module_run_control(0x01) != 0) {
+            REG8(0x0011F2A1UL) = 0x03;
+            REG8(0x0011A617UL) = 0x01;
+            link_send_start();
+        }
+        REG16(0x00114D4CUL) = (u16)(REG16(0x00114D4CUL) & (u16)~0x4000);
+        REG8(0x001040B4UL) = (u8)(REG8(0x001040B4UL) + 1);
+        break;
+
+    case 0x04:
+        module_speed_show(REG8(0x0011F530UL), 0x0001);
+        if (link_idle3() == 0) break;
+
+        if (REG8(0x00114D52UL) & 0x08) {
+            REG8(0x00114D52UL) = (u8)(REG8(0x00114D52UL) & ~0x08);
+            REG8(0x0011F534UL) = 0x01;
+        }
+        (void)module_run_control(0x00);
+
+        if (REG8(0x0011F530UL) > 0x32) {
+            while (REG8(0x0011F530UL) <= 0x64) {
+                label_percent_left(REG8(0x0011F530UL));
+                module_progress_bar(REG8(0x0011F530UL));
+                REG8(0x0011F530UL) = (u8)(REG8(0x0011F530UL) + 1);
+            }
+        }
+        REG8(0x001040B4UL) = (u8)(REG8(0x001040B4UL) + 1);
+        break;
+
+    case 0x05:
+        module_send_0A();
+        module_card_refresh();
+
+        if (!(REG8(0x00114D51UL) & 0x02)) {
+            module_box3_grey();
+            if (REG8(0x00114DA1UL) == 0x01) {
+                REG8(0x001040B2UL) = 0x02;
+                REG8(0x00114DADUL) = 0x00;
+                REG8(0x00114D8CUL) = 0x00;
+                REG8(0x00114D8BUL) = 0x00;
+            } else {
+                REG8(0x001040B2UL) = 0x01;
+                module_start_step(0x0A);
+            }
+        }
+
+        if (REG8(0x00114D51UL) & 0x02) {
+            if (REG8(0x001040B1UL) == 0x01) {
+                REG8(0x001040B2UL) =
+                    (u8)(REG8(0x00114DA1UL) == 0x01 ? 0x02 : 0x01);
+                REG8(0x00114DADUL) = 0x00;
+                REG8(0x00114D8CUL) = 0x00;
+                REG8(0x00114D8BUL) = 0x00;
+            } else {
+                REG8(0x001040B2UL) =
+                    (u8)(REG8(0x00114DA1UL) == 0x01 ? 0x02 : 0x01);
+                module_start_step(0x0A);
+            }
+            if (REG8(0x00114D9EUL) != 0) {
+                REG8(0x00114D9EUL) = 0x00;
+                module_measure_second();
+            }
+        }
+
+        REG8(0x00114D9BUL) = 0x01;
+
+        hoop = (REG8(0x001040B1UL) == 0x01) ? REG8(0x001040AEUL)
+                                            : REG8(0x001040AFUL);
+        if (hoop > 0x0F) {
+            REG8(0x0011F530UL) = 0x64;
+        } else {
+            pct = (u16)((u16)(0x64 * hoop) / 0x000F);
+            REG16(0x0011F566UL) = pct;
+            REG8(0x0011F530UL) = (u8)pct;
+        }
+        REG8(0x001040B4UL) = (u8)(REG8(0x001040B4UL) + 1);
+        break;
+
+    case 0x06:
+        module_speed_show(REG8(0x0011F530UL), 0x0001);
+        if (REG8(0x001040B6UL) == 0)
+            REG8(0x001040B4UL) = (u8)(REG8(0x001040B4UL) + 1);
+        break;
+
+    case 0x07:
+        label_percent_left(REG8(0x0011F530UL));
+        module_progress_bar(REG8(0x0011F530UL));
+        REG8(0x001040B4UL) = (u8)(REG8(0x001040B4UL) + 1);
+        break;
+
+    case 0x08:
+        if (module_link_quiet() == 0) break;
+
+        REG16(0x00114D4CUL) = (u16)(REG16(0x00114D4CUL) & (u16)~0x4000);
+        REG8(0x0011F2A1UL) = 0x03;
+        REG8(0x0011A61BUL) = 0x09;
+        link_send_start();
+        REG8(0x001040B4UL) = (u8)(REG8(0x001040B4UL) + 1);
+        break;
+
+    default:
+        if (module_link_quiet() == 0) break;
+
+        link_delay(0x0032);
+
+        module_progress_bar(REG8(0x00114D56UL) > REG8(0x0011F530UL)
+                                ? REG8(0x00114D56UL) : REG8(0x0011F530UL));
+        label_percent_left(REG8(0x00114D56UL) > REG8(0x0011F530UL)
+                               ? REG8(0x00114D56UL) : REG8(0x0011F530UL));
+
+        module_stitches_draw();
+        if (REG8(0x001040BAUL) >= 0x01 && REG8(0x001040BAUL) <= 0x05)
+            module_area_save();
+
+        REG8(0x001040B4UL) = 0x00;
+        (void)link_claim(REG8(0x0011F535UL));
+        if (REG8(0x0011F4E7UL) != 0) (void)link_claim(0x05);
+
+        module_panel_blink(0x00);
+        return;
+    }
+
+    module_panel_blink(0x01);
+}
+
+/* H'23CF56. The watcher that runs on every pass of the module service loop,
+ * with nothing gating the call at H'2358E2 -- the gates are all inside, and
+ * there are four of them: H'11F305, H'11B0A8, H'1040B4 and H'114D72. Any one
+ * set and it does nothing, which is to say it keeps out of the way while a
+ * pattern is being loaded or a screen is being asked for.
+ *
+ * Only state H'07 interests it. Any other state resets the lot and leaves,
+ * so the ten-pass settle in H'11F56A is counted out afresh every time the
+ * ready screen comes up: nothing here acts for the first ten passes.
+ *
+ * H'11F56C then walks three steps, and the hoop is what moves them:
+ *
+ *   0  the hoop not sewable: the link claimed, H'11 if the card is in and
+ *      H'18 if it is not, and H'11F304 raised if H'1040B5 says to.
+ *      Sewable instead, and the step moves on.
+ *   1  boxes three and four picked for whichever corner H'1040B1 holds.
+ *   2+ the hoop watched, and the step put back to nought if it stops
+ *      being sewable.
+ *
+ * H'11F56D and H'11F56E are what keep the two claims from being made twice
+ * over; the last step clears both, so a hoop taken off and put back on
+ * claims again.
+ */
+void module_hoop_watch(void)
+{
+    u8 n;
+
+    if (REG8(0x0011F305UL) != 0) return;
+    if (REG8(0x0011B0A8UL) != 0) return;
+    if (REG8(0x001040B4UL) != 0) return;
+    if (REG8(0x00114D72UL) != 0) return;
+
+    if (REG8(0x00114D8EUL) != 0x07) {
+        REG8(0x0011F56CUL) = 0x00;
+        REG16(0x0011F56AUL) = 0x000A;
+        REG8(0x0011F56DUL) = 0x00;
+        REG8(0x0011F56EUL) = 0x00;
+        return;
+    }
+
+    if (REG16(0x0011F56AUL) != 0) {
+        REG16(0x0011F56AUL) = (u16)(REG16(0x0011F56AUL) - 1);
+        return;
+    }
+
+    n = REG8(0x0011F56CUL);
+
+    if (n == 0x00) {
+        if (module_hoop_sewable() != 0) {
+            REG8(0x0011F56CUL) = (u8)(REG8(0x0011F56CUL) + 1);
+        } else {
+            if ((REG8(0x00114D51UL) & 0x01) && REG8(0x001040B1UL) == 0x01
+                && REG8(0x0011F56DUL) == 0) {
+                REG8(0x0011F56DUL) = 0x01;
+                REG8(0x0011F56EUL) = 0x01;
+                (void)link_claim(0x11);
+            }
+            if (!(REG8(0x00114D51UL) & 0x01) && REG8(0x001040B1UL) == 0x01) {
+                if (REG8(0x0011F56EUL) == 0) {
+                    REG8(0x0011F56EUL) = 0x01;
+                    (void)link_claim(0x18);
+                }
+                REG8(0x0011F56DUL) = 0x00;
+            }
+            if (REG8(0x001040B5UL) != 0 && REG8(0x00114DB9UL) == 0)
+                REG8(0x0011F304UL) = 0x01;
+        }
+    } else if (n == 0x01) {
+        if (REG8(0x001040B1UL) == 0x01) module_box34_pick(0x00);
+        else                            module_box34_pick(0x01);
+        REG8(0x0011F56DUL) = 0x00;
+        REG8(0x0011F56CUL) = (u8)(REG8(0x0011F56CUL) + 1);
+    } else {
+        if (module_hoop_sewable() == 0) {
+            REG8(0x0011F56CUL) = 0x00;
+            return;
+        }
+    }
+
+    if (!(REG8(0x00114D51UL) & 0x01) && REG8(0x001040B1UL) == 0x01) {
+        if (REG8(0x001040B2UL) != 0x01) REG8(0x001040B2UL) = 0x04;
+        REG8(0x001040B7UL) = 0x00;
+    }
+
+    if ((REG8(0x00114D51UL) & 0x01) && REG8(0x001040B7UL) == 0
+        && REG8(0x001040B1UL) == 0x01 && REG8(0x00114DB9UL) == 0) {
+        REG8(0x001040B7UL) = 0x01;
+        module_start_step(0x0A);
+    }
+
+    if (REG8(0x001040B7UL) == 0 && REG8(0x001040B1UL) == 0x04
+        && REG8(0x00114DB9UL) == 0) {
+        REG8(0x001040B7UL) = 0x01;
+        module_start_step(0x0A);
+        REG8(0x0011F56DUL) = 0x00;
+        REG8(0x0011F56EUL) = 0x00;
+    }
+}
+
+/* H'23871C. The picture the module sent, drawn where the pattern sits in
+ * the hoop.
+ *
+ * The service loop calls this when bit 2 of H'114D50 comes up -- it clears
+ * the bit, puts the fixed three-way box up, draws this, and draws the hoop
+ * rectangle round it. The bit is set by the link: sub-code 5 carries a
+ * block whose length is the two bytes at H'1040BC multiplied together plus
+ * five, which is the header H'1040BC to H'1040C0 and then the bitmap at
+ * H'1040C1. H'1040BC is the width in BYTES and H'1040BD the height in rows;
+ * module_state_clear starts them at H'14 and H'96, so a hundred and sixty
+ * pixels across by a hundred and fifty down.
+ *
+ * One bit to a pixel, high bit first, three for set and nought for clear,
+ * straight into the front buffer. It is not a blit -- every pixel is a
+ * plot_pixel call, clear ones included, so the whole rectangle is painted
+ * over whatever was under it.
+ *
+ * Where it goes is the slot's own centre, the pair of words at H'11A266 and
+ * H'11A268 that pattern_run_extent works in, scaled by five times H'0.076
+ * and taken out from the same centre module_hoop_outline uses, x H'73 and
+ * y H'9E, less half the bitmap. The y is negated: the hoop's y counts the
+ * other way from the screen's.
+ *
+ * The scale is written as 5.0f * k rather than the folded constant because
+ * that is the order the original multiplies in -- cx * (5 * k), not
+ * (cx * 5) * k -- and the two do not have to round alike.
+ */
+void module_design_bitmap(void)
+{
+    const float k = 0.0759999976f;
+    const float s = 5.0f * k;
+    const u32 e16 = (u32)(long)(short)(u16)((u16)REG8(0x0011A660UL) << 4);
+    const float cx = (float)(short)REG16(0x0011A266UL + e16);
+    const float cy = (float)(short)REG16(0x0011A268UL + e16);
+
+    const u16 x0 = (u16)((u16)(short)(long)(cx * s)
+                       - (u16)((u16)((u16)REG8(0x001040BCUL) << 3) / 2)
+                       + 0x0073);
+    const u16 y0 = (u16)((u16)(0 - (u16)(short)(long)(cy * s))
+                       - (u16)((u16)REG8(0x001040BDUL) / 2)
+                       + 0x009E);
+
+    u16 row, col, bit, px;
+
+    for (row = 0; (u16)REG8(0x001040BDUL) > row; row++) {
+        px = 0;
+        for (col = 0; (u16)REG8(0x001040BCUL) > col; col++) {
+            const u8 byte = REG8(0x001040C1UL + (u32)(u16)
+                ((u16)((u16)REG8(0x001040BCUL) * row) + col));
+            u8 mask = 0x80;
+
+            for (bit = 0; bit < 0x0008; bit++, px++) {
+                plot_pixel((u16)(x0 + px), (u16)(y0 + row), 0x00040000UL,
+                           (u8)(((u8)(mask & byte) == mask) ? 0x03 : 0x00));
+                mask = (u8)(mask >> 1);
+            }
+        }
+    }
+}
+
+/* H'241732. The slot in hand taken as the one we are going on with.
+ *
+ * The same five bytes H'245CE6 keeps -- module_slot_snapshot above -- and
+ * then H'114D73 down. The two routines share the copy at H'11F310 and are
+ * not the same question: H'245CE6 asks "has it moved", re-saving on every
+ * yes, while this one just says "this is the one now".
+ */
+void module_slot_mark(void)
+{
+    module_slot_snapshot();
+    REG8(0x00114D73UL) = 0x00;
+}
+
+/* H'23E742. Whether the slot in hand is still the one module_slot_mark took.
+ *
+ * The other side of the copy at H'11F310, and the opposite of H'245CE6 in
+ * three ways worth being plain about, because the two look alike:
+ *
+ *   - this answers yes when nothing moved; H'245CE6 answers yes when
+ *     something did
+ *   - H'114D73 up means NO here and is left standing; in H'245CE6 it means
+ *     yes and is put down on the way past
+ *   - bit 0 of H'11A63C follows the answer here, up for yes and down for
+ *     no; H'245CE6 raises it every time whatever the answer
+ *
+ * And this one never re-saves the copy. It is a question, not a visit.
+ */
+u8 module_slot_unchanged(void)
+{
+    const u8  s = REG8(0x0011A660UL);
+    const u32 e = module_slot16();
+
+    if (REG8(0x00114D73UL) != 0) {
+        REG8(0x0011A63CUL) &= (u8)~0x01;
+        return 0x00;
+    }
+    if (REG8(0x0011A25AUL + e) != REG8(0x0011F310UL)) {
+        REG8(0x0011A63CUL) &= (u8)~0x01;
+        return 0x00;
+    }
+    if (REG8(0x0011A25BUL + e) != REG8(0x0011F311UL)) {
+        REG8(0x0011A63CUL) &= (u8)~0x01;
+        return 0x00;
+    }
+    if (REG8(0x0011A25FUL + e) != REG8(0x0011F312UL)) {
+        REG8(0x0011A63CUL) &= (u8)~0x01;
+        return 0x00;
+    }
+    if (REG8(0x0011A260UL + e) != REG8(0x0011F313UL)) {
+        REG8(0x0011A63CUL) &= (u8)~0x01;
+        return 0x00;
+    }
+    if (REG8(0x0011F314UL) != s) {
+        REG8(0x0011A63CUL) &= (u8)~0x01;
+        return 0x00;
+    }
+
+    REG8(0x0011A63CUL) |= 0x01;
+    return 0x01;
+}
+
+/* H'2401DA. Message 3 with a sub-code sent, and the caller's step advanced
+ * once it has gone.
+ *
+ * Two passes, counted in H'11A63E. The first waits for the link to go quiet
+ * -- the full six-read test -- then raises bit 15 of H'11A63A to say a send
+ * of this kind is out, puts the sub-code in H'11A61C and starts it. The
+ * second waits for the short three-read quiet, advances the caller's step,
+ * puts H'11A63E back to nought and drops bit 15.
+ *
+ * Splitting the send from the wait across two passes is what makes this
+ * testable at all: the routines that do both in a line never return under a
+ * harness with the interrupts masked.
+ */
+void module_send_sub(u8 *step, u8 sub)
+{
+    if (REG8(0x0011A63EUL) == 0x00) {
+        if (module_link_quiet() != 0) {
+            REG16(0x0011A63AUL) = (u16)(REG16(0x0011A63AUL) | 0x8000);
+            REG8(0x0011F2A1UL) = 0x03;
+            REG8(0x0011A61CUL) = sub;
+            link_send_start();
+            REG8(0x0011A63EUL) = (u8)(REG8(0x0011A63EUL) + 1);
+        }
+        return;
+    }
+
+    if (link_idle3() != 0) {
+        *step = (u8)(*step + 1);
+        REG8(0x0011A63EUL) = 0x00;
+        REG16(0x0011A63AUL) = (u16)(REG16(0x0011A63AUL) & (u16)~0x8000);
+    }
+}
+
+/* H'24029E. The same send, but only if the slot has not been swapped under
+ * it, and with an answer.
+ *
+ * Three passes rather than two. Pass nought compares the slot waiting in
+ * H'11A640 against the one in hand at H'11A660: if they differ there is
+ * nothing worth sending, so the caller's step is advanced and that is all.
+ * If they agree it raises bit 15 of H'11A63A and **falls straight into pass
+ * one in the same call**, so the send goes out on the first pass when the
+ * link happens to be quiet. H'11A63E therefore reads 2, not 1, afterwards.
+ *
+ * The answer is bit 1 of H'114D4C read the other way up: nought when the
+ * bit is set, one when it is clear. It is the same answer on every path,
+ * including the one that sends nothing.
+ */
+u8 module_send_sub_slot(u8 *step, u8 sub)
+{
+    const u8 n = REG8(0x0011A63EUL);
+
+    if (n == 0x00) {
+        if (REG8(0x0011A640UL) != REG8(0x0011A660UL)) {
+            *step = (u8)(*step + 1);
+            return (u8)((REG16(0x00114D4CUL) & 0x0002) ? 0x00 : 0x01);
+        }
+        REG16(0x0011A63AUL) = (u16)(REG16(0x0011A63AUL) | 0x8000);
+        REG8(0x0011A63EUL) = (u8)(REG8(0x0011A63EUL) + 1);
+    }
+
+    if (n == 0x00 || n == 0x01) {
+        if (module_link_quiet() != 0) {
+            REG8(0x0011F2A1UL) = 0x03;
+            REG8(0x0011A61CUL) = sub;
+            link_send_start();
+            REG8(0x0011A63EUL) = (u8)(REG8(0x0011A63EUL) + 1);
+        }
+    } else {
+        if (link_idle3() != 0) {
+            *step = (u8)(*step + 1);
+            REG8(0x0011A63EUL) = 0x00;
+            REG16(0x0011A63AUL) = (u16)(REG16(0x0011A63AUL) & (u16)~0x8000);
+        }
+    }
+
+    return (u8)((REG16(0x00114D4CUL) & 0x0002) ? 0x00 : 0x01);
+}
+
+/* H'240016. One block out of the stream put where it belongs.
+ *
+ * The record says where its block starts -- byte H'10 plus the step at byte
+ * H'14, which is the H'0F pattern_record_at writes -- and byte 0 says what
+ * kind it is. The two kinds go to completely different places:
+ *
+ *   kind 1  count (byte 2) rows of size (byte 1) bytes each, copied straight
+ *           into the bitmap buffer at H'1040C1 -- the same buffer the link's
+ *           sub-code 5 fills and module_design_bitmap draws from. Then the
+ *           slot is marked as the one in hand.
+ *   kind 2  eight bytes spread over eight of the counter words at H'11F2E4,
+ *           after link_counters_clear has emptied all fourteen, and H'114D73
+ *           up to say the slot has moved.
+ *
+ * Anything else is left alone and answers yes.
+ *
+ * The order the eight bytes go in is not the order of the words: E4, E8, E6,
+ * EA, EE, F2, F0, F4. The two pairs that cross over are deliberate in the
+ * original and are kept.
+ *
+ * Running to or past H'1137AA at the end of a row, or after the eight bytes,
+ * sets bit 1 of H'11A641 and answers no. Kind 1 checks once per row, not
+ * once per byte, so a row can be copied from past the top before anyone
+ * notices.
+ */
+u8 module_block_load(u8 *rec)
+{
+    const u32 limit = 0x001137AAUL;
+    u32 dst = 0x001040C1UL;
+    u32 p = REG32((u32)(unsigned long)(rec + 0x10)) + (u32)rec[0x14];
+    const u8 kind = rec[0];
+
+    if (kind == 0x01) {
+        u8 row = 0;
+
+        while (rec[2] > row) {
+            u8 col = 0;
+
+            while (rec[1] > col) {
+                REG8(dst) = REG8(p);
+                p++;
+                dst++;
+                col = (u8)(col + 1);
+            }
+            if (p >= limit) { REG8(0x0011A641UL) |= 0x02; return 0x00; }
+            row = (u8)(row + 1);
+        }
+        module_slot_mark();
+        return 0x01;
+    }
+
+    if (kind == 0x02) {
+        link_counters_clear();
+
+        REG16(0x0011F2E4UL) = (u16)REG8(p); p++;
+        REG16(0x0011F2E8UL) = (u16)REG8(p); p++;
+        REG16(0x0011F2E6UL) = (u16)REG8(p); p++;
+        REG16(0x0011F2EAUL) = (u16)REG8(p); p++;
+        REG16(0x0011F2EEUL) = (u16)REG8(p); p++;
+        REG16(0x0011F2F2UL) = (u16)REG8(p); p++;
+        REG16(0x0011F2F0UL) = (u16)REG8(p); p++;
+        REG16(0x0011F2F4UL) = (u16)REG8(p); p++;
+
+        REG8(0x00114D73UL) = 0x01;
+
+        if (p >= limit) { REG8(0x0011A641UL) |= 0x02; return 0x00; }
+        return 0x01;
+    }
+
+    return 0x01;
+}
+
+/* H'23FB10. The four labels round the pattern on screen.
+ *
+ * The turn, at the foot on the right: H'11A260 counts five degrees a step,
+ * and the angle shown is a hundred and eighty less five times it, brought
+ * back up by three hundred and sixty when that goes below nought. It is
+ * kept at H'11F292 as well as drawn, and the sign is tested on the stored
+ * copy, not the register.
+ *
+ * The size, at the top on the right: bytes H'11A25A and H'11A25B of the
+ * slot added together as a sixteen-bit sum -- the original uses ADD.B and
+ * then ADDX to carry, so two bytes over H'FF really do read as three
+ * figures -- with a per-cent sign appended by the ROM's own strcat.
+ *
+ * How big it comes out in millimetres, through module_size_labels: the slot
+ * steps the H'12-byte table at H'11A41A, that byte doubled indexes the word
+ * pairs at H'104CCE and H'104D06, and each is divided by ten. Across comes
+ * from H'104CCE and down from H'104D06, which is the order the original
+ * pushes them in and the opposite of how they read.
+ *
+ * And box four lit or not from H'11A25F.
+ *
+ * Both numbers are built in the same twenty-byte buffer, the first drawn
+ * before the second overwrites it.
+ */
+void module_pattern_labels(void)
+{
+    const u32 e = module_slot16();
+    const u32 t = (u32)(long)(short)(u16)((u16)0x12 * (u16)REG8(0x0011A660UL));
+    const u32 o = (u32)(long)(short)(u16)
+                      ((u16)((u16)REG8(0x0011A41AUL + t) << 1));
+    char buf[0x14];
+    char pct[2];
+
+    REG16(0x0011F292UL) =
+        (u16)(0x00B4 - (u16)(5 * (u16)REG8(0x0011A260UL + e)));
+    if ((short)REG16(0x0011F292UL) < 0)
+        REG16(0x0011F292UL) = (u16)(REG16(0x0011F292UL) + 0x0168);
+
+    int_to_decimal((short)REG16(0x0011F292UL), buf);
+    module_label_right_foot(buf);
+
+    int_to_decimal((short)(u16)((u16)REG8(0x0011A25BUL + e)
+                                + (u16)REG8(0x0011A25AUL + e)), buf);
+    pct[0] = '%';
+    pct[1] = '\0';
+    (void)str_append(buf, pct);
+    module_label_right_top(buf);
+
+    module_size_labels((short)(u16)(REG16(0x00104CCEUL + o) / 10),
+                       (short)(u16)(REG16(0x00104D06UL + o) / 10));
+
+    module_box4_press(REG8(0x0011A25FUL + e));
+}
+
+/* H'23FC5C. The bitmap buffer written back into the stream, in place.
+ *
+ * The other direction from module_block_load, and the sizes come from the
+ * caller's record rather than from the stream: this looks the pattern's own
+ * record up to find out WHERE its block starts, copies that pointer into the
+ * caller's record, and then writes the caller's count and size worth of
+ * bytes there. Nothing is moved to make room, so the caller has to mean a
+ * block of the same length.
+ *
+ * Byte 0 -- the kind -- is not the caller's to choose. It is set from
+ * module_slot_unchanged: 1 when the slot is still the one that was marked,
+ * 2 when it has moved. So the kind recorded in the stream is a note of
+ * whether the slot shifted under the block, and it is also what decides
+ * which of the two shapes gets written.
+ *
+ * Kind 2 writes the LOW bytes of eight of the counter words -- H'11F2E5 and
+ * not H'11F2E4 -- in the same crossed-over order module_block_load reads
+ * them in: E5, E9, E7, EB, EF, F3, F1, F5.
+ *
+ * An index of nought answers no without looking at anything.
+ */
+u8 module_block_store(u8 *rec, u8 index)
+{
+    const u32 limit = 0x001137AAUL;
+    u8 at[0x15] __attribute__((aligned(2)));
+    u32 src = 0x001040C1UL;
+    u32 p;
+    u8 kind;
+
+    if (index == 0x00) return 0x00;
+    if (pattern_record_at(at, index) == 0x00) return 0x00;
+
+    REG32((u32)(unsigned long)(rec + 0x10)) =
+        REG32((u32)(unsigned long)(at + 0x10));
+
+    if (module_slot_unchanged() != 0) rec[0] = 0x01;
+    else                              rec[0] = 0x02;
+
+    if (pattern_record_put(rec) == 0x00) return 0x00;
+
+    p = REG32((u32)(unsigned long)(at + 0x10)) + (u32)at[0x14];
+    kind = rec[0];
+
+    if (kind == 0x01) {
+        u8 row = 0;
+
+        while (rec[2] > row) {
+            u8 col = 0;
+
+            while (rec[1] > col) {
+                REG8(p) = REG8(src);
+                p++;
+                src++;
+                col = (u8)(col + 1);
+            }
+            if (p >= limit) { REG8(0x0011A641UL) |= 0x02; return 0x00; }
+            row = (u8)(row + 1);
+        }
+        return 0x01;
+    }
+
+    if (kind == 0x02) {
+        REG8(p) = REG8(0x0011F2E5UL); p++;
+        REG8(p) = REG8(0x0011F2E9UL); p++;
+        REG8(p) = REG8(0x0011F2E7UL); p++;
+        REG8(p) = REG8(0x0011F2EBUL); p++;
+        REG8(p) = REG8(0x0011F2EFUL); p++;
+        REG8(p) = REG8(0x0011F2F3UL); p++;
+        REG8(p) = REG8(0x0011F2F1UL); p++;
+        REG8(p) = REG8(0x0011F2F5UL); p++;
+
+        if (p >= limit) { REG8(0x0011A641UL) |= 0x02; return 0x00; }
+        return 0x01;
+    }
+
+    return 0x01;
+}
+
+/* H'23FDAC. The same write, but the stream is resized round it first.
+ *
+ * Three records: the pattern itself, the one after it, and `last'. The block
+ * running from the first one's start to the second one's start is what is
+ * there now; what wants to go in is the step plus either count times size
+ * (kind 1) or eight (kind 2). The difference between the two is the delta,
+ * and it is worked out and tested as a SIGNED long:
+ *
+ *   delta > 0   the block is growing, so everything from `last' back down to
+ *               the next pattern's start is copied BACKWARDS, from the top
+ *               down, which is the only order that does not eat its own
+ *               tail. Landing at or past H'1137AA gives up.
+ *   delta < 0   the block is shrinking, so the same run is copied FORWARDS
+ *               from the bottom up. Landing below H'10C27A gives up.
+ *   delta == 0  nothing moves. The original gets here twice over -- the
+ *               first test is BLE and the second reads the sign bit of the
+ *               stored delta -- and both fall through to the write.
+ *
+ * Then the block goes in exactly as module_block_store writes it, except
+ * that kind 2 calls module_design_corners first, so the counters it writes
+ * are the ones the corner arithmetic has just worked out.
+ */
+u8 module_block_replace(u8 *rec, u8 index, u8 last)
+{
+    const u32 limit = 0x001137AAUL;
+    u8 a[0x15] __attribute__((aligned(2)));
+    u8 e[0x15] __attribute__((aligned(2)));
+    u8 n[0x15] __attribute__((aligned(2)));
+    u32 src = 0x001040C1UL;
+    u32 p, from, to;
+    long delta;
+    u16 want;
+    u8 kind;
+
+    if (pattern_record_at(a, index) == 0x00) return 0x00;
+    if (pattern_record_at(e, last) == 0x00) return 0x00;
+    if (pattern_record_at(n, (u8)(index + 1)) == 0x00) return 0x00;
+
+    if (module_slot_unchanged() != 0) rec[0] = 0x01;
+    else                              rec[0] = 0x02;
+
+    if (rec[0] == 0x01)
+        want = (u16)((u16)((u16)rec[2] * (u16)rec[1]) + (u16)a[0x14]);
+    else if (rec[0] == 0x02)
+        want = (u16)((u16)a[0x14] + 0x0008);
+    else
+        want = 0x0000;
+
+    delta = (long)((u32)want - (REG32((u32)(unsigned long)(n + 0x10))
+                                - REG32((u32)(unsigned long)(a + 0x10))));
+
+    if (delta > 0) {
+        from = REG32((u32)(unsigned long)(e + 0x10)) - 1;
+        to   = from + (u32)delta;
+
+        if (to >= limit) { REG8(0x0011A641UL) |= 0x02; return 0x00; }
+
+        while (from >= REG32((u32)(unsigned long)(n + 0x10))) {
+            REG8(to) = REG8(from);
+            from--;
+            to--;
+        }
+    } else if (delta < 0) {
+        from = REG32((u32)(unsigned long)(n + 0x10));
+        to   = from + (u32)delta;
+
+        if (to < 0x0010C27AUL) { REG8(0x0011A641UL) |= 0x02; return 0x00; }
+
+        while (from < REG32((u32)(unsigned long)(e + 0x10))) {
+            REG8(to) = REG8(from);
+            from++;
+            to++;
+        }
+    }
+
+    REG32((u32)(unsigned long)(rec + 0x10)) =
+        REG32((u32)(unsigned long)(a + 0x10));
+
+    if (pattern_record_put(rec) == 0x00) return 0x00;
+
+    p = REG32((u32)(unsigned long)(a + 0x10)) + (u32)a[0x14];
+    kind = rec[0];
+
+    if (kind == 0x01) {
+        u8 row = 0;
+
+        while (rec[2] > row) {
+            u8 col = 0;
+
+            while (rec[1] > col) {
+                REG8(p) = REG8(src);
+                p++;
+                src++;
+                col = (u8)(col + 1);
+            }
+            if (p >= limit) { REG8(0x0011A641UL) |= 0x02; return 0x00; }
+            row = (u8)(row + 1);
+        }
+        return 0x01;
+    }
+
+    if (kind == 0x02) {
+        module_design_corners();
+
+        REG8(p) = REG8(0x0011F2E5UL); p++;
+        REG8(p) = REG8(0x0011F2E9UL); p++;
+        REG8(p) = REG8(0x0011F2E7UL); p++;
+        REG8(p) = REG8(0x0011F2EBUL); p++;
+        REG8(p) = REG8(0x0011F2EFUL); p++;
+        REG8(p) = REG8(0x0011F2F3UL); p++;
+        REG8(p) = REG8(0x0011F2F1UL); p++;
+        REG8(p) = REG8(0x0011F2F5UL); p++;
+
+        if (p >= limit) { REG8(0x0011A641UL) |= 0x02; return 0x00; }
+        return 0x01;
+    }
+
+    return 0x01;
+}
+
+/* H'23EEA4. Bit 1 of H'11A63A: one pattern read out of the stream and put on
+ * screen. Six states in H'11A63D.
+ *
+ * H'11A63F is the pattern being worked on, counted from one, and H'11A640 is
+ * how many there are. The slot is H'11A63F less one, so pattern one lives in
+ * slot nought. Nothing to do at all when H'11A640 is nought: H'11A63A is
+ * cleared and the dispatcher stops asking.
+ *
+ * STATE 0 does the whole job and runs straight into state 1 in the same
+ * pass. It steps H'11A63F round -- past the count it goes back to one, not
+ * to nought -- then scatters the record pattern_record_at gives it across
+ * six different places:
+ *
+ *   rec H'0A, H'0C, H'0E   the words at H'104CCE, H'104D06 and H'104C96,
+ *                          indexed by the H'12-byte table at H'11A41A
+ *                          doubled
+ *   rec 3, rec 4           the bytes at H'FFE9C and H'FFEB8, indexed by the
+ *                          SAME table byte NOT doubled and zero-extended
+ *                          rather than sign-extended
+ *   rec 6, rec 8           the slot's centre at H'11A266 and H'11A268
+ *   rec 1, rec 2           H'1040BC and H'1040BD, the bitmap's width in
+ *                          bytes and height in rows
+ *
+ * Then the block itself through module_block_load, and the drawing: the back
+ * buffer blacked and every pattern walked into it in colour 2, the front
+ * blacked and this one walked into it in colour 3, the hoop outlined and the
+ * four labels drawn.
+ *
+ * The last thing state 0 does is odd and worth keeping in view: it empties
+ * the fourteen counter words **only if the slot has NOT moved**. A slot that
+ * has moved keeps whatever was there.
+ *
+ * STATE 1 is module_stop_sequence on H'11A63D, which is where state 0 lands.
+ * STATE 2 sends message 7, but only if bit 6 of H'114D51 is up -- and when
+ *         it is down the state moves on without sending anything.
+ * STATE 3 sends message 3 with H'11A614 at 2.
+ * STATE 4 is the two-pass send of sub-code 2.
+ * Anything past that puts H'11A63D back to nought and clears H'11A63A, which
+ * is how the job ends.
+ */
+void module_pattern_load_step(void)
+{
+    u8 rec[0x16] __attribute__((aligned(2)));
+    const u8 state = REG8(0x0011A63DUL);
+
+    if (state == 0x00) {
+        u8 n;
+
+        if (REG8(0x0011A640UL) == 0x00) {
+            REG16(0x0011A63AUL) = 0x0000;
+            return;
+        }
+
+        n = REG8(0x0011A63FUL);
+        if (n >= REG8(0x0011A640UL)) {
+            REG8(0x0011A63FUL) = 0x01;
+            n = 0x01;
+        } else {
+            n = (u8)(n + 1);
+            REG8(0x0011A63FUL) = n;
+        }
+
+        REG8(0x0011A660UL) = (u8)(n - 1);
+        REG8(0x0011A41EUL + (u32)(long)(short)(u16)
+                 ((u16)0x12 * (u16)(u8)(n - 1))) = REG8(0x0011A640UL);
+        REG8(0x0011A642UL) = REG8(0x0011A63FUL);
+        REG8(0x0011A63CUL) &= (u8)~0x02;
+
+        if (pattern_record_at(rec, REG8(0x0011A63FUL)) == 0x00) {
+            REG16(0x0011A63AUL) = 0x0000;
+            return;
+        }
+
+        {
+            const u32 t = (u32)(long)(short)(u16)
+                              ((u16)0x12 * (u16)REG8(0x0011A660UL));
+            const u8  i = REG8(0x0011A41AUL + t);
+            const u32 o = (u32)(long)(short)(u16)((u16)((u16)i << 1));
+            const u32 e = module_slot16();
+
+            REG16(0x00104CCEUL + o) = REG16((u32)(unsigned long)(rec + 0x0A));
+            REG16(0x00104D06UL + o) = REG16((u32)(unsigned long)(rec + 0x0C));
+            REG16(0x00104C96UL + o) = REG16((u32)(unsigned long)(rec + 0x0E));
+            REG8 (0x000FFE9CUL + (u32)i) = rec[3];
+            REG8 (0x000FFEB8UL + (u32)i) = rec[4];
+            REG16(0x0011A266UL + e) = REG16((u32)(unsigned long)(rec + 0x06));
+            REG16(0x0011A268UL + e) = REG16((u32)(unsigned long)(rec + 0x08));
+            REG8(0x001040BCUL) = rec[1];
+            REG8(0x001040BDUL) = rec[2];
+
+            (void)module_block_load(rec);
+
+            module_area_clear_back();
+            module_stitches_walk(0xFF, 0x02, 0x02, REG8(0x0011A63FUL));
+            module_area_clear_front();
+            module_stitches_walk(REG8(0x0011A63FUL), 0x03, 0x01, 0x00);
+            module_hoop_outline();
+            module_pattern_labels();
+
+            if (module_slot_unchanged() != 0) link_counters_clear();
+
+            REG16(0x0011F4E8UL) = REG16(0x0011A266UL + module_slot16());
+            REG16(0x0011F4EAUL) = REG16(0x0011A268UL + module_slot16());
+        }
+
+        REG8(0x0011A63DUL) = (u8)(REG8(0x0011A63DUL) + 1);
+        module_stop_sequence((u8 *)0x0011A63DUL);
+        return;
+    }
+
+    if (state == 0x01) {
+        module_stop_sequence((u8 *)0x0011A63DUL);
+        return;
+    }
+
+    if (state == 0x02) {
+        if (REG8(0x00114D51UL) & 0x40) {
+            if (module_link_quiet() != 0) {
+                REG8(0x0011F2A1UL) = 0x07;
+                REG8(0x00114D51UL) &= (u8)~0x40;
+                link_send_start();
+                REG8(0x0011A63DUL) = (u8)(REG8(0x0011A63DUL) + 1);
+            }
+        } else {
+            REG8(0x0011A63DUL) = (u8)(REG8(0x0011A63DUL) + 1);
+        }
+        return;
+    }
+
+    if (state == 0x03) {
+        if (module_link_quiet() != 0) {
+            REG8(0x0011F2A1UL) = 0x03;
+            REG8(0x0011A614UL) = 0x02;
+            link_send_start();
+            REG8(0x0011A63DUL) = (u8)(REG8(0x0011A63DUL) + 1);
+        }
+        return;
+    }
+
+    if (state == 0x04) {
+        module_send_sub((u8 *)0x0011A63DUL, 0x02);
+        return;
+    }
+
+    REG8(0x0011A63DUL) = 0x00;
+    REG16(0x0011A63AUL) = 0x0000;
+}
+
+/* H'23F216. Bit 2 of H'11A63A: the pattern in hand taken out. Four states in
+ * H'11A63D, and state 0 again does the work and runs into state 1.
+ *
+ * Three ways to refuse before anything moves: no patterns at all, a slot at
+ * or past the count, or bit 6 of H'114D51 up. Each clears H'11A63A so the
+ * dispatcher stops asking.
+ *
+ * Then every slot above the one going is shuffled down one place, three
+ * tables at a time -- sixteen bytes at H'11A25A, sixteen at H'11F316 and
+ * eighteen at H'11A41A, each read from one stride further along -- and
+ * pattern_record_delete closes the gap in the stream itself.
+ *
+ * A QUIRK WORTH KNOWING. After the shuffle the original tests whether the
+ * slot it just deleted was the last one, to decide whether to step H'11A660
+ * and H'11A63F back. It builds that test out of R5, whose high byte it only
+ * cleared BEFORE the shuffle loop -- and the loop leaves R5 holding the low
+ * word of its H'11A42C copy pointer, which is always H'A4xx or H'A5xx. So
+ * when the loop has run the comparison can never be equal and the two
+ * decrements are skipped.
+ *
+ * That turns out not to matter, and the reason is worth writing down rather
+ * than trusting: the loop only runs when the slot is BELOW count less one,
+ * which is exactly when the comparison should be false anyway. The one case
+ * where it should be true -- slot equal to count less one -- is the one case
+ * where the loop does not run and the high byte is still nought. So the
+ * straightforward C here is right, and the stale register is harmless.
+ *
+ * After that it is the same work module_pattern_load_step does in its own
+ * state 0, with three differences: the record it reads is the slot PLUS ONE,
+ * the slot table is copied up into H'11F316 as well, and link_counters_clear
+ * is called every time rather than only when the slot has not moved. And
+ * when the last pattern has just gone, H'11F4E8 and H'11F4EA are set to
+ * H'7FFF instead of to a centre -- there is no centre left to point at.
+ */
+void module_pattern_delete_step(void)
+{
+    u8 rec[0x16] __attribute__((aligned(2)));
+    const u8 state = REG8(0x0011A63DUL);
+
+    if (state == 0x00) {
+        u8 i, k;
+
+        if (REG8(0x0011A640UL) == 0x00) {
+            REG16(0x0011A63AUL) = 0x0000;
+            return;
+        }
+        if (REG8(0x0011A660UL) >= REG8(0x0011A640UL)) {
+            REG16(0x0011A63AUL) = 0x0000;
+            return;
+        }
+        if (REG8(0x00114D51UL) & 0x40) {
+            REG16(0x0011A63AUL) = 0x0000;
+            return;
+        }
+
+        i = REG8(0x0011A660UL);
+        while ((short)(u16)((u16)REG8(0x0011A640UL) - 1) > (short)(u16)i) {
+            const u32 d16 = (u32)(long)(short)(u16)((u16)((u16)i << 4));
+            const u32 d18 = (u32)(long)(short)(u16)((u16)0x12 * (u16)i);
+
+            for (k = 0; k < 4; k++)
+                REG32(0x0011A25AUL + d16 + 4 * (u32)k) =
+                    REG32(0x0011A26AUL + d16 + 4 * (u32)k);
+            for (k = 0; k < 4; k++)
+                REG32(0x0011F316UL + d16 + 4 * (u32)k) =
+                    REG32(0x0011F326UL + d16 + 4 * (u32)k);
+            for (k = 0; k < 9; k++)
+                REG16(0x0011A41AUL + d18 + 2 * (u32)k) =
+                    REG16(0x0011A42CUL + d18 + 2 * (u32)k);
+
+            i = (u8)(i + 1);
+        }
+
+        REG8(0x0011A642UL) = (u8)(REG8(0x0011A660UL) + 1);
+        (void)pattern_record_delete((u8)(REG8(0x0011A660UL) + 1),
+                                    (u8)(REG8(0x0011A640UL) + 1));
+
+        if ((short)(u16)((u16)REG8(0x0011A640UL) - 1)
+            == (short)(u16)REG8(0x0011A660UL)) {
+            if (REG8(0x0011A660UL) != 0)
+                REG8(0x0011A660UL) = (u8)(REG8(0x0011A660UL) - 1);
+            if (REG8(0x0011A63FUL) != 0)
+                REG8(0x0011A63FUL) = (u8)(REG8(0x0011A63FUL) - 1);
+        }
+
+        REG8(0x0011A640UL) = (u8)(REG8(0x0011A640UL) - 1);
+        REG8(0x0011A41EUL + (u32)(long)(short)(u16)
+                 ((u16)0x12 * (u16)REG8(0x0011A660UL))) = REG8(0x0011A640UL);
+
+        if (pattern_record_at(rec, (u8)(REG8(0x0011A660UL) + 1)) == 0x00) {
+            REG16(0x0011A63AUL) = 0x0000;
+            return;
+        }
+
+        {
+            const u32 t = (u32)(long)(short)(u16)
+                              ((u16)0x12 * (u16)REG8(0x0011A660UL));
+            const u8  x = REG8(0x0011A41AUL + t);
+            const u32 o = (u32)(long)(short)(u16)((u16)((u16)x << 1));
+            const u32 e = module_slot16();
+
+            REG16(0x00104CCEUL + o) = REG16((u32)(unsigned long)(rec + 0x0A));
+            REG16(0x00104D06UL + o) = REG16((u32)(unsigned long)(rec + 0x0C));
+            REG16(0x00104C96UL + o) = REG16((u32)(unsigned long)(rec + 0x0E));
+            REG8 (0x000FFE9CUL + (u32)x) = rec[3];
+            REG8 (0x000FFEB8UL + (u32)x) = rec[4];
+            REG16(0x0011A266UL + e) = REG16((u32)(unsigned long)(rec + 0x06));
+            REG16(0x0011A268UL + e) = REG16((u32)(unsigned long)(rec + 0x08));
+
+            for (k = 0; k < 4; k++)
+                REG32(0x0011F316UL + e + 4 * (u32)k) =
+                    REG32(0x0011A25AUL + e + 4 * (u32)k);
+
+            REG8(0x001040BCUL) = rec[1];
+            REG8(0x001040BDUL) = rec[2];
+
+            (void)module_block_load(rec);
+
+            module_area_clear_back();
+            module_stitches_walk(0xFF, 0x02, 0x02,
+                                 (u8)(REG8(0x0011A660UL) + 1));
+            module_area_clear_front();
+            module_stitches_walk((u8)(REG8(0x0011A660UL) + 1),
+                                 0x03, 0x01, 0x00);
+            module_hoop_outline();
+            module_pattern_labels();
+            link_counters_clear();
+
+            if (REG8(0x0011A640UL) != 0x00) {
+                REG16(0x0011F4E8UL) = REG16(0x0011A266UL + module_slot16());
+                REG16(0x0011F4EAUL) = REG16(0x0011A268UL + module_slot16());
+            } else {
+                REG16(0x0011F4E8UL) = 0x7FFF;
+                REG16(0x0011F4EAUL) = 0x7FFF;
+            }
+        }
+
+        REG8(0x0011A63DUL) = (u8)(REG8(0x0011A63DUL) + 1);
+        module_stop_sequence((u8 *)0x0011A63DUL);
+        return;
+    }
+
+    if (state == 0x01) {
+        module_stop_sequence((u8 *)0x0011A63DUL);
+        return;
+    }
+
+    if (state == 0x02) {
+        if (module_link_quiet() != 0) {
+            REG8(0x0011F2A1UL) = 0x03;
+            REG8(0x0011A614UL) = 0x02;
+            link_send_start();
+            REG8(0x0011A63DUL) = (u8)(REG8(0x0011A63DUL) + 1);
+        }
+        return;
+    }
+
+    if (state == 0x03) {
+        module_send_sub((u8 *)0x0011A63DUL, 0x03);
+        return;
+    }
+
+    REG8(0x0011A63DUL) = 0x00;
+    REG16(0x0011A63AUL) = 0x0000;
+}
+
+/* H'23F680. Bit 3 of H'11A63A: everything emptied. Five states in H'11A63D,
+ * and state 0 again runs into state 1.
+ *
+ * Two ways to refuse: no patterns at all, or -- and this one is a pair of
+ * tests, not one -- the slot standing exactly at the count AND that slot's
+ * first H'11A41A byte reading H'1C. Either on its own goes ahead.
+ *
+ * State 0 is the big one:
+ *
+ *   - the slot's own nine words of H'11A41A are copied down into row
+ *     nought, so whatever it was holding becomes the first row, and then
+ *     H'11A41E is cleared
+ *   - rows 1 to H'1B of that table are wiped, twelve bytes from offset 6
+ *     through a counted loop and the six at offsets 0 to 5 written out one
+ *     at a time -- eighteen bytes either way, done in two shapes
+ *   - all H'1C slots go back to their defaults: centres nought, H'32 in the
+ *     four bytes at H'11A25A, H'5F at H'11A25E, nought at H'11A25F, H'24 at
+ *     H'11A260, H'32 in the next two and nought in the last three
+ *   - if the slot is still below the count, the record for slot plus one is
+ *     read and its three words and two bytes are scattered -- but through
+ *     slot NOUGHT's table row, because H'11A660 has just been zeroed
+ *   - the count, the current pattern and the slot all to nought, the
+ *     counters emptied, the back buffer blacked, the hoop outlined, the
+ *     stitch stream cleared, and both of H'11F4E8 and H'11F4EA to H'7FFF
+ *
+ * State 1 is the stop sequence. State 2 sends message 3 with H'11A614 at 2.
+ * State 3 looks at byte H'11A41D of the slot's row: at 3 it sends sub-code
+ * 4, and at anything else it just moves on. State 4 waits for quiet and
+ * moves on without sending. Past that the job ends.
+ *
+ * The panel box is blinked on the way out of every state -- but NOT out of
+ * the two refusals or the failed record, which jump past it.
+ */
+void module_pattern_clear_step(void)
+{
+    u8 rec[0x16] __attribute__((aligned(2)));
+    const u8 state = REG8(0x0011A63DUL);
+
+    if (state == 0x00) {
+        u8 r, k;
+
+        if (REG8(0x0011A640UL) == 0x00) {
+            REG16(0x0011A63AUL) = 0x0000;
+            return;
+        }
+        if (REG8(0x0011A660UL) == REG8(0x0011A640UL)
+            && REG8(0x0011A41AUL + (u32)(long)(short)(u16)
+                        ((u16)0x12 * (u16)REG8(0x0011A660UL))) == 0x1C) {
+            REG16(0x0011A63AUL) = 0x0000;
+            return;
+        }
+
+        {
+            const u32 f = 0x0011A41AUL + (u32)(long)(short)(u16)
+                              ((u16)0x12 * (u16)REG8(0x0011A660UL));
+
+            for (k = 0; k < 9; k++)
+                REG16(0x0011A41AUL + 2 * (u32)k) = REG16(f + 2 * (u32)k);
+        }
+        REG8(0x0011A41EUL) = 0x00;
+        REG8(0x0011A642UL) = (u8)(REG8(0x0011A660UL) + 1);
+
+        for (r = 1; r < 0x1C; r++) {
+            const u32 d = (u32)(long)(short)(u16)((u16)0x12 * (u16)r);
+
+            for (k = 0; k < 0x0C; k++) REG8(0x0011A420UL + d + (u32)k) = 0x00;
+            REG8(0x0011A41AUL + d) = 0x00;
+            REG8(0x0011A41BUL + d) = 0x00;
+            REG8(0x0011A41CUL + d) = 0x00;
+            REG8(0x0011A41DUL + d) = 0x00;
+            REG8(0x0011A41EUL + d) = 0x00;
+            REG8(0x0011A41FUL + d) = 0x00;
+        }
+
+        for (r = 0; r < 0x1C; r++) {
+            const u32 e = (u32)(long)(short)(u16)((u16)((u16)r << 4));
+
+            REG16(0x0011A266UL + e) = 0x0000;
+            REG16(0x0011A268UL + e) = 0x0000;
+            REG8 (0x0011A25AUL + e) = 0x32;
+            REG8 (0x0011A25BUL + e) = 0x32;
+            REG8 (0x0011A25CUL + e) = 0x32;
+            REG8 (0x0011A25DUL + e) = 0x32;
+            REG8 (0x0011A25EUL + e) = 0x5F;
+            REG8 (0x0011A25FUL + e) = 0x00;
+            REG8 (0x0011A260UL + e) = 0x24;
+            REG8 (0x0011A261UL + e) = 0x32;
+            REG8 (0x0011A262UL + e) = 0x32;
+            REG8 (0x0011A263UL + e) = 0x00;
+            REG8 (0x0011A264UL + e) = 0x00;
+            REG8 (0x0011A265UL + e) = 0x00;
+        }
+
+        if (REG8(0x0011A660UL) < REG8(0x0011A640UL)) {
+            if (pattern_record_at(rec,
+                                  (u8)(REG8(0x0011A660UL) + 1)) == 0x00) {
+                REG16(0x0011A63AUL) = 0x0000;
+                return;
+            }
+
+            REG8(0x0011A660UL) = 0x00;
+            {
+                const u8  x = REG8(0x0011A41AUL);
+                const u32 o = (u32)(long)(short)(u16)((u16)((u16)x << 1));
+
+                REG16(0x00104CCEUL + o) =
+                    REG16((u32)(unsigned long)(rec + 0x0A));
+                REG16(0x00104D06UL + o) =
+                    REG16((u32)(unsigned long)(rec + 0x0C));
+                REG16(0x00104C96UL + o) =
+                    REG16((u32)(unsigned long)(rec + 0x0E));
+                REG8(0x000FFE9CUL + (u32)x) = rec[3];
+                REG8(0x000FFEB8UL + (u32)x) = rec[4];
+            }
+        }
+
+        REG8(0x0011A640UL) = 0x00;
+        REG8(0x0011A63FUL) = 0x00;
+        REG8(0x0011A660UL) = 0x00;
+
+        link_counters_clear();
+        module_area_clear_back();
+        module_hoop_outline();
+        stream_clear();
+
+        REG16(0x0011F4E8UL) = 0x7FFF;
+        REG16(0x0011F4EAUL) = 0x7FFF;
+
+        REG8(0x0011A63DUL) = (u8)(REG8(0x0011A63DUL) + 1);
+        module_stop_sequence((u8 *)0x0011A63DUL);
+        module_panel_blink(0x01);
+        return;
+    }
+
+    if (state == 0x01) {
+        module_stop_sequence((u8 *)0x0011A63DUL);
+        module_panel_blink(0x01);
+        return;
+    }
+
+    if (state == 0x02) {
+        if (module_link_quiet() != 0) {
+            REG8(0x0011F2A1UL) = 0x03;
+            REG8(0x0011A614UL) = 0x02;
+            link_send_start();
+            REG8(0x0011A63DUL) = (u8)(REG8(0x0011A63DUL) + 1);
+        }
+        module_panel_blink(0x01);
+        return;
+    }
+
+    if (state == 0x03) {
+        if (REG8(0x0011A41DUL + (u32)(long)(short)(u16)
+                     ((u16)0x12 * (u16)REG8(0x0011A660UL))) == 0x03) {
+            module_send_sub((u8 *)0x0011A63DUL, 0x04);
+        } else {
+            REG8(0x0011A63DUL) = (u8)(REG8(0x0011A63DUL) + 1);
+        }
+        module_panel_blink(0x01);
+        return;
+    }
+
+    if (state == 0x04) {
+        if (module_link_quiet() != 0)
+            REG8(0x0011A63DUL) = (u8)(REG8(0x0011A63DUL) + 1);
+        module_panel_blink(0x01);
+        return;
+    }
+
+    REG8(0x0011A63DUL) = 0x00;
+    REG16(0x0011A63AUL) = 0x0000;
+    module_panel_blink(0x01);
+}
+
+/* H'23E85A. Bit 0 of H'11A63A: the pattern in hand added or saved. Seven
+ * states in H'11A63D, and the one that does the work is state 2.
+ *
+ * STATE 0 is three refusals and nothing else -- it does not fall through.
+ *   - a slot at or past H'1B, which is one short of the H'1C the tables
+ *     hold, and
+ *   - a slot above the count
+ *   both raise bit 2 of H'11A641 as well as stopping the job.
+ *   - a slot standing exactly at the count whose centre already matches
+ *     H'11F4E8 and H'11F4EA is a pattern that has not moved, so there is
+ *     nothing to save: the link is claimed for owner H'22 and the job ends
+ *     quietly, with no error bit.
+ *   - bit 6 of H'114D51 up just ends the job.
+ *
+ * STATE 1 is the checked send of sub-code 6. When that answers no -- which
+ * is bit 1 of H'114D4C being up -- the link is claimed for owner H'0C, the
+ * job is abandoned back to state nought and bit 3 of H'11A641 goes up.
+ *
+ * STATE 2 gathers the pattern into the record at H'11F574 and then does one
+ * of two quite different things:
+ *
+ *   slot == count   a NEW pattern. The slot's own table row and sixteen-byte
+ *                   block are copied UP one place, to H'11A42C and H'11A26A,
+ *                   so the new pattern sits above it. H'11A430 of the row
+ *                   gets the count plus one, and H'11A63F is moved on.
+ *                   This path also clears bit 3 of H'11F578.
+ *   slot != count   an EXISTING one. The same row and block are copied to
+ *                   the COUNT's row and block instead, and bit 3 of
+ *                   H'11F578 is left alone.
+ *
+ *   Either way the slot's own row is then stamped: H'1C in byte 0, the count
+ *   in byte 4 and 3 in byte 3. H'1C is what state 0 of module_pattern_clear_
+ *   step looks for.
+ *
+ * STATE 3 and STATE 5 are both just the stop sequence.
+ * STATE 4 writes the block out -- module_block_store for a new pattern, with
+ *         the count stepped up first, and module_block_replace for an
+ *         existing one -- and leaves H'11F58A saying which it was. Then it
+ *         copies the slot's block into H'11F316, marks the slot if it has
+ *         not moved, redraws, and moves the slot to the count.
+ * STATE 6 sends sub-code 1, but only when H'11F58A says a pattern was added.
+ * Past that the job ends.
+ *
+ * There is no panel blink in here. The dispatcher does that.
+ */
+void module_pattern_save_step(void)
+{
+    const u8 state = REG8(0x0011A63DUL);
+    u8 k;
+
+    if (state == 0x00) {
+        if (REG8(0x0011A660UL) >= 0x1B) {
+            REG16(0x0011A63AUL) = 0x0000;
+            REG8(0x0011A641UL) |= 0x04;
+            return;
+        }
+        if (REG8(0x0011A660UL) > REG8(0x0011A640UL)) {
+            REG16(0x0011A63AUL) = 0x0000;
+            REG8(0x0011A641UL) |= 0x04;
+            return;
+        }
+        if (REG8(0x0011A660UL) == REG8(0x0011A640UL)
+            && REG16(0x0011A266UL + module_slot16()) == REG16(0x0011F4E8UL)
+            && REG16(0x0011A268UL + module_slot16()) == REG16(0x0011F4EAUL)) {
+            (void)link_claim(0x22);
+            REG16(0x0011A63AUL) = 0x0000;
+            return;
+        }
+        if (REG8(0x00114D51UL) & 0x40) {
+            REG16(0x0011A63AUL) = 0x0000;
+            return;
+        }
+        REG8(0x0011A63DUL) = (u8)(REG8(0x0011A63DUL) + 1);
+        return;
+    }
+
+    if (state == 0x01) {
+        if (module_send_sub_slot((u8 *)0x0011A63DUL, 0x06) == 0x00) {
+            (void)link_claim(0x0C);
+            REG16(0x0011A63AUL) = 0x0000;
+            REG8(0x0011A63DUL) = 0x00;
+            REG8(0x0011A641UL) |= 0x08;
+        }
+        return;
+    }
+
+    if (state == 0x02) {
+        const u8  slot = REG8(0x0011A660UL);
+        const u32 t    = (u32)(long)(short)(u16)((u16)0x12 * (u16)slot);
+        const u8  x    = REG8(0x0011A41AUL + t);
+        const u32 o    = (u32)(long)(short)(u16)((u16)((u16)x << 1));
+        const u32 e    = (u32)(long)(short)(u16)((u16)((u16)slot << 4));
+
+        REG16(0x0011F57EUL) = REG16(0x00104CCEUL + o);
+        REG16(0x0011F580UL) = REG16(0x00104D06UL + o);
+        REG16(0x0011F582UL) = REG16(0x00104C96UL + o);
+        REG8 (0x0011F577UL) = REG8(0x000FFE9CUL + (u32)x);
+        REG8 (0x0011F578UL) = REG8(0x000FFEB8UL + (u32)x);
+
+        if (slot == REG8(0x0011A640UL)) REG8(0x0011F578UL) &= (u8)~0x08;
+
+        REG16(0x0011F57AUL) = REG16(0x0011A266UL + e);
+        REG16(0x0011F57CUL) = REG16(0x0011A268UL + e);
+        REG8 (0x0011F575UL) = REG8(0x001040BCUL);
+        REG8 (0x0011F576UL) = REG8(0x001040BDUL);
+
+        if (slot == REG8(0x0011A640UL)) {
+            for (k = 0; k < 9; k++)
+                REG16(0x0011A42CUL + t + 2 * (u32)k) =
+                    REG16(0x0011A41AUL + t + 2 * (u32)k);
+            for (k = 0; k < 4; k++)
+                REG32(0x0011A26AUL + e + 4 * (u32)k) =
+                    REG32(0x0011A25AUL + e + 4 * (u32)k);
+
+            REG8(0x0011A430UL + t) = (u8)(REG8(0x0011A640UL) + 1);
+            REG8(0x0011A41AUL + t) = 0x1C;
+            REG8(0x0011A41EUL + t) = REG8(0x0011A640UL);
+            REG8(0x0011A41DUL + t) = 0x03;
+            REG8(0x0011A63FUL) = (u8)(REG8(0x0011A640UL) + 1);
+        } else {
+            const u32 ct = (u32)(long)(short)(u16)
+                               ((u16)0x12 * (u16)REG8(0x0011A640UL));
+            const u32 ce = (u32)(long)(short)(u16)
+                               ((u16)((u16)REG8(0x0011A640UL) << 4));
+
+            for (k = 0; k < 9; k++)
+                REG16(0x0011A41AUL + ct + 2 * (u32)k) =
+                    REG16(0x0011A41AUL + t + 2 * (u32)k);
+            for (k = 0; k < 4; k++)
+                REG32(0x0011A25AUL + ce + 4 * (u32)k) =
+                    REG32(0x0011A25AUL + e + 4 * (u32)k);
+
+            REG8(0x0011A41EUL + ct) = REG8(0x0011A640UL);
+            REG8(0x0011A41AUL + t)  = 0x1C;
+            REG8(0x0011A41EUL + t)  = REG8(0x0011A640UL);
+            REG8(0x0011A41DUL + t)  = 0x03;
+        }
+
+        REG16(0x0011F4E8UL) = REG16(0x0011A266UL + module_slot16());
+        REG16(0x0011F4EAUL) = REG16(0x0011A268UL + module_slot16());
+        REG8(0x0011A63DUL) = (u8)(REG8(0x0011A63DUL) + 1);
+        module_stop_sequence((u8 *)0x0011A63DUL);
+        return;
+    }
+
+    if (state == 0x03) {
+        module_stop_sequence((u8 *)0x0011A63DUL);
+        return;
+    }
+
+    if (state == 0x04) {
+        const u32 e = module_slot16();
+
+        if (REG8(0x0011A660UL) == REG8(0x0011A640UL)) {
+            REG8(0x0011A640UL) = (u8)(REG8(0x0011A640UL) + 1);
+            (void)module_block_store((u8 *)0x0011F574UL, REG8(0x0011A640UL));
+            REG8(0x0011F58AUL) = 0x01;
+        } else {
+            (void)module_block_replace((u8 *)0x0011F574UL,
+                                       (u8)(REG8(0x0011A660UL) + 1),
+                                       (u8)(REG8(0x0011A640UL) + 1));
+            REG8(0x0011F58AUL) = 0x00;
+        }
+
+        for (k = 0; k < 4; k++)
+            REG32(0x0011F316UL + e + 4 * (u32)k) =
+                REG32(0x0011A25AUL + e + 4 * (u32)k);
+
+        if (module_slot_unchanged() != 0) {
+            REG8(0x0011A660UL) = REG8(0x0011A640UL);
+            module_slot_mark();
+        } else {
+            REG8(0x0011A660UL) = REG8(0x0011A640UL);
+        }
+
+        module_area_clear_back();
+        module_stitches_walk(0xFF, 0x02, 0x02, 0x00);
+        module_area_clear_front();
+        module_hoop_outline();
+
+        REG8(0x0011A642UL) = REG8(0x0011A640UL);
+        REG8(0x0011A63DUL) = (u8)(REG8(0x0011A63DUL) + 1);
+        module_stop_sequence((u8 *)0x0011A63DUL);
+        return;
+    }
+
+    if (state == 0x05) {
+        module_stop_sequence((u8 *)0x0011A63DUL);
+        return;
+    }
+
+    if (state == 0x06) {
+        if (REG8(0x0011F58AUL) != 0)
+            module_send_sub((u8 *)0x0011A63DUL, 0x01);
+        else
+            REG8(0x0011A63DUL) = (u8)(REG8(0x0011A63DUL) + 1);
+        return;
+    }
+
+    REG8(0x0011A63DUL) = 0x00;
+    REG16(0x0011A63AUL) = 0x0000;
+}
+
+/* H'23E476. The five jobs, and which one gets this pass.
+ *
+ * H'11A63A is a word of requests and H'11A63D is the state of whichever job
+ * is running. The bits are tested in order and the FIRST one up wins, so
+ * this is a priority, not a queue:
+ *
+ *   bit 0   module_pattern_save_step     add or save
+ *   bit 1   module_pattern_load_step     read one out and show it
+ *   bit 2   module_pattern_delete_step   take one out
+ *   bit 3   module_pattern_clear_step    empty everything
+ *   bit 5   module_run_fetch(1), the thirteen-step fetch of a whole run,
+ *           asked for as the stitch screen rather than the embroidery one
+ *
+ * Bit 4 is not tested. A word with only bit 4 up falls to the bottom arm and
+ * is cleared, so it is not a job that waits -- it is a request that gets
+ * thrown away.
+ *
+ * The panel box is blinked ON at the top of every pass and OFF again after
+ * the job runs, but only if H'11A63A has gone to nought in the meantime --
+ * that is, only when the job has just finished. A job still in progress
+ * leaves the box lit. The bottom arm clears the word itself and then always
+ * turns the box off.
+ *
+ * All five jobs keep their state in the SAME byte, H'11A63D -- which is why
+ * the priority matters and why two of them must never be asked for at once.
+ * module_run_fetch's own comment already said it walks H'11A63D; this is
+ * where that turns out to be the shared counter and not its own.
+ */
+void module_job_dispatch(void)
+{
+    u16 jobs;
+
+    module_panel_blink(0x01);
+    jobs = REG16(0x0011A63AUL);
+
+    if (jobs & 0x0001) {
+        module_pattern_save_step();
+        if (REG16(0x0011A63AUL) == 0x0000) module_panel_blink(0x00);
+        return;
+    }
+    if (jobs & 0x0002) {
+        module_pattern_load_step();
+        if (REG16(0x0011A63AUL) == 0x0000) module_panel_blink(0x00);
+        return;
+    }
+    if (jobs & 0x0004) {
+        module_pattern_delete_step();
+        if (REG16(0x0011A63AUL) == 0x0000) module_panel_blink(0x00);
+        return;
+    }
+    if (jobs & 0x0008) {
+        module_pattern_clear_step();
+        if (REG16(0x0011A63AUL) == 0x0000) module_panel_blink(0x00);
+        return;
+    }
+    if (jobs & 0x0020) {
+        (void)module_run_fetch(0x0001);
+        if (REG16(0x0011A63AUL) == 0x0000) module_panel_blink(0x00);
+        return;
+    }
+
+    REG16(0x0011A63AUL) = 0x0000;
+    module_panel_blink(0x00);
+}
+
+/* H'239B40. One of two blocks of H'0D14 bytes copied into H'0E0200.
+ *
+ * `which' at one takes the block H'2DC6 further along -- H'1030F4 rather
+ * than H'10032E -- and nothing else differs between the two arms.
+ *
+ * The length is a constant H'0D14 and the routine still tests it against a
+ * ceiling of H'16F8 and, if it were over, would clamp it and raise bit 5 of
+ * H'114D4C. H'0D14 is not over H'16F8, so that never happens: the clamp and
+ * the bit are dead in this build. It is written out here because it is in
+ * the original and because the ceiling says what the buffer can take; gcc
+ * folds it away, as the original's own compiler did not.
+ */
+void module_grid_copy(u8 which)
+{
+    u16 n = 0x0D14;
+    u32 i;
+
+    if (n > 0x16F8) {
+        n = 0x16F8;
+        REG16(0x00114D4CUL) = (u16)(REG16(0x00114D4CUL) | 0x0020);
+    }
+
+    if (which == 0x01) {
+        for (i = 0; (u32)n > i; i++)
+            REG8(0x000E0200UL + i) = REG8(0x0010032EUL + 0x2DC6UL + i);
+    } else {
+        for (i = 0; (u32)n > i; i++)
+            REG8(0x000E0200UL + i) = REG8(0x0010032EUL + i);
+    }
+}
+
+/* H'239942. The colour boundary reached, and told to the module.
+ *
+ * module_page_back and module_page_on stop the picking grid dead when a
+ * colour boundary falls inside the step they were about to take: the page
+ * does not move, H'114D8C is put on the boundary and H'114D87 is set to say
+ * which key it was. This is the sequence that then runs, a pass at a time,
+ * and finishes the page move the key did not make.
+ *
+ * Six states in H'114D87, and the caller only calls at all when it is not
+ * nought:
+ *
+ *   1, 2  which key it was -- 1 forward, 2 back -- kept in H'11F55D as one
+ *         or nought, the grid block for that direction copied in, and the
+ *         boundary in H'114D8C turned into a sub-code in H'11A61B. Then
+ *         straight on into state 3's body in the same pass.
+ *   3     message 3 sent, and this one waits on the SHORT three-read quiet
+ *         test, not the six-read one the other two states use.
+ *   4     message 4 with H'11F2A2 at 3, on the six-read test.
+ *   5     the box turned OFF, then the paging key finished properly --
+ *         module_page_on when H'11F55D says forward and module_page_back
+ *         when it says back -- and H'114D87 back to nought.
+ *   else  H'114D87 to nought and nothing else.
+ *
+ * The box is blinked ON at the end of states 1 to 4, and at the end of
+ * state 5 only when the link was too busy to get on with it. The one path
+ * that turns it off is the one that finishes the job.
+ *
+ * The ten boundaries are H'1B apart -- nought, H'1B, H'36 and so on to
+ * H'F3, which is nine times H'1B and the last that fits in a byte -- and
+ * they map to sub-codes H'0C to H'15. The original spells all ten out as
+ * separate comparisons, re-reading H'114D8C each time; nothing can change
+ * it in between, so this is the same ten tests in the same order. A value
+ * that is none of the ten leaves H'11A61B alone.
+ */
+void module_colour_step(void)
+{
+    const u8 state = REG8(0x00114D87UL);
+
+    if (state == 0x01 || state == 0x02) {
+        if (state == 0x01) REG8(0x0011F55DUL) = 0x01;
+        else               REG8(0x0011F55DUL) = 0x00;
+
+        module_grid_copy(REG8(0x0011F55DUL));
+
+        switch (REG8(0x00114D8CUL)) {
+        case 0x00: REG8(0x0011A61BUL) = 0x0C; break;
+        case 0x1B: REG8(0x0011A61BUL) = 0x0D; break;
+        case 0x36: REG8(0x0011A61BUL) = 0x0E; break;
+        case 0x51: REG8(0x0011A61BUL) = 0x0F; break;
+        case 0x6C: REG8(0x0011A61BUL) = 0x10; break;
+        case 0x87: REG8(0x0011A61BUL) = 0x11; break;
+        case 0xA2: REG8(0x0011A61BUL) = 0x12; break;
+        case 0xBD: REG8(0x0011A61BUL) = 0x13; break;
+        case 0xD8: REG8(0x0011A61BUL) = 0x14; break;
+        case 0xF3: REG8(0x0011A61BUL) = 0x15; break;
+        default: break;
+        }
+
+        REG8(0x00114D87UL) = 0x03;
+    }
+
+    if (state == 0x01 || state == 0x02 || state == 0x03) {
+        if (link_idle3() != 0) {
+            REG8(0x0011F2A1UL) = 0x03;
+            link_send_start();
+            REG8(0x00114D87UL) = (u8)(REG8(0x00114D87UL) + 1);
+        }
+        module_panel_blink(0x01);
+        return;
+    }
+
+    if (state == 0x04) {
+        if (module_link_quiet() != 0) {
+            REG8(0x0011F2A1UL) = 0x04;
+            REG8(0x0011F2A2UL) = 0x03;
+            link_send_start();
+            REG8(0x00114D87UL) = (u8)(REG8(0x00114D87UL) + 1);
+        }
+        module_panel_blink(0x01);
+        return;
+    }
+
+    if (state == 0x05) {
+        if (module_link_quiet() != 0) {
+            module_panel_blink(0x00);
+            if (REG8(0x0011F55DUL) != 0) module_page_on();
+            else                         module_page_back();
+            REG8(0x00114D87UL) = 0x00;
+            return;
+        }
+        module_panel_blink(0x01);
+        return;
+    }
+
+    REG8(0x00114D87UL) = 0x00;
+}
+
+/* The third and fourth link-quiet tests, both of which only H'237A60 uses.
+ *
+ * link_idle3_22 is link_idle3 with the other mask: H'22 rather than H'21, so
+ * it waits on the receive side where link_idle3 waits on the send side.
+ *
+ * link_quiet_22_first asks exactly what module_link_quiet asks -- both masks
+ * clear and both flag bytes nought -- but reads the H'22 mask first. None of
+ * the six reads has a side effect, so the two are the same test and could be
+ * the one function. It is written out because the difference is in the ROM
+ * and because it is the only thing that distinguishes the three states that
+ * use it from the two that use module_link_quiet; collapsing them would
+ * lose the only evidence that the distinction was ever there.
+ */
+static u8 link_idle3_22(void)
+{
+    if ((REG8(0x00114D50UL) & 0x22) != 0) return 0x00;
+    if (REG8(0x0011F29EUL) != 0) return 0x00;
+    if (REG8(0x0011F2B6UL) != 0) return 0x00;
+    return 0x01;
+}
+
+static u8 link_quiet_22_first(void)
+{
+    if ((REG8(0x00114D50UL) & 0x22) != 0) return 0x00;
+    if (REG8(0x0011F29EUL) != 0) return 0x00;
+    if (REG8(0x0011F2B6UL) != 0) return 0x00;
+    if ((REG8(0x00114D50UL) & 0x21) != 0) return 0x00;
+    if (REG8(0x0011F29EUL) != 0) return 0x00;
+    if (REG8(0x0011F2B6UL) != 0) return 0x00;
+    return 0x01;
+}
+
+/* H'237A60. The design's particulars asked out of the module.
+ *
+ * Seven states in H'114D69, one message a pass, and the answers land in the
+ * three words the receive side fills in: the width at H'104CCE, the height
+ * at H'104D06 and the third at H'104C96, all indexed by twice the slot's
+ * pattern byte. State 1 clears all three before asking, so a design whose
+ * answer never arrives reads as nothing rather than as the last one's.
+ *
+ *   1  the three words cleared, H'114D98 and H'104040 with them, message 1
+ *   2  message 3 with sub-code 4 -- unless bit 3 of H'114D4F is up, which
+ *      advances the state and sends nothing at all
+ *   3  message 4 with H'11F2A2 at 2, and bit 1 of H'114D50 raised
+ *   4  message 4 with H'11F2A2 at 1, and bit 1 raised again
+ *   5  the colour count out of H'0FFE9C into H'114D8D, then message 2
+ *   6  H'114D98 cleared again, message 3 with H'11A61A at 1
+ *   7  no message: the width and height checked against their ceilings and
+ *      H'114D69 put back to nought
+ *
+ * The state is advanced BEFORE the send in states 1 to 4 and AFTER it in
+ * states 5 and 6. Written as it stands rather than tidied, because nothing
+ * here proves link_send_start does not look at H'114D69.
+ *
+ * Four different quiet tests across the seven states, which is the odd thing
+ * about this routine: states 1 and 4 use the six-read module_link_quiet,
+ * state 2 the three-read on the H'22 mask, state 3 the three-read on H'21,
+ * and states 5, 6 and 7 the six-read with the masks the other way round.
+ *
+ * Bit 3 of the pattern's attribute byte abandons the whole thing: H'114D69
+ * is dropped to nought on the spot and no message is sent. The test is at
+ * the top, so it is re-asked on every pass and can stop the sequence
+ * part-way through.
+ *
+ * The ceilings in state 7 are H'060E and H'07D0 -- 1550 and 2000, which at a
+ * tenth of a millimetre each is 155 by 200, the stitchable field. A value
+ * over the ceiling is not clamped TO it but thrown away to nought.
+ */
+void module_design_fetch(void)
+{
+    const u32 w = (u32)(long)(short)(u16)((u16)REG8(PAT_B(0x00)) << 1);
+    u8 state;
+
+    if (pattern_attr_bit3() != 0x00) {
+        REG8(0x00114D69UL) = 0x00;
+        return;
+    }
+
+    state = REG8(0x00114D69UL);
+
+    if (state == 0x01) {
+        if (module_link_quiet() != 0) {
+            REG8(0x00114D69UL) = (u8)(REG8(0x00114D69UL) + 1);
+            REG8(0x00114D98UL) = 0x00;
+            REG8(0x00104040UL) = 0x00;
+            REG16(0x00104CCEUL + w) = 0x0000;
+            REG16(0x00104D06UL + w) = 0x0000;
+            REG16(0x00104C96UL + w) = 0x0000;
+            REG8(0x0011F2A1UL) = 0x01;
+            link_send_start();
+        }
+        return;
+    }
+
+    if (state == 0x02) {
+        if (link_idle3_22() != 0) {
+            REG8(0x00114D69UL) = (u8)(REG8(0x00114D69UL) + 1);
+            if ((REG8(0x00114D4FUL) & 0x08) != 0) return;
+            REG8(0x0011F2A1UL) = 0x03;
+            REG8(0x0011A61BUL) = 0x04;
+            link_send_start();
+        }
+        return;
+    }
+
+    if (state == 0x03) {
+        if (link_idle3() != 0) {
+            REG8(0x00114D69UL) = (u8)(REG8(0x00114D69UL) + 1);
+            REG8(0x0011F2A1UL) = 0x04;
+            REG8(0x0011F2A2UL) = 0x02;
+            REG8(0x00114D50UL) |= 0x02;
+            link_send_start();
+        }
+        return;
+    }
+
+    if (state == 0x04) {
+        if (module_link_quiet() != 0) {
+            REG8(0x00114D69UL) = (u8)(REG8(0x00114D69UL) + 1);
+            REG8(0x0011F2A1UL) = 0x04;
+            REG8(0x0011F2A2UL) = 0x01;
+            REG8(0x00114D50UL) |= 0x02;
+            link_send_start();
+        }
+        return;
+    }
+
+    if (state == 0x05) {
+        if (link_quiet_22_first() != 0) {
+            REG8(0x00114D8DUL) =
+                REG8(0x000FFE9CUL + (u32)REG8(PAT_B(0x00)));
+            REG8(0x0011F2A1UL) = 0x02;
+            link_send_start();
+            REG8(0x00114D69UL) = (u8)(REG8(0x00114D69UL) + 1);
+        }
+        return;
+    }
+
+    if (state == 0x06) {
+        if (link_quiet_22_first() != 0) {
+            REG8(0x00114D98UL) = 0x00;
+            REG8(0x0011F2A1UL) = 0x03;
+            REG8(0x0011A61AUL) = 0x01;
+            link_send_start();
+            REG8(0x00114D69UL) = (u8)(REG8(0x00114D69UL) + 1);
+        }
+        return;
+    }
+
+    if (state == 0x07) {
+        if (link_quiet_22_first() != 0) {
+            if (REG16(0x00104CCEUL + w) > 0x060E)
+                REG16(0x00104CCEUL + w) = 0x0000;
+            if (REG16(0x00104D06UL + w) > 0x07D0)
+                REG16(0x00104D06UL + w) = 0x0000;
+            REG8(0x00114D69UL) = 0x00;
+        }
+        return;
+    }
+}
+
+/* H'2388D6. The same stencil as module_colour_bitmap, drawn on top of
+ * whatever is already there instead of over a cleared panel, and measured
+ * while it goes down. Four differences, and they are the whole routine:
+ *
+ *   - no region_copy first, so the colours pile up one over another;
+ *   - the panel is labelled with the colour's own number as it is drawn;
+ *   - the colour of each pixel depends on what was already in it, which is
+ *     why read_pixel is here and not in the sibling: an empty pixel takes
+ *     2, and a pixel already down takes nought -- rubbing it back out --
+ *     but only from colour 2 onwards. Colours nought and one always write
+ *     2, so the first two colours cannot erase each other;
+ *   - every pixel put down widens the box at H'11A62E, which colour nought
+ *     starts at the single point (H'88, H'8B) and the rest only grow.
+ *
+ * Everything else -- the record walk, the sixteen-bit offset that wraps, the
+ * H'114D49 limit and the H'2000 bit it raises -- is the sibling's, and the
+ * two work out x and y the same way from the hoop offset. */
+void module_colour_overlay(u8 index)
+{
+    const u16 vx = (u16)((short)(u16)((u16)REG8(0x001040BEUL) << 3) / (short)2);
+    const u16 vy = (u16)((u16)REG8(0x001040BFUL) / 2);
+    u16 w = 0, h = 0, px = 0, py = 0;
+    const u8 *data;
+    u16 x0, y0, row, col;
+    char buf[4];
+
+    int_to_decimal((short)(u16)(index + 1), buf);
+    buf[2] = 0x00;
+    text_top_CB(buf);
+
+    data = module_colour_record(&w, &h, &px, &py, index);
+
+    x0 = (u16)((u16)(px << 3) - vx + 0x0088);
+    y0 = (u16)(py - vy + 0x008B);
+
+    if (index == 0x00) {
+        REG16(0x0011A62EUL) = 0x0088;
+        REG16(0x0011A630UL) = 0x008B;
+        REG16(0x0011A632UL) = 0x0088;
+        REG16(0x0011A634UL) = 0x008B;
+    }
+
+    for (row = 0; row < h; row++) {
+        u16 xbit = 0;
+
+        for (col = 0; col < w; col++) {
+            const u32 at = (u32)data + (u32)(u16)((u16)(w * row) + col);
+            u8 bits, mask;
+            u16 k;
+
+            if (at > 0x00114D49UL) {
+                REG16(0x00114D4CUL) |= 0x2000;
+                continue;
+            }
+
+            bits = REG8(at);
+            mask = 0x80;
+            for (k = 0; k < 8; k++) {
+                if ((u8)(mask & bits) == mask) {
+                    const u16 x = (u16)(x0 + xbit);
+                    const u16 y = (u16)(y0 + row);
+
+                    if (read_pixel(x, y, LCD_FRAME_A) == 0x00)
+                        plot_pixel(x, y, LCD_FRAME_A, 0x02);
+                    else if (index > 0x01)
+                        plot_pixel(x, y, LCD_FRAME_A, 0x00);
+                    else
+                        plot_pixel(x, y, LCD_FRAME_A, 0x02);
+
+                    if (x < REG16(0x0011A62EUL)) REG16(0x0011A62EUL) = x;
+                    if (y < REG16(0x0011A630UL)) REG16(0x0011A630UL) = y;
+                    if (x > REG16(0x0011A632UL)) REG16(0x0011A632UL) = x;
+                    if (y > REG16(0x0011A634UL)) REG16(0x0011A634UL) = y;
+                }
+                mask = (u8)(mask >> 1);
+                xbit++;
+            }
+        }
+    }
+}
+
+/* H'238318. Every colour of the design drawn one over another, to make a
+ * picture of the finished thing, and then taken away again.
+ *
+ * H'114D7B walks it, and the states are 1, 2, 3, 4 and -- a long way off --
+ * H'14, which is the undo:
+ *
+ *   1   H'11F558 set to one and H'11F55A, the colour counter, to nought
+ *   2   H'11F558 counted down; the state only moves on when it reaches
+ *       nought, so this is a one-pass wait written as a loop that could
+ *       have been longer
+ *   3   the panel wiped to an outlined box, bit 3 of H'114D50 raised and
+ *       bit 2 dropped, then message 3 with H'11A619 at 2
+ *   4   the colours, one a pass, and then the finish
+ *   H'14 the panel fetched back out of the third store and the single
+ *       current colour drawn over it again
+ *
+ * State 4 is the whole of it. Bit 2 of H'114D50 is the module's answer
+ * having arrived: on it, the fixed box is drawn and the next colour overlaid
+ * and the counter stepped. Bit 3 still being up means the answer is not in
+ * yet, so it waits. Otherwise, if there are colours left -- H'11F55A short
+ * of H'114D8D -- bit 2 is raised to ask for the next one and the pass ends.
+ *
+ * When the last colour is down, four things happen in a row:
+ *
+ *   - the picture is stippled: every other pixel inside H'2A..H'E5 by
+ *     H'30..H'E5 set to nought, the offset alternating by row, which is a
+ *     checkerboard and halftones the whole thing down;
+ *   - the panel is copied OUT to the store at H'F1610 -- the opposite
+ *     direction to every other region_copy here, so this is the save that
+ *     state H'14 undoes;
+ *   - the label is put back to "1";
+ *   - the current colour's own outline is drawn over the top by the
+ *     sibling routine, the box blinked off and H'114D7B dropped.
+ *
+ * So the picture that is left is the whole design greyed out with the one
+ * colour being worked on standing out of it.
+ */
+void module_preview_step(void)
+{
+    const u8 state = REG8(0x00114D7BUL);
+    char buf[4];
+
+    if (state == 0x01) {
+        REG16(0x0011F558UL) = 0x0001;
+        REG8(0x0011F55AUL) = 0x00;
+        REG8(0x00114D7BUL) = (u8)(REG8(0x00114D7BUL) + 1);
+        return;
+    }
+
+    if (state == 0x02) {
+        module_panel_blink(0x01);
+        REG16(0x0011F558UL) = (u16)(REG16(0x0011F558UL) - 1);
+        if (REG16(0x0011F558UL) == 0x0000)
+            REG8(0x00114D7BUL) = (u8)(REG8(0x00114D7BUL) + 1);
+        return;
+    }
+
+    if (state == 0x03) {
+        module_panel_blink(0x01);
+        if (module_link_quiet() != 0) {
+            draw_rect(0x0026, 0x002C, 0x00EA, 0x00EA, LCD_FRAME_A,
+                      0x00, 0x01);
+            REG8(0x00114D50UL) |= 0x08;
+            REG8(0x00114D50UL) &= (u8)~0x04;
+            REG8(0x0011F2A1UL) = 0x03;
+            REG8(0x0011A619UL) = 0x02;
+            link_send_start();
+            REG8(0x00114D7BUL) = (u8)(REG8(0x00114D7BUL) + 1);
+        }
+        return;
+    }
+
+    if (state == 0x04) {
+        u16 x, y;
+        u8 odd = 0x00;
+
+        module_panel_blink(0x01);
+
+        if ((REG8(0x00114D50UL) & 0x04) != 0) {
+            module_fixed_box(0x01);
+            module_colour_overlay(REG8(0x0011F55AUL));
+            REG8(0x0011F55AUL) = (u8)(REG8(0x0011F55AUL) + 1);
+            REG8(0x00114D50UL) &= (u8)~0x04;
+        }
+
+        if ((REG8(0x00114D50UL) & 0x08) != 0) return;
+
+        if (REG8(0x0011F55AUL) < REG8(0x00114D8DUL)) {
+            REG8(0x00114D50UL) |= 0x04;
+            return;
+        }
+
+        for (y = 0x0030; y < 0x00E6; y++) {
+            odd = (u8)((odd == 0x01) ? 0x00 : 0x01);
+            for (x = 0x002A; x < 0x00E6; x = (u16)(x + 2))
+                plot_pixel((u16)(x + odd), y, LCD_FRAME_A, 0x00);
+        }
+
+        region_copy(0x0026, 0x002C, 0x00EA, 0x00EA, 0x002C,
+                    LCD_FRAME_A, 0x000F1610UL);
+
+        int_to_decimal(0x0001, buf);
+        buf[2] = 0x00;
+        text_top_CB(buf);
+
+        module_colour_bitmap(REG8(0x00114D89UL));
+        module_panel_blink(0x00);
+        REG8(0x00114D7BUL) = 0x00;
+        return;
+    }
+
+    if (state == 0x14) {
+        region_copy(0x0026, 0x002C, 0x00EA, 0x00EA, 0x002C,
+                    0x000F1610UL, LCD_FRAME_A);
+        module_colour_bitmap(REG8(0x00114D89UL));
+        REG8(0x00114D7BUL) = 0x00;
+        return;
+    }
+}
+
+/* H'236F34. The blinking crosshair on the design preview.
+ *
+ * Three gates, and all three skip the whole routine, counter and all:
+ * H'114D8E must be 4 or 5, H'114D99 must be nought and bit 5 of H'114D50
+ * must be down.
+ *
+ * H'11F550 is a frame counter that runs 1 to H'C9 and starts over. The
+ * crosshair is only touched on two of those counts -- drawn in colour 3 at
+ * H'C8 and drawn again in colour NOUGHT at H'64, which rubs it out -- so it
+ * is lit for a hundred passes and dark for the next hundred and one. Every
+ * other pass falls straight through to the tail.
+ *
+ * Where it goes is worked out from the box module_colour_overlay leaves at
+ * H'11A62E, and this is the only reader of that box:
+ *
+ *   x = (H'88 - vx) + (box centre x - H'88) + 5
+ *         + (int)((box width  * H'11A636) / the pattern's H'104CCE word)
+ *
+ * and the same for y with H'8B, +3, H'11A638 and H'104D06. So H'11A636 and
+ * H'11A638 are a position in the design's own units, and the box turns them
+ * into a place on the panel. The two halves are kept in H'11A62A and
+ * H'11A62C, and then clamped into the hoop -- not less than the origin and
+ * not more than twice the hoop offset past it.
+ *
+ * Every float here is an UNSIGNED int-to-float, H'20070C, so a box or a
+ * scale that came out negative is read as a large positive instead. Written
+ * as (float)(u32) to keep that.
+ *
+ * The patch under the crosshair is saved to H'F6110 and put back on the way
+ * past: H'11F4DC and H'11F4DE are where it was last time. The restore is
+ * skipped when either is nought, because then nothing was ever saved, and
+ * both the save and the restore are skipped when the crosshair has not
+ * moved at all.
+ *
+ * The tail runs on every pass that got through the three gates. H'114D9A
+ * asks for message 3 with H'11A61A at 1 and clears itself; then the counter
+ * is wound on, and the test for the wrap is SIGNED, so a count that somehow
+ * got above H'7FFF is not reset.
+ */
+void module_preview_cursor(void)
+{
+    const u16 vx = (u16)((short)(u16)((u16)REG8(0x001040BEUL) << 3) / (short)2);
+    const u16 vy = (u16)((u16)REG8(0x001040BFUL) / 2);
+
+    if (REG8(0x00114D8EUL) < 0x04 || REG8(0x00114D8EUL) > 0x05) return;
+    if (REG8(0x00114D99UL) != 0x00) return;
+    if ((REG8(0x00114D50UL) & 0x20) != 0) return;
+
+    if (REG16(0x0011F550UL) == 0x0064 || REG16(0x0011F550UL) == 0x00C8) {
+        const u32 e = (u32)(long)(short)(u16)(
+                          (u16)(REG8(0x0011A41AUL + (u32)(long)(short)(u16)(
+                              0x0012 * (u16)REG8(0x0011A660UL))) << 1));
+        const u16 cx = (u16)((short)(u16)((u16)(REG16(0x0011A632UL)
+                           + REG16(0x0011A62EUL)) - 0x0110) / (short)2);
+        const u16 cy = (u16)((short)(u16)((u16)(REG16(0x0011A634UL)
+                           + REG16(0x0011A630UL)) - 0x0116) / (short)2);
+        const u16 ox = (u16)((u16)(0x0088 - vx) + (u16)(cx + 5));
+        const u16 oy = (u16)((u16)(0x008B - vy) + (u16)(cy + 3));
+
+        const float ax = ((float)(u32)REG16(0x0011A632UL)
+                        - (float)(u32)REG16(0x0011A62EUL))
+                        * (float)(u32)REG16(0x0011A636UL)
+                        / (float)(u32)REG16(0x00104CCEUL + e);
+        const float ay = ((float)(u32)REG16(0x0011A634UL)
+                        - (float)(u32)REG16(0x0011A630UL))
+                        * (float)(u32)REG16(0x0011A638UL)
+                        / (float)(u32)REG16(0x00104D06UL + e);
+
+        u16 px, py;
+
+        REG16(0x0011A62AUL) = (u16)(short)(long)ax;
+        REG16(0x0011A62CUL) = (u16)(short)(long)ay;
+
+        px = (u16)(REG16(0x0011A62AUL) + ox);
+        py = (u16)(REG16(0x0011A62CUL) + oy);
+
+        if ((short)px < (short)ox) px = ox;
+        if ((short)(u16)((u16)(vx << 1) + ox) < (short)px)
+            px = (u16)((u16)(vx << 1) + ox);
+        if ((short)py < (short)oy) py = oy;
+        if ((short)(u16)((u16)(vy << 1) + oy) < (short)py)
+            py = (u16)((u16)(vy << 1) + oy);
+
+        if (REG16(0x0011F4DCUL) != px || REG16(0x0011F4DEUL) != py) {
+            if (REG16(0x0011F4DCUL) != 0x0000
+             && REG16(0x0011F4DEUL) != 0x0000) {
+                region_copy((u16)(REG16(0x0011F4DCUL) - 12),
+                            (u16)(REG16(0x0011F4DEUL) - 12),
+                            (u16)(REG16(0x0011F4DCUL) + 12),
+                            (u16)(REG16(0x0011F4DEUL) + 12),
+                            (u16)(REG16(0x0011F4DEUL) - 12),
+                            0x000F6110UL, LCD_FRAME_A);
+            }
+            region_copy((u16)(px - 12), (u16)(py - 12),
+                        (u16)(px + 12), (u16)(py + 12),
+                        (u16)(py - 12), LCD_FRAME_A, 0x000F6110UL);
+        }
+
+        if (REG16(0x0011F550UL) == 0x0064) {
+            draw_line((u16)(px - 12), py, (u16)(px + 12), py,
+                      LCD_FRAME_A, 0x00);
+            draw_line(px, (u16)(py - 12), px, (u16)(py + 12),
+                      LCD_FRAME_A, 0x00);
+        }
+        if (REG16(0x0011F550UL) == 0x00C8) {
+            draw_line((u16)(px - 12), py, (u16)(px + 12), py,
+                      LCD_FRAME_A, 0x03);
+            draw_line(px, (u16)(py - 12), px, (u16)(py + 12),
+                      LCD_FRAME_A, 0x03);
+        }
+
+        REG16(0x0011F4DCUL) = px;
+        REG16(0x0011F4DEUL) = py;
+    }
+
+    if (REG8(0x00114D9AUL) != 0x00) {
+        if (REG8(0x0011F29EUL) == 0x00 && REG8(0x0011F2B6UL) == 0x00) {
+            REG8(0x0011F2A1UL) = 0x03;
+            REG8(0x0011A61AUL) = 0x01;
+            REG8(0x00114D9AUL) = 0x00;
+            link_send_start();
+        }
+    }
+
+    {
+        u16 c = REG16(0x0011F550UL);
+
+        if ((short)c > (short)0x00C8) {
+            c = 0x0000;
+            REG16(0x0011F550UL) = c;
+        }
+        c = (u16)(c + 1);
+        REG16(0x0011F550UL) = c;
+    }
+}
+
+/* The fifth and last of the link-quiet tests: two reads, neither of them
+ * the H'114D50 masks. Only the two states at the tail of
+ * module_rewind_step wait on this one. */
+static u8 link_idle2(void)
+{
+    if (REG8(0x0011F29EUL) != 0) return 0x00;
+    if (REG8(0x0011F2B6UL) != 0) return 0x00;
+    return 0x01;
+}
+
+/* H'23737C. The box held lit until the link frees up.
+ *
+ * H'114DAE is the request. While bit 5 of H'114D50 is up the box is lit and
+ * H'11F552 remembers that it was; once the bit goes down the box is put out
+ * again -- but only if H'11F552 says it was ever lit -- bit 5 of H'FFFEC4
+ * is dropped, and both H'11F552 and the request are cleared.
+ *
+ * So H'11F552 is there to stop the box being doused, and the port bit
+ * dropped, by a pass that never lit anything. */
+void module_box_until_quiet(void)
+{
+    if (REG8(0x00114DAEUL) == 0x00) return;
+
+    if ((REG8(0x00114D50UL) & 0x20) != 0) {
+        module_panel_blink(0x01);
+        REG8(0x0011F552UL) = 0x01;
+        return;
+    }
+
+    if (REG8(0x0011F552UL) != 0x00) {
+        module_panel_blink(0x00);
+        REG8(0x00FFFEC4UL) &= (u8)~0x20;
+    }
+
+    REG8(0x0011F552UL) = 0x00;
+    REG8(0x00114DAEUL) = 0x00;
+}
+
+/* H'237548. The nine hoop keys let go of.
+ *
+ * H'114DB0 counts the nudges module_hoop_nudge_key sent, H'114DB1 is the
+ * held flag and H'114DB2 is "a stop is owed". With a stop owed, the link
+ * quiet and the key held, a tenth of a second is waited out and message
+ * H'0E goes with bit 1 of H'11F2A2 on it; the count and the held flag are
+ * then cleared. Without a stop owed, the pair is just cleared.
+ *
+ * The inner test of H'114DB2 can only be true -- the top of the routine has
+ * already proved it, and nothing in between writes it. Written out because
+ * the original writes it out. */
+void module_nudge_stop(void)
+{
+    if (REG8(0x00114DB2UL) == 0x00) {
+        REG8(0x00114DB1UL) = 0x00;
+        REG8(0x00114DB0UL) = 0x00;
+        return;
+    }
+
+    if (REG8(0x0011F29EUL) != 0) return;
+    if (REG8(0x0011F2B6UL) != 0) return;
+    if (REG8(0x00114DB1UL) == 0) return;
+
+    if (REG8(0x00114DB2UL) != 0) {
+        link_delay(0x000A);
+        REG8(0x00114DB2UL) = 0x00;
+    }
+
+    REG8(0x0011F2A1UL) = 0x0E;
+    REG8(0x0011F2A2UL) |= 0x02;
+    link_send_start();
+    REG8(0x00114DB1UL) = 0x00;
+    REG8(0x00114DB0UL) = 0x00;
+}
+
+/* H'249E5C, H'249F44 and H'249EC6. The held halves of three key groups
+ * whose pressed halves were written long ago.
+ *
+ * Each watches its own range of boxes and keeps a pair of bytes: a count
+ * the press handler steps, and a flag that says the key is being held down.
+ * Five presses is what counts as held.
+ *
+ *   H'249E5C  boxes H'0E to H'16  H'114DB0/DB1  the nine hoop keys
+ *   H'249F44  boxes H'01 to H'02  H'114DB3/DB4  the turn screen's two
+ *   H'249EC6  boxes H'17 to H'18  H'114DB5/DB6  the design's two
+ *
+ * All three then test the box number against their own range a SECOND time
+ * and, if it is outside, do what the not-touched arm does. That second test
+ * reads a local that touch_hit only writes when it found a box: on a pass
+ * with nothing touched it is whatever was on the stack. It does not matter,
+ * and that is worth saying plainly rather than leaving to be rediscovered
+ * -- the out-of-range arm does exactly what the not-touched arm does, and
+ * both are safe to run twice, so the stale read can only repeat work that
+ * has already been done. */
+void module_nudge_hold(void)
+{
+    u16 value = 0;
+    u16 index;
+
+    if (touch_hit(0x000E, 0x0016, &value, &index) != 0x00) {
+        REG8(0x00114DB1UL) = (u8)(REG8(0x00114DB0UL) >= 0x05 ? 0x01 : 0x00);
+    } else {
+        module_nudge_stop();
+    }
+
+    if ((short)index < (short)0x000E || (short)index > (short)0x0016)
+        module_nudge_stop();
+}
+
+void module_turn_hold(void)
+{
+    u16 value = 0;
+    u16 index;
+
+    if (touch_hit(0x0001, 0x0002, &value, &index) != 0x00) {
+        REG8(0x00114DB4UL) = (u8)(REG8(0x00114DB3UL) >= 0x05 ? 0x01 : 0x00);
+    } else {
+        REG8(0x00114DB4UL) = 0x00;
+        REG8(0x00114DB3UL) = 0x00;
+    }
+
+    if ((short)index < (short)0x0001 || (short)index > (short)0x0002) {
+        REG8(0x00114DB4UL) = 0x00;
+        REG8(0x00114DB3UL) = 0x00;
+    }
+}
+
+void module_rotate_hold(void)
+{
+    u16 value = 0;
+    u16 index;
+
+    if (touch_hit(0x0017, 0x0018, &value, &index) != 0x00) {
+        REG8(0x00114DB6UL) = (u8)(REG8(0x00114DB5UL) >= 0x05 ? 0x01 : 0x00);
+    } else {
+        REG8(0x00114DB6UL) = 0x00;
+        REG8(0x00114DB5UL) = 0x00;
+    }
+
+    if ((short)index < (short)0x0017 || (short)index > (short)0x0018) {
+        REG8(0x00114DB6UL) = 0x00;
+        REG8(0x00114DB5UL) = 0x00;
+    }
+}
+
+/* H'23A318. The four arrows set for the first page: the two that walk the
+ * strip and the one that pages back all dimmed, and only the one that pages
+ * forward lit. */
+void module_arrows_first_page(void)
+{
+    module_list_arrow_on(0x00);
+    module_list_arrow_back(0x00);
+    module_page_arrow_back(0x00);
+    module_page_arrow_on(0x01);
+}
+
+/* H'23A670. The thumbnails drawn from the top, three rows of five, and then
+ * a wait for the link.
+ *
+ * MOD_PAGE goes back to nought first, so this is always the first page, and
+ * the three rows are asked for at MOD_PAGE, MOD_PAGE+5 and MOD_PAGE+H'0A --
+ * all read back out of the byte rather than counted up, which is the same
+ * thing here because nothing writes it in between.
+ *
+ * The tail is a spin, not a state: it turns the box on and calls the host
+ * service over and over until the link goes quiet, then turns the box off.
+ * It returns at once when the link is already quiet, which is the only way
+ * the harness can get through it. */
+void module_thumbs_redraw(void)
+{
+    MOD_PAGE = 0x00;
+    link_delay(0x001E);
+
+    module_thumb_row_draw(0x00, (u16)MOD_PAGE, 0x05);
+    module_thumb_row_draw(0x01, (u16)(MOD_PAGE + 0x05), 0x05);
+    module_thumb_row_draw(0x02, (u16)(MOD_PAGE + 0x0A), 0x05);
+
+    while (module_link_quiet() == 0) {
+        rom_host_service();
+        module_panel_blink(0x01);
+    }
+
+    module_panel_blink(0x00);
+}
+
+/* H'23A12E. The picking screen opened, six states in H'114D7F.
+ *
+ *   1  H'114D92 to H'FF and H'114D96 to one, then message 1 -- and the
+ *      state is advanced by TWO, so state 2 is stepped over on the way
+ *      through and only reached if something else puts a 2 in the byte
+ *   2  the state advanced, nothing else
+ *   3  message 4 with H'11F2A2 at 1
+ *   4  message 3 with H'11A61B at 3, then all four arrows dimmed
+ *   5  message 4 with H'11F2A2 at H'0B, then the thumbnails drawn
+ *   6  H'114D7F to nought, H'104040 to one, the arrows set for the first
+ *      page and the panel saved to the third store
+ *
+ * State 1 waits on the six-read quiet test, states 3 and 5 on the
+ * three-read over H'21 and states 4 and 6 on the three-read over H'22. */
+void module_picker_open_step(void)
+{
+    const u8 st = REG8(0x00114D7FUL);
+
+    if (st == 0x01) {
+        if (module_link_quiet() != 0) {
+            REG8(0x00114D92UL) = 0xFF;
+            REG8(0x00114D96UL) = 0x01;
+            REG8(0x0011F2A1UL) = 0x01;
+            link_send_start();
+            REG8(0x00114D7FUL) = (u8)(REG8(0x00114D7FUL) + 2);
+        }
+        return;
+    }
+
+    if (st == 0x02) {
+        REG8(0x00114D7FUL) = (u8)(REG8(0x00114D7FUL) + 1);
+        return;
+    }
+
+    if (st == 0x03) {
+        if (link_idle3() != 0) {
+            REG8(0x0011F2A1UL) = 0x04;
+            REG8(0x0011F2A2UL) = 0x01;
+            link_send_start();
+            REG8(0x00114D7FUL) = (u8)(REG8(0x00114D7FUL) + 1);
+        }
+        return;
+    }
+
+    if (st == 0x04) {
+        if (link_idle3_22() != 0) {
+            REG8(0x0011F2A1UL) = 0x03;
+            REG8(0x0011A61BUL) = 0x03;
+            link_send_start();
+            REG8(0x00114D7FUL) = (u8)(REG8(0x00114D7FUL) + 1);
+            module_list_arrow_on(0x00);
+            module_list_arrow_back(0x00);
+            module_page_arrow_back(0x00);
+            module_page_arrow_on(0x00);
+        }
+        return;
+    }
+
+    if (st == 0x05) {
+        if (link_idle3() != 0) {
+            REG8(0x0011F2A1UL) = 0x04;
+            REG8(0x0011F2A2UL) = 0x0B;
+            link_send_start();
+            REG8(0x00114D7FUL) = (u8)(REG8(0x00114D7FUL) + 1);
+            module_thumbs_redraw();
+        }
+        return;
+    }
+
+    if (st == 0x06) {
+        if (link_idle3_22() != 0) {
+            REG8(0x00114D7FUL) = 0x00;
+            REG8(0x00104040UL) = 0x01;
+            module_arrows_first_page();
+            region_copy(0x002F, 0x009E, (u16)(0x002F + 0x00BB),
+                        (u16)(0x009E + 0x0023), 0x009E,
+                        LCD_FRAME_A, 0x000F1610UL);
+        }
+        return;
+    }
+}
+
+/* H'2377C4. The design rewound to its first pattern, eight states in
+ * H'114D80 -- and the original dispatches them through a JUMP TABLE at
+ * H'2377EC rather than a ladder of comparisons, which is why a byte over 7
+ * returns at once instead of falling to a default arm.
+ *
+ *   0  the buffers cleared, H'114D9F to one and the stitcher started
+ *   1  held until H'114D66 goes to nought
+ *   2  the slot put back to pattern one -- PAT_B(0) to 1 and PAT_B(3) to 2
+ *      -- H'114D73 raised, and H'11F4E6, H'11F292, H'11F4DC and H'11F4DE
+ *      all cleared
+ *   3  message 4 with H'11F2A2 at 1
+ *   4  the colour count read into H'114D8D, the stitch settings reset, and
+ *      message 2
+ *   5  a fiftieth of a second waited, bit 3 of H'114D4F -- this routine's
+ *      own gate -- dropped, and message 3 with H'11A61A at 4
+ *   6  another fiftieth waited and H'114D72 set to 3
+ *   7  H'114D80 back to nought
+ *
+ * Four different waits again: state 3 the six-read, state 4 the three-read
+ * over H'22, and states 5 and 6 the TWO-read, which looks at neither
+ * H'114D50 mask. State 5 is where the gate is let go, so the two states
+ * after it run on a routine that is no longer being asked for. */
+void module_rewind_step(void)
+{
+    const u8 st = REG8(0x00114D80UL);
+
+    if (st > 0x07) return;
+
+    switch (st) {
+    case 0x00:
+        module_buffers_clear();
+        REG8(0x00114D9FUL) = 0x01;
+        module_go_sewing();
+        REG8(0x00114D80UL) = (u8)(REG8(0x00114D80UL) + 1);
+        return;
+
+    case 0x01:
+        if (REG8(0x00114D66UL) == 0x00)
+            REG8(0x00114D80UL) = (u8)(REG8(0x00114D80UL) + 1);
+        return;
+
+    case 0x02:
+        REG8(PAT_B(0x03)) = 0x02;
+        REG8(PAT_B(0x00)) = 0x01;
+        REG8(0x00114D73UL) = 0x01;
+        REG8(0x0011F4E6UL) = 0x00;
+        REG16(0x0011F292UL) = 0x0000;
+        REG16(0x0011F4DCUL) = 0x0000;
+        REG16(0x0011F4DEUL) = 0x0000;
+        REG8(0x00114D80UL) = (u8)(REG8(0x00114D80UL) + 1);
+        return;
+
+    case 0x03:
+        if (module_link_quiet() != 0) {
+            REG8(0x00114D80UL) = (u8)(REG8(0x00114D80UL) + 1);
+            REG8(0x0011F2A1UL) = 0x04;
+            REG8(0x0011F2A2UL) = 0x01;
+            link_send_start();
+        }
+        return;
+
+    case 0x04:
+        if (link_idle3_22() != 0) {
+            REG8(0x00114D8DUL) =
+                REG8(0x000FFE9CUL + (u32)REG8(PAT_B(0x00)));
+            stitch_reset_current();
+            REG8(0x0011F2A1UL) = 0x02;
+            link_send_start();
+            REG8(0x00114D80UL) = (u8)(REG8(0x00114D80UL) + 1);
+        }
+        return;
+
+    case 0x05:
+        if (link_idle2() != 0) {
+            link_delay(0x0032);
+            REG8(0x00114D4FUL) &= (u8)~0x08;
+            REG8(0x0011F2A1UL) = 0x03;
+            REG8(0x0011A61AUL) = 0x04;
+            link_send_start();
+            REG8(0x00114D80UL) = (u8)(REG8(0x00114D80UL) + 1);
+        }
+        return;
+
+    case 0x06:
+        if (link_idle2() != 0) {
+            link_delay(0x0032);
+            REG8(0x00114D72UL) = 0x03;
+            REG8(0x00114D80UL) = (u8)(REG8(0x00114D80UL) + 1);
+        }
+        return;
+
+    case 0x07:
+        REG8(0x00114D80UL) = 0x00;
+        return;
+
+    default:
+        return;
+    }
+}
+
+/* H'243DDA. The size and placement screens, 524 instructions and the
+ * largest single routine in this whole reconstruction.
+ *
+ * H'11A177 shuts it off outright. After that it splits on which screen is
+ * up: screen 7 has three states in H'114D84 reached by comparison, and
+ * screens 8 and 9 share TEN states reached through a second jump table at
+ * H'243F9A -- indexed by H'114D84 less one, so state nought and anything
+ * past ten land on the blink-and-return arm.
+ *
+ * Screen 7:
+ *   1  the card checked. Bit 1 of H'114D51 with H'1040B1 not at one lets it
+ *      straight through; otherwise H'114D53 must read H'40 in its top three
+ *      bits AND have bit 4 up. Failing that, H'114D84 and H'114DAB are
+ *      dropped and the screen is abandoned.
+ *   2  the fifteen boxes H'05 to H'13 painted with their pictures at
+ *      H'11F596 nought and without them at H'64, the counter running on to
+ *      H'C8 and starting over. The state only moves on once H'11F598 is
+ *      past 5 -- and H'11F598 is only stepped on the nought pass, so this
+ *      is five full cycles of the animation.
+ *   3  the colours shown, and done.
+ *
+ * Screens 8 and 9:
+ *   1   the long one. Nothing to do when the slot is the last and holds
+ *       H'1C -- two beeps and out. Then two fault reports, H'80 and H'82,
+ *       either of which puts H'0F in H'114D8F and stops. Then, only when
+ *       PAT_B(3) reads 3, the sixteen bytes of the slot are copied onto the
+ *       stack, the stitch settings are reset and the fit is tested: a
+ *       design that does not fit puts the sixteen bytes BACK and raises bit
+ *       4 of H'11A641. A design that does fit also puts them back -- so the
+ *       reset is undone either way and the test is the only thing the
+ *       detour is for.
+ *   2   bit 3 of H'11A63A raised
+ *   3   the stitch settings reset, H'11F292 cleared, message 2, H'104043
+ *       cleared
+ *   4   handed to module_hoop_check with H'114D84 as its step byte
+ *   5   message 4 with H'11F2A2 at 2, unless PAT_B(3) reads 3, which just
+ *       advances
+ *   6   nothing but a wait on the six-read quiet test
+ *   7   the labels. H'11F292 becomes H'B4 less five times the slot's turn
+ *       and has a whole turn added if that went negative; the pattern's two
+ *       size words over ten go to H'11F596 and H'11F598. Screen 8 then
+ *       saves the panel, waits a hundredth, lays out the brief labels, the
+ *       size labels -- width and height the other way round from the brief
+ *       ones -- and the fourth box; screen 9 saves the panel through the
+ *       second of the ROM's two byte-identical copies of that routine and
+ *       lays out the full labels.
+ *   8   bit 3 of the attribute: set, and H'114D73 is raised and nothing
+ *       sent; clear, and message 3 with H'11A61B at 4 goes -- unless
+ *       PAT_B(3) reads 3, which again just advances
+ *   9   only when the machine is running: message 3 with H'11A615 at 9, bit
+ *       3 of H'11F2A2 dropped, and bit 4 of H'114D50 raised
+ *   H'0A H'114D84 and H'114DAB dropped and the box put out
+ *
+ * Every state that is not an early exit finishes by turning the box ON, and
+ * only state H'0A and the two abandon arms turn it off. */
+void module_size_step(void)
+{
+    if (REG8(0x0011A177UL) != 0x00) return;
+
+    if (REG8(0x00114D8EUL) == 0x07) {
+        const u8 st = REG8(0x00114D84UL);
+
+        if (st == 0x01) {
+            u8 ok = 0x00;
+
+            if ((REG8(0x00114D51UL) & 0x02) != 0) {
+                if (REG8(0x001040B1UL) != 0x01) {
+                    ok = 0x01;
+                } else if ((u8)(REG8(0x00114D53UL) & 0xE0) == 0x40
+                        && (REG8(0x00114D53UL) & 0x10) != 0) {
+                    ok = 0x01;
+                }
+            } else if ((u8)(REG8(0x00114D53UL) & 0xE0) == 0x40
+                    && (REG8(0x00114D53UL) & 0x10) != 0) {
+                ok = 0x01;
+            }
+
+            if (ok == 0x00) {
+                REG8(0x00114D84UL) = 0x00;
+                REG8(0x00114DABUL) = 0x00;
+                return;
+            }
+
+            REG8(0x00114DABUL) = 0x01;
+            REG16(0x0011F596UL) = 0x0000;
+            REG16(0x0011F598UL) = 0x0000;
+            REG8(0x00114D84UL) = (u8)(REG8(0x00114D84UL) + 1);
+            return;
+        }
+
+        if (st == 0x02) {
+            const u16 c = REG16(0x0011F596UL);
+            u8 k;
+
+            if (c == 0x0000) {
+                for (k = 0x05; k <= 0x13; k++) hitbox_paint((u16)k, 0x01);
+                REG16(0x0011F596UL) = (u16)(REG16(0x0011F596UL) + 1);
+                REG16(0x0011F598UL) = (u16)(REG16(0x0011F598UL) + 1);
+            } else if (c == 0x0064) {
+                for (k = 0x05; k <= 0x13; k++) hitbox_paint((u16)k, 0x00);
+                REG16(0x0011F596UL) = (u16)(REG16(0x0011F596UL) + 1);
+            } else if (c == 0x00C8) {
+                REG16(0x0011F596UL) = 0x0000;
+            } else {
+                REG16(0x0011F596UL) = (u16)(c + 1);
+            }
+
+            if (REG16(0x0011F598UL) > 0x0005)
+                REG8(0x00114D84UL) = (u8)(REG8(0x00114D84UL) + 1);
+            return;
+        }
+
+        if (st == 0x03) {
+            module_colours_show();
+            REG8(0x00114D84UL) = 0x00;
+            REG8(0x00114DABUL) = 0x00;
+        }
+        return;
+    }
+
+    if (REG8(0x00114D8EUL) < 0x08 || REG8(0x00114D8EUL) > 0x09) {
+        REG8(0x00114D84UL) = 0x00;
+        REG8(0x00114DABUL) = 0x00;
+        return;
+    }
+
+    switch ((u8)(REG8(0x00114D84UL) - 1)) {
+    case 0x00: {
+        u32 save[4];
+
+        if (REG8(0x0011A660UL) == REG8(0x0011A640UL)
+         && REG8(PAT_B(0x00)) == 0x1C) {
+            REG8(0x00114D84UL) = 0x00;
+            REG8(0x00114DABUL) = 0x00;
+            module_double_beep();
+            return;
+        }
+
+        if (module_fault_report(0x80) != 0x00) {
+            REG8(0x00114D84UL) = 0x00;
+            REG8(0x00114DABUL) = 0x00;
+            REG8(0x00114D8FUL) = 0x0F;
+            return;
+        }
+
+        if (module_fault_report(0x82) != 0x00) {
+            REG8(0x00114D84UL) = 0x00;
+            REG8(0x00114DABUL) = 0x00;
+            REG8(0x00114D8FUL) = 0x0F;
+            return;
+        }
+
+        if (REG8(PAT_B(0x03)) == 0x03) {
+            u8 i;
+
+            for (i = 0; i < 4; i++)
+                save[i] = REG32(PAT_A(0x00) + (u32)(i * 4));
+
+            stitch_reset_current();
+
+            if (module_hoop_fits() == 0x00) {
+                REG8(0x00114D84UL) = 0x00;
+                REG8(0x00114DABUL) = 0x00;
+                for (i = 0; i < 4; i++)
+                    REG32(PAT_A(0x00) + (u32)(i * 4)) = save[i];
+                REG8(0x0011A641UL) |= 0x10;
+                return;
+            }
+
+            for (i = 0; i < 4; i++)
+                REG32(PAT_A(0x00) + (u32)(i * 4)) = save[i];
+        }
+
+        if ((REG8(0x00114D51UL) & 0x40) != 0) {
+            REG8(0x00114D84UL) = 0x00;
+            REG8(0x00114DABUL) = 0x00;
+            return;
+        }
+
+        REG8(0x00114D84UL) = (u8)(REG8(0x00114D84UL) + 1);
+        break;
+    }
+
+    case 0x01:
+        REG16(0x0011A63AUL) = (u16)(REG16(0x0011A63AUL) | 0x0008);
+        REG8(0x00114D84UL) = (u8)(REG8(0x00114D84UL) + 1);
+        break;
+
+    case 0x02:
+        if (REG16(0x0011A63AUL) == 0x0000 && module_link_quiet() != 0) {
+            stitch_reset_current();
+            REG16(0x0011F292UL) = 0x0000;
+            REG8(0x0011F2A1UL) = 0x02;
+            link_send_start();
+            REG8(0x00104043UL) = 0x00;
+            REG8(0x00114D84UL) = (u8)(REG8(0x00114D84UL) + 1);
+        }
+        break;
+
+    case 0x03:
+        module_hoop_check((u8 *)0x00114D84UL);
+        break;
+
+    case 0x04:
+        if (REG8(PAT_B(0x03)) == 0x03) {
+            REG8(0x00114D84UL) = (u8)(REG8(0x00114D84UL) + 1);
+        } else if (module_link_quiet() != 0) {
+            REG8(0x0011F2A1UL) = 0x04;
+            REG8(0x0011F2A2UL) = 0x02;
+            link_send_start();
+            REG8(0x00114D84UL) = (u8)(REG8(0x00114D84UL) + 1);
+        }
+        break;
+
+    case 0x05:
+        if (module_link_quiet() != 0)
+            REG8(0x00114D84UL) = (u8)(REG8(0x00114D84UL) + 1);
+        break;
+
+    case 0x06: {
+        const u32 e16 = module_slot16();
+        const u32 e = (u32)(long)(short)(u16)(
+                          (u16)(REG8(PAT_B(0x00)) << 1));
+
+        REG16(0x0011F292UL) = (u16)(0x00B4
+            - (u16)((u16)0x0005 * (u16)REG8(0x0011A260UL + e16)));
+        if ((short)REG16(0x0011F292UL) < 0)
+            REG16(0x0011F292UL) = (u16)(REG16(0x0011F292UL) + 0x0168);
+
+        REG16(0x0011F596UL) = (u16)(REG16(0x00104CCEUL + e) / 10);
+        REG16(0x0011F598UL) = (u16)(REG16(0x00104D06UL + e) / 10);
+
+        if (REG8(0x00114D8EUL) == 0x08) {
+            embroidery_panel_save();
+            link_delay(0x0064);
+            module_labels_brief((short)REG16(0x0011F596UL),
+                                (short)REG16(0x0011F598UL));
+            module_size_labels((short)(u16)(REG16(0x00104CCEUL + e) / 10),
+                               (short)(u16)(REG16(0x00104D06UL + e) / 10));
+            module_box4_press(REG8(0x0011A25FUL + e16));
+        } else if (REG8(0x00114D8EUL) == 0x09) {
+            embroidery_panel_save_b();
+            link_delay(0x0064);
+            module_labels_full((short)REG16(0x0011F596UL),
+                               (short)REG16(0x0011F598UL));
+        }
+
+        REG8(0x00114D84UL) = (u8)(REG8(0x00114D84UL) + 1);
+        break;
+    }
+
+    case 0x07:
+        if (pattern_attr_bit3() != 0x00) {
+            REG8(0x00114D84UL) = (u8)(REG8(0x00114D84UL) + 1);
+            REG8(0x00114D73UL) = 0x01;
+        } else if (REG8(PAT_B(0x03)) == 0x03) {
+            REG8(0x00114D84UL) = (u8)(REG8(0x00114D84UL) + 1);
+        } else if (link_idle3_22() != 0) {
+            REG8(0x00114D84UL) = (u8)(REG8(0x00114D84UL) + 1);
+            REG8(0x0011F2A1UL) = 0x03;
+            REG8(0x0011A61BUL) = 0x04;
+            link_send_start();
+        }
+        break;
+
+    case 0x08:
+        if (module_running() != 0 && module_link_quiet() != 0) {
+            REG8(0x0011F2A1UL) = 0x03;
+            REG8(0x0011A615UL) = 0x09;
+            REG8(0x0011F2A2UL) &= (u8)~0x08;
+            link_send_start();
+            REG8(0x00114D50UL) |= 0x10;
+            REG8(0x00114D84UL) = (u8)(REG8(0x00114D84UL) + 1);
+        }
+        break;
+
+    case 0x09:
+        REG8(0x00114D84UL) = 0x00;
+        REG8(0x00114DABUL) = 0x00;
+        module_panel_blink(0x00);
+        return;
+
+    default:
+        break;
+    }
+
+    module_panel_blink(0x01);
+}
+
+/* H'2375BE. The link handed back to the host, six states in H'114D9D.
+ *
+ * State nought is five refusals in a row: the link must be quiet, H'114D80
+ * and H'114D86 must be nought and H'11A63A must be empty. Any one of them
+ * and link_line_release is called and the pass ends -- so the handover
+ * cannot begin while a rewind, a fault or a pattern job is still in hand.
+ * Once all five are satisfied, H'11F556 remembers whether a slot was
+ * selected and the state is stepped.
+ *
+ * And then it FALLS THROUGH. State nought runs on into state 1's body and
+ * state 1 into state 2's, both arms of each, so a single pass with nought
+ * in the byte can leave 3 in it. That is why the slots are cleared and the
+ * stop sequence entered in the same pass that decided to hand over.
+ *
+ *   1  the slots cleared, but only when a slot was selected
+ *   2  the stop sequence entered -- again only when a slot was selected,
+ *      and it is handed H'114D9D as its own step byte, so it drives this
+ *      routine's state from here
+ *   3  message 7, but only if bit 6 of H'114D51 is up; the bit is dropped
+ *      with it
+ *   4  nothing but a wait
+ *
+ * Anything else is the last arm, and it is the one the harness cannot
+ * follow: message 6 goes out and then the routine SPINS on H'114D60 until
+ * the receive interrupt puts H'FD in it. With interrupts masked that never
+ * happens, so this arm, link_receiver_reset and link_host_sync under it are
+ * the three routines in this round that no case can reach. */
+void module_handover_step(void)
+{
+    const u8 st = REG8(0x00114D9DUL);
+
+    if (st == 0x00) {
+        if (module_link_quiet() == 0) { link_line_release(); return; }
+        if (REG8(0x00114D80UL) != 0)  { link_line_release(); return; }
+        if (REG8(0x00114D86UL) != 0)  { link_line_release(); return; }
+        if (REG16(0x0011A63AUL) != 0) { link_line_release(); return; }
+
+        REG8(0x0011F556UL) = (u8)(REG8(0x0011A660UL) != 0 ? 0x01 : 0x00);
+        REG8(0x00114D9DUL) = (u8)(REG8(0x00114D9DUL) + 1);
+        /* falls through */
+    }
+
+    if (st == 0x00 || st == 0x01) {
+        if (REG8(0x0011F556UL) != 0) {
+            module_slots_clear();
+            REG8(0x00114D9DUL) = (u8)(REG8(0x00114D9DUL) + 1);
+        } else {
+            REG8(0x00114D9DUL) = (u8)(REG8(0x00114D9DUL) + 1);
+        }
+        /* falls through */
+    }
+
+    if (st == 0x00 || st == 0x01 || st == 0x02) {
+        if (REG8(0x0011F556UL) != 0) {
+            module_stop_sequence((u8 *)0x00114D9DUL);
+        } else {
+            REG8(0x00114D9DUL) = (u8)(REG8(0x00114D9DUL) + 1);
+        }
+        return;
+    }
+
+    if (st == 0x03) {
+        if (module_link_quiet() != 0) {
+            if ((REG8(0x00114D51UL) & 0x40) != 0) {
+                REG8(0x0011F2A1UL) = 0x07;
+                REG8(0x00114D51UL) &= (u8)~0x40;
+                link_send_start();
+                REG8(0x00114D9DUL) = (u8)(REG8(0x00114D9DUL) + 1);
+            } else {
+                REG8(0x00114D9DUL) = (u8)(REG8(0x00114D9DUL) + 1);
+            }
+        }
+        return;
+    }
+
+    if (st == 0x04) {
+        if (module_link_quiet() != 0)
+            REG8(0x00114D9DUL) = (u8)(REG8(0x00114D9DUL) + 1);
+        return;
+    }
+
+    link_delay(0x0064);
+    REG8(0x0011F2A1UL) = 0x06;
+    REG8(0x00114D80UL) = 0x00;
+    REG8(0x00114D60UL) = 0x00;
+    link_send_start();
+
+    while (REG8(0x00114D60UL) != 0xFD) rom_host_service();
+
+    REG8(0x00114D9DUL) = 0x00;
+    link_receiver_reset();
+}

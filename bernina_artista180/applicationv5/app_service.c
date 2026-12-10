@@ -85,92 +85,100 @@ void machine_init(void)
  * before the module has said anything.
  */
 
-/* The twenty-seven routines state H'04 and the teardown fan out to that are
- * not reconstructed yet, named for their addresses because nothing about
- * them is known beyond the byte that gates each one -- and a wrong name
- * would be believed. Measured: 6135 instructions between them, with
- * H'232436 the largest at over a thousand. H'238DF2, which used to be
- * among them, is reconstructed -- it is module_grid_fetch, and leaving it
- * out was what stopped the embroidery screen dead. None of them is on the
- * path
- * from H'EE to H'04, which is why the identity exchange works without
- * them; every one is either part of the running screen's upkeep or of the
- * teardown.
+/* There are no stubs left.
  *
- * Each hole has to be visible from outside, because that is how the next one
- * to reconstruct gets chosen: put a breakpoint on all of them, work the
- * embroidery screen, and it says which it is calling and how often. Getting
- * that took two attributes and a barrier, and the first two were not enough.
+ * This block held them from the start of the reconstruction to the end: the
+ * routines state H'04 and the teardown fan out to, each named for its
+ * address because nothing about it was known beyond the byte that gated the
+ * call, and each compiled to an empty body that still had to be visible
+ * from outside so the next one to do could be chosen by breakpoint.
+ *
+ * Thirty-one of them were reconstructed in the end. The last eight went
+ * together and are part 63; the roll of what each one turned out to be is
+ * in the README, section by section, and is not worth repeating here now
+ * that every call site names a real routine.
+ *
+ * Two things this block taught are worth keeping, because both cost real
+ * time and neither is obvious:
+ *
+ * A size got by measuring to the next call target above a routine is not a
+ * size. H'232436 was put at two thousand instructions that way and turned
+ * out to be fifty-nine, because nothing above it is called from anywhere
+ * and the bound ran on through code belonging to other routines. That
+ * reading picked the wrong routine to do next, twice. Trace one before
+ * sizing it.
+ *
+ * Making an empty routine observable took two attributes and a barrier, and
+ * the first two were not enough:
  *
  *   static        -- gcc inlines an empty body to nothing, so there is no
  *                    symbol in app.sym to break on at all.
  *   noinline      -- now there is a symbol, but gcc still proves an empty
  *                    body has no effect and deletes the CALL as well. The
  *                    routine sits in the image unreferenced, the breakpoint
- *                    never fires, and a probe reports that the machine never
- *                    wanted it -- which is a lie, and cost an hour.
+ *                    never comes up, and the hole looks like it is not on
+ *                    the path when it is.
  *   asm volatile  -- an empty barrier gcc may not reason through. Now the
  *                    JSR is really emitted and the hole is really visible.
- *
- * The original does call these, so a JSR and an RTS is honest cost as well
- * as an honest measurement.
  */
-#define EMB_STUB(name, addr)                                                  \
-    __attribute__((noinline)) void name(void) {                               \
-        /* H'addr -- NOT RECONSTRUCTED */                                     \
-        __asm__ volatile("");                                                 \
+
+
+/* H'232436 is module_send_allowed now, in app_press.c beside the hit test
+ * it is built out of. The guess written here while it was a stub -- that it
+ * "builds whatever H'114D5E asked for" -- was wrong: it builds nothing, and
+ * does not read H'114D5E at all. See part 54 of the README.
+ */
+
+/* H'23E258. The first of the three steps of going away, with three
+ * sub-steps of its own in H'11F573.
+ *
+ *   0  is the module in a state that will take a message? If not, this
+ *      step is finished with and H'114D81 moves on without a word sent.
+ *   1  message 3 with H'30 in H'11A61A, once the link is quiet.
+ *   2  the link waited on again, and then H'114D81 moves on.
+ *
+ * The test in sub-step nought is the same pair module_can_talk (H'244D64)
+ * makes -- H'FFFEC0 holding H'04 or H'06, which pin_roles names as the
+ * needle's stop position, and bit 3 of H'FFFEC1 taking it away again in
+ * H'04. It is written out here rather than called, because module_can_talk
+ * also reads H'114DB9 and hands the link to an owner on a refusal, and this
+ * does neither.
+ *
+ * So: the module is told H'30 on the way out only if it is in a state to
+ * hear it, and otherwise the teardown simply carries on. Step one of the
+ * teardown then sends H'02, the stop, whatever happened here.
+ */
+void module_leave_step(u8 *step)
+{
+    u8 n = REG8(0x0011F573UL);
+
+    if (n == 0x00) {
+        const u8 state = REG8(0x00FFFEC0UL);
+
+        if ((state != 0x04 && state != 0x06)
+            || (REG8(0x00FFFEC1UL) & 0x08)) {
+            REG8(0x0011F573UL) = 0x00;
+            *step = (u8)(*step + 1);
+            return;
+        }
+        REG8(0x0011F573UL) = (u8)(n + 1);
+        n = 0x01;
     }
 
-EMB_STUB(module_sub_2484DE, 2484DE)   /* every pass, and on the H'01 retry */
-EMB_STUB(module_sub_247D42, 247D42)   /* first in state H'04, unconditional */
-EMB_STUB(module_sub_246794, 246794)   /* second in state H'04, unconditional */
-EMB_STUB(module_sub_237A60, 237A60)   /* H'114D69 */
-EMB_STUB(module_sub_238318, 238318)   /* H'114D7B */
-EMB_STUB(module_sub_236F34, 236F34)   /* H'114D98 */
-EMB_STUB(module_sub_243DDA, 243DDA)   /* H'114D84 */
-EMB_STUB(module_sub_239942, 239942)   /* H'114D87 */
-EMB_STUB(module_sub_23E476, 23E476)   /* the word at H'11A63A */
-EMB_STUB(module_sub_23BDFE, 23BDFE)   /* H'1040B4 */
-EMB_STUB(module_sub_249200, 249200)   /* every pass, unconditional */
-EMB_STUB(module_sub_249126, 249126)   /* every pass, unconditional */
-EMB_STUB(module_sub_2377C4, 2377C4)   /* bit 3 of H'114D4F, or H'114D80 */
-EMB_STUB(module_sub_23737C, 23737C)   /* H'114DAE */
-EMB_STUB(module_sub_249E5C, 249E5C)   /* H'114DB0 */
-EMB_STUB(module_sub_249F44, 249F44)   /* H'114DB3 */
-EMB_STUB(module_sub_249EC6, 249EC6)   /* H'114DB5 */
-EMB_STUB(module_sub_246408, 246408)   /* every pass, unconditional */
-EMB_STUB(module_sub_249CB6, 249CB6)   /* every pass, unconditional */
-EMB_STUB(module_sub_23CF56, 23CF56)   /* every pass, unconditional */
-EMB_STUB(module_sub_23A12E, 23A12E)   /* H'114D7F */
-EMB_STUB(module_sub_23871C, 23871C)   /* bit 2 of H'114D50, with the blink */
-EMB_STUB(module_sub_23515A, 23515A)   /* IMFA of the borrowed ITU1 */
-EMB_STUB(module_sub_2375BE, 2375BE)   /* the host-link confirmation flag */
+    if (n == 0x01) {
+        if (module_link_quiet()) {
+            REG8(0x0011F2A1UL) = 0x03;
+            REG8(0x0011A61AUL) = 0x30;
+            link_send_start();
+            REG8(0x0011F573UL) = (u8)(REG8(0x0011F573UL) + 1);
+        }
+        return;
+    }
 
-/* H'232436. Builds whatever H'114D5E asked for and says whether there is
- * anything to send; returning nought means nothing goes out, which is the
- * safe answer for a stub -- link_send_start() would otherwise push an empty
- * message at the module. */
-__attribute__((noinline)) u8 module_sub_232436(void)
-{
-    /* H'232436 -- NOT RECONSTRUCTED */
-    __asm__ volatile("");
-    return 0x00;
-}
-
-/* H'246DAA and H'23E258, both called with the address of a state byte --
- * H'114D90 for the first, H'114D81 for the teardown's own step counter. The
- * teardown relies on H'23E258 to move H'114D81 on, so with it stubbed the
- * first step of going away never completes. */
-__attribute__((noinline)) void module_sub_246DAA(u32 state)
-{
-    (void)state;    /* H'246DAA -- NOT RECONSTRUCTED */
-    __asm__ volatile("");
-}
-
-__attribute__((noinline)) void module_sub_23E258(u32 step)
-{
-    (void)step;     /* H'23E258 -- NOT RECONSTRUCTED */
-    __asm__ volatile("");
+    if (module_link_quiet()) {
+        REG8(0x0011F573UL) = 0x00;
+        *step = (u8)(*step + 1);
+    }
 }
 
 /* The shorter form of module_link_quiet(): the first three of its six
@@ -223,7 +231,7 @@ void embroidery_service(void)
                 REG8(0x00114D7AUL) = (u8)(REG8(0x00114D7AUL) + 1);
                 sci0_module_init();
             }
-            module_sub_2484DE();
+            host_takeover_step();
             return;
         }
 
@@ -281,8 +289,8 @@ void embroidery_service(void)
          * take the rest of the pass away: a motor mode that is neither
          * H'00 nor H'05, or H'114D62 at H'0F or more, means the machine is
          * doing something that the upkeep below must not interrupt. */
-        module_sub_247D42();
-        module_sub_246794();
+        module_screen_request();
+        module_link_owner_service();
 
         if (REG8(0x00114D66UL) != 0) {
             const u8 mode = REG8(0x00FFFEC6UL);
@@ -314,7 +322,7 @@ void embroidery_service(void)
         /* H'235738. The one message that is built rather than named, and
          * so the one send that can decide there is nothing to send. */
         if (REG8(0x00114D5EUL) != 0 && module_link_quiet()) {
-            if (module_sub_232436() != 0) {
+            if (module_send_allowed() != 0) {
                 link_send_start();
                 REG8(0x00114D5EUL) = 0x00;
             }
@@ -323,35 +331,35 @@ void embroidery_service(void)
         /* H'235788. Thirteen things each gated by its own byte, in the
          * order the original has them. */
         if (REG8(0x00114D9CUL) != 0) module_reset_wait();
-        if (REG8(0x00114D69UL) != 0) module_sub_237A60();
-        if (REG8(0x00114D7BUL) != 0) module_sub_238318();
-        if (REG8(0x00114D98UL) != 0) module_sub_236F34();
+        if (REG8(0x00114D69UL) != 0) module_design_fetch();
+        if (REG8(0x00114D7BUL) != 0) module_preview_step();
+        if (REG8(0x00114D98UL) != 0) module_preview_cursor();
         if (REG8(0x00114D7EUL) != 0) module_grid_fetch();
-        if (REG8(0x00114D84UL) != 0) module_sub_243DDA();
-        if (REG8(0x00114D87UL) != 0) module_sub_239942();
+        if (REG8(0x00114D84UL) != 0) module_size_step();
+        if (REG8(0x00114D87UL) != 0) module_colour_step();
         if (REG8(0x00114D8AUL) > 0x05) module_screen_step();
-        if (REG16(0x0011A63AUL) != 0) module_sub_23E476();
+        if (REG16(0x0011A63AUL) != 0) module_job_dispatch();
         if (REG8(0x0011F52CUL) != 0) module_run_control(0x05);
-        if (REG8(0x001040B4UL) != 0) module_sub_23BDFE();
+        if (REG8(0x001040B4UL) != 0) module_load_step();
         if (REG8(0x001040B6UL) != 0) module_start_step(0x05);
         if (REG8(0x001040B8UL) != 0) module_sew_step(0x01);
 
         /* H'23582E. Four more every pass, whatever the state of anything. */
-        module_sub_246DAA(0x00114D90UL);
-        module_sub_2484DE();
-        module_sub_249200();
-        module_sub_249126();
+        module_job_step((u8 *)0x00114D90UL);
+        host_takeover_step();
+        module_link_debug_overlay();
+        module_send_runtime();
 
         /* H'235844. The word is read and bit 5 of its low half tested,
          * which is bit 5 of H'114D4D. */
         if (REG16(0x00114D4CUL) & 0x0020) link_claim(0x08);
 
         if ((REG8(0x00114D4FUL) & 0x08) || REG8(0x00114D80UL) != 0)
-            module_sub_2377C4();
-        if (REG8(0x00114DAEUL) != 0) module_sub_23737C();
-        if (REG8(0x00114DB0UL) != 0) module_sub_249E5C();
-        if (REG8(0x00114DB3UL) != 0) module_sub_249F44();
-        if (REG8(0x00114DB5UL) != 0) module_sub_249EC6();
+            module_rewind_step();
+        if (REG8(0x00114DAEUL) != 0) module_box_until_quiet();
+        if (REG8(0x00114DB0UL) != 0) module_nudge_hold();
+        if (REG8(0x00114DB3UL) != 0) module_turn_hold();
+        if (REG8(0x00114DB5UL) != 0) module_rotate_hold();
 
         /* H'23589A. Bit 4 of H'114D4F is the request to go back to the
          * settings screen. It is taken down either way; the work is only
@@ -370,11 +378,11 @@ void embroidery_service(void)
         /* H'2358D6. The screen's own upkeep. module_cursor_line() is given
          * H'104040 whatever it holds, so it is the one call here with no
          * test in front of it. */
-        module_sub_246408();
+        module_card_change_service();
         module_screen_tick();
-        module_sub_249CB6();
-        module_sub_23CF56();
-        if (REG8(0x00114D7FUL) != 0) module_sub_23A12E();
+        module_arrow_service();
+        module_hoop_watch();
+        if (REG8(0x00114D7FUL) != 0) module_picker_open_step();
         module_cursor_line(REG8(0x00104040UL));
         if (REG8(0x00104042UL) != 0) module_send_step();
         module_colour_step_service();
@@ -395,7 +403,7 @@ void embroidery_service(void)
             if (REG8(0x00114D50UL) & 0x04) {
                 REG8(0x00114D50UL) &= (u8)~0x04;
                 module_fixed_box(0x01);
-                module_sub_23871C();
+                module_design_bitmap();
                 module_hoop_outline();
             }
 
@@ -428,7 +436,7 @@ void embroidery_service(void)
         const u8 step = REG8(0x00114D81UL);
 
         if (step == 0x00) {
-            module_sub_23E258(0x00114D81UL);
+            module_leave_step((u8 *)0x00114D81UL);
         } else if (step == 0x01) {
             /* Message 3 with H'02 in H'11A61A: the module is told to stop. */
             if (module_link_quiet()) {
@@ -463,8 +471,8 @@ tail:
      * to anything non-zero; rom_host_confirmed() is the accessor the rest
      * of the tree uses for it and the flag only ever holds nought or one.
      */
-    if (REG8(0xFFFF71UL) & 0x01) module_sub_23515A();
-    if (rom_host_confirmed()) module_sub_2375BE();
+    if (REG8(0xFFFF71UL) & 0x01) link_timeout();
+    if (rom_host_confirmed()) module_handover_step();
     if (REG8(0x00114D50UL) & 0x10) module_design_outline();
     rom_host_service();
 }
@@ -1589,4 +1597,77 @@ void service_dispatch(void)
 
     default: break;
     }
+}
+
+/* ---- the host taking the machine over ---------------------------------
+ * H'2484DE. The handshake that hands the whole machine to a host on the
+ * serial link, walked by H'11F547 with H'11F548 as the other half of it.
+ *
+ * H'11F547 and H'11F548 both holding H'CA is what press_host_box already
+ * tests for: it is the state in which a press arrives down the link, with
+ * the box number in H'11F549, instead of off the glass. This is how the
+ * two bytes get there.
+ *
+ *   AC  with H'11F548 agreed: state H'11, screen H'17, and on to AD
+ *   AD  with H'11F548 agreed: on to CA, and the host now has the glass
+ *   CA  in state H'11: the service loop run here, over and over, until
+ *       the host puts H'11F547 back to nought and lets go
+ *   anything else: both bytes cleared
+ *
+ * Only the host writes H'11F548, and at every step a value other than H'CA
+ * means it is not really there, which clears both bytes and gives the
+ * machine back. The H'11B0A8 test on the first two steps holds the walk off
+ * while a screen is still being laid out, so the switch to H'17 does not
+ * land in the middle of someone else's paint.
+ *
+ * The CA arm does not return until the host says so: the loop is the
+ * machine's whole main loop, run from in here. That is why both call sites
+ * are unconditional -- one in the every-pass block, and one on the path
+ * where the module has not answered yet, so a host can take over a machine
+ * with no module on the end of it at all.
+ */
+void host_takeover_step(void)
+{
+    const u8 step = REG8(0x0011F547UL);
+
+    if (step == 0x00) return;
+
+    if (step == 0xAC) {
+        if (REG8(0x0011B0A8UL) != 0) return;
+        if (REG8(0x0011F548UL) != 0xCA) {
+            REG8(0x0011F547UL) = 0x00;
+            REG8(0x0011F548UL) = 0x00;
+            return;
+        }
+        REG8(0x00114D8EUL) = 0x11;
+        screen_switch(0x17, 0x01, 0x00);
+        REG8(0x0011F547UL) = (u8)(REG8(0x0011F547UL) + 1);
+        return;
+    }
+
+    if (step == 0xAD) {
+        if (REG8(0x0011B0A8UL) != 0) return;
+        if (REG8(0x0011F548UL) != 0xCA) {
+            REG8(0x0011F547UL) = 0x00;
+            REG8(0x0011F548UL) = 0x00;
+            return;
+        }
+        REG8(0x0011F547UL) = 0xCA;
+        return;
+    }
+
+    if (step == 0xCA) {
+        if (REG8(0x00114D8EUL) != 0x11) {
+            REG8(0x0011F547UL) = 0x00;
+            REG8(0x0011F548UL) = 0x00;
+            return;
+        }
+        do {
+            service_dispatch();
+        } while (REG8(0x0011F547UL) != 0);
+        return;
+    }
+
+    REG8(0x0011F547UL) = 0x00;
+    REG8(0x0011F548UL) = 0x00;
 }

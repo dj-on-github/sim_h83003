@@ -1831,3 +1831,92 @@ void module_reset_walk(void)
         }
     } while (REG8(0x00114D9CUL) != 0);
 }
+
+/* H'2413AE. One record written back into the stream it came out of.
+ *
+ * The record pattern_record_at fills has the five header bytes at 0 to 4,
+ * five big-endian words at 6, 8, H'0A, H'0C and H'0E, the stream pointer at
+ * H'10 and the step H'0F at H'14. This copies fifteen bytes back to that
+ * pointer -- 0 to 4 and then 6 to H'0F, **skipping byte 5**, which is the
+ * padding between the bytes and the words and holds nothing.
+ *
+ * The pointer is checked both ways, against H'1137AA above and H'10C27A
+ * below, and either side sets bit 1 of H'11A641 and gives up. It does not
+ * write the advanced pointer back: byte H'10 of the record is left where it
+ * was, so a caller that wants to walk has to ask for the next record.
+ */
+u8 pattern_record_put(u8 *rec)
+{
+    u32 to = REG32((u32)(unsigned long)(rec + 0x10));
+
+    rec[0x14] = 0x0F;
+
+    if (to >= 0x001137AAUL) { REG8(0x0011A641UL) |= 0x02; return 0x00; }
+    if (to <  0x0010C27AUL) { REG8(0x0011A641UL) |= 0x02; return 0x00; }
+
+    REG8(to) = rec[0x00]; to++;
+    REG8(to) = rec[0x01]; to++;
+    REG8(to) = rec[0x02]; to++;
+    REG8(to) = rec[0x03]; to++;
+    REG8(to) = rec[0x04]; to++;
+    REG8(to) = rec[0x06]; to++;
+    REG8(to) = rec[0x07]; to++;
+    REG8(to) = rec[0x08]; to++;
+    REG8(to) = rec[0x09]; to++;
+    REG8(to) = rec[0x0A]; to++;
+    REG8(to) = rec[0x0B]; to++;
+    REG8(to) = rec[0x0C]; to++;
+    REG8(to) = rec[0x0D]; to++;
+    REG8(to) = rec[0x0E]; to++;
+    REG8(to) = rec[0x0F]; to++;
+
+    return 0x01;
+}
+
+/* H'24011C. One pattern taken out of the stream.
+ *
+ * Three records are asked for -- `first', `first' + 1 and `last' -- and the
+ * stream between the second one's start and the third one's start is copied
+ * down over the first one's start. That closes the gap where `first' was and
+ * leaves the patterns after it where the stream expects them.
+ *
+ * `first' not below `last' is nothing to do and answers yes. A record that
+ * cannot be found answers no, and so does a copy that ends at or past
+ * H'1137AA, with bit 1 of H'11A641 up.
+ *
+ * The three records are H'15 bytes each on a frame of H'42, which is where
+ * the odd three bytes of that frame go.
+ */
+u8 pattern_record_delete(u8 first, u8 last)
+{
+    /* Even addresses, and not by luck. pattern_record_at takes an opaque
+     * u8 *, so gcc has to assume the REG32 store to rec + H'10 is aligned
+     * and emits one mov.l; a caller that knows the offset is odd splits the
+     * matching read into bytes instead, and the H8 drops bit 0 of the
+     * mov.l. The two then disagree about where the pointer lives and the
+     * copy below never ends. The original has its three records at H'00,
+     * H'16 and H'2C of the frame, all even, so this is what it does too. */
+    u8 a[0x15] __attribute__((aligned(2)));
+    u8 b[0x15] __attribute__((aligned(2)));
+    u8 c[0x15] __attribute__((aligned(2)));
+    u32 to, from;
+
+    if (first >= last) return 0x01;
+
+    if (pattern_record_at(a, first) == 0x00) return 0x00;
+    if (pattern_record_at(b, (u8)(first + 1)) == 0x00) return 0x00;
+    if (pattern_record_at(c, last) == 0x00) return 0x00;
+
+    to   = REG32((u32)(unsigned long)(a + 0x10));
+    from = REG32((u32)(unsigned long)(b + 0x10));
+
+    while (from < REG32((u32)(unsigned long)(c + 0x10))) {
+        REG8(to) = REG8(from);
+        to++;
+        from++;
+    }
+
+    if (to >= 0x001137AAUL) { REG8(0x0011A641UL) |= 0x02; return 0x00; }
+
+    return 0x01;
+}
