@@ -30,6 +30,9 @@ fi
 TXI=$(awk '/ _isr_sci0_txi_body$/ {print toupper($1)}' app.sym)
 RXI=$(awk '/ _isr_sci0_rxi_body$/ {print toupper($1)}' app.sym)
 [ -n "$TXI" ] && [ -n "$RXI" ] || { echo "app.sym has no link ISRs"; exit 1; }
+OVERLAY=$(awk '/ _module_colour_overlay$/ {print toupper($1)}' app.sym)
+MINUTES=$(awk '/ _module_minutes_left$/ {print toupper($1)}' app.sym)
+[ -n "$OVERLAY" ] && [ -n "$MINUTES" ] || { echo "app.sym has no panel routines"; exit 1; }
 
 pass=0; fail=0
 
@@ -143,6 +146,32 @@ check "msg 2 -- V3 module" 0010 \
 check "msg 2 -- V1 module" 000B \
     "$IMG" "$RXI" $(seed 31) --poke 11F2B6:01 --poke 11F2B9:02 \
     --poke 11F2BA:00 --poke 11F2BE:00 --poke 11F2BF:00 --dump 11F2C0:2
+
+# --- the colour planes ----------------------------------------------------
+# The same nine bytes at H'104D4A, read both ways. To a V3 module they are a
+# record -- one byte by one row at (2, 3), and then the byte H'80. To a V1
+# module they are a bare plane one byte wide and nine rows high. The box the
+# pixels land in is H'11A62E: left, top, right, bottom.
+echo "the colour picture (box H'11A62E):"
+planes() {  # $1 = seed digit, $2 = expected box, $3 = label
+    check "$3" "$2" "$IMG" "$OVERLAY" --r0 0 $(seed "$1") \
+        --poke 1040BE:01 --poke 1040BF:09 \
+        --poke 104D4A:00 --poke 104D4B:01 --poke 104D4C:00 --poke 104D4D:01 \
+        --poke 104D4E:00 --poke 104D4F:02 --poke 104D50:00 --poke 104D51:03 \
+        --poke 104D52:80 --dump 11A62E:8
+}
+planes 33 0088008A0094008B "V3 module: a record with its own place"
+planes 31 00840088008B008F "V1 module: a flat plane, centred"
+
+# The stitch totals only ever come from a V3 module, so with a V1 one the
+# estimate already on the panel has to be left alone.
+echo "the minutes left while sewing (H'11F4E4):"
+minutes() {  # $1 = seed digit, $2 = expected, $3 = label
+    check "$3" "$2" "$IMG" "$MINUTES" --r0 1 $(seed "$1") \
+        --poke 11F4E4:00 --poke 11F4E5:1D --poke 11F592:00 --poke 11F593:01 \
+        --poke 114D96:01 --poke 11A400:00 --dump 11F4E4:2
+}
+minutes 31 001D "V1 module: the whole design's estimate stays"
 
 echo
 echo "$pass passed, $fail failed"

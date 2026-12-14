@@ -859,6 +859,14 @@ void module_minutes_left(u8 mode)
 
     if (mode == 0) { REG16(0x0011F592UL) = 0x0000; return; }
 
+    /* V5: the totals divided by below, H'11A650 and H'11A658, come from the
+     * module in answer to message 4 with H'0E, which a V1 module is never
+     * sent (see module_ask_time) -- so they stand at nought and the sum came
+     * out as "1min" from the first stitch. The V1.47 machine counts nothing
+     * down here: it leaves the whole design's estimate up, and so does
+     * this. */
+    if (module_link_v1()) return;
+
     REG32(0x0011A654UL) = REG32(0x0011A654UL) + 2;
     REG32(0x0011A65CUL) = REG32(0x0011A65CUL) + 2;
 
@@ -948,12 +956,33 @@ void module_ask_time(u8 *step)
  *
  * The record's length is its first two words multiplied together plus eight,
  * and the running offset is kept in sixteen bits, so a long enough list
- * wraps -- which is what the caller's limit check is there to catch. */
+ * wraps -- which is what the caller's limit check is there to catch.
+ *
+ * V5: a V1 module sends no such records. What lands at H'104D4A from one is
+ * a flat run of planes, one per colour, every one of them the whole picture:
+ * H'1040BE bytes across by H'1040BF rows, the two sizes out of message 5
+ * sub-code 4's header. V1's own module_colour_bitmap (H'22E77A) and
+ * module_colour_track (H'22E510) multiply the two by the index, and place
+ * the picture at H'88 less half its width and H'8B less half its height with
+ * nothing added -- which is what both callers here come to with the record's
+ * own two words at nought.
+ *
+ * Read as records, the first eight bytes of plane nought are pixels. They
+ * are blank in most designs, so the record came out nought by nought, every
+ * colour was "drawn" without a pixel, and the panel stayed empty. */
 const u8 *module_colour_record(u16 *w, u16 *h, u16 *px, u16 *py, u8 index)
 {
     const u8 *p = (const u8 *)0x00104D4AUL;
     u16 offset = 0;
     u16 i;
+
+    if (module_link_v1()) {
+        *w  = (u16)REG8(0x001040BEUL);
+        *h  = (u16)REG8(0x001040BFUL);
+        *px = 0x0000;
+        *py = 0x0000;
+        return p + (u32)(u16)(*w * *h) * (u32)index;
+    }
 
     for (i = 0; (u16)index > i; i++) {
         const u16 a = (u16)(((u16)p[0] << 8) | (u16)p[1]);

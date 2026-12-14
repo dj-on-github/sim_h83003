@@ -137,7 +137,7 @@ because neither is visible to a module.
 
 ## 3. What changes for a V1 module
 
-Twelve differences, over twenty-two places in the source — most have a
+Fourteen differences, over twenty-four places in the source — most have a
 transmit half and a receive half — all of them in `app_sci.c` unless
 stated. Each is marked `V5:` in the source with the evidence beside it, and
 `grep -n 'module_link_v1()' *.c` lists every one.
@@ -384,6 +384,37 @@ for the other sub-codes and which is V1's routine exactly.
 > transmitting and receiving in V1, nine in V3. Section 3.8, and the
 > `applicationv1` note under it.
 
+### 3.14 The colour pictures -- planes, not records
+
+Found on a real machine: with a V1.48 module the design area of screen
+`H'23` stayed blank. The pictures were arriving complete, at the right
+address; what they *are* differs, and section 3.8 stopped at the header.
+
+* A V3 module sends a run of **records** at `H'104D4A`, each four words
+  (width in bytes, height, and the picture's own place) and then its bytes.
+* A V1 module sends **bare planes**, one a colour, each the size of the
+  whole picture: `H'1040BE` bytes by `H'1040BF` rows, the two out of
+  sub-code 4's header. V1.47 (`H'22E77A`, `H'22E510`) multiplies the two by
+  the colour's index and centres the result, with no place of its own.
+
+Read as a record, the first eight bytes of plane nought are the top left
+corner of the picture, which is blank in most designs -- so every colour
+came out nought by nought and nothing was drawn. `module_colour_record`
+(`app_module.c`) now answers for both, which covers its two callers,
+`module_colour_bitmap` and `module_colour_overlay`.
+
+Checked against the V1.47 ROM, both driving the same V1.48 module image in
+the simulator: designs 1, 5 and 8 (6, 14 and 2 colours) come out the same
+to the pixel over the design area, the blinking crosshair apart.
+
+### 3.15 The minutes do not count down
+
+`module_minutes_left` divides by the stitch totals at `H'11A650` and
+`H'11A658`, which only arrive in answer to message 4 with `H'0E` -- the one
+section 3.12 does not send. With a V1 module they stand at nought and the
+label said "1min" from the first stitch. V1.47 does not count down at all,
+so with a V1 module the whole design's estimate is left where it is.
+
 ---
 
 ## 4. What a V1 module will not do
@@ -455,9 +486,9 @@ What the suite does prove is the other half: that the V3 path is unchanged.
 `tools/v1mode.sh` covers the switch points instead. It drives the two link
 interrupts in the simulator with the reply buffer seeded `"V01.48"`, then
 `"V03.01"`, then left empty, and checks the length or the destination each
-one decides on — 25 checks over every length in section 3, message `H'0F`'s
+one decides on — 28 checks over every length in section 3, message `H'0F`'s
 bound, sub-code `H'0E`'s suppression, and both directions of the placement
-conversion including its two clamps.
+conversion including its two clamps, the colour picture and the minutes.
 
 ```
 tools/v1mode.sh                     # builds and merges if it has to
