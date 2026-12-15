@@ -42,9 +42,12 @@
 /// winder switch, not off MOTOR_MODE.
 ///
 /// WHAT IS A CHOICE AND NOT A FACT
-/// Two things, both marked where they are defined: how fast a revolution is
-/// for a given duty ([maxStitchesPerMinute]), and the tacho's scale. The
-/// ROM fixes neither. Everything else here is read off the registers.
+/// Three things, all marked where they are defined: how fast a revolution
+/// is for a given duty ([maxStitchesPerMinute]), the tacho's scale, and how
+/// long the shaft shows H'07 on its way from H'03 to H'05 ([edgeLead]). The
+/// ROM fixes none of them. That the H'03 -> H'05 edge goes through H'07 at
+/// all is an inference from the machine working, set out at
+/// [edgePassesThrough]. Everything else here is read off the registers.
 library;
 
 import 'needle.dart';
@@ -119,6 +122,44 @@ const List<int> defaultPhaseOrder = [
   0x03, 0x05, // nothing but the thread tension
   0x01, 0x02, 0x00, // hook position and the feed
 ];
+
+/// Edges of the order where the sensors do not all change at once, and the
+/// code the shaft passes through on the way: from H'03 to H'05, bit 2 comes
+/// up before bit 1 goes down, so the sensors read H'07 for a sliver of shaft.
+///
+/// WHY THIS IS NEEDED. Three sensors are three edges on a disc, and the
+/// firmware does not read them together: `sew_position_sense` takes port B
+/// (code bit 2) first and the latch (bits 1 and 0) a few dozen states later.
+/// With all three changing at the same instant, a read that straddles the
+/// H'03 -> H'05 edge sees the old bit 2 and the new low bits -- H'01. State
+/// H'0D of the module's state machine takes H'01 for the needle having run
+/// past phase 5 without it, sets bit H'0200 of H'114D4C and sends the module
+/// home. The V3.01 ROM does that at H'23638A and V5 at the same place in its
+/// copy, so a long design stopped every few hundred stitches. The V1.47 ROM
+/// has no such check and never did.
+///
+/// AN INFERENCE, not a measurement. The V3.01 machine sews long designs, so
+/// on the real disc H'01 cannot come up between H'03 and H'05, and of the
+/// two ways the edge can split that leaves the one through H'07. H'07 there
+/// is harmless: state H'0D waits through any code but H'01 and H'05.
+///
+/// The machine's other two-bit edges (H'04 -> H'07, H'01 -> H'02,
+/// H'00 -> H'06) are left whole, because nothing says which way they split
+/// and a read straddling them gives a code nothing treats as fatal: H'05
+/// before the H'07 that state H'0E waits for, and H'00 and H'02, which are in
+/// their neighbours' group.
+const Map<(int, int), int> edgePassesThrough = {(0x03, 0x05): 0x07};
+
+/// How far into a phase the shaft is still showing an [edgePassesThrough]
+/// code: a two-hundred-and-fifty-sixth of a phase, about a fifth of a degree.
+///
+/// A CHOICE in its value. It has to outlast the firmware's split read -- a
+/// dozen instructions at most, from the port B read to the second latch
+/// read, in all three images -- at the fastest the shaft turns, where a
+/// phase is some eighty-three thousand states and this is over three
+/// hundred. Any wider and the 1 ms sampling sees the in-between
+/// code more often, which costs nothing but is not needed.
+const double edgeLead = 1 / 256;
 
 /// Stitches a minute at the fastest the firmware will ask for, demand H'DC.
 ///
@@ -216,8 +257,25 @@ class MainMotor {
   /// taken the drive.
   bool get turning => demand >= demandOff && !(winderHasDrive?.call() ?? false);
 
-  /// The code the three sensors are presenting.
+  /// The code of the phase the shaft is in.
   int get code => phaseOrder[phase % phaseOrder.length];
+
+  /// Whether the shaft got to this phase by turning into it, rather than by
+  /// [seekCode]. A needle the handwheel left at H'05 is at H'05, not on the
+  /// edge before it.
+  bool _crossedEdge = false;
+
+  /// The code the three sensors are presenting: [code], except just past
+  /// an edge in [edgePassesThrough], which shows its in-between code first.
+  int get sensorCode {
+    if (_crossedEdge && _within < edgeLead) {
+      final n = phaseOrder.length;
+      final from = phaseOrder[(phase + n - 1) % n];
+      final via = edgePassesThrough[(from, code)];
+      if (via != null) return via;
+    }
+    return code;
+  }
 
   /// Puts the shaft back at the start of its order and forgets the count.
   /// Not called on a CPU reset: resetting the processor does not move a
@@ -276,13 +334,14 @@ class MainMotor {
     _within += advance;
     while (_within >= 1) {
       _within -= 1;
+      _crossedEdge = true;
       phase++;
       if (phase >= phases) {
         phase = 0;
         stitches++;
       }
     }
-    driveCode?.call(code);
+    driveCode?.call(sensorCode);
   }
 
   /// States per revolution at the current duty.
@@ -329,6 +388,7 @@ class MainMotor {
     if (i < 0) return false;
     phase = i;
     _within = 0;
+    _crossedEdge = false;
     return true;
   }
 }

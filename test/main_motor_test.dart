@@ -45,6 +45,9 @@ int markFor(int demand) => demand < demandOff
     ? MainMotor.markOff
     : MainMotor.sewingPeriod - (demand - 1) * 0x2B;
 
+/// How many bits are set in [v].
+int _bits(int v) => v.toRadixString(2).replaceAll('0', '').length;
+
 /// A motor with no CPU behind it, running at [demand].
 ({MainMotor motor, List<int> codes, Map<int, int> channels}) bench(
   int demand, {
@@ -338,9 +341,9 @@ void main() {
         final before = b.motor.stitches;
         final period = hz * 60 / b.motor.stitchesPerMinute;
         for (var phase = 1; phase <= 80; phase++) {
-          b.motor.tick(cycles + (period * phase / 8).ceil());
+          b.motor.tick(cycles + (period * (phase + 0.5) / 8).ceil());
         }
-        cycles += (period * 10).ceil();
+        cycles += (period * 11).ceil();
         expect(b.motor.stitches, before + 10);
         expect(b.codes, List.generate(80, (i) => b.motor.phaseOrder[(i + 1) % 8]));
       }
@@ -430,11 +433,11 @@ void main() {
       for (var r = 0; r < 11; r++) {
         want.addAll(defaultPhaseOrder);
       }
-      // Each target is rounded UP to the phase boundary, so the i-th tick
-      // has i phases behind it and not i-1: a phase is some eighty thousand
-      // states and the rounding moves the mark by less than one.
+      // Each target is half way through a phase, so the i-th tick has i
+      // phases behind it and is clear of the sliver after an edge where the
+      // sensors can still be on their way (see edgePassesThrough).
       for (var i = 1; i <= 80; i++) {
-        b.motor.tick((perStitch * i / 8).ceil());
+        b.motor.tick((perStitch * (i + 0.5) / 8).ceil());
       }
       expect(b.motor.stitches, 10);
       // The first code driven is the one after the resting phase, so the
@@ -469,6 +472,87 @@ void main() {
       expect(b.motor.seekCode(0x03), isTrue);
       expect(b.motor.code, 0x03);
       expect(b.motor.seekCode(0x19), isFalse, reason: 'not one of the eight');
+    });
+  });
+
+  group('the sensors on the H\'03 -> H\'05 edge', () {
+    // sew_position_sense reads port B (code bit 2) first and the latch (bits
+    // 1 and 0) after it. A read that straddles an edge where bit 2 and the
+    // low bits change together sees half of each code, and on this edge
+    // that half-and-half is H'01 -- which state H'0D of the module's state
+    // machine takes for the needle having overrun, and gives the design up.
+
+    /// The full-speed shaft, phase by phase.
+    final perPhase = 11059200 * 60 / maxStitchesPerMinute / 8;
+
+    /// Where the shaft turns from H'03 into H'05, starting from phase 0.
+    final edge = (perPhase * defaultPhaseOrder.indexOf(0x05)).round();
+
+    /// What [read] says at every state from [from] to [to], with the shaft
+    /// turning at full speed from phase 0.
+    List<int> timeline(int from, int to, int Function(MainMotor) read) {
+      final b = bench(0xDC);
+      b.motor.tick(0);
+      b.motor.tick(from - 1);
+      return [
+        for (var c = from; c <= to; c++) read(b.motor..tick(c)),
+      ];
+    }
+
+    /// A read that takes bit 2 at each state and the low bits [w] later.
+    Set<int> splitReads(List<int> codes, int w) => {
+          for (var t = 0; t + w < codes.length; t++)
+            (codes[t] & 0x04) | (codes[t + w] & 0x03),
+        };
+
+    test('each in-between code is one sensor away from both ends', () {
+      for (final MapEntry(key: (from, to), value: via)
+          in edgePassesThrough.entries) {
+        final at = defaultPhaseOrder.indexOf(from);
+        expect(defaultPhaseOrder[(at + 1) % 8], to,
+            reason: 'H\'${from.toRadixString(16)} -> '
+                'H\'${to.toRadixString(16)} is not an edge of the order');
+        expect(_bits(from ^ via), 1);
+        expect(_bits(via ^ to), 1);
+      }
+    });
+
+    test('the shaft shows H\'07 between them, for the lead and no longer', () {
+      final codes = timeline(edge - 1000, edge + 1000, (m) => m.sensorCode);
+      final runs = <int>[];
+      for (final c in codes) {
+        if (runs.isEmpty || runs.last != c) runs.add(c);
+      }
+      expect(runs, [0x03, 0x07, 0x05]);
+      expect(codes.where((c) => c == 0x07).length,
+          closeTo(perPhase * edgeLead, 2));
+      expect(perPhase * edgeLead, greaterThan(300),
+          reason: 'the lead must outlast the firmware\'s split read');
+    });
+
+    test('a read split across the edge never gives H\'01', () {
+      final codes = timeline(edge - 1000, edge + 1000, (m) => m.sensorCode);
+      for (final w in [1, 10, 50, 100, 200, 300]) {
+        final seen = splitReads(codes, w);
+        expect(seen, isNot(contains(0x01)), reason: 'split by $w states');
+        expect(seen.difference({0x03, 0x07, 0x05}), isEmpty);
+      }
+    });
+
+    test('which it did when all three sensors changed at once', () {
+      // The phase code itself is the edge taken whole, as the shaft used to
+      // present it. This is the test failing the way the machine did.
+      final codes = timeline(edge - 1000, edge + 1000, (m) => m.code);
+      expect(splitReads(codes, 50), contains(0x01));
+    });
+
+    test('a needle the handwheel left at H\'05 shows H\'05', () {
+      final b = bench(0xDC);
+      expect(b.motor.seekCode(0x05), isTrue);
+      b.motor.tick(0);
+      b.motor.tick(10);
+      expect(b.codes.last, 0x05,
+          reason: 'it was put there, not turned there over the edge');
     });
   });
 
