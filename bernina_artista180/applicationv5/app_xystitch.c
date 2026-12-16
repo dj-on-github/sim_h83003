@@ -630,7 +630,7 @@ static u8 limit_for_move(void)
     if (!((float)(u32)REG8(0x00114DC0UL) >= v))
         v = (float)(u32)REG8(0x00114DC0UL);
     {
-        const u16 turn = (u16)(((u32)MOVE_TIME + 16) * 8 / 3);
+        const u16 turn = (u16)(((u32)MOVE_TIME + 26) * 8 / 3);
         const u16 most = (u16)(15000u / turn);
 
         if (v > (float)(u32)most) v = (float)(u32)most;

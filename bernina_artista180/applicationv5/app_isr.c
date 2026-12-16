@@ -1484,37 +1484,81 @@ void tick_all(void)
     }
 }
 
-void isr_millisecond_body(void)
+/* H'20DFB0. The millisecond tick, which is the interrupt itself and not a
+ * body with a wrapper round it.
+ *
+ * CORRECTED IN V5.02, where it had been an ordinary C handler. When the
+ * calibration is not running it lets interrupts back in (ANDC #H'3F, both
+ * mask bits) and then does the work, so a tick that takes longer than a
+ * millisecond is entered again on top of itself. That is wanted: the sewing
+ * waits inside one tick for what the next one does, module_state_0D for the
+ * shaft to come round among others. So they cannot be held off.
+ *
+ * What has to be right is what each one leaves on the stack. At 57600 baud
+ * the transmit interrupt holds the processor for longer than a byte lasts,
+ * so while a message goes out to the embroidery module it is wanted again
+ * the moment it returns, the tick underneath does not move, and every
+ * millisecond puts another on top, 70 of them for the longest message. The
+ * original has pushed two words by its ANDC and gets away with it. The
+ * compiler pushes every register a C function may use, 31 bytes a tick with
+ * the return addresses, and on a real machine that went down through the
+ * variables below the stack, the link's own among them, and the module
+ * seemed to have stopped answering.
+ *
+ * So nothing but R6 goes on the stack before the ANDC, and the counting,
+ * which needs no more than that, comes before the rest. */
+__asm__(
+    "\t.global _isr_41\n"
+    "_isr_41:\n"
+    "\tmov.w  r6,@-er7\n"
+    "\tbclr   #1,@0x95:8\n"              /* TSR4: IMFB */
+    "\tmov.b  @0x114dcd:32,r6l\n"
+    "\tbtst   #2,r6l\n"
+    "\tbne    1f\n"
+    "\tmov.w  #0x2b34,r6\n"
+    "\tmov.w  r6,@0xff9a:16\n"
+    "\tbclr   #7,@0xd7:8\n"
+    "\tbclr   #3,@0xd6:8\n"
+    "\tandc   #0x3f,ccr\n"
+    "\tmov.w  @0x11a850:32,r6\n"
+    "\tinc.w  #1,r6\n"
+    "\tmov.w  r6,@0x11a850:32\n"
+    "\tmov.l  er0,@-er7\n"
+    "\tmov.l  er1,@-er7\n"
+    "\tmov.l  er2,@-er7\n"
+    "\tmov.l  er3,@-er7\n"
+    "\tjsr    @_tick_all\n"
+    "\tmov.l  @er7+,er3\n"
+    "\tmov.l  @er7+,er2\n"
+    "\tmov.l  @er7+,er1\n"
+    "\tmov.l  @er7+,er0\n"
+    "\tbset   #7,@0xd7:8\n"
+    "\tmov.w  @er7+,r6\n"
+    "\trte\n"
+    "1:\tmov.w  @er7+,r6\n"
+    "\tjmp    @_isr_millisecond_sliced\n");
+
+/* The other half of it, with the calibration running: a third of the work
+ * each time, three times as often, and interrupts stay off. */
+void isr_millisecond_sliced(void) __attribute__((interrupt_handler));
+void isr_millisecond_sliced(void)
 {
-    REG8(0xFFFF95UL) &= (u8)~0x02;
+    const u8 slice = (u8)(REG8(0x11A853UL) + 1);
 
-    if (REG8(0x114DCDUL) & 0x04) {
-        const u8 slice = (u8)(REG8(0x11A853UL) + 1);
+    REG16(0xFFFF9AUL) = 0x0E67;
+    REG8(0x11A853UL) = slice;
 
-        REG16(0xFFFF9AUL) = 0x0E67;
-        REG8(0x11A853UL) = slice;
-
-        if (slice == 0x01) {
-            tick_slice_1();
-        } else if (slice == 0x02) {
-            tick_slice_2();
-        } else if (slice == 0x03) {
-            REG8(0xFFFFD7UL) &= (u8)~0x80;
-            REG8(0xFFFFD6UL) &= (u8)~0x08;
-            REG16(0x11A850UL) = (u16)(REG16(0x11A850UL) + 1);
-            tick_slice_3();
-            REG8(0xFFFFD7UL) |= 0x80;
-            REG8(0x11A853UL) = 0x00;
-        }
-    } else {
-        REG16(0xFFFF9AUL) = 0x2B34;
+    if (slice == 0x01) {
+        tick_slice_1();
+    } else if (slice == 0x02) {
+        tick_slice_2();
+    } else if (slice == 0x03) {
         REG8(0xFFFFD7UL) &= (u8)~0x80;
         REG8(0xFFFFD6UL) &= (u8)~0x08;
-        /* ANDC #H'3F: both mask bits down, not just the one. */
-        __asm__ volatile("andc #0x3f,ccr" ::: "cc", "memory");
         REG16(0x11A850UL) = (u16)(REG16(0x11A850UL) + 1);
-        tick_all();
+        tick_slice_3();
         REG8(0xFFFFD7UL) |= 0x80;
+        REG8(0x11A853UL) = 0x00;
     }
 }
 
@@ -1542,5 +1586,4 @@ void isr_38(void) { isr_tacho_overflow_body(); }
 void isr_40(void) __attribute__((interrupt_handler));
 void isr_40(void) { isr_itu4_a_body(); }
 
-void isr_41(void) __attribute__((interrupt_handler));
-void isr_41(void) { isr_millisecond_body(); }
+/* Slot 41 is further up, the one that could not be a wrapper. */

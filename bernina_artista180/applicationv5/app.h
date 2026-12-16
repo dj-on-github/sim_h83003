@@ -1106,7 +1106,6 @@ void tick_slice_1(void);
 void tick_slice_2(void);
 void tick_slice_3(void);
 void tick_all(void);
-void isr_millisecond_body(void);
 void isr_24(void);
 void isr_28(void);
 void isr_32(void);

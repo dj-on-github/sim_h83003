@@ -331,6 +331,94 @@ class Jobs(unittest.TestCase):
             self.job(lose_blocks=range(99))
 
 
+class Memory(threading.Thread):
+    """The boot ROM's end of the old protocol, as much as --state uses. The
+    last echo and the answer go out together, as they do from a real one."""
+
+    def __init__(self, mem, deaf=0):
+        super().__init__(daemon=True)
+        self.master, self.slave = pty.openpty()
+        tty.setraw(self.slave)
+        tty.setraw(self.master)
+        self.name_ = os.ttyname(self.slave)
+        self.mem, self.deaf = mem, deaf
+        self.heard = b""
+        self.going = True
+
+    def run(self):
+        word = b""
+        while self.going:
+            ready, _, _ = select.select([self.master], [], [], 0.05)
+            if not ready:
+                continue
+            try:
+                got = os.read(self.master, 64)
+            except OSError:
+                return
+            for i in range(len(got)):
+                ch = got[i:i + 1]
+                self.heard += ch
+                if self.deaf:                   # a session still has the port
+                    self.deaf -= 1
+                    continue
+                word = ch if ch == b"R" else word + ch
+                out = ch
+                if len(word) == 7 and word[:1] == b"R":
+                    at = int(word[1:], 16)
+                    out += "".join("%02X" % self.mem.get(at + k, 0)
+                                   for k in range(32)).encode() + b"O"
+                    word = b""
+                os.write(self.master, out)
+
+    def close(self):
+        self.going = False
+        self.join(2)
+        os.close(self.master)
+        os.close(self.slave)
+
+
+class State(unittest.TestCase):
+    def look(self, put, deaf=0):
+        mem = {}
+        for at, data in put.items():
+            for i, b in enumerate(data):
+                mem[at + i] = b
+        m = Memory(mem, deaf)
+        m.start()
+        port = tool.SerialPort(m.name_, 19200)
+        said = []
+        try:
+            tool.show_state(tool.Peek(port), said.append)
+        finally:
+            port.close()
+            time.sleep(0.05)
+            m.close()
+        self.assertLessEqual(set(m.heard), set(b"RF?0123456789ABCDEF"))
+        return "\n".join(said)
+
+    GOOD = {0x200100: b"NMMV05.02\0", 0x104C90: b"V01.48\0",
+            0x0E3C00: b"\x58\x59", 0x0E3C1C: b"\x07",
+            0x0E3C20: b"\x06\x0E\x07\xD0", 0x114D78: b"\x04"}
+
+    def test_a_good_one(self):
+        text = self.look(self.GOOD)
+        self.assertIn("Application NMMV05.02, module V01.48", text)
+        self.assertIn("hoop 7, 155.0 x 200.0 mm", text)
+        self.assertIn("-- quiet", text)
+
+    def test_a_stuck_link(self):
+        # What the real machine had when its stack ran into the link.
+        self.assertIn("receiving FF, errors 0000 -- stuck",
+                      self.look({**self.GOOD, 0x11F2B6: b"\xFF"}))
+
+    def test_waits_for_the_port(self):
+        self.assertIn("-- quiet", self.look(self.GOOD, deaf=2))
+
+    def test_older_application(self):
+        self.assertIn("no xystitch protocol",
+                      self.look({0x200100: b"NMMV05.01\0"}))
+
+
 class CommandLine(unittest.TestCase):
     def run_tool(self, *args):
         return subprocess.run([TOOL] + list(args), capture_output=True,

@@ -51,6 +51,9 @@ writes the sending end, `app_xystitch.c` is the machine's end, and
 
     ../bernina180sendpattern flower.pes --port /dev/cu.usbserial-XXXX
 
+If a job fails, `../bernina180sendpattern --state` before the next one reads
+back how far it got and what the module link is doing. It writes nothing.
+
 None of it is a reconstruction. It touches the rest of the tree in the places
 below, and until the first byte of a block arrives all it does is turn on the
 port's receive interrupt and write a two-byte marker at `H'0E3C00`, so the
@@ -64,6 +67,49 @@ comparison cases still hold everything else to the original:
 | `embroidery_service` | one pass of the session instead of the module upkeep |
 | `pedal_scan`, `pedal_hold_service`, `speed_target_set` | the speed comes from the computer |
 | `module_panel_screen` | only the menu box works |
+
+### A long message to the module no longer overruns the stack
+
+The millisecond tick lowers the interrupt mask part way through, as the
+original does, so one that takes longer than a millisecond is entered again
+on top of itself. A message to the embroidery module is what makes one take
+that long: the link runs at 57600 baud, the transmit interrupt holds the
+processor for longer than a byte lasts, and the tick underneath gets nowhere
+until the message has gone. Each millisecond leaves another on the stack. The
+original leaves 8 bytes a time; compiled C left 31. Sending message 5
+sub-code 2, 173 bytes:
+
+| | deepest stack | message lasts |
+| --- | --- | --- |
+| V3.01 original | 480 bytes | 53 ms |
+| V5.02 as first built | over 3,400 bytes | |
+| with `link_gap` put right | 2,360 bytes | 71 ms |
+| with `isr_41` in assembler as well | 564 bytes | 69 ms |
+
+There are about 2,600 bytes between `H'120000` and the last variable below the
+stack, so it went through the link's own variables. A real machine answered a
+computer's `start` with "The embroidery module stopped answering", and in the
+simulator a design sewn the machine's own way with a V3 module crashed after
+three stitches.
+
+Two things were done. `link_gap` counts in a register again, where a
+`volatile` local in external RAM had made its turns more than twice as long.
+And `isr_41` is written out in assembler, so that only `r6` is on the stack
+when the mask comes down.
+
+**The ticks have to be allowed to nest.** Counting the ones that arrive during
+another and doing them afterwards keeps the stack smaller still, and it stops
+the machine sewing: `sew_phase_tick` waits inside one tick for the shaft
+position the next one works out, and with a V3 module a design stopped every
+two stitches.
+
+The simulator had hidden all this in two ways, both now corrected. It served
+the serial ports ahead of the timers, which is the wrong way round. And it ran
+fast: this board's flash is eight bits wide at two states a byte and its RAM
+eight bits at three (`ABWCR` `H'FF`, `ASTCR` `H'FD`, set at `H'2009EA` in the original). Both
+simulators now charge for that, with `H8Cpu.useBoardTiming`. The figures above
+are with it. The command-line tools in `tool/` still count the manual's
+on-chip states.
 
 ### The settings block has a stamp of its own now
 

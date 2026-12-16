@@ -132,12 +132,23 @@ void link_delay(u16 units)
 
 /* H'23521E, H'235230, H'235242, H'235254. Four byte-gap delays, counted in
  * a register and nothing else. The first two are the same hundred turns
- * written out twice. */
+ * written out twice.
+ *
+ * CORRECTED IN V5.02. The count has to be in a register: these are the
+ * original's own four instructions. A volatile local is in external RAM,
+ * which is eight bits wide and three states a byte, and that made a turn
+ * more than twice as long. All of it is spent inside the transmit interrupt,
+ * once a byte, so a long message kept the processor for twice the time --
+ * see isr_41 for what that did. */
 static void link_gap(u16 turns)
 {
-    volatile u16 n = turns;
-
-    while (n != 0) n--;
+    __asm__ volatile("1:\n\t"
+                     "mov.w %T0,%T0\n\t"
+                     "beq   2f\n\t"
+                     "dec.w #1,%T0\n\t"
+                     "bra   1b\n"
+                     "2:"
+                     : "+r"(turns) :: "cc");
 }
 
 void link_gap_100(void)  { link_gap(0x0064); }

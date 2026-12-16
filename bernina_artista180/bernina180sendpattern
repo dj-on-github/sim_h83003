@@ -21,6 +21,9 @@ a hoop fitted, and its PC port connected to this computer.
     --baud RATE           the machine's rate, 19200 unless it was changed
     --dry-run             read the file and say what is in it; send nothing
     --trace               show every block and reply
+    --state               show how far the machine's last job got and what its
+                          link to the embroidery module is doing. Only reads:
+                          run it after a job has failed, before another one
 
 The design is centred in the hoop. For every thread the machine shows "n of
 m" in its colour box and waits: change the thread, then press the machine's
@@ -625,6 +628,131 @@ class Link(object):
                 frame = self.receive(0.5)
 
 
+# ---- what the machine remembers ---------------------------------------------
+
+class Peek(object):
+    """Reads the machine's memory with the boot ROM's own `R' command, which
+    the application answers whenever no session has the port. Every character
+    is echoed and has to be waited for. Nothing here writes."""
+
+    def __init__(self, port, trace=False):
+        self.port = port
+        self.trace = trace
+        self.pending = b""      # an answer can come in with the echo before it
+
+    def _get(self, n, timeout):
+        deadline = time.monotonic() + timeout
+        while len(self.pending) < n:
+            left = deadline - time.monotonic()
+            if left <= 0:
+                break
+            self.pending += self.port.read(left)
+        got, self.pending = self.pending[:n], self.pending[n:]
+        if self.trace:
+            say("  <- %r" % got)
+        return got
+
+    def _put(self, text):
+        for ch in text.encode("ascii"):
+            self.port.write(bytes((ch,)))
+            if self._get(1, 1.0) != bytes((ch,)):
+                return False
+        return True
+
+    def ready(self, timeout=20.0):
+        """Until the port is the boot ROM's: a job that broke off keeps it
+        for some seconds."""
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            while self._get(64, 0.1):
+                pass
+            if self._put("RF?"):
+                return
+        raise ToolError("the machine does not answer. Is it switched on, and "
+                        "is this the right port?")
+
+    def read32(self, addr):
+        for _ in range(3):
+            if self._put("R%06X" % addr):
+                raw = self._get(65, 3.0)
+                if len(raw) == 65 and raw[64:] == b"O":
+                    try:
+                        return bytes.fromhex(raw[:64].decode("ascii"))
+                    except ValueError:
+                        pass
+            self.ready()
+        raise ToolError("the machine's memory could not be read")
+
+    def read(self, addr, n):
+        out = b""
+        while len(out) < n:
+            out += self.read32(addr + len(out))
+        return out[:n]
+
+
+XY_STATE = 0x0E3C00             # struct xy in applicationv5/app_xystitch.c
+XY_MAGIC = (0x5859, 0x5941)
+
+STATE_BLOCKS = (                # what --state reads: where, how much, what
+    (0x200100, 0x20, "application"),
+    (XY_STATE, 0x40, "xystitch"),
+    (0x114D40, 0x80, "module panel"),
+    (0x11A160, 0x20, "screen"),
+    (0x11A600, 0x80, "module requests"),
+    (0x11F280, 0x60, "module link"),
+    (0x11F520, 0x40, "design length"),
+    (0x11F560, 0x20, "steps"),
+    (0x104C80, 0x20, "module name"),
+    (0xFFFEC0, 0x20, "needle, foot and motor"),
+)
+
+
+def show_state(peek, out=say):
+    peek.ready()
+    mem = {}
+    for at, n, _ in STATE_BLOCKS:
+        for i, b in enumerate(peek.read(at, n)):
+            mem[at + i] = b
+    byte = mem.__getitem__
+
+    def word(a):
+        return byte(a) << 8 | byte(a + 1)
+
+    def text(a, n):
+        return bytes(byte(a + i) for i in range(n)).split(b"\0")[0].decode(
+            "ascii", "replace")
+
+    out("Application %s, module %s" % (text(0x200100, 12),
+                                       text(0x104C90, 7) or "not named yet"))
+    xy = XY_STATE
+    if word(xy) not in XY_MAGIC:
+        out("The application has no xystitch protocol.")
+    else:
+        out("Last job: hoop %s; block %d; module woken %d; hoop placed %d; "
+            "%d of a run of %d sewn"
+            % ("%d, %s x %s mm" % (byte(xy + 0x1C), mm(word(xy + 0x20)),
+                                   mm(word(xy + 0x22)))
+               if byte(xy + 0x1C) else "not found",
+               byte(xy + 0x11), byte(xy + 0x14), byte(xy + 0x1F),
+               byte(xy + 0x2E), byte(xy + 0x2D)))
+    busy = byte(0x114D50)
+    out("Module state %02X, screen %02X, message %02X"
+        % (byte(0x114D78), byte(0x11A169), byte(0x114DB9)))
+    out("Link: busy bits %02X, sending %02X (message %X/%X), receiving %02X, "
+        "errors %04X -- %s"
+        % (busy, byte(0x11F29E), byte(0x11F2A1), byte(0x11F2A2),
+           byte(0x11F2B6), word(0x114D4C),
+           "stuck" if busy & 0x23 or byte(0x11F29E) or byte(0x11F2B6)
+           else "quiet"))
+    out("Needle code %02X, flags %02X, motor %02X"
+        % (byte(0xFFFEC0), byte(0xFFFEC1), byte(0xFFFEC6)))
+    for at, n, what in STATE_BLOCKS:
+        for i in range(0, n, 32):
+            out("%06X  %s  %s" % (at + i, " ".join(
+                "%02X" % byte(at + i + k) for k in range(32)),
+                what if i == 0 else ""))
+
+
 # ---- the job ----------------------------------------------------------------
 
 def mm(tenths):
@@ -763,6 +891,7 @@ def build_parser():
     p.add_argument("--baud", type=int, default=19200, help=argparse.SUPPRESS)
     p.add_argument("--dry-run", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--trace", action="store_true", help=argparse.SUPPRESS)
+    p.add_argument("--state", action="store_true", help=argparse.SUPPRESS)
     return p
 
 
@@ -773,9 +902,16 @@ def main(argv=None):
         for name in list_ports():
             print(name)
         return 0
-    if not args.pattern:
+    if not args.pattern and not args.state:
         parser.error("which pattern file?")
     try:
+        if args.state:
+            port = open_port(args.port or default_port(), args.baud)
+            try:
+                show_state(Peek(port, trace=args.trace))
+            finally:
+                port.close()
+            return 0
         pattern = read_pattern(args.pattern).placed(*args.offset)
         if len(pattern.threads) > COLOURS_MAX:
             raise ToolError("that has %d threads and the machine can count to "
