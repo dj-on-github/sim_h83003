@@ -209,6 +209,32 @@ void main() {
       expect(cpu.pc, 0x2000, reason: 'the compare match should vector');
       expect(cpu.halted, isFalse, reason: 'and wake the sleeping CPU');
     });
+
+    // The order of the vectors, with IPRA and IPRB at nought. It was the
+    // other way round, and that hid a stack overflow in applicationv5: the
+    // millisecond tick lets interrupts back in, so with a long message going
+    // out of SCI0 each tick lands on top of the one before.
+    test('a timer goes ahead of a serial port that is waiting too', () {
+      final cpu = H8Cpu();
+      cpu.mem.poke(2, 0x10); // reset -> H'1000, which is NOPs
+      cpu.mem.poke(24 * 4 + 2, 0x20); // IMIA0 -> H'2000
+      cpu.mem.poke(54 * 4 + 2, 0x30); // TXI0 -> H'3000
+      cpu.reset();
+      cpu.er[7] = 0x00FFFF00;
+      cpu.writeB(0xFFFF6A, 0x00);
+      cpu.writeB(0xFFFF6B, 0x02); // GRA0 = 2
+      cpu.writeB(0xFFFF66, ItuInterrupt.imiea);
+      cpu.writeB(0xFFFF60, 0x01);
+      cpu.writeB(0xFFFFB2, 0xA0); // SCR0: transmit, with its interrupt
+      for (var i = 0; i < 8; i++) {
+        cpu.step(); // reset leaves them both masked
+      }
+      expect(cpu.itu.pendingVector(), 24);
+      expect(cpu.sci0.pendingVector(), 54);
+      cpu.ccr = 0;
+      cpu.step();
+      expect(cpu.pc, 0x2000);
+    });
   });
 
   group('a channel started after a long idle', () {

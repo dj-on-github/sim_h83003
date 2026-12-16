@@ -47,6 +47,19 @@ void main() {
       expect(cpu.externalDataStates, 0);
     });
 
+    test('the board costs what its firmware sets the bus controller to', () {
+      // H'2009EA, MOV.B #H'FF,R6L / MOV.B R6L,@ABWCR: every area eight bits
+      // wide. Then H'FD to ASTCR: area 1, the flash at H'200000, two states
+      // a byte and the rest three.
+      final image = loaded();
+      expect([for (var i = 0; i < 8; i++) image.peekBus(0x2009EA + i)],
+          [0xFE, 0xFF, 0x3E, 0xEC, 0xFE, 0xFD, 0x3E, 0xED]);
+      // So a word of flash is four states, two more than the table's.
+      final cpu = H8Cpu()..useBoardTiming();
+      expect(cpu.externalFetchStates, 2 * 2 - 2);
+      expect(cpu.externalDataStates, 2);
+    });
+
     test('the cost is per word fetched, not per instruction', () {
       const movl = [0x7A, 0x00, 0x12, 0x34, 0x56, 0x78]; // MOV.L #imm:32,ER0
       const movb = [0xF0, 0x55]; //                          MOV.B #H'55,R0H

@@ -358,18 +358,11 @@ class _SimulatorPageState extends State<SimulatorPage>
   /// The simulated processor, with its memory told what it costs to reach.
   ///
   /// A bare [H8Cpu] charges the manual's instruction table, which is for
-  /// memory it can reach in one state -- on-chip. A board puts its program
-  /// in external memory, where the core's own minimum bus cycle is two
-  /// states, so a fetch costs one more than the table says. That is as true
-  /// of the demo program at H'000100 as it is of the artista's application
-  /// at H'200000.
-  ///
-  /// It is here rather than in [H8Cpu] because how long external memory
-  /// takes is a fact about the board. It is one rather than more because
-  /// one is the core's floor and the figure that makes this firmware's own
-  /// timeouts come out right; see [H8Cpu.externalFetchStates] for what is
-  /// still unknown about it.
-  H8Cpu cpu = H8Cpu()..externalFetchStates = 1;
+  /// on-chip memory. This one charges what the artista's board costs, from
+  /// the bus controller settings its firmware makes; see
+  /// [H8Cpu.useBoardTiming]. Any image loaded here is timed as that board,
+  /// the demo program included.
+  H8Cpu cpu = H8Cpu()..useBoardTiming();
 
   /// The second processor in this process, when this rig has one, and the
   /// SCI channel joining it to [cpu]. Built in [initState] from

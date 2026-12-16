@@ -942,32 +942,31 @@ class H8Cpu {
   /// Extra states for each instruction word fetched from outside the
   /// on-chip RAM at [onChipRamStart]..[onChipRamEnd].
   ///
-  /// One for the artista, which runs a two-and-a-half megabyte application
-  /// out of external flash: every fetch is an external bus cycle, and the
-  /// core's own minimum for one of those is two states where on-chip is
-  /// one.
-  ///
-  /// One is the floor, not a reading of this board. If its bus controller
-  /// inserts wait states the real figure is higher; the registers that
-  /// would say so have not been found in the H8/3003's map yet, and the
-  /// ITU's TSTR and TSNC sit at H'FFFF60 and H'FFFF61 where a first guess
-  /// puts ABWCR and ASTCR, so a guess there reads a timer and believes it.
-  /// What is known is that one is enough to make the firmware's own
-  /// timeouts come out right, and that nought is not.
+  /// Nought here, which is the manual's table; [useBoardTiming] puts in what
+  /// the artista's board costs.
   int externalFetchStates = 0;
 
   /// Extra states for each data access outside on-chip RAM, on the same
   /// footing as [externalFetchStates].
-  ///
-  /// Left at nought for the artista, which is an approximation and not a
-  /// reading of the hardware: external RAM does cost the extra state. The
-  /// reason to leave it is that the figure that matters -- the one the
-  /// firmware's loops are built out of -- is the fetch, and a delay loop of
-  /// register instructions touches no data at all. Turning this on as well
-  /// slows the module's stitch arithmetic, which is what the machine is
-  /// waiting for, so it moves the link's margin the wrong way. Worth coming
-  /// back to with the real wait-state figures rather than guessing twice.
   int externalDataStates = 0;
+
+  /// Charges for memory as the artista's board does, and the embroidery
+  /// module's, whose firmware sets its bus controller up the same way.
+  ///
+  /// Both write H'FF to ABWCR (H'FFFFEC), so every area is eight bits wide,
+  /// and H'FD to ASTCR (H'FFFFED), so the flash at H'200000 takes two states
+  /// a byte and everything else three. The machine does it at H'2009EA, the
+  /// module in its start-up. A word out of flash is then four states where
+  /// the table allows two, which is the two extra for a fetch, exactly.
+  ///
+  /// Data is an average, because one figure has to do for every access: a
+  /// byte of RAM costs one state more than the table and a word four, while
+  /// data read from flash costs less. The module also asks for a wait state
+  /// on its RAM (WCER H'01), which is not charged.
+  void useBoardTiming() {
+    externalFetchStates = 2;
+    externalDataStates = 2;
+  }
 
   /// The on-chip RAM, which answers in a single state. Everything else goes
   /// through the external bus.
@@ -1613,10 +1612,6 @@ class H8Cpu {
     // per instruction.
     for (final s in sci) {
       if (s.active) s.tick(cycles);
-      if ((ccr & H8Flag.i) == 0) {
-        final v = s.pendingVector();
-        if (v != null && interrupt(v)) return 16;
-      }
     }
     // Unconditional, unlike the others: the ITU measures time by the
     // difference between calls, so skipping one loses that interval and it
@@ -1630,11 +1625,23 @@ class H8Cpu {
     // The DMAC moves data before the CPU sees the peripheral interrupt: an
     // enabled channel takes the request instead of the processor.
     final dendVector = dmac.service();
+    // Ahead of its place, because it is reported once and not kept pending.
     if (dendVector != null && interrupt(dendVector)) return 16;
     // Masking stops interrupt delivery, not the clocks or DMA above.
+    //
+    // In vector order, which is the H8/3003's order of priority while IPRA
+    // and IPRB are nought: ITU 24-43, SCI 52-59, A/D 60. The artista writes
+    // neither register. It matters: its millisecond tick
+    // lets interrupts back in part way through, so whether the tick or the
+    // serial port goes first decides whether a long message to the
+    // embroidery module holds the tick off or stacks it up on itself.
     if ((ccr & H8Flag.i) == 0) {
       final ituVector = itu.pendingVector();
       if (ituVector != null && interrupt(ituVector)) return 16;
+      for (final s in sci) {
+        final v = s.pendingVector();
+        if (v != null && interrupt(v)) return 16;
+      }
       final adiVector = adc.pendingVector();
       if (adiVector != null && interrupt(adiVector)) return 16;
     }

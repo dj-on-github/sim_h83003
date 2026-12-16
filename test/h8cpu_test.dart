@@ -725,7 +725,8 @@ void main() {
       expect(cpu.pc, 0x1002);
       expect(cpu.sci0.rdr, 0xA5);
       expect(cpu.sci1.rdr, 0xA5);
-      for (final vector in [53, 57, 24, 60]) {
+      // Vector order: the timer, the two serial ports, the converter.
+      for (final vector in [24, 53, 57, 60]) {
         cpu.ccr &= ~H8Flag.i;
         expect(cpu.step(), 16);
         expect(cpu.pc, vector << 8);
