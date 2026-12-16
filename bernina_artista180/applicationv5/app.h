@@ -1754,4 +1754,15 @@ u16 hitbox_run_scroll(u16 first, u16 last);
 void screen_back_out(u8 screen);
 u8 screen_touch(void);
 
+/* app_xystitch.c -- a design sewn by a computer on the PC port; new in V5.02 */
+void xystitch_init(void);
+u8 xystitch_poll(void);
+void xystitch_listen(void);
+void xystitch_tick(void);
+u8 xystitch_step(void);
+u8 xystitch_active(void);
+u8 xystitch_zone(void);
+u8 xystitch_target(void);
+void xystitch_press(u16 box);
+
 #endif /* APP_H */

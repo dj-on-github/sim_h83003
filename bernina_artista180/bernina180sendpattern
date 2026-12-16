@@ -1,0 +1,808 @@
+#!/usr/bin/env python3
+"""bernina180sendpattern -- sew an embroidery file on a Bernina artista 180
+from this computer, stitch by stitch.
+
+    bernina180sendpattern PATTERN [options]
+
+PATTERN is an .exp (Melco/Bernina) or .pes (Brother) file. The machine has to
+be running the V5.02 application or later, with the embroidery module on and
+a hoop fitted, and its PC port connected to this computer.
+
+    -p, --port DEVICE     the serial port; or put "defaultport: /dev/..." in
+                          ~/bernina180flashtool.yaml, the file that
+                          bernina180flashtool uses. socket://HOST:PORT also
+                          works.
+    --listports           list the serial ports this computer has
+    --speed PERCENT       how far down the pedal is: 0 (slowest) to 100;
+                          50 if it is not given
+    --offset X,Y          move the design this far from the middle of the
+                          hoop, in millimetres; right and away from you are
+                          positive
+    --baud RATE           the machine's rate, 19200 unless it was changed
+    --dry-run             read the file and say what is in it; send nothing
+    --trace               show every block and reply
+
+The design is centred in the hoop. For every thread the machine shows "n of
+m" in its colour box and waits: change the thread, then press the machine's
+reverse button. "menu" on the machine's screen stops the job. Ctrl-C here
+stops it too, once the block being sewn is finished.
+
+The protocol is described in applicationv5/xystitch_protocol.md. Nothing
+outside Python's own library is needed.
+"""
+
+import argparse
+import errno
+import glob
+import os
+import select
+import socket
+import struct
+import sys
+import time
+
+try:
+    import fcntl
+    import termios
+except ImportError:                     # Windows: only socket:// will work
+    fcntl = None
+    termios = None
+
+PROGRAM = "bernina180sendpattern"
+CONFIG_NAMES = ("bernina180flashtool.yaml", "bernina180flashtool.yml")
+
+# ---- the protocol's numbers -------------------------------------------------
+
+CMD_START = 0x10
+CMD_STITCH = 0x20
+CMD_MOVEXY = 0x34
+CMD_SETSPEED = 0x41
+CMD_STOP = 0x52
+CMD_FINISH = 0x60
+
+RPL_DONE = 0x04
+RPL_ACK = 0x06
+RPL_NACK = 0x15
+RPL_STATUS = 0x53
+REPLIES = (RPL_DONE, RPL_ACK, RPL_NACK, RPL_STATUS)
+
+NACK_BUSY = 7
+NACK_REASONS = {
+    1: "line error or incomplete block",
+    2: "CRC mismatch",
+    3: "unknown command",
+    4: "parameter out of bounds",
+    5: "commands do not fit the block length",
+    6: "start or finish was not alone in its block",
+    7: "still busy with the last block",
+}
+
+STATUS_ABORT = 1
+
+BLOCK_MAX = 255
+COLOURS_MAX = 99
+
+
+class ToolError(Exception):
+    """Something the user can act on. Printed without a traceback."""
+
+
+class NoReply(ToolError):
+    """The machine said nothing at all."""
+
+
+class Aborted(ToolError):
+    """The machine ended the job and said why."""
+
+
+def say(msg):
+    sys.stderr.write("%s\n" % msg)
+    sys.stderr.flush()
+
+
+# ---- the pattern ------------------------------------------------------------
+
+class Pattern(object):
+    """A design as a list of threads, each a list of needle positions.
+
+    Positions are whole tenths of a millimetre, x to the right and y away
+    from the person sewing, which is the way the machine counts them.
+    """
+
+    def __init__(self, threads):
+        self.threads = [t for t in threads if t]
+        if not self.threads:
+            raise ToolError("there are no stitches in that file")
+
+    @property
+    def stitches(self):
+        return sum(len(t) for t in self.threads)
+
+    def bounds(self):
+        xs = [x for t in self.threads for x, _ in t]
+        ys = [y for t in self.threads for _, y in t]
+        return min(xs), min(ys), max(xs), max(ys)
+
+    def size(self):
+        x0, y0, x1, y1 = self.bounds()
+        return x1 - x0, y1 - y0
+
+    def placed(self, dx, dy):
+        """The same design with its middle [dx], [dy] from the hoop's."""
+        x0, y0, x1, y1 = self.bounds()
+        mx, my = dx - (x0 + x1) // 2, dy - (y0 + y1) // 2
+        return Pattern([[(x + mx, y + my) for x, y in t]
+                        for t in self.threads])
+
+
+def _signed(byte):
+    return byte - 256 if byte > 127 else byte
+
+
+def read_exp(data):
+    """Melco EXP: signed pairs of tenths of a millimetre, +y upwards.
+
+    H'80 introduces a control pair: 01 is a change of thread, 02 and 04 are
+    moves without a stitch, 80 is a cut. A change of thread is followed by a
+    pair too, which belongs to the move and puts no stitch in.
+    """
+    threads, x, y, i = [[]], 0, 0, 0
+    while i + 1 < len(data):
+        a, b = data[i], data[i + 1]
+        i += 2
+        if a != 0x80:
+            x, y = x + _signed(a), y + _signed(b)
+            threads[-1].append((x, y))
+            continue
+        if b == 0x81:                   # the machine's own end mark
+            break
+        if i + 1 >= len(data):
+            break
+        a, c = data[i], data[i + 1]
+        if b == 0x01:
+            threads.append([])
+        elif b not in (0x02, 0x04, 0x80):
+            raise ToolError("not an EXP file this can read: control code "
+                            "80 %02X at byte %d" % (b, i - 2))
+        if a == 0x80:                   # straight on to another control pair
+            continue
+        i += 2
+        x, y = x + _signed(a), y + _signed(c)
+    return Pattern(threads)
+
+
+def _pec_step(data, i):
+    """One coordinate of a PEC stitch: (value, is a jump or trim, next)."""
+    v = data[i]
+    if v & 0x80:
+        if i + 1 >= len(data):
+            raise ToolError("the PES file ends in the middle of a stitch")
+        value = ((v & 0x0F) << 8) | data[i + 1]
+        if value >= 0x800:
+            value -= 0x1000
+        return value, bool(v & 0x30), i + 2
+    return (v - 0x80 if v >= 0x40 else v), False, i + 1
+
+
+def read_pes(data):
+    """Brother PES, through the PEC block every version of it carries.
+
+    The PEC block holds the stitches as the machine would sew them, in tenths
+    of a millimetre with +y downwards, so y is turned over.
+    """
+    if data[:4] == b"#PEC":
+        pec = 8
+    elif data[:4] == b"#PES" and len(data) >= 12:
+        pec = struct.unpack_from("<I", data, 8)[0]
+    else:
+        raise ToolError("that is not a PES file: it does not begin with #PES")
+    i = pec + 532
+    if i >= len(data):
+        raise ToolError("the PES file is cut short: its stitches are missing")
+    threads, x, y = [[]], 0, 0
+    while i < len(data):
+        if data[i] == 0xFF:
+            break
+        if data[i] == 0xFE and data[i + 1:i + 2] == b"\xB0":
+            threads.append([])
+            i += 3
+            continue
+        dx, jump_x, i = _pec_step(data, i)
+        if i >= len(data):
+            raise ToolError("the PES file ends in the middle of a stitch")
+        dy, jump_y, i = _pec_step(data, i)
+        x, y = x + dx, y - dy
+        if not (jump_x or jump_y):
+            threads[-1].append((x, y))
+    return Pattern(threads)
+
+
+def read_pattern(path):
+    try:
+        with open(path, "rb") as f:
+            data = f.read()
+    except OSError as e:
+        raise ToolError("cannot read %s: %s" % (path, e.strerror))
+    ext = os.path.splitext(path)[1].lower()
+    if ext == ".pes" or data[:4] in (b"#PES", b"#PEC"):
+        return read_pes(data)
+    if ext == ".exp":
+        return read_exp(data)
+    raise ToolError("%s: only .exp and .pes files can be sent" % path)
+
+
+# ---- the blocks -------------------------------------------------------------
+
+def crc16(data):
+    """CRC-16/CCITT-FALSE: polynomial H'1021 from H'FFFF."""
+    crc = 0xFFFF
+    for b in data:
+        crc ^= b << 8
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x1021 if crc & 0x8000 else crc << 1) & 0xFFFF
+    return crc
+
+
+def make_block(commands):
+    body = b"".join(commands)
+    length = len(body) + 4
+    if length > BLOCK_MAX:
+        raise ValueError("block too long")
+    head = bytes((len(commands), length)) + body
+    return head + struct.pack(">H", crc16(head))
+
+
+def cmd_movexy(x, y):
+    return struct.pack(">Bhh", CMD_MOVEXY, x, y)
+
+
+def cmd_setspeed(percent):
+    return bytes((CMD_SETSPEED, percent))
+
+
+def cmd_stop(colour, of):
+    return bytes((CMD_STOP, colour, of))
+
+
+def thread_blocks(stitches, first=()):
+    """The blocks that sew one thread, as (block, stitches in it)."""
+    room = BLOCK_MAX - 4
+    cmds, size, count = list(first), sum(len(c) for c in first), 0
+    for x, y in stitches:
+        pair = (cmd_movexy(x, y), bytes((CMD_STITCH,)))
+        if size + 6 > room:
+            yield make_block(cmds), count
+            cmds, size, count = [], 0, 0
+        cmds.extend(pair)
+        size += 6
+        count += 1
+    if cmds:
+        yield make_block(cmds), count
+
+
+# ---- the ports --------------------------------------------------------------
+
+def list_ports():
+    found = []
+    for pattern in ("/dev/cu.usbserial*", "/dev/cu.usbmodem*", "/dev/cu.*",
+                    "/dev/ttyUSB*", "/dev/ttyACM*", "/dev/ttyS[0-9]",
+                    "/dev/ttyAMA*"):
+        for path in sorted(glob.glob(pattern)):
+            if path not in found and not path.endswith(
+                    ("Bluetooth-Incoming-Port", "debug-console")):
+                found.append(path)
+    return found
+
+
+class SerialPort(object):
+    """A serial port through termios: 8N1, raw, no flow control."""
+
+    def __init__(self, name, baud):
+        if termios is None:
+            raise ToolError("serial ports need macOS or Linux")
+        speed = getattr(termios, "B%d" % baud, None)
+        if speed is None:
+            raise ToolError("this system has no setting for %d baud" % baud)
+        # O_NONBLOCK so that a port with no carrier does not hold the open.
+        try:
+            self.fd = os.open(name, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+        except OSError as e:
+            hint = ""
+            if e.errno == errno.EACCES:
+                hint = " -- on Linux you have to be in the dialout group"
+            elif e.errno == errno.EBUSY:
+                hint = " -- something else has the port open"
+            raise ToolError("cannot open %s: %s%s" % (name, e.strerror, hint))
+        try:
+            attrs = termios.tcgetattr(self.fd)
+            cflag = attrs[2] & ~(termios.CSIZE | termios.PARENB
+                                 | termios.CSTOPB
+                                 | getattr(termios, "CRTSCTS", 0))
+            cflag |= termios.CS8 | termios.CLOCAL | termios.CREAD
+            cc = attrs[6]
+            cc[termios.VMIN] = cc[termios.VTIME] = 0
+            termios.tcsetattr(self.fd, termios.TCSANOW,
+                              [0, 0, cflag, 0, speed, speed, cc])
+            termios.tcflush(self.fd, termios.TCIOFLUSH)
+        except termios.error as e:
+            os.close(self.fd)
+            raise ToolError("%s is not a serial port (%s)" % (name, e.args[-1]))
+        # Some USB adapters drive their lines only while DTR and RTS are up.
+        bits = termios.TIOCM_DTR | termios.TIOCM_RTS
+        try:
+            fcntl.ioctl(self.fd, termios.TIOCMBIS, struct.pack("I", bits))
+        except (OSError, AttributeError):
+            pass
+
+    def write(self, data):
+        while data:
+            try:
+                n = os.write(self.fd, data)
+            except BlockingIOError:
+                select.select([], [self.fd], [], 1.0)
+                continue
+            except OSError as e:
+                raise ToolError("the serial port has gone: %s" % e.strerror)
+            data = data[n:]
+
+    def read(self, timeout):
+        """Whatever has come in, waiting at most [timeout] seconds."""
+        ready, _, _ = select.select([self.fd], [], [], max(0.0, timeout))
+        if not ready:
+            return b""
+        try:
+            data = os.read(self.fd, 4096)
+        except BlockingIOError:
+            return b""
+        except OSError as e:
+            raise ToolError("the serial port has gone: %s" % e.strerror)
+        if not data:
+            time.sleep(0.01)
+        return data
+
+    def close(self):
+        os.close(self.fd)
+
+
+class SocketPort(object):
+    """socket://host:port -- a simulator, or a serial port on a network."""
+
+    def __init__(self, url):
+        host, _, port = url[len("socket://"):].rpartition(":")
+        try:
+            self.sock = socket.create_connection((host, int(port)), 10)
+        except (OSError, ValueError) as e:
+            raise ToolError("cannot connect to %s: %s" % (url, e))
+        self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+
+    def write(self, data):
+        try:
+            self.sock.sendall(data)
+        except OSError as e:
+            raise ToolError("the connection has gone: %s" % e)
+
+    def read(self, timeout):
+        ready, _, _ = select.select([self.sock], [], [], max(0.0, timeout))
+        if not ready:
+            return b""
+        try:
+            data = self.sock.recv(4096)
+        except OSError as e:
+            raise ToolError("the connection has gone: %s" % e)
+        if not data:
+            raise ToolError("the connection was closed at the other end")
+        return data
+
+    def close(self):
+        self.sock.close()
+
+
+def open_port(name, baud):
+    if not name:
+        raise ToolError("no serial port. Give --port, or put\n"
+                        "    defaultport: /dev/cu.usbserial-XXXX\n"
+                        "in ~/bernina180flashtool.yaml. "
+                        "`%s --listports` lists them." % PROGRAM)
+    if name.startswith("socket://"):
+        return SocketPort(name)
+    return SerialPort(name, baud)
+
+
+def default_port():
+    """defaultport out of bernina180flashtool's settings file, if any."""
+    for name in CONFIG_NAMES:
+        path = os.path.join(os.path.expanduser("~"), name)
+        try:
+            with open(path, "r") as f:
+                lines = f.read().splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            key, sep, value = line.split("#", 1)[0].partition(":")
+            if sep and key.strip() == "defaultport":
+                return value.strip().strip("'\"") or None
+    return None
+
+
+# ---- the link ---------------------------------------------------------------
+
+class Link(object):
+    """Blocks out, replies in, one block at a time."""
+
+    ACK_TIMEOUT = 2.0       # a received-ack is due well inside this
+    ASK_EVERY = 5.0         # how long to wait for a done before asking
+    TRIES = 5
+    BUSY_AGAIN = 0.5        # between tries while the machine is busy
+    BUSY_TIMEOUT = 20.0     # it gives up on its own tidying up before this
+
+    def __init__(self, port, trace=False, on_wait=None):
+        self.port = port
+        self.trace = trace
+        self.on_wait = on_wait or (lambda text: None)
+        self.pending = b""
+        self.seq = None         # the number of the last block carried out
+        self.in_session = False
+        self.strays = b""       # what came in that was not a reply
+        self.early = None       # a done that came before it was waited for
+        self.last_body = b""
+        self.heard = False      # the machine is known to have the last block
+
+    def _note(self, arrow, data):
+        if self.trace:
+            say("  %s %s" % (arrow, " ".join("%02X" % b for b in data)))
+
+    def _frame(self):
+        """The next whole reply in what has been read, as (code, body)."""
+        while self.pending:
+            if self.pending[0] in REPLIES:
+                if len(self.pending) < 2:
+                    return None
+                n = self.pending[1]
+                if 4 <= n <= 68:
+                    if len(self.pending) < n:
+                        return None
+                    raw = self.pending[:n]
+                    if struct.unpack(">H", raw[-2:])[0] == crc16(raw[:-2]):
+                        self.pending = self.pending[n:]
+                        self._note("<-", raw)
+                        return raw[0], raw[2:-2]
+            self.strays += self.pending[:1]
+            self.pending = self.pending[1:]
+        return None
+
+    def receive(self, timeout):
+        """One reply, or None if [timeout] seconds pass without one."""
+        deadline = time.monotonic() + timeout
+        while True:
+            frame = self._frame()
+            if frame:
+                return frame
+            left = deadline - time.monotonic()
+            if left <= 0:
+                # Half a reply that never finished is of no further use.
+                self.strays += self.pending
+                self.pending = b""
+                return None
+            self.pending += self.port.read(left)
+
+    def _send(self, block):
+        self._note("->", block)
+        self.port.write(block)
+
+    def _status(self, body):
+        text = body[1:].decode("ascii", "replace")
+        if body[:1] == bytes((STATUS_ABORT,)):
+            self.in_session = False
+            raise Aborted(text)
+        self.on_wait(text)
+
+    def run(self, commands):
+        """Send a block and wait until the machine has carried it out.
+
+        Returns what came with the done reply after the block number.
+        """
+        self.run_block(make_block(commands))
+        return self.last_body
+
+    def run_block(self, block):
+        starting = block[2] == CMD_START
+        # The number this block will have: start is always block 0.
+        seq = 0 if starting or self.seq is None else (self.seq + 1) & 0xFF
+        self.heard = False
+        self._deliver(block, seq, starting)
+        self.heard = True
+        self.seq = seq
+        self.in_session = True
+        self._finished(seq)
+
+    def finish(self):
+        """End the session, and take a lost answer for a yes.
+
+        The session is gone once the machine has carried `finish' out, so
+        there is nobody left to repeat an answer that was lost: an enquiry
+        is not answered, and a second `finish' is told there is no session.
+        Both of those mean that the first one worked.
+        """
+        tries, self.TRIES = self.TRIES, 2
+        try:
+            self.run([bytes((CMD_FINISH,))])
+        except Aborted as e:
+            if "No session" not in str(e):
+                raise
+        except NoReply:
+            if not self.heard:
+                raise
+        finally:
+            self.TRIES = tries
+            self.in_session = False
+
+    def _deliver(self, block, seq, starting):
+        """Until the machine is known to have the block."""
+        last = None
+        tries = 0
+        patience = time.monotonic() + self.BUSY_TIMEOUT
+        while tries < self.TRIES:
+            tries += 1
+            self._send(block)
+            deadline = time.monotonic() + self.ACK_TIMEOUT
+            asked = busy = False
+            while True:
+                frame = self.receive(deadline - time.monotonic())
+                if frame is None:
+                    if asked or starting or busy:
+                        break               # nothing got through: send again
+                    # Was it the block that was lost, or the answer? Sending
+                    # it twice would sew it twice.
+                    asked = True
+                    self._send(make_block([]))
+                    deadline = time.monotonic() + self.ACK_TIMEOUT
+                    continue
+                code, body = frame
+                if code == RPL_STATUS:
+                    self._status(body)
+                elif code == RPL_NACK:
+                    last = body[0] if body else 0
+                    if last != NACK_BUSY:
+                        break
+                    if not starting and body[1:2] == bytes((seq,)):
+                        return              # it has it; the ack was lost
+                    # It is tidying up after the last job, for some seconds,
+                    # or on an earlier copy of this very `start', which says
+                    # so by being done. Neither is a failed try.
+                    if time.monotonic() < patience:
+                        tries -= 0 if busy else 1
+                        busy = True
+                    deadline = time.monotonic() + self.BUSY_AGAIN
+                elif body[:1] == bytes((seq,)):
+                    if code == RPL_DONE:
+                        self.early = body
+                    return
+                elif asked:
+                    break                   # it is still on the one before
+        if last is not None:
+            raise ToolError("the machine keeps refusing a block: %s"
+                            % NACK_REASONS.get(last, "reason %d" % last))
+        raise NoReply("no answer from the machine")
+
+    def _finished(self, seq):
+        silent = 0
+        while True:
+            if self.early is not None:
+                body, self.early = self.early, None
+                self.last_body = body[1:]
+                return
+            frame = self.receive(self.ASK_EVERY)
+            if frame is None:
+                silent += 1
+                if silent > self.TRIES:
+                    raise NoReply("the machine has stopped answering")
+                self._send(make_block([]))
+                continue
+            silent = 0
+            code, body = frame
+            if code == RPL_STATUS:
+                self._status(body)
+            elif code == RPL_DONE and body[:1] == bytes((seq,)):
+                self.early = body
+
+    def settle(self):
+        """After an interrupt: until the machine has nothing left to do, and
+        with the block number put right by what it says."""
+        self.pending = b""
+        self.early = None
+        while True:
+            self._send(make_block([]))
+            frame = self.receive(self.ACK_TIMEOUT)
+            if frame is None:
+                raise NoReply("the machine has stopped answering")
+            while frame is not None:
+                code, body = frame
+                if code == RPL_STATUS:
+                    self._status(body)
+                elif code == RPL_DONE:
+                    self.seq = body[0]
+                    return
+                frame = self.receive(0.5)
+
+
+# ---- the job ----------------------------------------------------------------
+
+def mm(tenths):
+    return "%.1f" % (tenths / 10.0)
+
+
+def start(link):
+    """Begin a session. Returns the hoop's width and height, in tenths."""
+    try:
+        body = link.run([bytes((CMD_START,))])
+    except NoReply:
+        if b"Q" in link.strays:
+            raise ToolError(
+                "the machine is there, but its firmware does not know the "
+                "xystitch protocol: it needs the V5.02 application or later")
+        raise ToolError(
+            "no answer from the machine. Is it switched on, is this the right "
+            "port, and was it left at another rate (--baud)?")
+    if len(body) < 5:
+        # The done reply was lost and this is the answer to an enquiry, which
+        # has no hoop in it.
+        return None
+    return struct.unpack_from(">HH", body, 1)
+
+
+def check_fit(pattern, hoop):
+    width, height = hoop
+    x0, y0, x1, y1 = pattern.bounds()
+    if max(-x0, x1) > width // 2 or max(-y0, y1) > height // 2:
+        raise ToolError(
+            "the design does not fit the hoop: it runs from %s,%s to %s,%s mm "
+            "and the hoop takes %s x %s mm, measured from its middle"
+            % (mm(x0), mm(y0), mm(x1), mm(y1), mm(width), mm(height)))
+
+
+class Progress(object):
+    def __init__(self, total):
+        self.total = total
+        self.sewn = 0
+        self.live = sys.stderr.isatty()
+
+    def add(self, n):
+        self.sewn += n
+        text = "%d of %d stitches" % (self.sewn, self.total)
+        if self.live:
+            sys.stderr.write("\r  %s " % text)
+            sys.stderr.flush()
+        elif self.sewn == self.total:
+            say("  " + text)
+
+    def line(self, text):
+        if self.live:
+            sys.stderr.write("\r\033[K")
+        say(text)
+
+
+def sew(link, pattern, speed):
+    """The whole job. The machine has to be free and is left free."""
+    progress = Progress(pattern.stitches)
+    link.on_wait = progress.line
+    say("Getting the machine ready ...")
+    hoop = start(link)
+    try:
+        if hoop:
+            say("Hoop: %s x %s mm" % (mm(hoop[0]), mm(hoop[1])))
+            check_fit(pattern, hoop)
+        first = [cmd_setspeed(speed)]
+        for n, thread in enumerate(pattern.threads):
+            progress.line("Thread %d of %d" % (n + 1, len(pattern.threads)))
+            link.run([cmd_stop(n + 1, len(pattern.threads))])
+            for block, count in thread_blocks(thread, first):
+                link.run_block(block)
+                progress.add(count)
+            first = []
+    except KeyboardInterrupt:
+        progress.line("Stopping. If the machine is waiting for a button, press "
+                      "\"menu\" on its screen.")
+        _leave(link, settle=True)
+        raise ToolError("stopped after %d of %d stitches"
+                        % (progress.sewn, progress.total))
+    except Aborted:
+        raise
+    except ToolError:
+        _leave(link)
+        raise
+    link.finish()
+    progress.line("Finished: %d stitches, %d thread%s"
+                  % (pattern.stitches, len(pattern.threads),
+                     "" if len(pattern.threads) == 1 else "s"))
+
+
+def _leave(link, settle=False):
+    """Hand the machine back after something went wrong at this end."""
+    if not link.in_session:
+        return
+    try:
+        if settle and link.seq is not None:
+            link.settle()
+        link.finish()
+    except (ToolError, KeyboardInterrupt) as e:
+        if not isinstance(e, Aborted):
+            say("The machine may still be waiting for this computer: press "
+                "\"menu\" on its screen.")
+
+
+def parse_offset(text):
+    try:
+        x, y = text.split(",")
+        return int(round(float(x) * 10)), int(round(float(y) * 10))
+    except ValueError:
+        raise argparse.ArgumentTypeError("wants two numbers: X,Y in mm")
+
+
+def parse_speed(text):
+    try:
+        value = int(text)
+    except ValueError:
+        value = -1
+    if not 0 <= value <= 100:
+        raise argparse.ArgumentTypeError("wants a percentage, 0 to 100")
+    return value
+
+
+def build_parser():
+    p = argparse.ArgumentParser(
+        prog=PROGRAM, description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        usage="%(prog)s PATTERN [options]", add_help=True)
+    p.add_argument("pattern", nargs="?", help=argparse.SUPPRESS)
+    p.add_argument("-p", "--port", help=argparse.SUPPRESS)
+    p.add_argument("--listports", action="store_true", help=argparse.SUPPRESS)
+    p.add_argument("--speed", type=parse_speed, default=50,
+                   help=argparse.SUPPRESS)
+    p.add_argument("--offset", type=parse_offset, default=(0, 0),
+                   help=argparse.SUPPRESS)
+    p.add_argument("--baud", type=int, default=19200, help=argparse.SUPPRESS)
+    p.add_argument("--dry-run", action="store_true", help=argparse.SUPPRESS)
+    p.add_argument("--trace", action="store_true", help=argparse.SUPPRESS)
+    return p
+
+
+def main(argv=None):
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.listports:
+        for name in list_ports():
+            print(name)
+        return 0
+    if not args.pattern:
+        parser.error("which pattern file?")
+    try:
+        pattern = read_pattern(args.pattern).placed(*args.offset)
+        if len(pattern.threads) > COLOURS_MAX:
+            raise ToolError("that has %d threads and the machine can count to "
+                            "%d" % (len(pattern.threads), COLOURS_MAX))
+        width, height = pattern.size()
+        say("%s: %d stitches, %d thread%s, %s x %s mm"
+            % (os.path.basename(args.pattern), pattern.stitches,
+               len(pattern.threads), "" if len(pattern.threads) == 1 else "s",
+               mm(width), mm(height)))
+        if args.dry_run:
+            return 0
+        port = open_port(args.port or default_port(), args.baud)
+        try:
+            sew(Link(port, trace=args.trace), pattern, args.speed)
+        finally:
+            port.close()
+    except Aborted as e:
+        say("The machine stopped the job: %s." % e)
+        return 2
+    except ToolError as e:
+        say("%s: %s" % (PROGRAM, e))
+        return 1
+    except KeyboardInterrupt:
+        say("stopped")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

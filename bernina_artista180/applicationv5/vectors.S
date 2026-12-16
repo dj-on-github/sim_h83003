@@ -45,8 +45,14 @@
     .long   _isr_sci0_eri       /* 52  */
     .long   _isr_sci0_rxi       /* 53  */
     .long   _isr_sci0_txi       /* 54  */
-    .rept   9
-    .long   0xFFFFFFFF          /* 55-63 */
+    .long   0xFFFFFFFF          /* 55  */
+    /* The PC port. Not in the original, which only ever polled it: these
+     * are the xystitch protocol's, app_xystitch.c. */
+    .long   _isr_sci1_eri       /* 56  */
+    .long   _isr_sci1_rxi       /* 57  */
+    .long   _isr_sci1_txi       /* 58  */
+    .rept   5
+    .long   0xFFFFFFFF          /* 59-63 */
     .endr
 
 /* The identity block, at H'200100. The configuration screen reads these
@@ -73,7 +79,7 @@
  * else depends on either. */
     .section .appinfo, "a"
 appinfo_start:
-    .asciz  "NMMV05.01"
+    .asciz  "NMMV05.02"
     .asciz  "English     "
     .asciz  "Deadhat Hackings  "
     .asciz  "Aug 26 "

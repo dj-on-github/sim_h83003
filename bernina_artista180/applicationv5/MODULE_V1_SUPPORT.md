@@ -63,7 +63,7 @@ has identified itself.
 machine that is `"V03.0"`, so a V3 module matched and nothing else did.
 
 That test cannot survive the version bump on its own merits, never mind V1
-support: this application calls itself **V05.01** and there is no V5 module,
+support: this application calls itself **V05.02** and there is no V5 module,
 so the self-comparison would have refused a **V3** module too. All three
 callers answer a refusal with `link_claim(H'0B)` — give up on the module —
 so the embroidery screens were unreachable the moment `vectors.S` said

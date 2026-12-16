@@ -1,0 +1,367 @@
+#!/usr/bin/env python3
+"""Tests for bernina180sendpattern, against a machine that is not there.
+
+The far end is a small model of the machine's half of the xystitch protocol,
+applicationv5/xystitch_protocol.md, on a pty. It counts every stitch it is
+told to make, so a block that is lost, or an answer that is, shows up as a
+stitch too few or too many. It can be told to lose or spoil messages.
+
+What this does not prove is that the model and the firmware agree. That is
+tested by running this same tool against the firmware in the paired
+simulator.
+
+    python3 bernina_artista180/test_bernina180sendpattern.py
+"""
+
+import importlib.util
+import os
+import pty
+import select
+import struct
+import subprocess
+import tempfile
+import threading
+import time
+import tty
+import unittest
+from importlib.machinery import SourceFileLoader
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TOOL = os.path.join(HERE, "bernina180sendpattern")
+
+_loader = SourceFileLoader("sendpattern", TOOL)
+_loader_spec = importlib.util.spec_from_loader("sendpattern", _loader)
+tool = importlib.util.module_from_spec(_loader_spec)
+_loader.exec_module(tool)
+
+
+def pair(x, y):
+    return bytes((x & 0xFF, y & 0xFF))
+
+
+class Machine(threading.Thread):
+    """The machine's half. [lose_blocks] and [lose_acks] are the turns, from
+    0, of the blocks not heard and the received-acks not sent; [spoil] those
+    of the blocks heard wrong."""
+
+    def __init__(self, lose_blocks=(), lose_acks=(), lose_dones=(), spoil=(),
+                 abort_at=None, refuse_start=None, old=False, busy=0, hoop=(1550, 2000)):
+        super().__init__(daemon=True)
+        self.master, self.slave = pty.openpty()
+        tty.setraw(self.slave)
+        tty.setraw(self.master)
+        self.name_ = os.ttyname(self.slave)
+        self.lose_blocks, self.lose_acks = set(lose_blocks), set(lose_acks)
+        self.lose_dones, self.spoil = set(lose_dones), set(spoil)
+        self.abort_at, self.refuse_start = abort_at, refuse_start
+        self.old, self.hoop, self.busy = old, hoop, busy
+        self.sewn, self.stops, self.speeds = [], [], []
+        self.finished = False
+        self.session = False
+        self.seq = 0
+        self.pos = (0, 0)
+        self.turn = -1
+        self.longest = 0
+        self.going = True
+
+    def reply(self, code, body):
+        raw = bytes((code, len(body) + 4)) + body
+        os.write(self.master, raw + struct.pack(">H", tool.crc16(raw)))
+
+    def run(self):
+        buf = b""
+        while self.going:
+            ready, _, _ = select.select([self.master], [], [], 0.05)
+            if not ready:
+                continue
+            try:
+                buf += os.read(self.master, 4096)
+            except OSError:
+                return
+            if self.old:
+                os.write(self.master, b"Q" * len(buf))
+                buf = b""
+                continue
+            while len(buf) >= 2 and len(buf) >= buf[1]:
+                block, buf = buf[:buf[1]], buf[buf[1]:]
+                self.block(block)
+
+    def block(self, b):
+        assert struct.unpack(">H", b[-2:])[0] == tool.crc16(b[:-2])
+        self.longest = max(self.longest, len(b))
+        if b[0] == 0:                                   # an enquiry
+            if self.session:
+                self.reply(tool.RPL_DONE, bytes((self.seq,)))
+            return
+        self.turn += 1
+        if self.turn in self.lose_blocks:
+            return
+        if self.turn in self.spoil:
+            self.reply(tool.RPL_NACK, bytes((2, self.seq)))
+            return
+        if self.busy:
+            self.busy -= 1
+            self.reply(tool.RPL_NACK, bytes((tool.NACK_BUSY, self.seq)))
+            return
+        if b[2] == tool.CMD_START:
+            self.seq, self.session, self.pos = 0, True, (0, 0)
+        else:
+            if not self.session:
+                self.reply(tool.RPL_STATUS, b"\1No session: send start first")
+                return
+            self.seq = (self.seq + 1) & 0xFF
+        if self.turn not in self.lose_acks:
+            self.reply(tool.RPL_ACK, bytes((self.seq,)))
+        self.carry_out(b[0], b[2:-2])
+
+    def carry_out(self, count, cmds):
+        i = 0
+        done = bytes((self.seq,))
+        for _ in range(count):
+            c = cmds[i]
+            args = cmds[i + 1:i + 1 + (c & 15)]
+            i += 1 + (c & 15)
+            if c == tool.CMD_START:
+                if self.refuse_start:
+                    self.session = False
+                    self.reply(tool.RPL_STATUS,
+                               b"\1" + self.refuse_start.encode())
+                    return
+                done += bytes((7,)) + struct.pack(">HH", *self.hoop)
+            elif c == tool.CMD_MOVEXY:
+                self.pos = struct.unpack(">hh", args)
+                assert abs(self.pos[0]) <= self.hoop[0] // 2
+                assert abs(self.pos[1]) <= self.hoop[1] // 2
+            elif c == tool.CMD_STITCH:
+                self.sewn.append(self.pos)
+                if self.abort_at == len(self.sewn):
+                    self.session = False
+                    self.reply(tool.RPL_STATUS, b"\1Stopped at the machine")
+                    return
+            elif c == tool.CMD_SETSPEED:
+                self.speeds.append(args[0])
+            elif c == tool.CMD_STOP:
+                self.stops.append((args[0], args[1], len(self.sewn)))
+                self.reply(tool.RPL_STATUS, b"\0Change the thread")
+            elif c == tool.CMD_FINISH:
+                assert count == 1
+                self.finished = True
+                self.session = False
+            else:
+                raise AssertionError("command %02X" % c)
+        assert i == len(cmds)
+        if self.turn not in self.lose_dones:
+            self.reply(tool.RPL_DONE, done)
+
+    def close(self):
+        self.going = False
+        self.join(2)
+        os.close(self.master)
+        os.close(self.slave)
+
+
+class Files(unittest.TestCase):
+    def test_exp(self):
+        data = (pair(10, 20) + pair(-5, 0) + b"\x80\x04" + pair(100, -100)
+                + pair(1, 1) + b"\x80\x01" + pair(0, 0) + pair(7, 7)
+                + b"\x80\x80" + pair(0, 0))
+        p = tool.read_exp(data)
+        self.assertEqual(p.threads, [[(10, 20), (5, 20), (106, -79)],
+                                     [(113, -72)]])
+
+    def test_exp_control_straight_after_control(self):
+        data = pair(1, 0) + b"\x80\x01" + b"\x80\x04" + pair(50, 0) + pair(1, 0)
+        self.assertEqual(tool.read_exp(data).threads, [[(1, 0)], [(52, 0)]])
+
+    def test_exp_machine_end_mark(self):
+        data = pair(1, 0) + b"\x80\x81" + pair(99, 99)
+        self.assertEqual(tool.read_exp(data).threads, [[(1, 0)]])
+
+    def test_exp_empty_threads_are_dropped(self):
+        data = b"\x80\x01" + pair(0, 0) + pair(3, 4) + b"\x80\x01" + pair(0, 0)
+        self.assertEqual(tool.read_exp(data).threads, [[(3, 4)]])
+
+    def test_exp_rejects_rubbish(self):
+        with self.assertRaises(tool.ToolError):
+            tool.read_exp(b"\x80\x33\x00\x00")
+        with self.assertRaises(tool.ToolError):
+            tool.read_exp(b"")
+
+    def pes(self, stitches):
+        pec_at = 40
+        head = b"#PES0001" + struct.pack("<I", pec_at)
+        return (head.ljust(pec_at, b"\0") + b"LA:test".ljust(532, b" ")
+                + stitches)
+
+    def test_pes(self):
+        data = self.pes(b"\x0A\x14"                 # +10, +20 (down)
+                        b"\x7B\x00"                 # -5, 0
+                        b"\x90\x64\x8F\x9C"         # a jump: +100, -100
+                        b"\x01\x01"
+                        b"\xFE\xB0\x02"             # a change of thread
+                        b"\x80\x50\x8F\xB0"         # long form: +80, -80
+                        b"\xFF\x00")
+        self.assertEqual(tool.read_pes(data).threads,
+                         [[(10, -20), (5, -20), (106, 79)], [(186, 159)]])
+
+    def test_pes_rejects(self):
+        for data in (b"hello", b"#PES0001" + struct.pack("<I", 900),
+                     self.pes(b"\x0A"), self.pes(b"\x80")):
+            with self.assertRaises(tool.ToolError):
+                tool.read_pes(data)
+
+    def test_centred(self):
+        p = tool.Pattern([[(100, 100), (300, 141)]]).placed(5, -5)
+        self.assertEqual(p.bounds(), (-95, -25, 105, 16))
+
+
+class Blocks(unittest.TestCase):
+    def test_crc(self):
+        self.assertEqual(tool.crc16(b"123456789"), 0x29B1)
+
+    def test_documented_bytes(self):
+        for cmds, want in (([b"\x10"], "0105101668"), ([], "00045d8b"),
+                           ([tool.cmd_stop(1, 2)], "0107520102c9ad"),
+                           ([b"\x60"], "01056068ff")):
+            self.assertEqual(tool.make_block(cmds).hex(), want)
+
+    def test_full_blocks(self):
+        blocks = list(tool.thread_blocks([(i, -i) for i in range(100)]))
+        self.assertEqual([n for _, n in blocks], [41, 41, 18])
+        self.assertTrue(all(len(b) <= 255 and b[1] == len(b)
+                            for b, _ in blocks))
+
+    def test_no_stitch_lost_to_the_first_command(self):
+        for n in (40, 41, 42, 82, 83):
+            blocks = list(tool.thread_blocks([(0, 0)] * n,
+                                             [tool.cmd_setspeed(9)]))
+            self.assertEqual(sum(c for _, c in blocks), n)
+            self.assertTrue(all(len(b) <= 255 for b, _ in blocks))
+
+
+class Jobs(unittest.TestCase):
+    threads = [[(i * 10 - 250, (i % 7) * 5) for i in range(60)],
+               [(i * 3, -100 + i) for i in range(45)]]
+
+    def setUp(self):
+        tool.Link.ACK_TIMEOUT = 0.3
+        tool.Link.ASK_EVERY = 0.3
+        tool.Link.BUSY_AGAIN = 0.05
+        tool.Link.BUSY_TIMEOUT = 20.0
+        self.said = []
+        self.was, tool.say = tool.say, self.said.append
+
+    def tearDown(self):
+        tool.say = self.was
+
+    def job(self, speed=70, **how):
+        machine = Machine(**how)
+        machine.start()
+        port = tool.SerialPort(machine.name_, 19200)
+        try:
+            tool.sew(tool.Link(port), tool.Pattern(self.threads), speed)
+        finally:
+            port.close()
+            time.sleep(0.05)
+            machine.close()
+            self.machine = machine
+        return machine
+
+    def assertSewn(self, m):
+        self.assertEqual(m.sewn, self.threads[0] + self.threads[1])
+        self.assertEqual(m.stops, [(1, 2, 0), (2, 2, 60)])
+        self.assertTrue(m.finished)
+
+    def test_plain(self):
+        m = self.job()
+        self.assertSewn(m)
+        self.assertEqual(m.speeds, [70])
+        self.assertLessEqual(m.longest, 255)
+
+    def test_every_single_loss(self):
+        for how in ("lose_blocks", "lose_acks", "lose_dones", "spoil"):
+            for turn in range(8):
+                with self.subTest(how=how, turn=turn):
+                    self.assertSewn(self.job(**{how: [turn]}))
+
+    def test_finish_with_no_answer_at_all(self):
+        self.assertSewn(self.job(lose_acks=[7], lose_dones=[7]))
+
+    def test_many_losses(self):
+        self.assertSewn(self.job(lose_blocks=[2, 3], spoil=[4, 6],
+                                 lose_acks=[5, 8], lose_dones=[7]))
+
+    def test_more_than_256_blocks(self):
+        self.threads = [[(i % 500, 0) for i in range(41 * 270)], [(1, 1)]]
+        m = self.job()
+        self.assertEqual(len(m.sewn), 41 * 270 + 1)
+
+    def test_refused_start(self):
+        with self.assertRaisesRegex(tool.Aborted, "No hoop is attached"):
+            self.job(refuse_start="No hoop is attached")
+        self.assertEqual(self.machine.sewn, [])
+
+    def test_abort_while_sewing(self):
+        with self.assertRaisesRegex(tool.Aborted, "Stopped at the machine"):
+            self.job(abort_at=50)
+        self.assertEqual(len(self.machine.sewn), 50)
+
+    def test_hoop_too_small(self):
+        with self.assertRaisesRegex(tool.ToolError, "does not fit"):
+            self.job(hoop=(400, 400))
+        self.assertEqual(self.machine.sewn, [])
+        self.assertTrue(self.machine.finished)
+
+    def test_busy_with_the_last_job(self):
+        # The last job broke off in its first block, so `busy' comes with the
+        # number that this job's `start' will have.
+        self.assertSewn(self.job(busy=9))
+
+    def test_busy_for_ever(self):
+        tool.Link.BUSY_TIMEOUT = 0.5
+        with self.assertRaisesRegex(tool.ToolError, "still busy"):
+            self.job(busy=999)
+
+    def test_old_firmware(self):
+        with self.assertRaisesRegex(tool.ToolError, "V5.02"):
+            self.job(old=True)
+
+    def test_nobody_there(self):
+        with self.assertRaisesRegex(tool.ToolError, "no answer"):
+            self.job(lose_blocks=range(99))
+
+
+class CommandLine(unittest.TestCase):
+    def run_tool(self, *args):
+        return subprocess.run([TOOL] + list(args), capture_output=True,
+                              text=True, timeout=60)
+
+    def test_dry_run_and_errors(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "a.exp")
+            with open(path, "wb") as f:
+                f.write(pair(10, 0) + pair(10, 30) + b"\x80\x80\0\0")
+            r = self.run_tool(path, "--dry-run")
+            self.assertEqual(r.returncode, 0)
+            self.assertIn("2 stitches, 1 thread, 1.0 x 3.0 mm", r.stderr)
+            self.assertNotEqual(self.run_tool(path, "--speed", "101",
+                                              "--dry-run").returncode, 0)
+            self.assertEqual(self.run_tool(path + "x").returncode, 1)
+        self.assertNotEqual(self.run_tool().returncode, 0)
+
+    def test_whole_job(self):
+        m = Machine()
+        m.start()
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "a.exp")
+            with open(path, "wb") as f:
+                f.write(pair(0, 0) + pair(10, 0) * 4)
+            r = self.run_tool(path, "-p", m.name_, "--offset", "1.5,-2")
+        m.close()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(m.sewn, [(x + 15, -20) for x in (-20, -10, 0, 10, 20)])
+        self.assertTrue(m.finished)
+
+
+if __name__ == "__main__":
+    unittest.main()

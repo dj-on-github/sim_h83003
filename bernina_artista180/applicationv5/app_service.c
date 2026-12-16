@@ -206,6 +206,10 @@ void embroidery_service(void)
 
     rom_host_service();
 
+    /* NEW IN V5.02. While a computer is doing the sewing the module is
+     * driven from app_xystitch.c, and none of the upkeep below is wanted. */
+    if (xystitch_step() != 0) goto tail;
+
     if (REG8(0x00114D78UL) == 0xEE) return;
 
     /* H'2354C8. Cold: the SCI, the three bytes the module's screen works

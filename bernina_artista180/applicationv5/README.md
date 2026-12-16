@@ -1,4 +1,4 @@
-# Application, rewritten in C — V5.01, work in progress
+# Application, rewritten in C — V5.02, work in progress
 
 The other half of the ROM. Where `../bootrom` covers `H'000000`–`H'002FFF`,
 this covers the application: the code the boot ROM hands over to.
@@ -18,13 +18,13 @@ this covers the application: the code the boot ROM hands over to.
 ## What V5 is, and what the rest of this file still describes
 
 This tree began as a copy of `../applicationv3`, the reconstruction of the
-V3.01 ROM, with the version changed to `NMMV05.01`. **Everything below this
-section still describes that reconstruction**, which is the right thing for
-all of it but the two sections here.
+V3.01 ROM, with the version changed, to `NMMV05.02` now. **Everything below
+this section still describes that reconstruction**, which is the right thing
+for all of it but the three sections here.
 
 ### Either generation of embroidery module
 
-V5.01 asks the module which generation it is and speaks the protocol that
+V5 asks the module which generation it is and speaks the protocol that
 answer calls for: a V1 module gets V1's shorter frames and its different
 slot-record layout, anything else gets V3's, which is what the whole of the
 rest of this file documents. **`MODULE_V1_SUPPORT.md` is the whole of it** —
@@ -39,8 +39,31 @@ reach the wire. Run it from the repository root, not from here.
 
 The V3.01 original had no such question to ask and compared the module's
 version against its own, so `module_identify` had to change in any case:
-a V05.01 machine comparing against itself would have refused a V3 module
+a V05 machine comparing against itself would have refused a V3 module
 too, and every caller answers a refusal by giving up on the module.
+
+### A computer can do the sewing
+
+New in V5.02: the **xystitch protocol**, which lets a computer on the PC port
+sew a design stitch by stitch. `xystitch_protocol.md` describes it for whoever
+writes the sending end, `app_xystitch.c` is the machine's end, and
+`../bernina180sendpattern` is a sender for `.exp` and `.pes` files:
+
+    ../bernina180sendpattern flower.pes --port /dev/cu.usbserial-XXXX
+
+None of it is a reconstruction. It touches the rest of the tree in the places
+below, and until the first byte of a block arrives all it does is turn on the
+port's receive interrupt and write a two-byte marker at `H'0E3C00`, so the
+comparison cases still hold everything else to the original:
+
+| Where | What |
+| --- | --- |
+| `vectors.S` | SCI1's three interrupts, which the original never enabled |
+| `rom_host_service` | the boot ROM is not asked while a session has the port |
+| `app_init`, `ms_counters_tick` | the marker set, and a millisecond count |
+| `embroidery_service` | one pass of the session instead of the module upkeep |
+| `pedal_scan`, `pedal_hold_service`, `speed_target_set` | the speed comes from the computer |
+| `module_panel_screen` | only the menu box works |
 
 ### The settings block has a stamp of its own now
 
@@ -48,7 +71,7 @@ too, and every caller answers a refusal by giving up on the module.
 down there written by a firmware that laid it out the way this one expects?
 The original answered it by comparing the identity block at `H'200100`
 against the copy at `H'57FFB0` — and `H'200100` is also the string the
-configuration screen displays. One field doing two jobs, so `NMMV05.01`
+configuration screen displays. One field doing two jobs, so a new version
 changed the answer: the strings differed, `settings_save` ran, and the
 settings block *and the whole pattern queue behind it* were erased and
 reprogrammed **on every start-up**. That cost 157 of the 6,823 comparison
@@ -61,12 +84,13 @@ that has run V03.01 — so the settings survive the upgrade. It is not a
 version, it is a layout number, and it changes only when the settings
 block's layout does.
 
-**6,823 cases, 6,823 pass.** Three of the passes are pinned differences:
-`screen_body_4B` and `screen_body_1E` draw the version, so 45 pixels of one
-digit's glyph differ, listed address by address in `expect_differ.json`.
+**7,908 cases, 7,908 pass.** Three of the passes are pinned differences:
+`screen_body_4B` and `screen_body_1E` draw the version, so the pixels of the
+two digits that changed differ, listed address by address in
+`expect_differ.json`.
 Rebuilding with the displayed version set back to `NMMV03.01` makes all
-three agree exactly and leaves the two images differing at one byte, so
-that glyph is the whole of what this build still owes the original.
+three agree exactly, so those two digits are the whole of what this build
+still owes the original in the cases there are.
 
 ## Scope, measured rather than estimated
 

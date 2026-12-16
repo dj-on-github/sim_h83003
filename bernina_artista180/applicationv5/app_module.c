@@ -5345,6 +5345,8 @@ void module_panel_screen(void)
 
     if (touch_hit(0x0001, 0x000B, &value, &index) != 0x03) return;
 
+    if (xystitch_active() != 0) { xystitch_press(value); return; }
+
     REG8(0x00114D8EUL) = 0x04;
     if (module_busy() != 0) return;
 

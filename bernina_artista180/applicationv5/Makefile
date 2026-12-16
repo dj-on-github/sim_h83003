@@ -20,7 +20,7 @@ SRCS = app_boot.c app_flash.c app_keys.c app_motor.c app_stitch.c \
        app_queue.c \
        app_sew.c app_screen.c app_service.c app_isr.c app_hitbox.c \
        app_module.c app_modmath.c app_body.c app_press.c app_sci.c \
-       app_panel.c app_queuerec.c
+       app_panel.c app_queuerec.c app_xystitch.c
 
 OBJS = vectors.o $(SRCS:.c=.o)
 

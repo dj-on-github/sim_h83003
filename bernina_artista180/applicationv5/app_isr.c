@@ -25,6 +25,9 @@ void main_loop_normal(void)
 
 void app_init(void)
 {
+    /* First, so that nothing left in RAM by the last run is taken for a
+     * session by the waits inside machine_init. NEW IN V5.02. */
+    xystitch_init();
     machine_init();
 
     if (SERVICE_MODE_FLAG & 0x80) {
@@ -1235,6 +1238,7 @@ void ms_counters_tick(void)
     REG16(0x114DDAUL) = (u16)(REG16(0x114DDAUL) + 1);
     REG16(0x114DDCUL) = (u16)(REG16(0x114DDCUL) + 2);
     REG16(0x114DE4UL) = (u16)(REG16(0x114DE4UL) - 1);
+    xystitch_tick();
 
     if (REG8(0x11A802UL) != 0) {
         REG8(0x11A802UL) = (u8)(REG8(0x11A802UL) - 1);

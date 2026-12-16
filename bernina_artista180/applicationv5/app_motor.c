@@ -354,6 +354,13 @@ void pedal_scan(void)
     u8 idle = 1;
     u8 v;
 
+    /* NEW IN V5.02. A computer has the pedal: see app_xystitch.c. */
+    if (xystitch_active() != 0) {
+        SPEED_STATE &= (u8)~0x07;
+        PEDAL_MODE = xystitch_zone();
+        return;
+    }
+
     if (!((REG8(0x114DC6UL) & 0x01) && REG8(0xFFFED2UL) &&
           (REG8(0x114DC6UL) & 0x02) && REG8(0xFFFED4UL) &&
           (REG8(0x114DC6UL) & 0x20) && REG8(0xFFFED6UL))) {
@@ -444,6 +451,7 @@ void pedal_hold_service(void)
     u8 flags = PEDAL_FLAGS;
     u8 v;
 
+    if (xystitch_active() != 0) return;
     if (!(flags & 0x01) || (flags & 0x20) || (SPEED_FLAGS & 0x01) ||
         !(MACHINE_FLAGS & 0x08)) {
         flags = PEDAL_FLAGS;
@@ -486,6 +494,7 @@ void speed_target_set(void)
 {
     u8 mode;
 
+    if (xystitch_active() != 0) { SPEED_TARGET = xystitch_target(); return; }
     if (SPEED_STATE & 0x02) { SPEED_TARGET = 0xDC; return; }
 
     if (PEDAL_FLAGS & 0x01) {

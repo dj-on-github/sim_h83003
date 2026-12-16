@@ -17,13 +17,24 @@
 
 /* Slot 1: the boot ROM's host-link service, called round every loop in the
  * application through the thunk at H'250AE8 -- JMP @@H'04. It takes nothing
- * and returns nothing, so there is no shim on the boot ROM side. */
-void rom_host_service(void)
+ * and returns nothing, so there is no shim on the boot ROM side.
+ *
+ * CHANGED IN V5.02. The xystitch protocol shares the port, and while it has
+ * a session the boot ROM is not asked: see app_xystitch.c. Both calls do
+ * nothing until app_init has set that up. */
+static void rom_host_poll(void)
 {
     __asm__ volatile("jsr @@0x04"
                      :
                      :
                      : "er0", "er1", "er2", "er3", "er6", "cc", "memory");
+}
+
+void rom_host_service(void)
+{
+    if (xystitch_poll() != 0) return;
+    rom_host_poll();
+    xystitch_listen();
 }
 
 /* Slot 2: the boot ROM's delay loop. */
