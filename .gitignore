@@ -68,3 +68,7 @@ bernina_artista180/applicationv1/.asmcache/
 # machine's own data -- and is written wherever the command was run from.
 bank20-before-openentry-*.bin
 *-before.bin
+
+# Embroidery designs: copyrighted by others, not to be published
+/pes_files/
+*.[pP][eE][sS]
