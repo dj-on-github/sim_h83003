@@ -15,7 +15,8 @@
 /// gives as H'19 at the slowest that turns the motor at all and H'DC flat
 /// out.
 ///
-/// This model therefore reads the duty and nothing else. It does not look
+/// This model therefore reads the duty, and the pin the board's interlock is
+/// on -- see [MainMotor.pressed] -- and nothing else. It does not look
 /// at MOTOR_MODE or at any other firmware variable: the PWM registers are
 /// what the hardware has, and a model that read the firmware's own idea of
 /// what it was doing could never disagree with it, which is the only way a
@@ -32,6 +33,15 @@
 ///     brakes to mode 4 after H'1388 milliseconds. That threshold is the
 ///     only thing the ROM says about this channel's scale, which is why the
 ///     whole turning range here sits above it -- see [tachoFloor].
+///
+///
+///     Whether it really is the tacho is doubtful. A real machine standing
+///     still reads H'AC to H'B0 on channel 3 and H'03 to H'05 on channel 5,
+///     and it is channel 5 that MOTOR_MODE 2 waits to see fall below H'16
+///     as the shaft slows. The service book gives the board two signals from
+///     the motor, "actual value" and "motor current". Until one is measured
+///     with the motor turning, channel 3 is left as it was: the only thing
+///     the firmware asks of it while sewing is to be over H'32.
 ///
 /// THE BOBBIN WINDER TAKES THE DRIVE
 /// On a real artista 180 the winder is driven by the same motor with the
@@ -182,6 +192,11 @@ const int demandOff = 0x0A;
 /// calibration the firmware could then disagree with.
 const int tachoFloor = 0x40;
 
+/// What channel 3 reads with the motor still. MEASURED, on a real machine
+/// standing idle: H'AC to H'B0. It was nought here until then, and the
+/// firmware took every pause of more than five seconds for a stall.
+const int restReading = 0xB0;
+
 /// The sewing motor and the shaft it turns.
 class MainMotor {
   /// ITU channel 4, the PWM.
@@ -219,6 +234,68 @@ class MainMotor {
   /// answer is taken as "no winder, so the shaft gets it".
   bool Function()? winderHasDrive;
 
+  /// The level of the line the foot control and the reverse button share, P4
+  /// bit 5, or null when nothing models it. Set on attach.
+  ///
+  /// THE INTERLOCK. The board lets this motor run only if somebody is
+  /// pressing one of the two at the pulse `motor_brake_pulse` gives on P6
+  /// bit 2, which it does as the motor starts and again as it stops. Once
+  /// let, the motor runs on with nothing pressed. The service book's block
+  /// diagram has a "Watch-dog for safety during embroidering".
+  ///
+  /// Three jobs on the real machine say so, sewing runs of 41 stitches with
+  /// a stop between them:
+  ///
+  ///   * started after the button had been let go, the motor never turned;
+  ///   * with the pedal held it sewed run after run; the pedal was let go
+  ///     during the third, which was finished, and the fourth never started;
+  ///   * started with the button and stopped WITHOUT the pulse, it still did
+  ///     not start again with nothing pressed.
+  ///
+  /// So something about a stop takes the permission away besides the pulse.
+  /// It is not the speed going to nought: for a long jump the machine's own
+  /// firmware does just that, in states H'0F to H'11 of the module's state
+  /// machine, and sets the motor turning again with nobody pressing anything.
+  /// What is left is the brake, P4 bit 0, which that pause leaves alone and a
+  /// stop puts on and keeps on.
+  ///
+  /// INFERENCES are that the line is looked at only at the pulse, on its
+  /// rising edge, and that the brake has to be on for a while ([brakeClears]):
+  /// a stop puts it on for a moment with the needle still to be brought up,
+  /// and the needle does come up.
+  bool? Function()? pressed;
+
+  /// Port 6's data register, and the bit the pulse comes on.
+  static const int interlockDr = 0xFFFFCB;
+  static const int interlockBit = 2;
+
+  /// Whether the interlock lets the motor run. Means nothing while [pressed]
+  /// answers null.
+  bool allowed = false;
+
+  bool _pulseLow = false;
+
+  /// Whether P4 bit 0, the brake, is on. Set on attach.
+  bool Function()? braked;
+
+  /// How long the brake takes to end the interlock's permission, in seconds.
+  /// A CHOICE, between the few milliseconds of it in a stop that still has to
+  /// find the top and the half second between two runs.
+  static const double brakeClears = 0.05;
+
+  int? _brakedSince;
+
+  /// Port 6 has been written. True when that moved the interlock's bit.
+  bool portWritten(int value) {
+    final low = (value >> interlockBit) & 1 == 0;
+    if (low == _pulseLow) return false;
+    if (!low) allowed = pressed?.call() ?? false;
+    _pulseLow = low;
+    return true;
+  }
+
+  bool get _heldOff => !allowed && pressed?.call() != null;
+
   /// Revolutions completed since the last [resetCount] -- one revolution is
   /// one stitch.
   int stitches = 0;
@@ -253,9 +330,15 @@ class MainMotor {
   /// speed of: (0xDC - 1) * 0x2B out of the H'2B34 period.
   static final double _fullDuty = (0xDC - 1) * 0x2B / sewingPeriod;
 
-  /// True when the shaft is turning -- the PWM is on and the winder has not
-  /// taken the drive.
-  bool get turning => demand >= demandOff && !(winderHasDrive?.call() ?? false);
+  /// True when the shaft is turning -- the PWM is on, the winder has not
+  /// taken the drive and the interlock lets it.
+  bool get turning =>
+      demand >= demandOff && !(winderHasDrive?.call() ?? false) && !_heldOff;
+
+  /// True when the firmware is driving the motor and the interlock is all
+  /// that stops it.
+  bool get refused =>
+      demand >= demandOff && !(winderHasDrive?.call() ?? false) && _heldOff;
 
   /// The code of the phase the shaft is in.
   int get code => phaseOrder[phase % phaseOrder.length];
@@ -292,6 +375,15 @@ class MainMotor {
     final elapsed = cycles - _lastCycles;
     _lastCycles = cycles;
 
+    if (braked?.call() ?? false) {
+      final since = _brakedSince ??= cycles;
+      // A reset puts the count back to nought.
+      if (cycles < since) _brakedSince = cycles;
+      if (cycles - since > cpuHz * brakeClears) allowed = false;
+    } else {
+      _brakedSince = null;
+    }
+
     final mark = readMark?.call() ?? markOff;
     final period = readPeriod?.call() ?? sewingPeriod;
     final running = readRunning?.call() ?? false;
@@ -299,7 +391,7 @@ class MainMotor {
     if (!running || period <= 0 || mark >= period) {
       duty = 0;
       demand = 0;
-      holdChannel?.call(tachoChannel, 0);
+      holdChannel?.call(tachoChannel, restReading);
       return;
     }
 
@@ -316,8 +408,9 @@ class MainMotor {
 
     if (!turning) {
       // The winder has the drive: the motor turns, the shaft does not, and
-      // the tacho still reads the motor.
-      holdChannel?.call(tachoChannel, _tacho());
+      // the tacho still reads the motor. Or the interlock has it, and the
+      // motor does not turn either.
+      holdChannel?.call(tachoChannel, refused ? restReading : _tacho());
       return;
     }
 
@@ -377,7 +470,7 @@ class MainMotor {
   /// Called once on attach so the firmware's bring-up sees a real shaft.
   void apply() {
     driveCode?.call(code);
-    holdChannel?.call(tachoChannel, turning ? _tacho() : 0);
+    holdChannel?.call(tachoChannel, turning ? _tacho() : restReading);
   }
 
   /// Puts the shaft at the phase whose code is [c], if the order has one.

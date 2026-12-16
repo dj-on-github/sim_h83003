@@ -111,7 +111,7 @@ class EmulatorFrame {
   final List<WriteRecord>? writes;
   final List<Map<int, FlashBankWrites>>? flashWrites;
   final (SparseCounters, SparseCounters)? counters;
-  final ({int phase, int stitches, int demand, double duty})? motor;
+  final ({int phase, int stitches, int demand, double duty, bool allowed})? motor;
   final ({int code, bool driven})? needle;
 
   void applyTo(H8Cpu mirror) {
@@ -169,7 +169,8 @@ class EmulatorFrame {
         ..phase = state.phase
         ..stitches = state.stitches
         ..demand = state.demand
-        ..duty = state.duty;
+        ..duty = state.duty
+        ..allowed = state.allowed;
     }
     if (needle case final state?) {
       final model = mirror.needle!;

@@ -29,7 +29,7 @@ import 'package:sim_h83003/presser_foot.dart';
 /// PEDAL_MODE -- the zone the firmware has settled on.
 const int pedalMode = 0xFFFEC3;
 
-/// PEDAL_FLAGS -- bit 4 is the presence line.
+/// PEDAL_FLAGS -- bit 4 is the pressed line.
 const int pedalFlags = 0xFFFEC4;
 
 /// MOTOR_MODE.
@@ -48,8 +48,27 @@ void main() {
       f.holdPin = (addr, bit, high) => pins[addr << 8 | bit] = high;
       f.apply();
       expect(channels[FootControl.pedalChannel], PedalZone.released.reading);
-      expect(pins[FootControl.gateDr << 8 | FootControl.gateBit], isTrue,
-          reason: 'a pedal is plugged in until someone unplugs it');
+      expect(pins[FootControl.gateDr << 8 | FootControl.gateBit], isFalse,
+          reason: 'a real machine, pedal plugged in and at rest, reads 0');
+    });
+
+    test('the line is up while the pedal or the reverse button is down', () {
+      final f = FootControl();
+      bool? line;
+      int? reading;
+      f.holdPin = (addr, bit, high) => line = high;
+      f.holdChannel = (ch, v) => reading = v;
+      for (final z in PedalZone.values) {
+        f.zone = z;
+        expect(line, z != PedalZone.released, reason: z.label);
+      }
+      f.pluggedIn = false;
+      expect(line, isFalse, reason: 'a pedal that is not there does nothing');
+      expect(reading, 0);
+      f.reverseDown = true;
+      expect(line, isTrue, reason: 'the button has no need of the pedal');
+      f.reverseDown = false;
+      expect(line, isFalse);
     });
 
     test('the zones are in order and do not overlap', () {
@@ -141,24 +160,28 @@ void main() {
           reason: 'and swinging it away again lets the motor go');
     }, skip: have ? false : 'needs the machine dump');
 
-    test('the presence line gates the pedal entirely', () {
+    test('the pressed line gates the pedal entirely', () {
       final cpu = ready();
       final f = cpu.footControl!;
       f.pluggedIn = false;
       run(cpu, 2000000);
       expect(cpu.peekBus(pedalFlags) & 0x10, 0,
           reason: 'P4 bit 5 low, so PEDAL_FLAGS bit 4 is clear');
+      // The reading put on the channel by hand, with the line left down:
+      // what is being asked is whether the firmware believes it.
 
       for (final z in PedalZone.values) {
-        f.zone = z;
+        cpu.adc.setInput8(FootControl.pedalChannel, z.reading);
         run(cpu, 3000000);
         expect(cpu.peekBus(pedalMode), 0x00,
-            reason: 'unplugged, ${z.label} must still read as off');
-        f.zone = PedalZone.released;
-        run(cpu, 2000000);
+            reason: 'with the line down, ${z.label} must still read as off');
       }
 
       f.pluggedIn = true;
+      run(cpu, 2000000);
+      expect(cpu.peekBus(pedalFlags) & 0x10, 0,
+          reason: 'plugged in and at rest is the same');
+      f.zone = PedalZone.touch;
       run(cpu, 2000000);
       expect(cpu.peekBus(pedalFlags) & 0x10, 0x10);
     }, skip: have ? false : 'needs the machine dump');
@@ -190,13 +213,13 @@ void main() {
       }
     }, skip: have ? false : 'needs the machine dump');
 
-    test('the reverse key starts a run, but only with the pedal plugged in',
-        () {
+    test('the reverse key starts a run, with or without the pedal', () {
       // pedal_hold_service (H'2099FA) is the reverse button's start: hold
       // it and H'114DDC climbs by two a millisecond until H'3E8, where the
       // mode is forced to 5 and latched. Its gates are the module present,
       // the module not holding the machine, the winder off, the foot down,
-      // the pedal plugged in and the pedal NOT pressed.
+      // the pressed line up, which the key sees to, and the pedal's own
+      // reading at rest.
       //
       // The two module flags are poked here rather than reached through a
       // module: bit 0 is set once in the whole ROM, by module_restart when
@@ -222,19 +245,19 @@ void main() {
       expect(cpu.peekBus(motorMode), isNot(0x00),
           reason: 'and the motor goes, with the key already back up');
 
-      // And unplugged, the same hold does nothing however long it is held:
-      // the counter is zeroed on every pass it is read.
-      cpu.footControl!.pluggedIn = false;
-      cpu.mem.poke(pedalMode, 0x00);
-      setModuleReady();
-      run(cpu, 1000000);
-      keypad.setDown(reverse, true);
-      for (var i = 0; i < 8; i++) {
-        run(cpu, 2000000);
-        expect(cpu.peekBus(pedalMode), 0x00,
-            reason: 'unplugged, the reverse key cannot start anything');
+      // And unplugged it is the same, because the key raises the line.
+      final bare = ready();
+      bare.footControl!.pluggedIn = false;
+      bare.mem.poke(pedalFlags, (bare.peekBus(pedalFlags) | 0x01) & ~0x20);
+      run(bare, 1000000);
+      bare.keypad!.setDown(reverse, true);
+      expect(bare.footControl!.pressed, isTrue);
+      for (var i = 0; i < 8 && bare.peekBus(pedalMode) != 0x05; i++) {
+        run(bare, 2000000);
       }
-      keypad.setDown(reverse, false);
+      bare.keypad!.setDown(reverse, false);
+      expect(bare.footControl!.pressed, isFalse);
+      expect(bare.peekBus(pedalMode), 0x05);
     }, skip: have ? false : 'needs the machine dump');
 
     test('pressing the pedal starts the motor', () {

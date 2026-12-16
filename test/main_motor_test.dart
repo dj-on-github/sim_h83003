@@ -307,7 +307,7 @@ void main() {
         if (!running || period <= 0 || mark >= period) {
           expect(motor.duty, 0);
           expect(motor.demand, 0);
-          expect(tacho, 0);
+          expect(tacho, restReading);
         } else {
           final duty = (period - mark) / period;
           final step = period == MainMotor.sewingPeriod ? 0x2B : 0x0E;
@@ -390,14 +390,14 @@ void main() {
       expect(b.motor.demand, 0);
       expect(b.motor.turning, isFalse);
       expect(b.motor.duty, 0);
-      expect(b.channels[MainMotor.tachoChannel], 0);
+      expect(b.channels[MainMotor.tachoChannel], restReading);
     });
 
     test('a stopped channel is the motor off however the mark is set', () {
       final b = bench(0xDC, running: false);
       b.motor.tick(0);
       expect(b.motor.turning, isFalse);
-      expect(b.channels[MainMotor.tachoChannel], 0);
+      expect(b.channels[MainMotor.tachoChannel], restReading);
     });
 
     test('the tacho stays above the threshold the firmware brakes on', () {
@@ -589,6 +589,74 @@ void main() {
       run(cpu, 40000000);
       return cpu;
     }
+
+    /// The pulse of motor_brake_pulse, without the firmware.
+    void pulse(H8Cpu cpu) {
+      final v = cpu.mem.peek(MainMotor.interlockDr);
+      cpu.writeB(MainMotor.interlockDr, v & ~0x04);
+      cpu.writeB(MainMotor.interlockDr, v | 0x04);
+    }
+
+    /// The PWM at [demand], as main_motor_speed_set leaves it.
+    void drive(H8Cpu cpu, int demand) {
+      cpu.itu.channels[MainMotor.pwmChannel]
+        ..gra = markFor(demand)
+        ..grb = MainMotor.sewingPeriod
+        ..running = true;
+    }
+
+    test('the interlock looks at the line when the pulse comes', () {
+      final cpu = H8Cpu();
+      cpu.attachKeypad(Keypad());
+      cpu.attachNeedle(NeedleShaft());
+      cpu.attachFootControl(FootControl());
+      cpu.attachMainMotor(MainMotor());
+      final m = cpu.mainMotor!, f = cpu.footControl!;
+      var at = 0;
+      bool turns() {
+        final before = m.phase + 8 * m.stitches;
+        m.tick(at += 20000000);
+        return m.phase + 8 * m.stitches != before;
+      }
+
+      m.tick(at);
+      drive(cpu, 0x19);
+      pulse(cpu);
+      expect(turns(), isFalse, reason: 'nobody is pressing anything');
+      expect(m.refused, isTrue);
+
+      f.zone = PedalZone.floor;
+      expect(turns(), isFalse, reason: 'a press alone is not a pulse');
+      pulse(cpu);
+      expect(turns(), isTrue);
+      f.zone = PedalZone.released;
+      expect(turns(), isTrue, reason: 'once let, it runs on');
+      pulse(cpu);
+      expect(turns(), isFalse, reason: 'until a pulse finds the line down');
+
+      final reverse = Keypad.panelKeys.firstWhere((k) => k.code == 0x7B);
+      cpu.keypad!.setDown(reverse, true);
+      pulse(cpu);
+      cpu.keypad!.setDown(reverse, false);
+      expect(turns(), isTrue, reason: 'the reverse button is as good');
+
+      // At no speed it stands, and needs no new press...
+      drive(cpu, 0);
+      expect(turns(), isFalse);
+      drive(cpu, 0x19);
+      expect(turns(), isTrue);
+      // ...but the brake left on ends it.
+      cpu.writeB(0xFFFFC7, 0x01);
+      expect(turns(), isTrue, reason: 'for a moment it does not');
+      turns();
+      cpu.writeB(0xFFFFC7, 0x00);
+      expect(turns(), isFalse);
+
+      // With no foot control nothing says who is pressing what.
+      cpu.detachFootControl();
+      pulse(cpu);
+      expect(turns(), isTrue);
+    });
 
     test('the shaft stands still until the firmware asks for speed', () {
       final cpu = ready();

@@ -66,6 +66,7 @@ comparison cases still hold everything else to the original:
 | `app_init`, `ms_counters_tick` | the marker set, and a millisecond count |
 | `embroidery_service` | one pass of the session instead of the module upkeep |
 | `pedal_scan`, `pedal_hold_service`, `speed_target_set` | the speed comes from the computer |
+| `motor_brake_pulse` | counts its pulses, for the motor log |
 | `module_panel_screen` | only the menu box works |
 
 ### A long message to the module no longer overruns the stack
@@ -110,6 +111,62 @@ eight bits at three (`ABWCR` `H'FF`, `ASTCR` `H'FD`, set at `H'2009EA` in the or
 simulators now charge for that, with `H8Cpu.useBoardTiming`. The figures above
 are with it. The command-line tools in `tool/` still count the manual's
 on-chip states.
+
+### The board lets the motor start only while somebody is pressing something
+
+The first jobs that got as far as sewing on a real machine ended with "The
+motor did not turn". The firmware had done everything right: `MOTOR_MODE` 1,
+the PWM running. The motor was held off by the board.
+
+P4 bit 5 is up while the foot control or the reverse button is down. (It is
+bit 4 of `PEDAL_FLAGS`, and was taken here for "a foot control is plugged in".
+A machine with one plugged in reads 0.) When the motor is started, with the
+pulse `motor_brake_pulse` gives on P6 bit 2, the board lets it run only if
+that line is up. The service book's block diagram names a "Watch-dog for
+safety during embroidering" and says no more. The evidence is four jobs on
+the machine, sewn in runs of 41 stitches with the motor stopped between them:
+
+| | |
+| --- | --- |
+| reverse button pressed and let go, then the motor started | never turns |
+| pedal held down from before the start | sews run after run; the pedal let go during the third, which is finished; the fourth never starts |
+| started with the button down, and the pulse left out of every stop after that | sews one run; the second never starts, nor with the pedal then held |
+| the same firmware again | the first run never starts, 50 ms after a press and with it held |
+
+So a stop ends the permission, and leaving the pulse out does not save it.
+
+The machine's own embroidery does pause the motor with nothing pressed. For a
+long jump, states `H'0F` to `H'11` of `module_state_machine` put the speed to
+nought at the top of the stroke, wait for the hoop and put it back.
+`MOTOR_MODE` stays at 1, the brake on P4 bit 0 stays off and there is no
+pulse. That is what is done between runs now, in `app_xystitch.c`: the motor
+rests and is not stopped. It is stopped for good, and needs a new press, at a
+change of thread, with the presser foot up, at the end of a job or when one is
+broken off, and when the computer has sent nothing for five seconds.
+
+**The start** is copied from the machine's own embroidery too. That is not
+started by a tap: `pedal_hold_service` wants the reverse button down until
+`HOLD_COUNT` is `H'3E8`, which at two a millisecond is half a second, and
+starts the motor with it still down. The starts that came to nothing above
+with something held were made 50 ms after the press. So now a start is made
+only once P4 bit 5 has been up for 600 ms and the hoop is in place. Nor is the
+motor started at less than the limit of `H'1E` the original never goes under;
+`speed_scale` had been making `H'1A` of it.
+
+If the motor still does not start, the job does not end at once. The machine
+asks for the reverse button to be held, and while it is makes the start again
+every second, up to ten times.
+
+**What is not proven** is that the half second is what those starts lacked, and
+that a rest keeps the permission for as long as a run takes to load, half a
+second and up; the original's pauses are as long as one jump. `app_xystitch.c`
+keeps a log of the motor at `H'0E3000`, the last 256 changes of the pins, the
+mode, the speed and three A/D channels, and `bernina180sendpattern --state`
+prints it.
+
+The simulator had let the motor turn whenever the PWM ran. `lib/main_motor.dart`
+has the interlock now, and in it the three jobs come out as they did on the
+machine, except that a pedal pressed after a refused start does help.
 
 ### The settings block has a stamp of its own now
 

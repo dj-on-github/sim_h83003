@@ -26,8 +26,9 @@ a hoop fitted, and its PC port connected to this computer.
                           run it after a job has failed, before another one
 
 The design is centred in the hoop. For every thread the machine shows "n of
-m" in its colour box and waits: change the thread, then press the machine's
-reverse button. "menu" on the machine's screen stops the job. Ctrl-C here
+m" in its colour box and waits: change the thread, lower the presser foot,
+then hold the machine's reverse button down until it sews. The motor can only
+be started with it down; after that it runs by itself until the next thread. "menu" on the machine's screen stops the job. Ctrl-C here
 stops it too, once the block being sewn is finished.
 
 The protocol is described in applicationv5/xystitch_protocol.md. Nothing
@@ -693,9 +694,12 @@ class Peek(object):
 XY_STATE = 0x0E3C00             # struct xy in applicationv5/app_xystitch.c
 XY_MAGIC = (0x5859, 0x5941)
 
+MOTOR_LOG = 0x0E3000            # struct motor_log there, 256 of them
+MOTOR_LOG_SIZE = 10
+
 STATE_BLOCKS = (                # what --state reads: where, how much, what
     (0x200100, 0x20, "application"),
-    (XY_STATE, 0x40, "xystitch"),
+    (XY_STATE, 0x60, "xystitch"),
     (0x114D40, 0x80, "module panel"),
     (0x11A160, 0x20, "screen"),
     (0x11A600, 0x80, "module requests"),
@@ -705,6 +709,29 @@ STATE_BLOCKS = (                # what --state reads: where, how much, what
     (0x104C80, 0x20, "module name"),
     (0xFFFEC0, 0x20, "needle, foot and motor"),
 )
+
+
+def show_motor_log(peek, at, wrapped, out):
+    """What the machine's main motor was told and did, oldest first."""
+    count = 256 if wrapped else at
+    if count == 0:
+        return
+    raw = peek.read(MOTOR_LOG, (256 if wrapped else at) * MOTOR_LOG_SIZE)
+    first = at if wrapped else 0
+    out("Motor log: ms since the one before; pressed, brake, mode, needle, "
+        "speed, pulses, A/D 2 3 5")
+    last = None
+    for k in range(count):
+        i = (first + k) % 256 * MOTOR_LOG_SIZE
+        ms, p4, mode, needle, speed, pulses, pedal, adc3, adc5 = \
+            struct.unpack(">H8B", raw[i:i + MOTOR_LOG_SIZE])
+        out("  +%-6d %s %s  mode %d  needle %d  speed %02X  pulses %02X  "
+            "%02X %02X %02X"
+            % (0 if last is None else (ms - last) & 0xFFFF,
+               "pressed" if p4 & 0x20 else "-      ",
+               "brake" if p4 & 0x01 else "-    ",
+               mode, needle, speed, pulses, pedal, adc3, adc5))
+        last = ms
 
 
 def show_state(peek, out=say):
@@ -735,6 +762,9 @@ def show_state(peek, out=say):
                if byte(xy + 0x1C) else "not found",
                byte(xy + 0x11), byte(xy + 0x14), byte(xy + 0x1F),
                byte(xy + 0x2E), byte(xy + 0x2D)))
+        out("Motor: started %s the button or the foot control down; "
+            "%d start(s) came to nothing"
+            % ("with" if byte(xy + 0x3A) else "without", byte(xy + 0x3B)))
     busy = byte(0x114D50)
     out("Module state %02X, screen %02X, message %02X"
         % (byte(0x114D78), byte(0x11A169), byte(0x114DB9)))
@@ -746,6 +776,8 @@ def show_state(peek, out=say):
            else "quiet"))
     out("Needle code %02X, flags %02X, motor %02X"
         % (byte(0xFFFEC0), byte(0xFFFEC1), byte(0xFFFEC6)))
+    if word(xy) in XY_MAGIC:
+        show_motor_log(peek, byte(xy + 0x3F), byte(xy + 0x40), out)
     for at, n, what in STATE_BLOCKS:
         for i in range(0, n, 32):
             out("%06X  %s  %s" % (at + i, " ".join(

@@ -411,7 +411,7 @@ class _SimulatorPageState extends State<SimulatorPage>
   /// tells the machine the winder is engaged and nothing will sew.
   BobbinWinder _bobbinWinder = BobbinWinder();
 
-  /// The foot control, on its A/D channel and its presence pin.
+  /// The foot control, on its A/D channel and its pressed line.
   FootControl _footControl = FootControl();
 
   /// The sewing motor, which turns the shaft the needle hangs off.

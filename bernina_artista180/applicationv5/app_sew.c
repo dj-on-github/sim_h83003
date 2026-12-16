@@ -882,11 +882,14 @@ void position_capture_off(void)
     __asm__ volatile("andc #0x3f,ccr" ::: "cc", "memory");
 }
 
-/* H'20DB1A. The brake, off and straight back on -- a pulse on P6 bit 2. */
+/* H'20DB1A. A pulse on P6 bit 2, low and straight back. With the foot
+ * control or the reverse button down at the time, which is P4 bit 5 up, the
+ * board lets the motor run. See the top of app_xystitch.c. */
 void motor_brake_pulse(void)
 {
     P6DR &= (u8)~0x04;
     P6DR |=        0x04;
+    xystitch_pulsed();          /* NEW IN V5.02 */
 }
 
 /* H'20DA2E. The speed out to the PWM. Below H'0A the mark is parked past

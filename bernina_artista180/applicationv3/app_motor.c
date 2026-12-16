@@ -444,19 +444,20 @@ void pedal_scan(void)
  * reconstruction use, but it is wrong, and so was the description that
  * stood here. The key this routine watches is MACHINE_FLAGS bit 1, which
  * `analog_scan` copies from P8 bit 1, and P8 bit 1 is the reverse button
- * (panel code H'7B). The pedal appears only as its presence line,
- * PEDAL_FLAGS bit 4, and as the requirement that PEDAL_MODE be 0 -- that
- * is, that the pedal NOT be pressed.
+ * (panel code H'7B). PEDAL_FLAGS bit 4 is a line the key shares with the
+ * foot control and is up while either is down, so the key sees to that
+ * itself. The pedal's own part is that PEDAL_MODE has to be 0 -- that is,
+ * the pedal NOT pressed.
  *
  * So: with the module present (PEDAL_FLAGS bit 0) and not holding the
  * machine (bit 5 clear), the winder off (SPEED_FLAGS bit 0 clear), the
- * presser foot DOWN (MACHINE_FLAGS bit 3), the pedal plugged in and let go,
- * holding the reverse key runs H'114DDC up. `ms_counters_tick` adds two to
- * it a millisecond, so H'1F4 is 250 ms -- where it beeps three times to say
- * it has noticed -- and H'3E8 is 500 ms, where it forces PEDAL_MODE to 5
- * and latches SPEED_STATE bit 1 so that `speed_target_set` goes straight to
+ * presser foot DOWN (MACHINE_FLAGS bit 3) and the pedal let go, holding the
+ * reverse key runs H'114DDC up. `ms_counters_tick` adds two to it a
+ * millisecond, so H'1F4 is 250 ms -- where it beeps three times to say it
+ * has noticed -- and H'3E8 is 500 ms, where it forces PEDAL_MODE to 5 and
+ * latches SPEED_STATE bit 1 so that `speed_target_set` goes straight to
  * H'DC and stays there after the key comes back up. That is the automatic
- * run. Letting go of the key, or unplugging the pedal, clears the count.
+ * run. Letting go of the key clears the count.
  */
 void pedal_hold_service(void)
 {

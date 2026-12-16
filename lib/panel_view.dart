@@ -430,9 +430,8 @@ class _PanelViewState extends State<PanelView> {
             widget.onFootControlChanged?.call();
           },
         ),
-        // The presence line, because a pedal that is not plugged in is a
-        // state the firmware treats specially and so one worth being able
-        // to reach: every non-zero zone is gated on P4 bit 5.
+        // Unplugged, the pedal does nothing wherever it is, and the reverse
+        // button is the only way left to start anything.
         FilterChip(
           key: const Key('pedalPluggedIn'),
           label: const Text('plugged in'),
@@ -469,9 +468,11 @@ class _PanelViewState extends State<PanelView> {
               ? '${spm.round()} spm   demand '
                   "H'${m.demand.toRadixString(16).toUpperCase()}"
                   '   ${m.stitches} stitches'
-              : m.demand >= demandOff
-                  ? 'winding, shaft declutched'
-                  : 'stopped',
+              : m.refused
+                  ? 'driven, but nothing was pressed to start it'
+                  : m.demand >= demandOff
+                      ? 'winding, shaft declutched'
+                      : 'stopped',
           style: mono,
         ),
       ],

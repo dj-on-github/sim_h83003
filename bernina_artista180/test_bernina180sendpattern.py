@@ -411,6 +411,23 @@ class State(unittest.TestCase):
         self.assertIn("receiving FF, errors 0000 -- stuck",
                       self.look({**self.GOOD, 0x11F2B6: b"\xFF"}))
 
+    def test_a_refused_motor(self):
+        self.assertIn("started without the button or the foot control down; "
+                      "2 start(s)", self.look({**self.GOOD, 0x0E3C3B: b"\x02"}))
+
+    def test_the_motor_log(self):
+        one = b"\x01\x00\x21\x01\x04\x17\x02\x30\xB0\x03"
+        two = b"\x01\x64\x00\x01\x03\x17\x02\x00\xB0\x08"
+        text = self.look({**self.GOOD, 0x0E3C3F: b"\x02\x00",
+                          0x0E3000: one + two})
+        self.assertIn("+0      pressed brake  mode 1  needle 4  speed 17  "
+                      "pulses 02  30 B0 03", text)
+        self.assertIn("+100    -       -      mode 1  needle 3", text)
+        # Once it has gone round, the oldest is the one about to be written.
+        text = self.look({**self.GOOD, 0x0E3C3F: b"\x01\x01",
+                          0x0E3000: one + two})
+        self.assertLess(text.index("needle 3"), text.index("needle 4"))
+
     def test_waits_for_the_port(self):
         self.assertIn("-- quiet", self.look(self.GOOD, deaf=2))
 

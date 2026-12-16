@@ -1760,8 +1760,10 @@ void xystitch_listen(void);
 void xystitch_tick(void);
 u8 xystitch_step(void);
 u8 xystitch_active(void);
+void xystitch_pulsed(void);
 u8 xystitch_zone(void);
 u8 xystitch_target(void);
+u8 xystitch_floor(u8 target);
 void xystitch_press(u16 box);
 
 #endif /* APP_H */

@@ -460,6 +460,7 @@ class _Worker {
               stitches: motor.stitches,
               demand: motor.demand,
               duty: motor.duty,
+              allowed: motor.allowed,
             ),
             null => null,
           },

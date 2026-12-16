@@ -131,8 +131,16 @@ the cloth.
 
 Stops with the needle up, shows the colour number and the total in the colour
 box of screen H'23, beeps, and waits for the person at the machine. They change
-the thread and press the reverse button, and the block continues. There is no
-time limit.
+the thread and hold the reverse button down until it sews, and the block
+continues. There is no time limit.
+
+It has to be held, for a little over half a second, because the machine starts
+its motor only while the button is down. That press is also what lets the motor run. The machine's motor can only be
+started by somebody pressing the reverse button or the foot control, and the
+permission lasts for the colour: until the next `stop`, until the presser foot
+is raised, or until the machine has waited five seconds for the next block.
+After that the machine asks for another press with a waiting status. So send a
+`stop` before the first stitch, and send blocks promptly.
 
 Sent straight after `start` with a colour of 1, it shows "1 of n" and lets the
 person begin when they are ready.
@@ -214,9 +222,12 @@ Show it and keep waiting.
 
 | Text | When |
 |---|---|
-| `Change the thread, then press the reverse button` | at every `stop` |
-| `Lower the presser foot` | sewing is about to begin and the foot is up |
-| `Switch off the bobbin winder` | sewing is about to begin and the winder is on |
+| `Change the thread, then hold the reverse button until it sews` | at every `stop` |
+| `Lower the foot, then hold the reverse button until it sews` | sewing is about to begin and the foot is up |
+| `Switch off the bobbin winder, then hold the reverse button` | sewing is about to begin and the winder is on |
+| `Hold the reverse button until it sews` | sewing is about to begin and nothing is pressed: the button was let go too soon, no `stop` was sent, or the machine waited more than five seconds for this block |
+| `The motor stopped: hold the reverse button until it sews` | the motor did not start, although the button had been pressed |
+| `Press the foot control and keep it down while it sews` | that has happened more than once |
 
 An abort can come at any time in a session, also between blocks. No
 completed-ack follows it. The block being carried out is lost part way, and
@@ -255,12 +266,12 @@ start                              ->
 stop 1 of 2                        ->
                                    <-        received 1
                                    <-        status 0 "Change the thread, then ..."
-                                             (the reverse button is pressed)
+                                             (the reverse button is held)
                                    <-        completed 1
 setspeed 60, movexy, stitch, ...   ->
                                    <-        received 2
-                                   <-        status 0 "Lower the presser foot"
-                                             (the foot is lowered; it sews)
+                                   <-        status 0 "Lower the foot, then ..."
+                                             (the foot is lowered, the button held; it sews)
                                    <-        completed 2
 movexy, stitch, ...                ->
                                    <-        received 3
@@ -328,5 +339,6 @@ had arrived, the answer is nack 7 with block number 0.
 - **If the computer disappears:** the machine finishes the block it has and
   waits. A new `start` takes over, and "menu" ends the session.
 
-The other boxes on screen H'23 and the foot control do nothing during a
-session.
+The other boxes on screen H'23 do nothing during a session. The foot control
+does not set the speed or stop the sewing. Where the machine asks for a press to
+start sewing it serves as well as the reverse button, except at a `stop`.

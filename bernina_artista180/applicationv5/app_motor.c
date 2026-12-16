@@ -572,6 +572,7 @@ void speed_scale(void)
         target = 0;
     }
 
+    if (xystitch_active() != 0) target = xystitch_floor(target);    /* V5.02 */
     SPEED_OUT = (u8)(int)((float)(u32)target * full);
 }
 

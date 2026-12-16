@@ -456,9 +456,21 @@ class H8Cpu {
   /// pin layer a switch would use.
   void attachKeypad(Keypad k) {
     k.peek = mem.peek;
-    k.hold = setPin;
-    k.release = releasePin;
+    // Reverse is on the foot control's line as well as on its own pin.
+    void reverse(int drAddr, int bit, bool down) {
+      if (drAddr == Keypad.p8Dr && bit == 1) footControl?.reverseDown = down;
+    }
+
+    k.hold = (drAddr, bit, high) {
+      setPin(drAddr, bit, high);
+      reverse(drAddr, bit, high);
+    };
+    k.release = (drAddr, bit) {
+      releasePin(drAddr, bit);
+      reverse(drAddr, bit, false);
+    };
     keypad = k;
+    footControl?.reverseDown = k.isDown(0x7B);
     k.driveKnobs();
   }
 
@@ -569,6 +581,10 @@ class H8Cpu {
     m.driveCode = (code) => needle?.drive(code);
     m.holdChannel = adc.setInput8;
     m.winderHasDrive = () => bobbinWinder?.isOff == false;
+    // With no foot control on the bus nothing says whether anybody is
+    // pressing anything, and the motor is not held to it.
+    m.pressed = () => footControl?.pressed;
+    m.braked = () => mem.peek(0xFFFFC7) & 0x01 != 0;
     // The shaft is where it already is. Attaching a motor must not jerk it
     // round to the start of its order: the needle control, or the memory
     // image, has it somewhere, and that is the angle the machine is at.
@@ -588,6 +604,8 @@ class H8Cpu {
       m.driveCode = null;
       m.holdChannel = null;
       m.winderHasDrive = null;
+      m.pressed = null;
+      m.braked = null;
     }
     mainMotor = null;
   }
@@ -595,15 +613,17 @@ class H8Cpu {
   /// The foot control, when something is driving it.
   ///
   /// Null by default: with nothing attached channel 2 reads whatever the
-  /// A/D model's default is and the presence pin whatever the dump left,
+  /// A/D model's default is and the pressed line whatever the dump left,
   /// so the pedal can never be pressed.
   FootControl? footControl;
 
-  /// Puts the pedal on its A/D channel and its presence pin.
+  /// Puts the pedal on its A/D channel and on the line it shares with the
+  /// reverse button.
   void attachFootControl(FootControl f) {
     f.holdChannel = adc.setInput8;
     f.holdPin = setPin;
     footControl = f;
+    f.reverseDown = keypad?.isDown(0x7B) ?? false;
     f.apply();
   }
 
@@ -1149,6 +1169,11 @@ class H8Cpu {
     if (e != null && (addr == e.drAddr || addr == e.ddrAddr)) {
       undo?.noteDevice();
       e.portWritten();
+    }
+    // The sewing motor's interlock, on a pulse.
+    if (addr == MainMotor.interlockDr) {
+      final m = mainMotor;
+      if (m != null && m.portWritten(value)) undo?.noteDevice();
     }
     // Same reason, for anything else a board has hung off a port. The state
     // a watcher keeps is its own and cannot be put back by rewinding memory,

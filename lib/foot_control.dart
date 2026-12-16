@@ -5,11 +5,20 @@
 ///   * A/D channel 2 is the pedal's own potentiometer. `pedal_scan`
 ///     (H'20946E) reads it with `adc_get_result(2)` and turns it into the
 ///     zone byte PEDAL_MODE (H'FFFEC3).
-///   * P4 bit 5 is the presence line. `analog_scan` copies it into bit 4 of
+///   * P4 bit 5 is the "pressed" line. `analog_scan` copies it into bit 4 of
 ///     PEDAL_FLAGS (H'FFFEC4), and every non-zero zone in `pedal_scan` is
 ///     gated on that bit. With the line low, the reading is ignored and the
-///     mode stays at 0 however hard the pedal is pressed -- a pedal that is
-///     not plugged in cannot start the machine.
+///     mode stays at 0 whatever the potentiometer says.
+///
+/// WHAT RAISES THE LINE. It is up while the pedal OR the reverse button is
+/// down, and low at rest. It was modelled here as "a pedal is plugged in"
+/// until a real machine, with its pedal plugged in and nobody's foot on it,
+/// read 0. The service book agrees: under "Testing the RET-print", pressing
+/// the reverse button lights the RET field and the foot control field both,
+/// and the second is the mark the service screen draws from this bit.
+///
+/// The line also goes to the board's own interlock on the sewing motor: see
+/// [MainMotor.pressed].
 ///
 /// THE ZONES, from the comparisons in `pedal_scan`:
 ///
@@ -37,7 +46,7 @@
 /// `pedal_hold_service` (H'2099FA) is how an embroidery run is started
 /// without the pedal: hold the reverse button and after half a second it
 /// forces PEDAL_MODE to 5 and latches it. Among its gates is PEDAL_FLAGS
-/// bit 4 -- this class's presence line. With nothing driving P4 bit 5 the
+/// bit 4, which the button itself raises. With nothing driving P4 bit 5 the
 /// routine clears its counter on every pass and the reverse button does
 /// nothing at all, which is exactly what it did before this existed.
 ///
@@ -58,7 +67,7 @@ library;
 /// that depends on the busy bytes as well, and standing still the top three
 /// zones all give mode 1.
 enum PedalZone {
-  /// Let go. Below H'24, which is mode 0 whatever the presence line says.
+  /// Let go. Below H'24, which is mode 0 whatever the pressed line says.
   released(0x00, 'released'),
 
   /// H'24-H'41. Mode 1, on the pass after the one that set the hold bit.
@@ -91,18 +100,19 @@ class FootControl {
   /// The A/D channel the potentiometer is on.
   static const int pedalChannel = 2;
 
-  /// The presence line: port 4's data register, bit 5.
+  /// The pressed line: port 4's data register, bit 5.
   static const int gateDr = 0xFFFFC7;
   static const int gateBit = 5;
 
   /// Drive the A/D channel to an eight-bit reading. Set on attach.
   void Function(int channel, int value)? holdChannel;
 
-  /// Hold the presence pin at a level. Set on attach.
+  /// Hold the pressed line at a level. Set on attach.
   void Function(int addr, int bit, bool high)? holdPin;
 
   PedalZone _zone = PedalZone.released;
   bool _pluggedIn = true;
+  bool _reverseDown = false;
 
   /// How far the pedal is pressed. Writing it drives the channel.
   PedalZone get zone => _zone;
@@ -111,13 +121,25 @@ class FootControl {
     apply();
   }
 
-  /// Whether the pedal is plugged in at all. False holds P4 bit 5 low,
-  /// which makes `pedal_scan` ignore the reading entirely.
+  /// Whether the pedal is plugged in at all. Unplugged it can neither move
+  /// the reading nor raise the line; the reverse button still can.
   bool get pluggedIn => _pluggedIn;
   set pluggedIn(bool v) {
     _pluggedIn = v;
     apply();
   }
+
+  /// Whether the reverse button is down. Set by the CPU as the panel's key
+  /// moves: it is on the same line as the pedal.
+  bool get reverseDown => _reverseDown;
+  set reverseDown(bool v) {
+    if (v == _reverseDown) return;
+    _reverseDown = v;
+    apply();
+  }
+
+  /// The level of P4 bit 5.
+  bool get pressed => _reverseDown || (_pluggedIn && !isReleased);
 
   /// True when the pedal is not being pressed.
   bool get isReleased => _zone == PedalZone.released;
@@ -125,11 +147,11 @@ class FootControl {
   /// Lets the pedal go, which is where a machine waiting for work has it.
   void reset() => zone = PedalZone.released;
 
-  /// Drives both inputs to match [zone] and [pluggedIn]. Called on every
+  /// Drives both inputs to match [zone], [pluggedIn] and [reverseDown]. Called on every
   /// change and once on attach, so the pedal is already right when the
   /// firmware's bring-up takes its seven baseline A/D passes.
   void apply() {
-    holdChannel?.call(pedalChannel, _zone.reading);
-    holdPin?.call(gateDr, gateBit, _pluggedIn);
+    holdChannel?.call(pedalChannel, _pluggedIn ? _zone.reading : 0);
+    holdPin?.call(gateDr, gateBit, pressed);
   }
 }

@@ -694,8 +694,8 @@ Holding the REVERSE KEY -- not the pedal, whatever `pedal_hold_service` is
 called -- runs a counter at H'114DDC, two a millisecond. Past 250 ms it
 beeps three times to say so, and past 500 ms it forces the mode to 5 and
 latches it, which is how an embroidery run is started without the pedal.
-The pedal has to be plugged in and let go for any of that to happen, and
-the presser foot has to be down.
+The pedal has to be let go for any of that to happen, and the presser foot
+has to be down.
 
 The zone is then scaled by two ratios out of the settings block and written
 to the PWM -- and the original does that in single-precision floating point,
