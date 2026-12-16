@@ -157,12 +157,14 @@ If the motor still does not start, the job does not end at once. The machine
 asks for the reverse button to be held, and while it is makes the start again
 every second, up to ten times.
 
-**What is not proven** is that the half second is what those starts lacked, and
-that a rest keeps the permission for as long as a run takes to load, half a
-second and up; the original's pauses are as long as one jump. `app_xystitch.c`
-keeps a log of the motor at `H'0E3000`, the last 256 changes of the pins, the
-mode, the speed and three A/D channels, and `bernina180sendpattern --state`
-prints it.
+**It works on the real machine.** With these two changes a design sent from a
+computer is sewn run after run to each change of thread, and goes on after it
+on a press of the reverse button. So a rest does keep the permission for as long as
+a run takes to load. Both changes went in together, so it is not known
+whether the starts that came to nothing lacked the half second or something
+else. `app_xystitch.c` keeps a log of the motor at `H'0E3000`, the last 256
+changes of the pins, the mode, the speed and three A/D channels, and
+`bernina180sendpattern --state` prints it.
 
 The simulator had let the motor turn whenever the PWM ran. `lib/main_motor.dart`
 has the interlock now, and in it the three jobs come out as they did on the
