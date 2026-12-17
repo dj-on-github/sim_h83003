@@ -561,6 +561,19 @@ class State(unittest.TestCase):
         self.assertIn("12 of 68 blocks carried out; module woken 0; hoop "
                       "placed 0; 312 of a run of 2700 sewn", self.look(new))
 
+    def test_why_a_job_ended(self):
+        text = b"The embroidery module stopped answering\0"
+        new = {**self.GOOD, 0x200100: b"NMMV05.04\0", 0x0E3C5F: b"\x03",
+               0x0E3C60: b"\x00\x23\xA1\xA6", 0x23A1A6: text}
+        shown = self.look(new)
+        self.assertIn("It ended with: The embroidery module stopped answering",
+                      shown)
+        self.assertIn("repeat itself 3 times", shown)
+        # One that finished, and firmware that does not keep this.
+        self.assertNotIn("It ended", self.look({**new, 0x0E3C60: bytes(4)}))
+        new[0x200100] = b"NMMV05.03\0"
+        self.assertNotIn("It ended", self.look(new))
+
     def test_a_stuck_link(self):
         # What the real machine had when its stack ran into the link.
         self.assertIn("receiving FF, errors 0000 -- stuck",

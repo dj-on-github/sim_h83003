@@ -1,5 +1,6 @@
 /* The artista 180 application: the xystitch protocol. NEW IN V5.02,
- * and since V5.03 a thread is sewn in one go.
+ * and since V5.03 a thread is sewn in one go. V5.04 gets over a byte lost
+ * on the module's line.
  *
  * Nothing here is a reconstruction. It lets a computer on the PC port sew a
  * design stitch by stitch: it sends blocks of commands -- start, stitch,
@@ -194,6 +195,11 @@ struct xy {
     u16 ends, end_at;             /* entries in ENDS, and the next one      */
     u16 taken;                    /* blocks accepted since `start'          */
     u16 finished;                 /* and carried out                        */
+    u8  late;                     /* this turn is let go by: see sew_step   */
+    u8  saves;                    /* answers the module had to repeat, and
+                                     turns let go by, up to H'FF            */
+    const char *said;             /* why the last session ended, for --state */
+    u8  misses;                   /* turns let go by, one after another     */
 
     u16 sizes[3];                 /* what KIND_SIZE held before the session */
     volatile u8 rx[256];
@@ -233,6 +239,8 @@ typedef char tables_fit[ENDS_MAX * sizeof(u16) == 0x0800 &&
 typedef char xy_at_pressed[__builtin_offsetof(struct xy, pressed) == 0x3A ? 1 : -1];
 typedef char xy_at_count[__builtin_offsetof(struct xy, count) == 0x4C ? 1 : -1];
 typedef char xy_at_taken[__builtin_offsetof(struct xy, taken) == 0x5A ? 1 : -1];
+typedef char xy_at_saves[__builtin_offsetof(struct xy, saves) == 0x5F ? 1 : -1];
+typedef char xy_at_said[__builtin_offsetof(struct xy, said) == 0x60 ? 1 : -1];
 typedef char xy_at_log[__builtin_offsetof(struct xy, log_at) == 0x3F ? 1 : -1];
 
 typedef char xy_fits[sizeof(struct xy) <= 0x0400 ? 1 : -1];
@@ -500,6 +508,21 @@ static void log_step(void)
  * own RTE to lower: otherwise that tick would be the first to stay. */
 #define TICKS_MOST    6
 #define TICKS_FREE    2
+
+/* A byte that comes in the middle of a message makes the receive interrupt
+ * stop, wait ten milliseconds and begin the message again. If the module does
+ * the same the two can go on for ever, and the ticks of all that waiting are
+ * left on the stack. So this end stops after about fifty of them, and
+ * whatever it was sending is lost. */
+#define TICKS_STORM   48
+
+void xystitch_calm(void)
+{
+    if (TICKS_DEEP < TICKS_STORM || !live()) return;
+    link_send_stop();
+    REG8(0x0011F29EUL) = 0x00;
+    REG8(0x0011F2B6UL) = 0x00;
+}
 
 void xystitch_breathe(void)
 {
@@ -921,6 +944,7 @@ static void motor_stop(void)
 /* One byte of the twelve at H'11A612, and the message that carries them. */
 static void ask(u32 which, u8 what)
 {
+    REG8(0x0011F2B5UL) = 0;     /* this end's count of repeats: say_again */
     SEND = 0x03;
     link_param_move_clear();
     REG8(which) = what;
@@ -973,16 +997,106 @@ static u8 run_drop(void)
     return 1;
 }
 
+/* The line, if it is only busy for a moment: the module speaks up by itself
+ * now and then. */
+static u8 line_soon(void)
+{
+    u8 n;
+
+    for (n = 0; n < 6; n++) {
+        if (line_clear()) return 1;
+        link_delay(0x0001);
+    }
+    return line_clear();
+}
+
+static void saved(void)
+{
+    if (XY->saves != 0xFF) XY->saves++;
+}
+
+/* For an answer that stopped half way: the module made to send it again. It
+ * must not be asked again instead: each time it is, it goes on to the next
+ * pair.
+ *
+ * What the link has for this is H'FF, the answer to a bad checksum, and the
+ * receive interrupt sends that by itself when it has a checksum to find bad.
+ * But the module counts those, never sets the count back when one was
+ * enough, and on every fifth gives its message up without sending it. It is
+ * left in the middle of sending, where it takes no notice of H'FF, H'AA or
+ * nought. Any other byte makes it begin the message again; and while it is
+ * still waiting to hear whether the message came, this one, with a single bit
+ * up, is as good as H'FF.
+ *
+ * The receiver is put back to the start of a message, and the frame timer is
+ * stopped, or link_timeout would end the second attempt for the first. */
+#define SAY_AGAIN 0x01
+
+static void say_again(void)
+{
+    u8 ccr;
+
+    __asm__ volatile("stc ccr,%X0\n\torc #0xc0,ccr" : "=r"(ccr) :: "cc", "memory");
+    REG8(0x00FFFF60UL) &= (u8)~0x02;
+    REG16(0x00FFFF72UL) = 0x0000;
+    REG8(0x00FFFF71UL) &= 0xF8;
+    MOVE_TIME = 0x1FFF;             /* half of one may be there already */
+    REG16(0x0011F2BEUL) = 0x0000;
+    REG8(0x0011F2BCUL) = 0x00;
+    REG8(0x0011F2B9UL) = 0x00;
+    REG8(0x0011F2B6UL) = 0x00;
+    REG8(0x0011F2B3UL) = SAY_AGAIN;
+    REG8(0x0011F29EUL) = 0x08;
+    link_send_start();
+    __asm__ volatile("ldc %X0,ccr" :: "r"(ccr) : "cc", "memory");
+    saved();
+}
+
 /* The next pair planned. The answer is message 8, with how long the move
  * will take and, as its sub-code, what kind it is: four is a long jump.
- * H'1FFF is what is left there if none came. */
+ * H'1FFF is what is left there if none came.
+ *
+ * The answer is five bytes at H'AE microseconds each, and the receive
+ * interrupt is at times nearly that late. When it is later, a byte is lost,
+ * and the error interrupt counts it as if it had come: what is stored is then
+ * the wrong byte, or only half the time. V5.03 took any time that was not
+ * H'1FFF for an answer. On the machine it read H'0000 and found the line
+ * still held when the needle came up, and the job was over. So the message
+ * has to have ended well, its checksum with it. */
+static u8 answered(void)
+{
+    return (u8)(line_clear() && MOVE_TIME != 0x1FFF);
+}
+
 static u8 plan(void)
 {
-    if (!line_clear()) return 0;
+    u8 tries, quiet;
+    u16 at;
+
+    if (!line_soon()) return 0;
     MOVE_TIME = 0x1FFF;
     ask(0x0011A616UL, 0x01);
     link_delay(0x0008);
-    if (MOVE_TIME == 0x1FFF) return 0;
+    for (tries = 0; !answered(); tries++) {
+        if (tries == 5) return 0;
+        /* It begins again ten milliseconds after it is told to. In the
+         * middle of a message four without a byte are enough. */
+        at = REG16(0x0011F2BEUL);
+        quiet = 0;
+        while (quiet < (REG8(0x0011F2B6UL) != 0 && at != 0 ? 4 : 16)) {
+            link_delay(0x0001);
+            if (answered()) break;
+            quiet++;
+            if (REG16(0x0011F2BEUL) != at) {
+                at = REG16(0x0011F2BEUL);
+                quiet = 0;
+            }
+        }
+        if (answered()) break;
+        say_again();
+    }
+    /* A frame timer that ran out before the answer was repeated is no news. */
+    REG8(0x00FFFF71UL) &= 0xF8;
     XY->planned = 1;
     XY->jump = (u8)(MODULE_SAYS == 0x04);
     return 1;
@@ -990,7 +1104,7 @@ static u8 plan(void)
 
 static u8 move_now(void)
 {
-    if (!line_clear()) return 0;
+    if (!line_soon()) return 0;
     XY->takes = MOVE_TIME;
     ask(0x0011A616UL, 0x02);
     XY->gone = MS;
@@ -1074,6 +1188,7 @@ static void abort_with(const char *why)
     motor_stop();
     jump_hold();
     XY->why = why;
+    XY->said = why;
     enter(ST_CLOSE);
 }
 
@@ -1394,8 +1509,22 @@ static void jump_rest(void)
  * each turn plans the next as the needle goes down and moves as it comes
  * clear, the two places module_state_0D and 0E do it; for a long jump, 0D
  * and 0F. */
+/* The module could not be told to move in time. The hoop stands, so the needle
+ * can go down where it was, and the stitch is made on the next turn. */
+enum { LATE_DOWN = 1,       /* waiting for the needle to be down again       */
+       LATE_UP,             /* or to have been up                            */
+       LATE_AGAIN };        /* and the stitch counted already                */
+
+static void turn_let_go(u8 how)
+{
+    XY->late = how;
+    saved();
+    if (++XY->misses > 5) abort_with(NO_ANSWER);
+}
+
 static void sew_step(void)
 {
+    u8 saves;
     const u8 want = (REG8(0x0057FF80UL) < 0xB4) ? 0x07 : 0x03;
 
     if (XY->state == ST_FOOT) { foot_step(); return; }
@@ -1410,9 +1539,14 @@ static void sew_step(void)
 
         if (start_failed()) return;
         if (waited() > 6000) { abort_with("The motor did not turn"); return; }
+        if (XY->late == LATE_UP) {          /* the same hole once more */
+            if (code == 0x05 || code == 0x01 || code == 0x02) return;
+            XY->late = LATE_AGAIN;
+        }
         if (code != 0x05 && code != 0x01 && code != 0x02) return;
 
-        if (++XY->at >= XY->count) { enter(ST_LAST); return; }
+        if (XY->late == LATE_AGAIN) XY->late = 0;
+        else if (++XY->at >= XY->count) { enter(ST_LAST); return; }
         /* Not before the hoop is still. The module works the next move out
          * on top of the one it is making, so a pair planned while the hoop
          * is travelling cuts that travel short -- and leaves a V1 module
@@ -1427,8 +1561,14 @@ static void sew_step(void)
                 if (REG16(0x00114DE2UL) >= 0x000A) service_tick();
             }
         }
+        if (!line_soon()) { turn_let_go(LATE_UP); return; }
+        saves = XY->saves;
         if (!plan()) { abort_with(NO_ANSWER); return; }
-        if (XY->jump) jump_slack();
+        /* A repeated answer may have come too late for this turn. */
+        if (saves != XY->saves && (NEEDLE > 0x02 && NEEDLE != 0x05))
+            turn_let_go(LATE_DOWN);
+        else if (XY->jump)
+            jump_slack();
         pace_take();
         SPEED_LIMIT = (XY->jump || XY->at + 1 >= XY->count)
                       ? SLOW : limit_for_move();
@@ -1439,6 +1579,14 @@ static void sew_step(void)
      * turn, the touch screen with the menu box on it above all. From there
      * on the loop is kept, because the needle coming clear is not to be
      * missed. module_state_0E lets go in the same place. */
+    if (XY->late == LATE_DOWN) {
+        if (NEEDLE > 0x02) {
+            if (waited() > 6000) abort_with("The motor did not turn");
+            return;
+        }
+        XY->late = 0;
+        if (XY->jump) jump_slack();
+    }
     if (NEEDLE <= 0x02) {
         blocks_done(XY->at);
         if (waited() > 6000) abort_with("The motor did not turn");
@@ -1446,7 +1594,8 @@ static void sew_step(void)
     }
 
     if (!needle_wait(want, 1)) return;
-    if (!move_now()) { abort_with(NO_ANSWER); return; }
+    if (!move_now()) { turn_let_go(LATE_DOWN); return; }
+    XY->misses = 0;
     if (XY->jump) {
         jump_rest();
         if (XY->state != ST_MOVE) return;

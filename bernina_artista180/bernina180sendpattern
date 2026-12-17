@@ -780,7 +780,7 @@ MOTOR_LOG_SIZE = 10
 
 STATE_BLOCKS = (                # what --state reads: where, how much, what
     (0x200100, 0x20, "application"),
-    (XY_STATE, 0x60, "xystitch"),
+    (XY_STATE, 0x80, "xystitch"),
     (0x114D40, 0x80, "module panel"),
     (0x11A160, 0x20, "screen"),
     (0x11A600, 0x80, "module requests"),
@@ -849,6 +849,14 @@ def show_state(peek, out=say):
                                    mm(word(xy + 0x22)))
                if byte(xy + 0x1C) else "not found",
                blocks, byte(xy + 0x14), byte(xy + 0x1F), run[0], run[1]))
+        if text(0x200100, 12) not in ("NMMV05.02", "NMMV05.03"):
+            why = word(xy + 0x60) << 16 | word(xy + 0x62)
+            if 0x200000 <= why < 0x240000:
+                said = bytes(peek.read(why, 64)).split(b"\0")[0]
+                out("It ended with: %s" % said.decode("ascii", "replace"))
+            out("The module had to be waited for or asked to repeat itself "
+                "%s%d times" % ("at least " if byte(xy + 0x5F) == 0xFF else "",
+                                byte(xy + 0x5F)))
         out("Motor: started %s the button or the foot control down; "
             "%d start(s) came to nothing"
             % ("with" if byte(xy + 0x3A) else "without", byte(xy + 0x3B)))

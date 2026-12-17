@@ -1758,6 +1758,7 @@ void xystitch_init(void);
 u8 xystitch_poll(void);
 void xystitch_listen(void);
 void xystitch_tick(void);
+void xystitch_calm(void);
 void xystitch_breathe(void);     /* new in V5.03 */
 void xystitch_breathed(void);
 u8 xystitch_step(void);

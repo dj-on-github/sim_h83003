@@ -16,7 +16,7 @@ void isr_sci0_txi(void) __attribute__((interrupt_handler));
 void isr_sci0_txi(void) { isr_sci0_txi_body(); xystitch_breathe(); }  /* V5.03 */
 
 void isr_sci0_rxi(void) __attribute__((interrupt_handler));
-void isr_sci0_rxi(void) { isr_sci0_rxi_body(); }
+void isr_sci0_rxi(void) { isr_sci0_rxi_body(); xystitch_calm(); }  /* V5.04 */
 
 /* H'21AC2E. One box, and it goes back to whatever the screen stack has on
  * top -- the depth read first and used as the index, which is entry zero of

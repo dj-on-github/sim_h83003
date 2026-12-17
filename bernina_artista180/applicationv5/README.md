@@ -1,4 +1,4 @@
-# Application, rewritten in C — V5.03, work in progress
+# Application, rewritten in C — V5.04, work in progress
 
 The other half of the ROM. Where `../bootrom` covers `H'000000`–`H'002FFF`,
 this covers the application: the code the boot ROM hands over to.
@@ -18,7 +18,7 @@ this covers the application: the code the boot ROM hands over to.
 ## What V5 is, and what the rest of this file still describes
 
 This tree began as a copy of `../applicationv3`, the reconstruction of the
-V3.01 ROM, with the version changed, to `NMMV05.03` now. **Everything below
+V3.01 ROM, with the version changed, to `NMMV05.04` now. **Everything below
 this section still describes that reconstruction**, which is the right thing
 for all of it but the three sections here.
 
@@ -29,13 +29,14 @@ are kept: a new version gets a new file and does not replace the last.
 
 | | |
 | --- | --- |
+| `v5.04_app_on_v3.bin` | V5.04 |
 | `v5.03_app_on_v3.bin` | V5.03 |
 | `v5.02_app_on_v3.bin` | V5.02 |
 
 They are the application over a dump of a V3.01 machine:
 
     make
-    ./mergeapp -a app.bin -m MemoryDump-SewingMachine-2026-08-16_13-07-11.bin -o v5.03_app_on_v3.bin
+    ./mergeapp -a app.bin -m MemoryDump-SewingMachine-2026-08-16_13-07-11.bin -o v5.04_app_on_v3.bin
 
 ### Either generation of embroidery module
 
@@ -183,8 +184,9 @@ next one is already on its way to the module.
 
 Inside a thread the motor rests only for a jump too long for the hoop to make
 while the needle is up, and then as the machine's own embroidery does it.
-**Whether the board lets that pass has not been seen on a real machine**, nor
-has V5.03 been on one yet. In the paired simulator, at the real board's speed
+**Whether the board lets that pass has not been seen on a real machine.** The
+rest has: V5.03 sewed threads of 173 and 177 stitches there without a stop, and
+195 stitches of the next, which a lost byte ended; see below. In the paired simulator, at the real board's speed
 and with the V1.48 and V3.01 modules, threads of up to 1,500 stitches and
 jumps of up to 42 mm are sewn with one press and no position error. The one
 difference found between Bernina's rest and the one that failed is P4
@@ -220,6 +222,33 @@ permission goes when the motor stands with the brake on or P4 bit 1 up, is
 fitted to them and not known to be the board's. The order of the needle codes
 in it, 6 4 5 1 0 2 3 7, was measured: all 81 turns in the fifth job's log fit
 it, and none the order deduced before.
+
+### A byte lost on the module's line no longer ends the job
+
+Before each stitch the machine asks the module how long the hoop will take over
+the next move, and gets five bytes, 174 microseconds each. The receive
+interrupt can be nearly that late: 1,578 clock states out of the 1,920 there
+are, in 340 stitches in the simulator. On a real machine it was later than that
+at stitch 545 of a design. A byte was lost, the error interrupt counted it as
+if it had come, and what V5.03 read was a time of nought. When the needle came
+up the line was still held, and the job was over.
+
+The simulator's serial port keeps a byte until it is read, so nothing there
+could have shown this. With bytes thrown away on purpose V5.03 stops with the
+same message and the same entries in the motor log.
+
+V5.04 takes no answer that has not ended with a good checksum. One that stops
+half way it has repeated, with a byte that makes the module send it again.
+Asking again would not do: the module goes on to the next pair every time it
+is asked, and the design is 20 mm out after a dozen of those. Two things about
+that are in `say_again`. The module gives up on every fifth repeat, because it
+never sets its count of them back, and the byte that gets it going again is not
+the one that asks for a repeat.
+
+If the hoop cannot be told to move in time, it stands still for that turn, the
+needle goes down in the same hole, and the stitch is made on the next. The job
+ends only when six turns in a row go by like that. `--state` says how often the
+module had to repeat itself or be waited for, and what the last job ended with.
 
 ### The settings block has a stamp of its own now
 
