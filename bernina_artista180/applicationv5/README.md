@@ -184,11 +184,15 @@ next one is already on its way to the module.
 
 Inside a thread the motor rests only for a jump too long for the hoop to make
 while the needle is up, and then as the machine's own embroidery does it.
-**Whether the board lets that pass has not been seen on a real machine.** The
-rest has: V5.03 sewed threads of 173 and 177 stitches there without a stop, and
-195 stitches of the next, which a lost byte ended; see below. In the paired simulator, at the real board's speed
-and with the V1.48 and V3.01 modules, threads of up to 1,500 stitches and
-jumps of up to 42 mm are sewn with one press and no position error. The one
+**The board lets that pass.** On a real machine with a V1.48 module V5.04 sewed
+a design of 5,939 stitches and six threads, the longest of them 2,297 stitches,
+with moves of up to 48 mm, and no start was refused. It also sewed
+`pes_files/three_triangles.pes`, which has 99 stitches of 12.7 to 25 mm one
+after another in each thread.
+
+In the paired simulator, at the real board's speed and with the V1.48 and V3.01
+modules, threads of up to 1,500 stitches and jumps of up to 42 mm are sewn with
+one press and no position error. The one
 difference found between Bernina's rest and the one that failed is P4
 bit 1, the release of the thread tension: up in V5.02's, down in Bernina's and
 now here. If the motor does not turn after a jump, the machine asks for the
@@ -249,6 +253,9 @@ If the hoop cannot be told to move in time, it stands still for that turn, the
 needle goes down in the same hole, and the stitch is made on the next. The job
 ends only when six turns in a row go by like that. `--state` says how often the
 module had to repeat itself or be waited for, and what the last job ended with.
+
+**The repeat itself has only been seen in the simulator.** The 5,939 stitches
+sewn on the real machine lost no byte that mattered: the count was nought.
 
 ### The settings block has a stamp of its own now
 
