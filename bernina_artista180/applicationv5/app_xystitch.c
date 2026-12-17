@@ -1,8 +1,9 @@
-/* The artista 180 application: the xystitch protocol. NEW IN V5.02.
+/* The artista 180 application: the xystitch protocol. NEW IN V5.02,
+ * and since V5.03 a thread is sewn in one go.
  *
  * Nothing here is a reconstruction. It lets a computer on the PC port sew a
  * design stitch by stitch: it sends blocks of commands -- start, stitch,
- * movexy, setspeed, stop, finish -- and the machine carries them out. The
+ * movexy, setspeed, stop, finish, halt -- and the machine carries them out. The
  * wire format, and what the computer is to do about every answer, is in
  * xystitch_protocol.md; this file is the machine's half of it.
  *
@@ -37,6 +38,15 @@
  * turn of the shaft. Every run starts with an absolute placement, so an
  * error cannot build up over a design.
  *
+ * A RUN IS A WHOLE THREAD. The motor cannot be stopped and started in the
+ * middle of one (below), and the module takes the pairs only from the start
+ * of its buffer, so nothing can be added to a run once it is being sewn.
+ * Blocks are therefore laid down as they come, in the 30,000 bytes the
+ * machine keeps for a pattern to be sent to the module, and sewing begins
+ * when something comes that has to wait for it: the next `stop', or
+ * `finish'. The acks tell the computer when there is room for another block,
+ * so it can send a thread without waiting for any of it to be sewn.
+ *
  * THE MOTOR is run by the machine's own pedal path, given a pedal. While a
  * session lasts pedal_scan takes its zone from here and speed_target_set its
  * target, so the settings and the embroidery speed limit still apply on top.
@@ -46,15 +56,20 @@
  * button -- P4 bit 5 is up while either is down -- when it is started, with
  * the pulse motor_brake_pulse gives on P6 bit 2. The service book's block
  * diagram has it as "Watch-dog for safety during embroidering". Once let it
- * runs on with nothing pressed, but a stop ends that: after the run the
- * motor has to be started by a press again. Three jobs on a real machine
- * showed it, and the third that leaving the pulse out makes no difference.
+ * runs on with nothing pressed, but a stop ends that, with or without the
+ * brake and the pulse: V5.02 rested it between two blocks with only the speed
+ * at nought, gave the speed back 654 ms later, and on a real machine it did
+ * not turn once in five times until it was started with a press.
  *
- * So the motor is not stopped between runs. It is rested, the way states
- * H'0F to H'11 of module_state_machine do it for a long jump: at the top of
- * the stroke the speed is put to nought and nothing else, MOTOR_MODE staying
- * at 1 with no brake and no pulse, and putting the speed back sets it
- * turning with nobody pressing anything.
+ * So within a run it is never stopped, except for a long jump, where the
+ * hoop needs longer than the needle is out of the cloth. There it is treated
+ * as states H'0F to H'11 of module_state_machine treat it: at the top of the
+ * stroke the speed is put to nought and nothing else, and given back as soon
+ * as the hoop can be sure to arrive in time. Why that rest should be let pass
+ * when V5.02's was not is not understood. One pin differs: V5.02 had the
+ * thread tension let go, P4 bit 1, which H'0D sees to it is not. Should the
+ * motor not turn all the same, a press is asked for and the run goes on from
+ * where it stood.
  *
  * The start is the machine's own as well. Its embroidery is not started by a
  * tap: pedal_hold_service wants the button down for half a second, and starts
@@ -63,11 +78,8 @@
  * been up for HOLD_MS, with the hoop in place, so that the motor turns at
  * once and while somebody is still pressing.
  *
- * It is stopped for good wherever a person is expected at the needle or the
- * computer has gone quiet, and after that only a press starts it: at a
- * change of thread, with the foot up, at the end, and when anything has gone
- * wrong. `log' keeps what the pins and the motor did, for whoever has to
- * find out why one would not turn.
+ * `log' keeps what the pins and the motor did, for whoever has to find out
+ * why one would not turn.
  */
 #include "app.h"
 
@@ -79,6 +91,7 @@
 #define CMD_SETSPEED  0x41
 #define CMD_STOP      0x52
 #define CMD_FINISH    0x60
+#define CMD_HALT      0x70
 
 #define RPL_DONE      0x04
 #define RPL_ACK       0x06
@@ -90,8 +103,8 @@
 #define NACK_COMMAND  0x03    /* a command byte that is not one             */
 #define NACK_PARAM    0x04    /* a parameter out of bounds                  */
 #define NACK_SHAPE    0x05    /* the commands do not fill the block exactly */
-#define NACK_ALONE    0x06    /* start or finish sharing a block            */
-#define NACK_BUSY     0x07    /* the last block is still being carried out  */
+#define NACK_ALONE    0x06    /* start, finish or halt sharing a block      */
+#define NACK_BUSY     0x07    /* there is no room for it yet                */
 
 #define STATUS_WAITING 0x00   /* the block goes on once this is seen to     */
 #define STATUS_ABORT   0x01   /* the session is over                        */
@@ -102,14 +115,16 @@
  * steps over and that no routine here or in the V1.47 or V3.01 ROM names;
  * a dump of a running V3.01 machine has power-on noise all through it.
  *
- * This is the last kilobyte of it. What lies below the gap is the buffer a
+ * This is the last kilobyte of it, and the three tables and the two bytes of
+ * xystitch_breathe come before it. What lies below the gap is the buffer a
  * sewing pattern is loaded into, H'0E0000 to H'0E1800, and nothing checks
  * the length of what goes in; the longest pattern in the V1.47, V2.08 and
  * V3.01 ROMs is 1450 bytes. The comparison cases use H'0E2000 as scratch.
  *
  * `magic' is what says app_init has been here. Until then every hook in this
  * file does nothing. From then until a block begins to arrive the two bytes
- * of it are all that is ever written, and the rest is not even set up: the
+ * of it are all that is ever written, besides the tick counting itself up and
+ * down again, and the rest is not even set up: the
  * comparison cases run in a machine that has booted, and they hold the rest
  * of the application to the original byte for byte. */
 #define XY_LISTENING 0x5859
@@ -129,10 +144,10 @@ struct xy {
 
     u8  state;
     u8  step;
-    u8  busy;                     /* a block is being carried out           */
-    u8  seq;                      /* the number of the last block taken     */
+    u8  busy;                     /* some of blk is still to be laid down   */
+    u8  roomy;                    /* what the last ack said about room      */
     u8  held;                     /* the screen and the motor are ours too  */
-    u8  quit;                     /* the menu box was pressed               */
+    u8  quit;                     /* the menu box was pressed, or `halt'    */
     u8  woken;
     u16 since;                    /* when this state was entered, in ms     */
     u16 gone;                     /* when the hoop was last set moving      */
@@ -145,29 +160,42 @@ struct xy {
     u16 hoop_w, hoop_h;           /* tenths of a millimetre                 */
 
     u8  pos, left;                /* where in blk, and commands still to do */
-    short x, y;                   /* where the needle is over               */
-    u8  speed;                    /* percent                                */
-    u8  after;                    /* and what it is once the run is sewn    */
+    short x, y;                   /* the last stitch laid down              */
+    u8  speed;                    /* percent, of the stitch being sewn      */
+    u8  pct;                      /* and of the next one to be laid down    */
     u8  still;                    /* the run is a move without a stitch     */
-    u8  count;                    /* pairs in the run                       */
-    u8  at;                       /* pairs sewn                             */
+    u8  jump;                     /* the pair planned is a long jump        */
+    u8  tension;                  /* the thread's, put aside for it         */
+    u8  starting;                 /* the shaft has not moved yet            */
     u8  key;                      /* the reverse key's walk                 */
-    u8  told;                     /* the foot has been asked for            */
+    u8  told;                     /* 1 when the foot or a press has been
+                                     asked for, 2 when trying again         */
     const char *why;
 
     volatile u8 drive;            /* the zone given to pedal_scan           */
-    u8  resting;                  /* at the top, let run, at no speed       */
+    u8  sealed;                   /* nothing more goes into the run         */
     u8  pressed;                  /* something was down when it was started */
     u8  refused;                  /* starts that came to nothing            */
     u8  tries;                    /* and of this one                        */
-    u8  from;                     /* where the shaft was when it started    */
+    u8  from;                     /* where the shaft was, when it started   */
     u8  pulses;                   /* on P6 bit 2, for the log               */
     u8  log_at, log_round;        /* the next entry; whether it has wrapped */
     volatile u8 line;             /* for how long P4 bit 5 has been up, in
                                      fours of milliseconds, up to H'FF      */
 
+    u8  loaded;                   /* and the module has it                  */
+    u8  moved;                    /* a movexy has had no stitch yet         */
+    short to_x, to_y;             /* where to                               */
+    short base_x, base_y;         /* where the run is placed                */
+    u16 count;                    /* stitches in the run                    */
+    u16 at;                       /* stitches sewn                          */
+    u16 len;                      /* bytes of it in STITCHES                */
+    u16 paces, pace_at;           /* entries in PACES, and the next one     */
+    u16 ends, end_at;             /* entries in ENDS, and the next one      */
+    u16 taken;                    /* blocks accepted since `start'          */
+    u16 finished;                 /* and carried out                        */
+
     u16 sizes[3];                 /* what KIND_SIZE held before the session */
-    u8  pace[128];                /* each pair's speed                      */
     volatile u8 rx[256];
     u8  blk[256];
     volatile u8 tx[256];
@@ -189,8 +217,22 @@ struct motor_log {
 
 typedef char log_fits[sizeof(struct motor_log) == 10 ? 1 : -1];
 
-/* bernina180sendpattern --state reads these two. */
+/* For each block of the run how many stitches have to be sewn for it to have
+ * been carried out, and the run's changes of speed. */
+struct pace { u16 at, pct; };
+
+#define ENDS       ((u16 *)0x000E2800UL)
+#define ENDS_MAX   1024
+#define PACES      ((struct pace *)0x000E2400UL)
+#define PACES_MAX  256
+
+typedef char tables_fit[ENDS_MAX * sizeof(u16) == 0x0800 &&
+                        PACES_MAX * sizeof(struct pace) == 0x0400 ? 1 : -1];
+
+/* bernina180sendpattern --state reads these. */
 typedef char xy_at_pressed[__builtin_offsetof(struct xy, pressed) == 0x3A ? 1 : -1];
+typedef char xy_at_count[__builtin_offsetof(struct xy, count) == 0x4C ? 1 : -1];
+typedef char xy_at_taken[__builtin_offsetof(struct xy, taken) == 0x5A ? 1 : -1];
 typedef char xy_at_log[__builtin_offsetof(struct xy, log_at) == 0x3F ? 1 : -1];
 
 typedef char xy_fits[sizeof(struct xy) <= 0x0400 ? 1 : -1];
@@ -198,21 +240,23 @@ typedef char xy_fits[sizeof(struct xy) <= 0x0400 ? 1 : -1];
 enum {
     ST_OFF,
     ST_WAKE, ST_SETTLE, ST_SCREEN, ST_HOME, ST_HOOP, ST_CENTRE, /* start   */
-    ST_IDLE,                        /* in session, waiting for a block     */
-    ST_NEXT,                        /* the next command of the block       */
-    ST_PLACE,                       /* the run laid down and placed        */
+    ST_IDLE,                        /* in session, laying a run down       */
+    ST_COLOUR,                      /* the same, waiting for the press that
+                                       ends a `stop'                       */
+    ST_LOAD,                        /* the run sent down and placed        */
     ST_FOOT,                        /* waiting for the presser foot        */
     ST_DOWN, ST_MOVE,               /* sewing it                           */
     ST_LAST, ST_REST,               /* the needle up, and the shaft still  */
     ST_REFUSED,                     /* the board did not let the motor run */
     ST_OVER,                        /* the module let go of                */
-    ST_COLOUR,                      /* `stop': waiting for the reverse key */
     ST_CLOSE                        /* leaving                             */
 };
 
 /* The machine's own things this works through. */
 #define MS            (XY->ms)
-#define NEEDLE        REG8(0x00FFFEC0UL)    /* 6,4,7,3,5,1,2,0 in a turn   */
+#define NEEDLE        REG8(0x00FFFEC0UL)    /* 6,4,5,1,0,2,3,7 in a turn:
+                                               up at 4, in the cloth from 1
+                                               to 2                        */
 #define FOOT_DOWN     (MACHINE_FLAGS & 0x08)
 #define KEY_DOWN      (MACHINE_FLAGS & 0x02)
 #define PRESSED       (P4DR & 0x20)         /* foot control or reverse key */
@@ -221,15 +265,23 @@ enum {
 #define SEND          REG8(0x0011F2A1UL)
 #define SEND_SUB      REG8(0x0011F2A2UL)
 #define MOVE_TIME     REG16(0x0011A662UL)
+#define TICKS_DEEP    REG8(0x000E3BFEUL)    /* kept by isr_41              */
+#define HELD_UP       REG8(0x000E3BFFUL)    /* HOLDING or a little more    */
+#define HOLDING       0x5A
 #define STITCHES      0x00104D48UL          /* message 5 sub-code 7's data */
+#define STITCHES_END  0x0010C27AUL          /* what pattern_store_clear has */
+#define MODULE_SAYS   REG8(0x00114D5CUL)    /* message 8's sub-code        */
+#define TENSION       REG8(0x00FFFED1UL)    /* of the upper thread         */
 
 #define KIND_SIZE(i)  REG16(0x00104C96UL + 0x38 * (u32)(i) + 2 * 0x1C)
                              /* the three size tables' entry for kind H'1C */
 
-#define RUN_MAX       100    /* stitches laid down at a time               */
+#define RUN_TAIL      14     /* what run_load puts behind a run            */
+#define RUN_BYTES     ((u16)(STITCHES_END - STITCHES - RUN_TAIL))
 #define STEP_MAX      120    /* the furthest sewn in one turn, 12.0 mm     */
 #define SLOW          0x1E   /* the module state machine's own slow speed  */
-#define REST_MAX      5000   /* ms between blocks before a new press       */
+#define QUIET         3000   /* ms without a block before a run with no end
+                                is sewn as it is                           */
 #define HOLD_MS       600    /* a press before it starts the motor; the
                                 machine's own sewing wants 500             */
 #define HELD          (XY->line >= HOLD_MS / 4)
@@ -257,7 +309,7 @@ static void wake(void)
     u8 *p = (u8 *)XY;
     u8 n;
 
-    for (n = 2; n < (u8)__builtin_offsetof(struct xy, pace); n++) p[n] = 0x00;
+    for (n = 2; n < (u8)__builtin_offsetof(struct xy, rx); n++) p[n] = 0x00;
     XY->magic = XY_LIVE;
 }
 
@@ -361,11 +413,27 @@ static void reply(u8 code, const u8 *body, u8 n)
     TIE_ON();
 }
 
-static void reply_seq(u8 code)
+/* Whether the next block can be taken now. Not while anything is being sewn:
+ * checking one takes longer than the needle leaves between two waits. */
+static u8 room(void)
 {
-    const u8 seq = XY->seq;
+    return (u8)(!XY->busy && !XY->sealed && XY->ends < ENDS_MAX &&
+                (XY->state == ST_IDLE || XY->state == ST_COLOUR));
+}
 
-    reply(code, &seq, 1);
+/* A received-ack or a completed-ack. The computer has at most one block on
+ * its way, so the low byte is enough to say which; of the ones carried out
+ * it is told the whole count. */
+static void reply_ack(u8 code)
+{
+    u8 body[4];
+
+    XY->roomy = room();
+    body[0] = (u8)(code == RPL_ACK ? XY->taken : XY->finished);
+    body[1] = XY->roomy;
+    body[2] = (u8)(XY->finished >> 8);
+    body[3] = (u8)XY->finished;
+    reply(code, body, 4);
 }
 
 static void reply_nack(u8 why)
@@ -373,7 +441,7 @@ static void reply_nack(u8 why)
     u8 body[2];
 
     body[0] = why;
-    body[1] = XY->seq;
+    body[1] = (u8)XY->taken;
     reply(RPL_NACK, body, 2);
 }
 
@@ -417,6 +485,41 @@ static void log_step(void)
     e->adc3   = REG8(0x0011A254UL);
     e->adc5   = REG8(0x0011A256UL);
     if (++XY->log_at == 0) XY->log_round = 1;
+}
+
+/* ---- a long message to the module ---------------------------------------
+ * While one goes out the transmit interrupt is wanted again as soon as it
+ * returns, and every millisecond another tick is left on the stack under it:
+ * see isr_41. A thread is far longer than the stack would last. So with a
+ * few of them there the message waits until they are off it, and two
+ * milliseconds more for everything that is not an interrupt. The module gives
+ * a message up after 47 ms without a byte; this comes to four or five.
+ *
+ * From the end of the transmit interrupt, and from that of each tick. The
+ * interrupt comes as soon as it is let, so the mask is left up for the tick's
+ * own RTE to lower: otherwise that tick would be the first to stay. */
+#define TICKS_MOST    6
+#define TICKS_FREE    2
+
+void xystitch_breathe(void)
+{
+    if (TICKS_DEEP < TICKS_MOST || !live() || SEND != 0x05 || SEND_SUB != 0x07 ||
+        REG8(0x0011F29EUL) != 0x01) return;
+    HELD_UP = HOLDING + TICKS_FREE;
+    __asm__ volatile("bclr #7,@0xffffb2:8" ::: "cc", "memory");
+}
+
+void xystitch_breathed(void)
+{
+    if (--TICKS_DEEP != 0 || !live() || HELD_UP == 0) return;
+    if (HELD_UP != HOLDING) {
+        HELD_UP--;
+        return;
+    }
+    __asm__ volatile("orc #0xc0,ccr" ::: "cc", "memory");
+    HELD_UP = 0;
+    if (REG8(0x0011F29EUL) == 0x01)
+        __asm__ volatile("bset #7,@0xffffb2:8" ::: "cc", "memory");
 }
 
 /* From motor_brake_pulse: too short for the tick to see. */
@@ -473,7 +576,7 @@ static u8 block_check(u8 n)
         if (at >= n) return NACK_SHAPE;
         c = p[at];
         switch (c) {
-        case CMD_START: case CMD_FINISH:
+        case CMD_START: case CMD_FINISH: case CMD_HALT:
             if (commands != 1) return NACK_ALONE;
             break;
         case CMD_STITCH: case CMD_MOVEXY: case CMD_SETSPEED: case CMD_STOP:
@@ -495,51 +598,201 @@ static u8 block_check(u8 n)
     return (u8)(at == n ? 0 : NACK_SHAPE);
 }
 
+/* ---- laying a run down -------------------------------------------------- */
+
+static void run_clear(void)
+{
+    XY->count = 0;
+    XY->at = 0;
+    XY->len = 0;
+    XY->paces = 0;
+    XY->pace_at = 0;
+    XY->still = 0;
+    XY->sealed = 0;
+    XY->loaded = 0;
+}
+
+/* The speed from the next stitch on. Nought if there is no room for it. */
+static u8 pace_put(u8 pct)
+{
+    if (XY->paces == 0 || PACES[XY->paces - 1].at != XY->count) {
+        if (XY->paces == PACES_MAX) return 0;
+        PACES[XY->paces++].at = XY->count;
+    }
+    PACES[XY->paces - 1].pct = pct;
+    XY->pct = pct;
+    return 1;
+}
+
+/* A pair put where the last one ends. One further away than can be sewn in a
+ * turn is a jump, in the module's own way of writing one: pairs with H'80
+ * H'04 in front of them and one without behind, all of it one move. Never
+ * with fewer than three in front. Fewer the module may take for a move that
+ * can be made without resting the shaft, by its own measure of long. */
+static u8 pair_put(short dx, short dy)
+{
+    const short ax = (short)(dx < 0 ? -dx : dx), ay = (short)(dy < 0 ? -dy : dy);
+    const short far = (short)(ax > ay ? ax : ay);
+    u8 parts = (u8)((far + STEP_MAX - 1) / STEP_MAX);
+    u32 to = STITCHES + XY->len;
+
+    if (parts <= 1) parts = 1;
+    else if (parts < 4) parts = 4;
+    if ((u32)XY->len + 4u * parts > RUN_BYTES) return 0;
+    XY->len = (u16)(XY->len + 4 * parts - 2);
+    for (; parts != 0; parts--) {
+        const short px = (short)(dx / (short)parts), py = (short)(dy / (short)parts);
+
+        if (parts != 1) { REG8(to++) = 0x80; REG8(to++) = 0x04; }
+        REG8(to++) = (u8)px;
+        REG8(to++) = (u8)py;
+        dx = (short)(dx - px);
+        dy = (short)(dy - py);
+    }
+    return 1;
+}
+
+/* One more stitch, or the move of a run that has none. Nought if it does not
+ * go in. */
+static u8 stitch_put(void)
+{
+    const short tx = XY->moved ? XY->to_x : XY->x;
+    const short ty = XY->moved ? XY->to_y : XY->y;
+
+    if (XY->count == 0) {
+        /* Towards nought, so the placement never leaves the hoop. */
+        XY->base_x = (short)(tx / 10 * 10);
+        XY->base_y = (short)(ty / 10 * 10);
+        (void)pace_put(XY->pct);
+        if (!pair_put((short)(tx - XY->base_x), (short)(ty - XY->base_y)))
+            return 0;
+    } else if (!pair_put((short)(tx - XY->x), (short)(ty - XY->y))) {
+        return 0;
+    }
+    XY->count++;
+    XY->x = tx;
+    XY->y = ty;
+    XY->moved = 0;
+    return 1;
+}
+
+/* [at] stitches of the run are sewn: the blocks that were waiting for no more
+ * than that are done with. One ack for all of them. */
+static void blocks_done(u16 at)
+{
+    const u16 was = XY->finished;
+
+    while (XY->end_at < XY->ends && ENDS[XY->end_at] <= at) {
+        XY->end_at++;
+        XY->finished++;
+    }
+    if (XY->end_at == XY->ends) XY->end_at = XY->ends = 0;
+    if (XY->finished != was) reply_ack(RPL_DONE);
+}
+
+/* As much of the block as can be laid down. What cannot stays where it is: a
+ * `stop' or a `finish', until everything before it is sewn, or a stitch for
+ * which there is no room in this run. */
+static void feed(void)
+{
+    if (!XY->busy || XY->sealed) return;
+
+    while (XY->left != 0) {
+        const u8 *p = &XY->blk[XY->pos];
+        u8 bytes = 1;
+
+        switch (p[0]) {
+        case CMD_SETSPEED:
+            if (!pace_put(p[1])) { XY->sealed = 1; return; }
+            bytes = 2;
+            break;
+        case CMD_MOVEXY:
+            XY->to_x = word_at(p + 1);
+            XY->to_y = word_at(p + 3);
+            XY->moved = 1;
+            bytes = 5;
+            break;
+        case CMD_STITCH:
+            if (!stitch_put()) { XY->sealed = 1; return; }
+            break;
+        default:
+            if (XY->count != 0 || XY->moved) XY->sealed = 1;
+            return;
+        }
+        XY->pos = (u8)(XY->pos + bytes);
+        XY->left--;
+    }
+    XY->busy = 0;
+    ENDS[XY->ends++] = (u16)(XY->count + XY->moved);
+    if (XY->ends == ENDS_MAX && (XY->count != 0 || XY->moved)) XY->sealed = 1;
+}
+
 /* A block is all here, or as much of it as is coming. */
 static void block_take(void)
 {
     const u8 n = XY->rx_n;
+    const u8 whole = (u8)(!XY->rx_bad && XY->rx_ready);
     u8 why, i;
 
-    if (XY->rx_bad || !XY->rx_ready) why = NACK_LINE;
-    else                             why = block_check(n);
+    /* Not looked at any further while it could not be taken anyway. */
+    if (whole && XY->rx[0] != 0 && XY->rx[2] != CMD_HALT &&
+        XY->state > ST_COLOUR) {
+        reply_nack(NACK_BUSY);
+        goto out;
+    }
+    why = whole ? block_check(n) : NACK_LINE;
 
     if (why != 0) {
         reply_nack(why);
     } else if (XY->rx[0] == 0) {
         /* No commands: "where have you got to". */
-        if (XY->session) reply_seq(XY->busy ? RPL_ACK : RPL_DONE);
-    } else if (XY->busy || (XY->state != ST_OFF && XY->state != ST_IDLE)) {
+        if (XY->session)
+            reply_ack(XY->taken != XY->finished ||
+                      (XY->state != ST_OFF && XY->state < ST_IDLE)
+                      ? RPL_ACK : RPL_DONE);
+    } else if (XY->rx[2] == CMD_HALT && XY->session) {
+        /* The abort that comes of it is the answer. */
+        if (XY->quit == 0) XY->quit = 2;
+    } else if (XY->busy || (XY->rx[2] == CMD_START
+                            ? XY->state != ST_OFF && (XY->state != ST_IDLE ||
+                                                      XY->taken != XY->finished)
+                            : XY->session && !room())) {
         reply_nack(NACK_BUSY);
     } else if (SERVICE_MODE_FLAG & 0x80) {
         reply_status(STATUS_ABORT, "The machine is in service mode");
     } else if (XY->rx[2] != CMD_START && !XY->session) {
         reply_status(STATUS_ABORT, "No session: send start first");
+    } else if (XY->rx[2] == CMD_START) {
+        XY->session = 1;
+        XY->taken = 0;
+        XY->finished = 0;
+        XY->ends  = 0;
+        XY->end_at = 0;
+        XY->busy  = 0;
+        XY->quit  = 0;
+        XY->held  = 0;
+        XY->drive = 0;
+        XY->placed = 0;
+        XY->engaged = 0;
+        XY->planned = 0;
+        XY->moved = 0;
+        XY->tries = 0;
+        XY->tension = 0;
+        XY->woken = 0;
+        XY->pct   = 50;
+        run_clear();
+        enter(ST_WAKE);
+        reply_ack(RPL_ACK);
     } else {
         for (i = 0; i < n; i++) XY->blk[i] = XY->rx[i];
         XY->left = XY->blk[0];
         XY->pos  = 2;
         XY->busy = 1;
-        if (XY->blk[2] == CMD_START) {
-            XY->session = 1;
-            XY->seq   = 0;
-            XY->quit  = 0;
-            XY->held  = 0;
-            XY->drive = 0;
-            XY->placed = 0;
-            XY->engaged = 0;
-            XY->planned = 0;
-            XY->resting = 0;
-            XY->tries = 0;
-            XY->woken = 0;
-            XY->speed = 50;
-            enter(ST_WAKE);
-        } else {
-            XY->seq++;
-            enter(ST_NEXT);
-        }
-        reply_seq(RPL_ACK);
+        XY->taken++;
+        feed();
+        reply_ack(RPL_ACK);
     }
+out:
     XY->rx_bad = 0;
     XY->rx_ready = 0;
     XY->rx_n = 0;
@@ -612,7 +865,8 @@ u8 xystitch_target(void)
  * last stitch of a run it would coast past the top. */
 u8 xystitch_floor(u8 target)
 {
-    return (u8)(XY->at == 0 && target != 0x00 && target < SLOW ? SLOW : target);
+    return (u8)((XY->at == 0 || XY->starting) &&
+                target != 0x00 && target < SLOW ? SLOW : target);
 }
 
 /* A pass of the motor's own service now rather than when the machine next
@@ -630,21 +884,11 @@ static void motor_pass(void)
 static void motor_start(void)
 {
     XY->pressed = 1;
-    XY->resting = 0;
+    XY->starting = 1;
     XY->from = NEEDLE;
     SPEED_FLAGS &= (u8)~0x40;
     SPEED_LIMIT = SLOW;
     XY->drive = 0x04;
-    motor_pass();
-}
-
-/* Set turning again after a rest. */
-static void motor_resume(void)
-{
-    XY->pressed = (u8)(PRESSED != 0);
-    XY->resting = 0;
-    XY->from = NEEDLE;
-    SPEED_LIMIT = SLOW;
     motor_pass();
 }
 
@@ -654,7 +898,7 @@ static void motor_resume(void)
 static void motor_drop(void)
 {
     XY->drive = 0x00;
-    XY->resting = 0;
+    XY->starting = 0;
     PEDAL_MODE = 0x00;
     if (MOTOR_STILL) return;
     P4DR |= 0x01;
@@ -665,7 +909,6 @@ static void motor_drop(void)
 
 static void motor_stop(void)
 {
-    if (XY->resting) { motor_drop(); return; }
     XY->drive = 0x00;
     if (XY->held && !MOTOR_STILL) {
         SPEED_FLAGS |= 0x40;
@@ -731,7 +974,8 @@ static u8 run_drop(void)
 }
 
 /* The next pair planned. The answer is message 8, with how long the move
- * will take; H'1FFF is what is left there if none came. */
+ * will take and, as its sub-code, what kind it is: four is a long jump.
+ * H'1FFF is what is left there if none came. */
 static u8 plan(void)
 {
     if (!line_clear()) return 0;
@@ -740,6 +984,7 @@ static u8 plan(void)
     link_delay(0x0008);
     if (MOVE_TIME == 0x1FFF) return 0;
     XY->planned = 1;
+    XY->jump = (u8)(MODULE_SAYS == 0x04);
     return 1;
 }
 
@@ -757,12 +1002,12 @@ static u8 move_now(void)
  * sum, which gives a turn in milliseconds as 2.1 times the move and H'33
  * over, and the limit as 15000 over that.
  *
- * One thing is added. The hoop is sent off at code 3 and the needle is down
- * again at code 2, three eighths of a turn later, and for a long move at
- * full speed the original's sum comes out a little short of that: the
- * needle goes in with the hoop still running. A design off a card seldom has
- * stitches that long; a computer may send nothing else. So a turn is never
- * let be shorter than the move, and the message that starts it, need. */
+ * One thing is added. A turn is never let be shorter than 8/3 of the move
+ * and the message that starts it. That was put in when the needle was taken
+ * to go in 3/8 of a turn after the hoop is sent off; a real machine's log has
+ * it nearer 5/8, so it is more than is needed and costs some speed. It has
+ * been left, because it is what that machine has sewn well with.
+ */
 static u8 limit_for_move(void)
 {
     const float base = (float)(u32)REG8(0x00114DBFUL);
@@ -804,30 +1049,30 @@ static void show_colour(u8 n, u8 of)
 
 /* ---- the work ---------------------------------------------------------- */
 
-static void done(void)
+/* `start' carried out. */
+static void started(void)
 {
-    XY->busy = 0;
-    if (XY->blk[2] == CMD_START) {
-        u8 body[6];
+    u8 body[6];
 
-        body[0] = XY->seq;
-        body[1] = XY->hoop;
-        body[2] = (u8)(XY->hoop_w >> 8);
-        body[3] = (u8)XY->hoop_w;
-        body[4] = (u8)(XY->hoop_h >> 8);
-        body[5] = (u8)XY->hoop_h;
-        reply(RPL_DONE, body, 6);
-    } else {
-        reply_seq(RPL_DONE);
-    }
+    body[0] = 0x00;
+    body[1] = XY->hoop;
+    body[2] = (u8)(XY->hoop_w >> 8);
+    body[3] = (u8)XY->hoop_w;
+    body[4] = (u8)(XY->hoop_h >> 8);
+    body[5] = (u8)XY->hoop_h;
+    reply(RPL_DONE, body, 6);
+    XY->roomy = 1;
     enter(ST_IDLE);
 }
+
+static void jump_hold(void);
 
 /* The session ended by this side. The motor is let run down first, so the
  * computer hears about it once nothing is moving. */
 static void abort_with(const char *why)
 {
     motor_stop();
+    jump_hold();
     XY->why = why;
     enter(ST_CLOSE);
 }
@@ -835,68 +1080,14 @@ static void abort_with(const char *why)
 static const char NO_ANSWER[] = "The embroidery module stopped answering";
 static const char NO_MODULE[] = "The embroidery module is not attached";
 
-/* The next commands turned into a run: the hoop placed near the first
- * target, and the stitches up to the next thing that has to wait. */
-static void run_build(void)
+/* The run on its way to the module, which then has all of it. */
+static void run_load(void)
 {
-    u32 to = STITCHES;
-    short bx = 0, by = 0;
-    u8 n = 0;
-
-    XY->still = 0;
-    while (XY->left != 0 && n < RUN_MAX) {
-        const u8 *p = &XY->blk[XY->pos];
-        short tx = XY->x, ty = XY->y;
-        u8 used = 1, bytes = 1, sewn = 1;
-        short dx, dy;
-
-        if (p[0] == CMD_SETSPEED) {
-            /* Inside a run it only changes the pace; before one,
-             * ST_NEXT has already had it. */
-            XY->speed = p[1];
-            XY->pos = (u8)(XY->pos + 2);
-            XY->left--;
-            continue;
-        }
-        if (p[0] == CMD_MOVEXY) {
-            tx = word_at(p + 1);
-            ty = word_at(p + 3);
-            bytes = 5;
-            if (XY->left > 1 && p[5] == CMD_STITCH) { used = 2; bytes = 6; }
-            else                                    sewn = 0;
-        } else if (p[0] != CMD_STITCH) {
-            break;
-        }
-        if (n != 0 && !sewn) break;
-
-        if (n == 0) {
-            /* Towards nought, so the placement never leaves the hoop. */
-            bx = (short)(tx / 10 * 10);
-            by = (short)(ty / 10 * 10);
-            dx = (short)(tx - bx);
-            dy = (short)(ty - by);
-        } else {
-            dx = (short)(tx - XY->x);
-            dy = (short)(ty - XY->y);
-            if (dx > STEP_MAX || dx < -STEP_MAX ||
-                dy > STEP_MAX || dy < -STEP_MAX) break;
-        }
-        REG8(to) = (u8)dx;
-        REG8(to + 1) = (u8)dy;
-        to += 2;
-        XY->pace[n++] = XY->speed;
-        XY->x = tx;
-        XY->y = ty;
-        XY->pos = (u8)(XY->pos + bytes);
-        XY->left = (u8)(XY->left - used);
-        if (!sewn) { XY->still = 1; break; }
-    }
-    XY->count = n;
-    XY->at = 0;
-    XY->after = XY->speed;
+    u32 to = STITCHES + XY->len;
+    u8 n;
 
     /* The module looks four pairs ahead and crawls when it can see the end.
-     * The end of a run is not the end of a design, so it is kept out of
+     * The end of a run may not be the end of a design, so it is kept out of
      * sight behind pairs that are never reached; slowing for the last
      * stitch is done from here. */
     for (n = 0; n < 6; n++) {
@@ -906,8 +1097,12 @@ static void run_build(void)
     REG8(to++) = 0x80;
     REG8(to++) = 0x81;
     REG32(0x0011F53AUL) = to - STITCHES;
-
-    place_send(bx, by);
+    SEND = 0x05;
+    SEND_SUB = 0x07;
+    REG8(0x0011F2B2UL) = 0x00;
+    link_send_start();
+    XY->loaded = 1;
+    XY->since = MS;
 }
 
 /* Bringing the machine to the sewing panel with the hoop found and centred.
@@ -1035,29 +1230,31 @@ static u8 start_step(void)
         }
         XY->x = 0;
         XY->y = 0;
-        done();
+        started();
         return 1;
     }
 }
 
-static void place_step(void)
+/* A run taken from where it was laid down to where the shaft can turn: 30,000
+ * bytes are some twelve seconds on the link. */
+static void load_step(void)
 {
-    if (XY->step < 3 ? !module_link_quiet() : !line_clear()) {
-        if (waited() > 20000u) abort_with(NO_ANSWER);
+    if (XY->step < 4 ? !module_link_quiet() : !line_clear()) {
+        if (waited() > 30000u) abort_with(NO_ANSWER);
         return;
     }
     XY->since = MS;
     switch (XY->step) {
     case 0:
-        ask(0x0011A614UL, 0x02);
+        if (!XY->loaded) run_load();
         break;
     case 1:
-        SEND = 0x05;
-        SEND_SUB = 0x07;
-        REG8(0x0011F2B2UL) = 0x00;
-        link_send_start();
+        place_send(XY->base_x, XY->base_y);
         break;
     case 2:
+        ask(0x0011A614UL, 0x02);
+        break;
+    case 3:
         XY->engaged = 1;
         if (!plan() || !move_now()) { abort_with(NO_ANSWER); return; }
         break;
@@ -1095,8 +1292,14 @@ static void ask_for(const char *what)
     reply_status(STATUS_WAITING, what);
 }
 
-/* The pair is laid down and the hoop is in place. A motor that is resting is
- * set turning, and otherwise one is started on a press. `key' is nought
+/* The speed for the stitch about to be sewn. */
+static void pace_take(void)
+{
+    while (XY->pace_at < XY->paces && PACES[XY->pace_at].at <= XY->at)
+        XY->speed = (u8)PACES[XY->pace_at++].pct;
+}
+
+/* The hoop is in place, and the motor is started on a press. `key' is nought
  * until whatever is pressed has been let go: a button held while the foot
  * comes down does not count. */
 static void foot_step(void)
@@ -1111,31 +1314,33 @@ static void foot_step(void)
         XY->since = MS;
         return;
     }
-    if (XY->resting) {
-        motor_resume();
-    } else {
-        if (!PRESSED) {
-            XY->key = 1;
-            if (XY->told == 0)
-                ask_for("Hold the reverse button until it sews");
-            return;
-        }
-        if (XY->told == 0) XY->key = 1;
-        if (XY->key == 0 || !HELD || !MOTOR_STILL) return;
-        motor_start();
+    if (!PRESSED) {
+        XY->key = 1;
+        MACHINE_FLAGS |= 0x20;
+        if (XY->told != 1)
+            ask_for("Hold the reverse button until it sews");
+        return;
     }
+    if (XY->told == 0) XY->key = 1;
+    if (XY->key == 0) return;
+    /* The thread is held before the motor is started and not after: P4 bit 1
+     * is the pin that was up each time the board did not let it run on. */
     MACHINE_FLAGS &= (u8)~0x20;
+    if (!HELD || !MOTOR_STILL || (P4DR & 0x02)) return;
+    pace_take();
+    motor_start();
     XY->told = 0;
-    XY->speed = XY->pace[0];
     enter(ST_DOWN);
 }
 
-/* The shaft has not moved since it was started. While something is pressed
- * the start is made again, from the beginning, and again.
- * With nothing pressed a press is asked for. Nought while there is time. */
+/* The shaft has not moved since it was started, or since it was let turn
+ * again after a long jump. While something is pressed the start is made
+ * again, from the beginning, and again. With nothing pressed a press is
+ * asked for. Nought while there is time. */
 static u8 start_failed(void)
 {
-    if (XY->at != 0 || NEEDLE != XY->from) { XY->tries = 0; return 0; }
+    if (!XY->starting) return 0;
+    if (NEEDLE != XY->from) { XY->starting = 0; XY->tries = 0; return 0; }
     if (waited() < 1000) return 0;
     motor_drop();
     if (XY->pressed && ++XY->tries >= 10) {
@@ -1147,9 +1352,48 @@ static u8 start_failed(void)
     return 1;
 }
 
+/* The upper thread let run, as state H'0D does for a long jump, and held
+ * again. */
+static void jump_slack(void)
+{
+    if (XY->tension == 0) XY->tension = TENSION;
+    TENSION = 0x28;
+}
+
+static void jump_hold(void)
+{
+    if (XY->tension != 0) TENSION = XY->tension;
+    XY->tension = 0;
+}
+
+/* States H'10 and H'11: the needle kept up until a hoop on its way over a
+ * long jump is nearly there. They wait for the whole of the move over again,
+ * which was begun at H'03. This counts from there, and takes off something
+ * for the shaft to get from the top to the cloth: on a real machine at this
+ * speed that is twice what is taken and more. */
+static void jump_rest(void)
+{
+    const u16 need = (u16)(XY->takes + 26 - 80);
+
+    if (!needle_wait(0x04, 1)) return;
+    if (XY->takes > 54 && (u16)(MS - XY->gone) < need) {
+        SPEED_LIMIT = 0x00;
+        motor_pass();
+        while ((u16)(MS - XY->gone) < need) link_delay(0x0001);
+        SPEED_LIMIT = SLOW;
+        XY->pressed = (u8)(PRESSED != 0);
+        XY->from = NEEDLE;
+        XY->starting = 1;
+        jump_hold();
+        motor_pass();
+    }
+    jump_hold();
+}
+
 /* The shaft turning. One pair is already under the needle when it starts;
  * each turn plans the next as the needle goes down and moves as it comes
- * clear, the two places module_state_0D and 0E do it. */
+ * clear, the two places module_state_0D and 0E do it; for a long jump, 0D
+ * and 0F. */
 static void sew_step(void)
 {
     const u8 want = (REG8(0x0057FF80UL) < 0xB4) ? 0x07 : 0x03;
@@ -1184,8 +1428,10 @@ static void sew_step(void)
             }
         }
         if (!plan()) { abort_with(NO_ANSWER); return; }
-        XY->speed = XY->pace[XY->at];
-        SPEED_LIMIT = (XY->at + 1 >= XY->count) ? SLOW : limit_for_move();
+        if (XY->jump) jump_slack();
+        pace_take();
+        SPEED_LIMIT = (XY->jump || XY->at + 1 >= XY->count)
+                      ? SLOW : limit_for_move();
         enter(ST_MOVE);
     }
 
@@ -1194,16 +1440,21 @@ static void sew_step(void)
      * on the loop is kept, because the needle coming clear is not to be
      * missed. module_state_0E lets go in the same place. */
     if (NEEDLE <= 0x02) {
+        blocks_done(XY->at);
         if (waited() > 6000) abort_with("The motor did not turn");
         return;
     }
 
     if (!needle_wait(want, 1)) return;
     if (!move_now()) { abort_with(NO_ANSWER); return; }
+    if (XY->jump) {
+        jump_rest();
+        if (XY->state != ST_MOVE) return;
+    }
     enter(ST_DOWN);
 }
 
-/* The last stitch is in: up to the top and rest there. The shaft runs on a
+/* The last stitch is in: up to the top and stopped there. The shaft runs on a
  * little with the speed gone; should it run as far as the cloth, it is taken
  * round once more. */
 static void rest_step(void)
@@ -1233,20 +1484,87 @@ static void rest_step(void)
         return;
     }
     XY->tries = 0;
-    XY->resting = 1;
+    motor_drop();
     enter(ST_OVER);
+}
+
+/* What is sewn is done with, and what could not go in with it begins the
+ * next run. Blocks left over are waiting for a move that had no stitch. */
+static void run_done(void)
+{
+    const u16 sewn = XY->count;
+    u16 i;
+
+    run_over();
+    run_clear();
+    enter(ST_IDLE);
+    for (i = XY->end_at; i < XY->ends; i++)
+        ENDS[i] = (u16)(ENDS[i] <= sewn ? 0 : 1);
+    blocks_done(0);
 }
 
 /* On the press and not on the letting go. The hoop goes to the first stitch
  * while the button is still down, and foot_step starts the motor. */
 static void colour_step(void)
 {
+    feed();
     if (!KEY_DOWN) {
         XY->key = 1;
         XY->since = MS;
     } else if (XY->key == 1 && waited() > 50) {
-        enter(ST_NEXT);
+        enter(ST_IDLE);
+        return;
     }
+    /* The time is put to use: the thread about to be sewn goes down to the
+     * module. Nothing moves for that. */
+    if (XY->sealed && XY->count != 0 && !XY->loaded && module_link_quiet())
+        run_load();
+}
+
+/* Nothing on its way. What has come is laid down, and once there is something
+ * that has to wait for it, or the computer has gone quiet, it is sewn. */
+static void idle_step(void)
+{
+    feed();
+    if (XY->count == 0 && !XY->moved) {
+        blocks_done(0);
+        if (!XY->busy) return;
+        if (XY->blk[XY->pos] == CMD_FINISH) {
+            XY->why = 0;
+            XY->busy = 0;
+            XY->finished++;
+            reply_ack(RPL_DONE);
+            motor_stop();
+            enter(ST_CLOSE);
+        } else {                                            /* `stop' */
+            show_colour(XY->blk[XY->pos + 1], XY->blk[XY->pos + 2]);
+            XY->pos = (u8)(XY->pos + 3);
+            XY->left--;
+            XY->key = 0;
+            motor_stop();
+            message_beep(0x0008);
+            reply_status(STATUS_WAITING,
+                         "Change the thread, then hold the reverse button until it sews");
+            enter(ST_COLOUR);
+        }
+        return;
+    }
+    if (!XY->sealed) {
+        if (XY->busy || XY->rx_n != 0) return;
+        {
+            const u16 last = XY->rx_at;
+
+            if ((u16)(MS - last) < QUIET) return;
+        }
+        XY->sealed = 1;
+    }
+    if (XY->count == 0) {
+        (void)stitch_put();
+        XY->still = 1;
+    } else {
+        MACHINE_FLAGS |= 0x20;
+    }
+    enter(ST_LOAD);
 }
 
 /* One pass, from embroidery_service. One when the rest of that routine is to
@@ -1257,23 +1575,30 @@ u8 xystitch_step(void)
 
     if (!live() || XY->state == ST_OFF) return 0;
 
+    /* Called from the main loop and nowhere else, so there is no tick on the
+     * stack. Nothing has set these up before a session. */
+    TICKS_DEEP = 0;
+    if (XY->state == ST_WAKE) HELD_UP = 0;
+
     if (XY->state > ST_SCREEN && XY->state != ST_CLOSE) {
         if (MODULE_STATE != 0x04)                abort_with(NO_MODULE);
         else if (REG8(0x0011A169UL) != 0x23)     abort_with("Stopped at the machine");
         else if (XY->quit) {
-            /* Not between a plan and its move, where the needle may be in
-             * the cloth: the run ends on this stitch first. */
-            if (XY->state == ST_DOWN && XY->at != 0) {
+            /* Not with the needle on its way to the cloth or in it: the
+             * stitch being made is the last of the run. */
+            if (XY->state == ST_DOWN && !XY->starting) {
                 SPEED_LIMIT = SLOW;
-                enter(ST_LAST);
-            }
-            else if (XY->state != ST_LAST && XY->state != ST_REST)
-                abort_with("Stopped at the machine");
+                XY->count = (u16)(XY->at + 1);
+            } else if (XY->state != ST_MOVE && XY->state != ST_LAST &&
+                       XY->state != ST_REST)
+                abort_with(XY->quit == 1 ? "Stopped at the machine"
+                                         : "Stopped by the computer");
         }
     }
 
-    /* A hand may be on its way to the needle. */
-    if (XY->resting && !FOOT_DOWN) motor_stop();
+    /* The computer is told when there is room again, if an ack has had to
+     * say there was none. */
+    if (XY->roomy == 0 && room()) reply_ack(RPL_ACK);
 
     switch (XY->state) {
     case ST_WAKE: case ST_SETTLE: case ST_SCREEN:
@@ -1281,48 +1606,15 @@ u8 xystitch_step(void)
         return start_step();
 
     case ST_IDLE:
-        if (XY->resting && waited() > REST_MAX) motor_stop();
+        idle_step();
         return 1;
 
-    case ST_NEXT:
-        if (XY->left == 0) { done(); return 1; }
-        switch (XY->blk[XY->pos]) {
-        case CMD_SETSPEED:
-            XY->speed = XY->blk[XY->pos + 1];
-            XY->pos = (u8)(XY->pos + 2);
-            XY->left--;
-            return 1;
-        case CMD_STOP:
-            show_colour(XY->blk[XY->pos + 1], XY->blk[XY->pos + 2]);
-            XY->pos = (u8)(XY->pos + 3);
-            XY->left--;
-            XY->key = 0;
-            motor_stop();
-            message_beep(0x0008);
-            reply_status(STATUS_WAITING,
-                         "Change the thread, then hold the reverse button until it sews");
-            enter(ST_COLOUR);
-            return 1;
-        case CMD_FINISH:
-            XY->why = 0;
-            XY->busy = 0;
-            motor_stop();
-            reply_seq(RPL_DONE);
-            enter(ST_CLOSE);
-            return 1;
-        default:
-            if (!module_link_quiet()) {
-                if (waited() > 5000) abort_with(NO_ANSWER);
-                return 1;
-            }
-            if (!XY->still) MACHINE_FLAGS |= 0x20;
-            run_build();
-            enter(ST_PLACE);
-            return 1;
-        }
+    case ST_COLOUR:
+        colour_step();
+        return 1;
 
-    case ST_PLACE:
-        place_step();
+    case ST_LOAD:
+        load_step();
         return 1;
 
     case ST_FOOT: case ST_DOWN: case ST_MOVE:
@@ -1341,7 +1633,7 @@ u8 xystitch_step(void)
                     ? "The motor stopped: hold the reverse button until it sews"
                     : "Press the foot control and keep it down while it sews");
             else
-                XY->told = 1;
+                XY->told = 2;       /* nothing to say unless it is let go of */
             enter(ST_FOOT);
         } else if (waited() > 6000) {
             abort_with("The motor did not turn");
@@ -1350,16 +1642,10 @@ u8 xystitch_step(void)
 
     case ST_OVER:
         if (line_clear()) {
-            run_over();
-            XY->speed = XY->after;
-            enter(ST_NEXT);
+            run_done();
         } else if (waited() > 1000) {
             abort_with(NO_ANSWER);
         }
-        return 1;
-
-    case ST_COLOUR:
-        colour_step();
         return 1;
 
     case ST_CLOSE:
@@ -1399,5 +1685,5 @@ u8 xystitch_step(void)
  * the rest, which work on a design this is not sewing, do nothing. */
 void xystitch_press(u16 box)
 {
-    if (box == 0x0001) XY->quit = 1;
+    if (box == 0x0001 && XY->quit == 0) XY->quit = 1;
 }

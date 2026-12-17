@@ -28,8 +28,11 @@ a hoop fitted, and its PC port connected to this computer.
 The design is centred in the hoop. For every thread the machine shows "n of
 m" in its colour box and waits: change the thread, lower the presser foot,
 then hold the machine's reverse button down until it sews. The motor can only
-be started with it down; after that it runs by itself until the next thread. "menu" on the machine's screen stops the job. Ctrl-C here
-stops it too, once the block being sewn is finished.
+be started with it down; after that it runs by itself until the next thread.
+"menu" on the machine's screen stops the job, and so does Ctrl-C here.
+
+That needs the V5.03 application. V5.02 sews 41 stitches at a time, and asks
+for the button again before each 41.
 
 The protocol is described in applicationv5/xystitch_protocol.md. Nothing
 outside Python's own library is needed.
@@ -63,6 +66,7 @@ CMD_MOVEXY = 0x34
 CMD_SETSPEED = 0x41
 CMD_STOP = 0x52
 CMD_FINISH = 0x60
+CMD_HALT = 0x70
 
 RPL_DONE = 0x04
 RPL_ACK = 0x06
@@ -77,7 +81,7 @@ NACK_REASONS = {
     3: "unknown command",
     4: "parameter out of bounds",
     5: "commands do not fit the block length",
-    6: "start or finish was not alone in its block",
+    6: "start, finish or halt was not alone in its block",
     7: "still busy with the last block",
 }
 
@@ -431,9 +435,16 @@ def default_port():
 # ---- the link ---------------------------------------------------------------
 
 class Link(object):
-    """Blocks out, replies in, one block at a time."""
+    """Blocks out, replies in.
+
+    At most one block is on its way at a time, but the machine can have many
+    that it has not sewn yet: each ack says whether it will take another. The
+    V5.02 application's do not, and it gets the next block when it has sewn
+    the last.
+    """
 
     ACK_TIMEOUT = 2.0       # a received-ack is due well inside this
+    STRAGGLER = 0.5         # for an answer overtaken by one about an old block
     ASK_EVERY = 5.0         # how long to wait for a done before asking
     TRIES = 5
     BUSY_AGAIN = 0.5        # between tries while the machine is busy
@@ -444,11 +455,14 @@ class Link(object):
         self.trace = trace
         self.on_wait = on_wait or (lambda text: None)
         self.pending = b""
-        self.seq = None         # the number of the last block carried out
+        self.taken = None       # blocks the machine has accepted after start
+        self.finished = 0       # and those it has carried out
+        self.room = False       # whether it will take another
+        self.flow = False       # it is one that says so
+        self.on_done = lambda finished: None
         self.in_session = False
         self.strays = b""       # what came in that was not a reply
-        self.early = None       # a done that came before it was waited for
-        self.last_body = b""
+        self.hoop = None        # what start's done said about it
         self.heard = False      # the machine is known to have the last block
 
     def _note(self, arrow, data):
@@ -500,24 +514,52 @@ class Link(object):
             raise Aborted(text)
         self.on_wait(text)
 
-    def run(self, commands):
-        """Send a block and wait until the machine has carried it out.
+    def _ack(self, code, body):
+        """What a received-ack or a done says, besides which block it is for."""
+        was = self.finished
+        if code == RPL_DONE and len(body) == 6:         # start's
+            self.hoop = struct.unpack_from(">HH", body, 2)
+            self.room = True
+        elif len(body) >= 4:
+            self.flow = True
+            self.room = body[1] != 0
+            count = struct.unpack_from(">H", body, 2)[0]
+            # Never back, whatever order two of them were made in.
+            if self.taken is not None:
+                ahead = (count - self.finished) & 0xFFFF
+                if ahead <= self.taken - self.finished:
+                    self.finished += ahead
+        else:
+            self.room = code == RPL_DONE
+            if code == RPL_DONE and self.taken is not None and \
+                    body[:1] == bytes((self.taken & 0xFF,)):
+                self.finished = self.taken
+        if self.finished != was:
+            self.on_done(self.finished)
 
-        Returns what came with the done reply after the block number.
-        """
-        self.run_block(make_block(commands))
-        return self.last_body
+    def put(self, block):
+        """Send a block as soon as there is room for it. Comes back once the
+        machine has it, which is not to say that it has been sewn."""
+        self._until(lambda: self.room)
+        number = self.taken + 1
+        self._deliver(block, number, False)
 
-    def run_block(self, block):
-        starting = block[2] == CMD_START
-        # The number this block will have: start is always block 0.
-        seq = 0 if starting or self.seq is None else (self.seq + 1) & 0xFF
-        self.heard = False
-        self._deliver(block, seq, starting)
-        self.heard = True
-        self.seq = seq
+    def start(self):
+        """Begin a session. Returns the hoop's width and height, in tenths, or
+        None if the done that has them was lost."""
+        self.hoop = None
+        self.finished = 0
+        self.taken = None
+        self._deliver(make_block([bytes((CMD_START,))]), 0, True)
         self.in_session = True
-        self._finished(seq)
+        self.done = self.hoop is not None
+        self._until(lambda: self.done)
+        self.room = True
+        return self.hoop
+
+    def drain(self):
+        """Wait until everything the machine has is sewn."""
+        self._until(lambda: self.finished == self.taken)
 
     def finish(self):
         """End the session, and take a lost answer for a yes.
@@ -527,9 +569,14 @@ class Link(object):
         is not answered, and a second `finish' is told there is no session.
         Both of those mean that the first one worked.
         """
+        self._until(lambda: self.room)
         tries, self.TRIES = self.TRIES, 2
+        self.heard = False
         try:
-            self.run([bytes((CMD_FINISH,))])
+            self._deliver(make_block([bytes((CMD_FINISH,))]), self.taken + 1,
+                          False)
+            self.heard = True
+            self.drain()
         except Aborted as e:
             if "No session" not in str(e):
                 raise
@@ -540,8 +587,33 @@ class Link(object):
             self.TRIES = tries
             self.in_session = False
 
-    def _deliver(self, block, seq, starting):
+    def halt(self):
+        """End the session now, whatever is still to be sewn. The machine
+        finishes the stitch it is making and says that it has stopped."""
+        block = make_block([bytes((CMD_HALT,))])
+        for _ in range(self.TRIES):
+            self._send(block)
+            deadline = time.monotonic() + self.ACK_TIMEOUT
+            while True:
+                frame = self.receive(deadline - time.monotonic())
+                if frame is None:
+                    break
+                code, body = frame
+                if code == RPL_STATUS and body[:1] == bytes((STATUS_ABORT,)):
+                    self.in_session = False
+                    return
+                # What was sewn up to the end still counts.
+                if code in (RPL_ACK, RPL_DONE):
+                    self._ack(code, body)
+        raise NoReply("the machine has stopped answering")
+
+    def _deliver(self, block, number, starting):
         """Until the machine is known to have the block."""
+        seq = number & 0xFF
+
+        def arrived():
+            self.taken = number
+
         last = None
         tries = 0
         patience = time.monotonic() + self.BUSY_TIMEOUT
@@ -549,7 +621,7 @@ class Link(object):
             tries += 1
             self._send(block)
             deadline = time.monotonic() + self.ACK_TIMEOUT
-            asked = busy = False
+            asked = busy = behind = False
             while True:
                 frame = self.receive(deadline - time.monotonic())
                 if frame is None:
@@ -569,7 +641,7 @@ class Link(object):
                     if last != NACK_BUSY:
                         break
                     if not starting and body[1:2] == bytes((seq,)):
-                        return              # it has it; the ack was lost
+                        return arrived()    # it has it; the ack was lost
                     # It is tidying up after the last job, for some seconds,
                     # or on an earlier copy of this very `start', which says
                     # so by being done. Neither is a failed try.
@@ -578,23 +650,26 @@ class Link(object):
                         busy = True
                     deadline = time.monotonic() + self.BUSY_AGAIN
                 elif body[:1] == bytes((seq,)):
-                    if code == RPL_DONE:
-                        self.early = body
+                    arrived()
+                    self._ack(code, body)
                     return
-                elif asked:
-                    break                   # it is still on the one before
+                else:
+                    self._ack(code, body)
+                    if asked and not behind:
+                        # It does not have it -- unless this is only about an
+                        # earlier block that was sewn just now, and what was
+                        # asked is still to be answered.
+                        behind = True
+                        deadline = time.monotonic() + self.STRAGGLER
         if last is not None:
             raise ToolError("the machine keeps refusing a block: %s"
                             % NACK_REASONS.get(last, "reason %d" % last))
         raise NoReply("no answer from the machine")
 
-    def _finished(self, seq):
+    def _until(self, ready):
+        """Listen until [ready], asking now and then for a sign of life."""
         silent = 0
-        while True:
-            if self.early is not None:
-                body, self.early = self.early, None
-                self.last_body = body[1:]
-                return
+        while not ready():
             frame = self.receive(self.ASK_EVERY)
             if frame is None:
                 silent += 1
@@ -606,14 +681,15 @@ class Link(object):
             code, body = frame
             if code == RPL_STATUS:
                 self._status(body)
-            elif code == RPL_DONE and body[:1] == bytes((seq,)):
-                self.early = body
+            elif code in (RPL_ACK, RPL_DONE):
+                self._ack(code, body)
+                if code == RPL_DONE:
+                    self.done = True
 
     def settle(self):
         """After an interrupt: until the machine has nothing left to do, and
         with the block number put right by what it says."""
         self.pending = b""
-        self.early = None
         while True:
             self._send(make_block([]))
             frame = self.receive(self.ACK_TIMEOUT)
@@ -624,7 +700,12 @@ class Link(object):
                 if code == RPL_STATUS:
                     self._status(body)
                 elif code == RPL_DONE:
-                    self.seq = body[0]
+                    # The last one, or the one after it if that was cut off
+                    # before it was known to have arrived.
+                    self.taken += (body[0] - self.taken) & 0xFF
+                    self.finished = self.taken
+                    self.on_done(self.finished)
+                    self.room = True
                     return
                 frame = self.receive(0.5)
 
@@ -755,13 +836,19 @@ def show_state(peek, out=say):
     if word(xy) not in XY_MAGIC:
         out("The application has no xystitch protocol.")
     else:
-        out("Last job: hoop %s; block %d; module woken %d; hoop placed %d; "
+        if text(0x200100, 12) == "NMMV05.02":
+            blocks, run = "block %d" % byte(xy + 0x11), (byte(xy + 0x2E),
+                                                         byte(xy + 0x2D))
+        else:
+            blocks = "%d of %d blocks carried out" % (word(xy + 0x5C),
+                                                      word(xy + 0x5A))
+            run = word(xy + 0x4E), word(xy + 0x4C)
+        out("Last job: hoop %s; %s; module woken %d; hoop placed %d; "
             "%d of a run of %d sewn"
             % ("%d, %s x %s mm" % (byte(xy + 0x1C), mm(word(xy + 0x20)),
                                    mm(word(xy + 0x22)))
                if byte(xy + 0x1C) else "not found",
-               byte(xy + 0x11), byte(xy + 0x14), byte(xy + 0x1F),
-               byte(xy + 0x2E), byte(xy + 0x2D)))
+               blocks, byte(xy + 0x14), byte(xy + 0x1F), run[0], run[1]))
         out("Motor: started %s the button or the foot control down; "
             "%d start(s) came to nothing"
             % ("with" if byte(xy + 0x3A) else "without", byte(xy + 0x3B)))
@@ -794,7 +881,7 @@ def mm(tenths):
 def start(link):
     """Begin a session. Returns the hoop's width and height, in tenths."""
     try:
-        body = link.run([bytes((CMD_START,))])
+        return link.start()
     except NoReply:
         if b"Q" in link.strays:
             raise ToolError(
@@ -803,11 +890,6 @@ def start(link):
         raise ToolError(
             "no answer from the machine. Is it switched on, is this the right "
             "port, and was it left at another rate (--baud)?")
-    if len(body) < 5:
-        # The done reply was lost and this is the answer to an enquiry, which
-        # has no hoop in it.
-        return None
-    return struct.unpack_from(">HH", body, 1)
 
 
 def check_fit(pattern, hoop):
@@ -826,8 +908,10 @@ class Progress(object):
         self.sewn = 0
         self.live = sys.stderr.isatty()
 
-    def add(self, n):
-        self.sewn += n
+    def at(self, sewn):
+        if sewn == self.sewn:
+            return
+        self.sewn = sewn
         text = "%d of %d stitches" % (self.sewn, self.total)
         if self.live:
             sys.stderr.write("\r  %s " % text)
@@ -851,16 +935,22 @@ def sew(link, pattern, speed):
         if hoop:
             say("Hoop: %s x %s mm" % (mm(hoop[0]), mm(hoop[1])))
             check_fit(pattern, hoop)
+        # How many stitches are sewn once so many blocks are carried out.
+        sewn = [0]
+        link.on_done = lambda finished: progress.at(
+            sewn[min(finished, len(sewn) - 1)])
         first = [cmd_setspeed(speed)]
         for n, thread in enumerate(pattern.threads):
-            progress.line("Thread %d of %d" % (n + 1, len(pattern.threads)))
-            link.run([cmd_stop(n + 1, len(pattern.threads))])
+            sewn.append(sewn[-1])
+            link.put(make_block([cmd_stop(n + 1, len(pattern.threads))]))
             for block, count in thread_blocks(thread, first):
-                link.run_block(block)
-                progress.add(count)
+                sewn.append(sewn[-1] + count)
+                link.put(block)
             first = []
+        link.finish()
     except KeyboardInterrupt:
-        progress.line("Stopping. If the machine is waiting for a button, press "
+        progress.line("Stopping." if link.flow else
+                      "Stopping. If the machine is waiting for a button, press "
                       "\"menu\" on its screen.")
         _leave(link, settle=True)
         raise ToolError("stopped after %d of %d stitches"
@@ -870,7 +960,6 @@ def sew(link, pattern, speed):
     except ToolError:
         _leave(link)
         raise
-    link.finish()
     progress.line("Finished: %d stitches, %d thread%s"
                   % (pattern.stitches, len(pattern.threads),
                      "" if len(pattern.threads) == 1 else "s"))
@@ -881,8 +970,12 @@ def _leave(link, settle=False):
     if not link.in_session:
         return
     try:
-        if settle and link.seq is not None:
+        if link.flow:
+            link.halt()
+            return
+        if settle and link.taken is not None:
             link.settle()
+        link.on_done = lambda finished: None
         link.finish()
     except (ToolError, KeyboardInterrupt) as e:
         if not isinstance(e, Aborted):

@@ -54,129 +54,60 @@
 /// WHAT IS A CHOICE AND NOT A FACT
 /// Three things, all marked where they are defined: how fast a revolution
 /// is for a given duty ([maxStitchesPerMinute]), the tacho's scale, and how
-/// long the shaft shows H'07 on its way from H'03 to H'05 ([edgeLead]). The
-/// ROM fixes none of them. That the H'03 -> H'05 edge goes through H'07 at
-/// all is an inference from the machine working, set out at
-/// [edgePassesThrough]. Everything else here is read off the registers.
+/// long a stop takes to make a new press necessary ([MainMotor.restClears]). The ROM fixes none of them. The eight phases are
+/// given an eighth of a turn each, which the real ones are only roughly.
+/// Everything else here is read off the registers.
 library;
 
 import 'needle.dart';
 
-/// The order the three sensors' eight codes come round in, as far as the
-/// firmware pins it down.
+/// The order the three sensors' eight codes come round in.
 ///
-/// The ROM never enumerates this -- it only ever waits for particular codes
-/// -- so it has to be recovered from what it waits for. Four facts, each
-/// from a routine that would not work otherwise:
+/// MEASURED, for four of them. app_xystitch.c keeps a log of the shaft, and a
+/// real machine's, read off it after 312 stitches, has 81 turns in a row in
+/// which the codes it records come H'04, H'02, H'03, H'04, and H'01 between
+/// H'04 and H'02 both times it was caught. At 230 stitches a minute the
+/// steps are 135 ms (H'01 at 77 to 108 of them), 40 ms and 83 ms.
 ///
-///   1. **H'05 is immediately before H'01.** `sew_position_sense` captures
-///      the stitch time with
+/// The other four are fitted in by two things:
 ///
-///          if (REG8(0xFFFEC0) == 0x05 && code == 0x01) { ... }
+///   1. **One sensor changes at a time.** An INFERENCE, but the natural one:
+///      `sew_position_sense` reads the sensors one after another, so any edge
+///      where two change together can be read as a code that is neither, and
+///      state H'0D of the module's state machine gives a design up over one
+///      wrong H'01.
+///   2. **H'05 is immediately before H'01.** `sew_position_sense` times a
+///      stitch from the one to the other, comparing the code it is about to
+///      write against the one still standing.
 ///
-///      comparing the code it is about to write against the one still
-///      standing. Sampling once a millisecond, that can only fire if H'01
-///      follows H'05 with nothing in between.
+/// That leaves one order, this one, and everything the ROM does with the
+/// codes makes sense on it: the bottom of the stroke is H'01 H'00 H'02 and the
+/// top H'06 H'04, with H'05 on the way down and H'03 H'07 on the way up. The
+/// embroidery plans a move at H'05, the needle going in, makes it at H'03 or
+/// H'07, the needle coming out, and for a long jump stands at H'04, the top.
 ///
-///   2. **H'06, then H'07, then H'05.** The settling sub-machine in
-///      `module_state_machine` (H'114D65 steps 1, 2 and 3) waits for H'06,
-///      then for H'07, then for H'05, each step advancing the moment its
-///      code arrives. Those three are in that rotational order.
-///
-///   3. **H'06 arms and H'04 fires**, and **H'01 arms and H'02 fires.**
-///      MOTOR_MODE 3 in `main_motor_service` is the hunt for a stopping
-///      place, and it does it twice over: one pair sets a bit at H'06 and
-///      brakes when H'04 comes up, the other sets a bit at H'01 and brakes
-///      at H'02. An arm-then-fire pair is adjacent -- a gap would let the
-///      brake land somewhere else.
-///
-///   4. H'04 and H'06 are the stop position, which is the authority
-///      [stopCodes] rests on, and fact 3 has them next to each other.
-///
-///   5. **The four phase bodies each cover one arc.** The millisecond
-///      service dispatches on the code through a jump table at H'20A748,
-///      and the eight bodies between them call only four different sets of
-///      the auxiliary motors' demand routines:
-///
-///          codes 0, 1, 2  ->  H'20A652, H'20A5BE, H'20A6BA
-///          codes 3, 5     ->  H'20A6BA
-///          codes 4, 6     ->  H'20A61A, H'20A568, H'20A6BA
-///          code  7        ->  H'20A568, H'20A6BA
-///
-///      which is to say: hook position and feed may move in one group,
-///      nothing but the thread tension in another, hook width and the
-///      needle's sideways position in a third, and the needle alone in the
-///      fourth. That is an interlock table -- which motors it is safe to
-///      move at which part of the stroke -- and an interlock is over a
-///      continuous arc of the revolution, not over scattered sectors.
-///
-/// Facts 1 to 4 leave twelve possible cycles. Fact 5 leaves exactly one of
-/// those twelve, which is this:
-///
-///     H'06  H'04 | H'07 | H'03  H'05 | H'01  H'02  H'00
-///     \__ hook width,  \__ needle   \__ thread   \__ hook position
-///         needle           alone         only          and feed
-///
-/// The four arcs tile the revolution in order and nothing is left over.
-/// test/main_motor_test.dart does that count rather than taking it on
-/// trust, and takes all five facts out of the image as bytes rather than
-/// off the reconstruction, whose comments have been wrong before.
-///
-/// WHAT THIS STILL DOES NOT SAY
-/// Which arc is the needle at the top of its stroke and which at the
-/// bottom. The firmware fixes the order and not the phase; [NeedlePosition]
-/// says the same thing about the two codes it names.
+/// UNTIL THE LOG WAS READ this was H'06 H'04 H'07 H'03 H'05 H'01 H'02 H'00,
+/// worked out from what the ROM waits for. Two things it was made to satisfy
+/// turn out not to hold: that a code `main_motor_service` arms on is next to
+/// the one it fires on (H'00 is between H'01 and H'02), and that codes whose
+/// phase bodies do the same are next to each other (H'03 and H'05, where only
+/// the thread tension may move, are either side of the bottom of the stroke).
+/// On it the needle went in 3/8 of a turn after the hoop set off; it is 5/8.
 const List<int> defaultPhaseOrder = [
-  0x06, 0x04, // hook width and the needle's sideways position may move
-  0x07, //       the needle alone
-  0x03, 0x05, // nothing but the thread tension
-  0x01, 0x02, 0x00, // hook position and the feed
+  0x06, 0x04, //       the top: hook width and the needle's sideways position
+  0x05, //             going down: nothing but the thread tension
+  0x01, 0x00, 0x02, // the bottom: hook position and the feed
+  0x03, //             coming up: nothing but the thread tension
+  0x07, //             and the needle's sideways position again
 ];
-
-/// Edges of the order where the sensors do not all change at once, and the
-/// code the shaft passes through on the way: from H'03 to H'05, bit 2 comes
-/// up before bit 1 goes down, so the sensors read H'07 for a sliver of shaft.
-///
-/// WHY THIS IS NEEDED. Three sensors are three edges on a disc, and the
-/// firmware does not read them together: `sew_position_sense` takes port B
-/// (code bit 2) first and the latch (bits 1 and 0) a few dozen states later.
-/// With all three changing at the same instant, a read that straddles the
-/// H'03 -> H'05 edge sees the old bit 2 and the new low bits -- H'01. State
-/// H'0D of the module's state machine takes H'01 for the needle having run
-/// past phase 5 without it, sets bit H'0200 of H'114D4C and sends the module
-/// home. The V3.01 ROM does that at H'23638A and V5 at the same place in its
-/// copy, so a long design stopped every few hundred stitches. The V1.47 ROM
-/// has no such check and never did.
-///
-/// AN INFERENCE, not a measurement. The V3.01 machine sews long designs, so
-/// on the real disc H'01 cannot come up between H'03 and H'05, and of the
-/// two ways the edge can split that leaves the one through H'07. H'07 there
-/// is harmless: state H'0D waits through any code but H'01 and H'05.
-///
-/// The machine's other two-bit edges (H'04 -> H'07, H'01 -> H'02,
-/// H'00 -> H'06) are left whole, because nothing says which way they split
-/// and a read straddling them gives a code nothing treats as fatal: H'05
-/// before the H'07 that state H'0E waits for, and H'00 and H'02, which are in
-/// their neighbours' group.
-const Map<(int, int), int> edgePassesThrough = {(0x03, 0x05): 0x07};
-
-/// How far into a phase the shaft is still showing an [edgePassesThrough]
-/// code: a two-hundred-and-fifty-sixth of a phase, about a fifth of a degree.
-///
-/// A CHOICE in its value. It has to outlast the firmware's split read -- a
-/// dozen instructions at most, from the port B read to the second latch
-/// read, in all three images -- at the fastest the shaft turns, where a
-/// phase is some eighty-three thousand states and this is over three
-/// hundred. Any wider and the 1 ms sampling sees the in-between
-/// code more often, which costs nothing but is not needed.
-const double edgeLead = 1 / 256;
 
 /// Stitches a minute at the fastest the firmware will ask for, demand H'DC.
 ///
 /// A CHOICE, not a fact: the ROM has no idea how fast its motor actually
 /// turns, and nothing in it could tell us. The artista 180's own published
-/// maximum is a thousand stitches a minute, which is what this is. Changing
-/// it changes how long a seam takes and nothing else.
+/// maximum is a thousand stitches a minute, which is what this is. A real
+/// machine was then measured at 232 for a demand of H'34 and 250 for H'38;
+/// this gives 233 and 251.
 const double maxStitchesPerMinute = 1000;
 
 /// The lowest demand `main_motor_speed_set` treats as the motor on.
@@ -253,16 +184,27 @@ class MainMotor {
   ///     not start again with nothing pressed.
   ///
   /// So something about a stop takes the permission away besides the pulse.
-  /// It is not the speed going to nought: for a long jump the machine's own
-  /// firmware does just that, in states H'0F to H'11 of the module's state
-  /// machine, and sets the motor turning again with nobody pressing anything.
-  /// What is left is the brake, P4 bit 0, which that pause leaves alone and a
-  /// stop puts on and keeps on.
+  /// A fourth job says it is not the brake either. V5.02 rested the motor
+  /// between runs with no brake and no pulse, only the speed at nought, and
+  /// gave the speed back 654 ms later: the motor did not turn, not once in
+  /// five, until it was started with the button held.
   ///
-  /// INFERENCES are that the line is looked at only at the pulse, on its
-  /// rising edge, and that the brake has to be on for a while ([brakeClears]):
-  /// a stop puts it on for a moment with the needle still to be brought up,
-  /// and the needle does come up.
+  /// Nor can it be the standing still by itself. For a long jump the machine's
+  /// own firmware puts the speed to nought, in states H'0F to H'11 of the
+  /// module's state machine, for as long as the hoop travels -- a second for
+  /// 38 mm -- and goes on with nobody pressing anything and no way to ask.
+  ///
+  /// What the two rests do not share is P4 bit 1, which follows bit 5 of
+  /// H'FFFEC1 and seems to be what lets go of the thread tension. The log of
+  /// that fourth job has it up at the resume and down whenever the motor
+  /// turned; it was up between the runs of the first three; and the machine's
+  /// own firmware takes it down before it rests for a jump, and puts it up at
+  /// a change of colour, after which a press is wanted.
+  ///
+  /// SO THIS IS A FIT AND NOT AN EXPLANATION: here the permission goes when
+  /// the motor stands for [restClears] with either pin up, the brake or that
+  /// one. INFERENCES besides are that the line is looked at only at the pulse
+  /// and on its rising edge.
   bool? Function()? pressed;
 
   /// Port 6's data register, and the bit the pulse comes on.
@@ -275,15 +217,15 @@ class MainMotor {
 
   bool _pulseLow = false;
 
-  /// Whether P4 bit 0, the brake, is on. Set on attach.
-  bool Function()? braked;
+  /// Whether P4 bit 0, the brake, or bit 1 is up. Set on attach.
+  bool Function()? letGo;
 
-  /// How long the brake takes to end the interlock's permission, in seconds.
-  /// A CHOICE, between the few milliseconds of it in a stop that still has to
+  /// How long that takes to end the interlock's permission, in seconds. A
+  /// CHOICE, between the few milliseconds of brake in a stop that still has to
   /// find the top and the half second between two runs.
-  static const double brakeClears = 0.05;
+  static const double restClears = 0.05;
 
-  int? _brakedSince;
+  int? _letGoSince;
 
   /// Port 6 has been written. True when that moved the interlock's bit.
   bool portWritten(int value) {
@@ -343,23 +285,6 @@ class MainMotor {
   /// The code of the phase the shaft is in.
   int get code => phaseOrder[phase % phaseOrder.length];
 
-  /// Whether the shaft got to this phase by turning into it, rather than by
-  /// [seekCode]. A needle the handwheel left at H'05 is at H'05, not on the
-  /// edge before it.
-  bool _crossedEdge = false;
-
-  /// The code the three sensors are presenting: [code], except just past
-  /// an edge in [edgePassesThrough], which shows its in-between code first.
-  int get sensorCode {
-    if (_crossedEdge && _within < edgeLead) {
-      final n = phaseOrder.length;
-      final from = phaseOrder[(phase + n - 1) % n];
-      final via = edgePassesThrough[(from, code)];
-      if (via != null) return via;
-    }
-    return code;
-  }
-
   /// Puts the shaft back at the start of its order and forgets the count.
   /// Not called on a CPU reset: resetting the processor does not move a
   /// shaft.
@@ -375,25 +300,26 @@ class MainMotor {
     final elapsed = cycles - _lastCycles;
     _lastCycles = cycles;
 
-    if (braked?.call() ?? false) {
-      final since = _brakedSince ??= cycles;
-      // A reset puts the count back to nought.
-      if (cycles < since) _brakedSince = cycles;
-      if (cycles - since > cpuHz * brakeClears) allowed = false;
-    } else {
-      _brakedSince = null;
-    }
-
     final mark = readMark?.call() ?? markOff;
     final period = readPeriod?.call() ?? sewingPeriod;
     final running = readRunning?.call() ?? false;
 
     if (!running || period <= 0 || mark >= period) {
+      if (letGo?.call() ?? false) {
+        final since = _letGoSince ??= cycles;
+        // A reset puts the count back to nought.
+        if (cycles < since) _letGoSince = cycles;
+        if (cycles - since > cpuHz * restClears) allowed = false;
+      } else {
+        _letGoSince = null;
+      }
       duty = 0;
       demand = 0;
       holdChannel?.call(tachoChannel, restReading);
       return;
     }
+
+    _letGoSince = null;
 
     if (_pwmMark != mark || _pwmPeriod != period) {
       _pwmDuty = (period - mark) / period;
@@ -427,14 +353,13 @@ class MainMotor {
     _within += advance;
     while (_within >= 1) {
       _within -= 1;
-      _crossedEdge = true;
       phase++;
       if (phase >= phases) {
         phase = 0;
         stitches++;
       }
     }
-    driveCode?.call(sensorCode);
+    driveCode?.call(code);
   }
 
   /// States per revolution at the current duty.
@@ -481,7 +406,6 @@ class MainMotor {
     if (i < 0) return false;
     phase = i;
     _within = 0;
-    _crossedEdge = false;
     return true;
   }
 }
@@ -495,53 +419,21 @@ bool isCompleteOrder(List<int> order) {
       order.every((c) => c >= 0 && c <= 7);
 }
 
-/// The four sets of demand routines the eight phase bodies call, read off
-/// the jump table at H'20A748 -- fact 5 on [defaultPhaseOrder]. Codes the
-/// firmware treats alike are in the same group.
-const List<List<int>> phaseGroups = [
-  [0x00, 0x01, 0x02], // hook position, feed, thread
-  [0x03, 0x05], //       thread only
-  [0x04, 0x06], //       hook width, needle, thread
-  [0x07], //             needle, thread
-];
-
-/// Whether every group of [phaseGroups] is one unbroken arc of [order] read
-/// as a cycle -- fact 5. An interlock covers a stretch of the revolution,
-/// not sectors scattered round it.
-bool keepsPhaseGrouping(List<int> order) {
+/// Whether [order], read as a cycle, is one the real machine's log and the
+/// firmware allow: what is set out on [defaultPhaseOrder], written down so
+/// that both the model and its test can ask.
+bool keepsMeasuredOrder(List<int> order) {
   if (!isCompleteOrder(order)) return false;
   final n = order.length;
-  for (final group in phaseGroups) {
-    final at = {for (final c in group) order.indexOf(c)};
-    var found = false;
-    for (var start = 0; start < n && !found; start++) {
-      final arc = {for (var k = 0; k < group.length; k++) (start + k) % n};
-      if (arc.length == at.length && arc.containsAll(at)) found = true;
-    }
-    if (!found) return false;
+  // What was logged, from one H'04 to the next.
+  final from4 = [for (var i = 0; i < n; i++) order[(order.indexOf(4) + i) % n]];
+  if (from4.where(const {4, 1, 2, 3}.contains).join() != '4123') return false;
+  // The stitch capture: H'05 then H'01, nothing in between.
+  if ((order.indexOf(0x05) + 1) % n != order.indexOf(0x01)) return false;
+  // One sensor at a time.
+  for (var i = 0; i < n; i++) {
+    final changed = order[i] ^ order[(i + 1) % n];
+    if (changed & (changed - 1) != 0) return false;
   }
-  return true;
-}
-
-/// Whether [order], read as a cycle, keeps every ordering the firmware
-/// forces. The first four facts are set out on [defaultPhaseOrder]; this is
-/// them written down so that both the model and its test can ask. Fact 5 is
-/// [keepsPhaseGrouping], kept apart because it is a different kind of
-/// evidence -- what the firmware does in a phase rather than what it waits
-/// for.
-bool keepsFirmwareOrder(List<int> order) {
-  if (!isCompleteOrder(order)) return false;
-  int at(int code) => order.indexOf(code);
-  bool adjacent(int a, int b) => (at(a) + 1) % order.length == at(b);
-  // 1. the stitch capture: H'05 then H'01, nothing in between.
-  if (!adjacent(0x05, 0x01)) return false;
-  // 3. the two arm-and-fire pairs in MOTOR_MODE 3.
-  if (!adjacent(0x06, 0x04)) return false;
-  if (!adjacent(0x01, 0x02)) return false;
-  // 2. H'06, then H'07, then H'05, going round.
-  final from6 = [
-    for (var i = 1; i < order.length; i++) order[(at(0x06) + i) % order.length]
-  ];
-  if (from6.indexOf(0x07) > from6.indexOf(0x05)) return false;
   return true;
 }

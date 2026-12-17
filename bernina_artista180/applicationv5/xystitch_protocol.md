@@ -1,11 +1,16 @@
 # The xystitch protocol
 
-Version 1, in the V5.02 application and later.
+Version 2, in the V5.03 application and later. V5.02 has version 1; section 9
+says what is different, and how one sender can serve both.
 
 The xystitch protocol lets a computer on the machine's PC port sew a design on
 a Bernina artista 180 stitch by stitch. The computer sends blocks of commands.
-The machine acknowledges each block twice: once when it has received it, and
-again when it has carried it out.
+The machine acknowledges each block when it has received it, and says again when
+it has carried it out.
+
+It does not sew a block as it arrives. It collects a whole thread first, up to
+the next `stop` or `finish`, and then sews it without a pause. So send blocks
+ahead, as long as the machine says that it has room (section 6).
 
 This document is for whoever writes the sending end. The machine's end is
 [app_xystitch.c](app_xystitch.c), and
@@ -56,10 +61,10 @@ its commands. Firmware before V5.02 answers `start` with a `Q` for each byte
 ### The enquiry
 
 A block with a count of 0 and no commands, `00 04 5D 8B`, asks "where have you
-got to?". The machine answers with the received-ack of the last block if it is
-still being carried out, or its completed-ack if it is finished. It changes
-nothing and can be sent at any time in a session. Outside a session it is not
-answered.
+got to?". The machine answers with a received-ack if anything it has accepted is
+still to be carried out, and with a completed-ack if nothing is. Either one has
+the numbers described in section 4. It changes nothing and can be sent at any
+time in a session. Outside a session it is not answered.
 
 Use it when an answer is overdue. **Never resend a block until you know it was
 not received**, because the machine would sew it twice.
@@ -77,6 +82,7 @@ follow it.
 | `setspeed` | H'41 | percent: 0 to 100 |
 | `stop` | H'52 | colour: 1 to total; total: 1 to 99 |
 | `finish` | H'60 | none |
+| `halt` | H'70 | none |
 
 ### start (H'10)
 
@@ -112,7 +118,7 @@ How the move is made depends on what follows it:
 | What is sent | What the machine does |
 |---|---|
 | `movexy` then `stitch`, within 12.0 mm in x and in y of the last stitch | sews it without stopping |
-| `movexy` then `stitch`, further than that | stops with the needle up, moves, starts again |
+| `movexy` then `stitch`, further than that | sews slowly up to it, and waits with the needle up if the hoop needs longer |
 | `movexy` not followed by `stitch` | stops with the needle up and moves |
 
 The thread is not cut on a long move.
@@ -134,13 +140,16 @@ box of screen H'23, beeps, and waits for the person at the machine. They change
 the thread and hold the reverse button down until it sews, and the block
 continues. There is no time limit.
 
-It has to be held, for a little over half a second, because the machine starts
-its motor only while the button is down. That press is also what lets the motor run. The machine's motor can only be
-started by somebody pressing the reverse button or the foot control, and the
-permission lasts for the colour: until the next `stop`, until the presser foot
-is raised, or until the machine has waited five seconds for the next block.
-After that the machine asks for another press with a waiting status. So send a
-`stop` before the first stitch, and send blocks promptly.
+It has to be held, for a little over half a second, because the machine's motor
+can only be started while somebody is pressing the reverse button or the foot
+control. Once started it runs to the end of the thread. If the thread has not
+all arrived when the button is pressed, sewing begins when it has, and the
+button must still be down then; if it is not, the machine asks again with a
+waiting status. So send a `stop` before the first stitch, and send blocks
+promptly.
+
+While the machine waits here it has room for the next thread. Send it: it is
+loaded while the person is busy.
 
 Sent straight after `start` with a colour of 1, it shows "1 of n" and lets the
 person begin when they are ready.
@@ -149,6 +158,15 @@ person begin when they are ready.
 
 Ends the session. Must be the only command in its block. The machine goes back
 to the embroidery menu, and the port goes back to the old protocol.
+
+### halt (H'70)
+
+Ends the session without sewing the rest. Must be the only command in its block.
+It is accepted at any time, also when there is no room for another block. The
+machine finishes the stitch it is making, stops with the needle up, and answers
+with the abort status `Stopped by the computer` and no ack. Send it again if
+that does not come. Outside a session the answer is `No session: send start
+first`, which is as good.
 
 ## 4. Replies, from the machine
 
@@ -163,8 +181,8 @@ Replies have a frame like a block's:
 
 | Reply | Code | Body |
 |---|---|---|
-| received-ack | H'06 | block number |
-| completed-ack | H'04 | block number; for `start`, five more bytes (below) |
+| received-ack | H'06 | block number, room, blocks carried out (below) |
+| completed-ack | H'04 | the same; for `start`, something else (below) |
 | nack | H'15 | reason, then the number of the last block accepted |
 | status | H'53 | kind, then text |
 
@@ -177,6 +195,22 @@ back to 0. A block refused with a nack does not use a number, nor does an
 enquiry. The number shows which block an ack belongs to, which matters after a
 lost reply.
 
+### The acks
+
+| Offset in body | Size | Field |
+|---|---|---|
+| 0 | 1 | **number**: in a received-ack the last block accepted, in a completed-ack the last carried out |
+| 1 | 1 | **room**: 1 if the machine will take another block now, 0 if not |
+| 2 | 2 | **finished**: how many blocks after `start` have been carried out |
+
+- One completed-ack can stand for several blocks. Go by **finished**, not by
+  counting acks.
+- While room is 0, send nothing but enquiries and `halt`. When there is room
+  again the machine says so by itself, with one more received-ack for the last
+  block or with a completed-ack.
+- **finished** goes from 65535 back to 0, and is the same number in a
+  received-ack and a completed-ack, so either can be used for showing progress.
+
 ### The completed-ack of start
 
 | Offset in body | Size | Field |
@@ -186,8 +220,8 @@ lost reply.
 | 2 | 2 | width of the sewing field, in 0.1 mm |
 | 4 | 2 | height of the sewing field, in 0.1 mm |
 
-Check that the design fits before sending any of it. The answer to an enquiry
-has only the block number.
+There is room for a block after it. Check that the design fits before sending
+any of it. The answer to an enquiry does not have the hoop.
 
 ### nack
 
@@ -201,8 +235,8 @@ is checked before the first is started.
 | 3 | unknown command byte | fix the sender |
 | 4 | parameter out of bounds | fix the sender or the design |
 | 5 | the commands do not fill the block exactly | fix the sender |
-| 6 | `start` or `finish` was not alone in its block | fix the sender |
-| 7 | the last block is still being carried out | wait for its completed-ack. For a `start` just after a job was broken off: the machine is still tidying up, for at most 15 seconds, so send it again every half second |
+| 6 | `start`, `finish` or `halt` was not alone in its block | fix the sender |
+| 7 | there is no room for it | wait for an ack that says there is. For a `start` just after a job was broken off: the machine is still tidying up, for at most 15 seconds, so send it again every half second |
 
 After a damaged block, the machine waits for 30 ms of silence before it
 answers. Wait for the nack before sending again.
@@ -217,21 +251,21 @@ user. There is no terminating zero.
 | 0 | **waiting**: the machine needs something done and then carries on by itself |
 | 1 | **aborted**: the session is over; show the text and stop sending |
 
-A waiting status comes between a block's received-ack and its completed-ack.
-Show it and keep waiting.
+Show a waiting status and carry on: keep sending if there is room, and keep
+waiting if there is not.
 
 | Text | When |
 |---|---|
 | `Change the thread, then hold the reverse button until it sews` | at every `stop` |
 | `Lower the foot, then hold the reverse button until it sews` | sewing is about to begin and the foot is up |
 | `Switch off the bobbin winder, then hold the reverse button` | sewing is about to begin and the winder is on |
-| `Hold the reverse button until it sews` | sewing is about to begin and nothing is pressed: the button was let go too soon, no `stop` was sent, or the machine waited more than five seconds for this block |
-| `The motor stopped: hold the reverse button until it sews` | the motor did not start, although the button had been pressed |
+| `Hold the reverse button until it sews` | sewing is about to begin and nothing is pressed: the button was let go too soon, no `stop` was sent, or the thread did not go into one run (section 6) |
+| `The motor stopped: hold the reverse button until it sews` | the motor did not start, although the button had been pressed, or did not go on after a long move |
 | `Press the foot control and keep it down while it sews` | that has happened more than once |
 
 An abort can come at any time in a session, also between blocks. No
-completed-ack follows it. The block being carried out is lost part way, and
-sending starts over from `start`.
+completed-ack follows it. What was not yet sewn is lost, and sending starts over
+from `start`.
 
 | Text | When |
 |---|---|
@@ -250,6 +284,7 @@ sending starts over from `start`.
 | `The embroidery module stopped answering` | |
 | `The motor did not turn` | |
 | `The needle did not stop at the top` | |
+| `Stopped by the computer` | `halt` |
 
 Show the text as it comes rather than matching it. Later versions may add to
 this list.
@@ -264,39 +299,59 @@ start                              ->
                                              (checks, screen H'23, homes the hoop)
                                    <-        completed 0, hoop 155.0 x 200.0 mm
 stop 1 of 2                        ->
-                                   <-        received 1
+                                   <-        received 1, no room, 0 finished
                                    <-        status 0 "Change the thread, then ..."
-                                             (the reverse button is held)
-                                   <-        completed 1
+                                   <-        received 1, room
 setspeed 60, movexy, stitch, ...   ->
-                                   <-        received 2
-                                   <-        status 0 "Lower the foot, then ..."
-                                             (the foot is lowered, the button held; it sews)
-                                   <-        completed 2
+                                   <-        received 2, room
 movexy, stitch, ...                ->
-                                   <-        received 3
-                                   <-        completed 3
+                                   <-        received 3, room
 stop 2 of 2                        ->
+                                   <-        received 4, no room, 0 finished
+                                             (the reverse button is held; blocks 2 and 3 are sewn)
+                                   <-        completed 1, no room, 1 finished
+                                   <-        completed 2, no room, 2 finished
+                                   <-        completed 3, no room, 3 finished
+                                   <-        status 0 "Change the thread, then ..."
+                                   <-        received 4, room
    ...
 finish                             ->
-                                   <-        received 9
-                                   <-        completed 9
+                                   <-        received 9, no room
+                                             (it sews what it has)
+                                   <-        completed 9, 9 finished
 ```
 
-One block is outstanding at a time. The next is sent after the completed-ack,
-so the machine pauses briefly with the needle up between blocks. Full blocks
-keep those pauses as few as possible.
+When exactly `stop` counts as carried out, and how the completed-acks are
+divided up, may vary. Go by the numbers.
+
+One block is on its way at a time: send the next after the received-ack. But do
+not wait for the completed-ack, or the machine, which is waiting for the rest of
+the thread, will have nothing to sew.
+
+### What is sewn without a pause
+
+Everything between one `stop` and the next `stop` or `finish` is one run, and
+the motor does not stop in it. There are two exceptions, and after each of them
+the machine has to ask for the button again:
+
+- **The store is full**, after about 15,000 stitches. What has come is sewn, and
+  there is no room until then. A long move takes the place of a few stitches.
+- **The computer sends nothing for 3 seconds** in the middle of a thread. What
+  has come is sewn.
 
 ### The same as bytes
 
 | | Bytes |
 |---|---|
 | `start` | `01 05 10 16 68` |
-| received 0 | `06 05 00 81 C9` |
+| received 0, no room | `06 08 00 00 00 00 81 DC` |
 | completed 0, hoop code 7, 155.0 × 200.0 mm | `04 0A 00 07 06 0E 07 D0 C4 BB` |
 | `stop` 1 of 2 | `01 07 52 01 02 C9 AD` |
-| received 1 | `06 05 01 91 E8` |
+| received 1, no room, 0 finished | `06 08 01 00 00 00 F7 68` |
+| received 2, room, 1 finished | `06 08 02 01 00 01 4B A5` |
+| completed 2, room, 2 finished | `04 08 02 01 00 02 F0 86` |
 | `finish` | `01 05 60 68 FF` |
+| `halt` | `01 05 70 7A CE` |
 | enquiry | `00 04 5D 8B` |
 
 ## 7. Timing, and what to do when an answer does not come
@@ -304,9 +359,9 @@ keep those pauses as few as possible.
 | Wait for | Suggested limit | Then |
 |---|---|---|
 | the received-ack | 2 seconds | send an enquiry |
-| the completed-ack | no limit | send an enquiry every 5 seconds as a sign of life |
+| room, or a completed-ack | no limit | send an enquiry every 5 seconds as a sign of life |
 
-A completed-ack can take as long as the person at the machine does, so silence
+Either can take as long as the person at the machine does, so silence
 alone is not a failure. Several enquiries in a row without an answer is: the
 machine is off or the cable is out.
 
@@ -314,10 +369,15 @@ When the received-ack is missing and the enquiry is answered:
 
 | The enquiry's answer | Meaning |
 |---|---|
-| received-ack with the new block's number | the block arrived and is being carried out |
-| completed-ack with the new block's number | the block arrived and is finished |
-| an ack with the number before it | the block did not arrive: send it again |
+| a received-ack with the new block's number | the block arrived |
+| a completed-ack with the new block's number | the block arrived and is finished |
+| an ack with an earlier number | the block did not arrive: send it again |
 | nothing | send the enquiry again |
+
+One thing to look out for: the machine sends a completed-ack whenever it has
+finished a block, and one of those, with its earlier number, can arrive just when
+the answer to the enquiry is due. Wait another half second for a received-ack or
+a later number before deciding that the block did not arrive.
 
 `start` has no earlier block to compare with and is safe to send again. If it
 had arrived, the answer is nack 7 with block number 0.
@@ -330,15 +390,33 @@ had arrived, the answer is nack 7 with block number 0.
 
 ## 8. Stopping early
 
-- **From the computer:** stop sending, wait for the completed-ack of the block
-  in progress, then send `finish`. A block cannot be interrupted from the
-  computer.
+- **From the computer:** send `halt`.
 - **At the machine:** press "menu" on the screen. While the machine is sewing,
   hold it for about half a second. Raising the presser foot while it is sewing
   also ends the session.
-- **If the computer disappears:** the machine finishes the block it has and
-  waits. A new `start` takes over, and "menu" ends the session.
+- **If the computer disappears:** the machine sews what it has and waits. A new `start` takes over, and "menu" ends the session.
 
 The other boxes on screen H'23 do nothing during a session. The foot control
 does not set the speed or stop the sewing. Where the machine asks for a press to
 start sewing it serves as well as the reverse button, except at a `stop`.
+
+## 9. Version 1, in V5.02
+
+V5.02 carries out each block as it comes, and has no store for the next. It
+differs in this:
+
+| | V5.02 | From V5.03 |
+|---|---|---|
+| Body of an ack, except the completed-ack of `start` | block number only, 1 byte | 4 bytes |
+| Blocks outstanding | one; the next gets nack 7 until the completed-ack | as many as there is room for |
+| Between two blocks | the motor rests, and on a real machine has to be started with the button again | sews on |
+| `halt` | nack 3 | ends the session |
+| To stop early | wait for the completed-ack, then `finish` | `halt` |
+
+The received-ack of `start` tells them apart: its body has 1 byte or 4. A sender
+for both treats a 1-byte received-ack as "no room" and a 1-byte completed-ack as
+"room, and this block is finished", and is otherwise the same.
+
+A sender made for V5.02 still works with later versions, but not well: it waits
+for each block to be sewn, and the machine waits 3 seconds for more before it
+sews it and then asks for the button.

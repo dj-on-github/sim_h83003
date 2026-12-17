@@ -584,7 +584,7 @@ class H8Cpu {
     // With no foot control on the bus nothing says whether anybody is
     // pressing anything, and the motor is not held to it.
     m.pressed = () => footControl?.pressed;
-    m.braked = () => mem.peek(0xFFFFC7) & 0x01 != 0;
+    m.letGo = () => mem.peek(0xFFFFC7) & 0x03 != 0;
     // The shaft is where it already is. Attaching a motor must not jerk it
     // round to the start of its order: the needle control, or the memory
     // image, has it somewhere, and that is the angle the machine is at.
@@ -605,7 +605,7 @@ class H8Cpu {
       m.holdChannel = null;
       m.winderHasDrive = null;
       m.pressed = null;
-      m.braked = null;
+      m.letGo = null;
     }
     mainMotor = null;
   }

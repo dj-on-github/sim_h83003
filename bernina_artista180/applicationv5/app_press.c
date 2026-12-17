@@ -527,7 +527,7 @@ void module_restart(void)
  *
  * That test cannot stand here for two separate reasons:
  *
- *   - this application calls itself V05.02, and there is no V5 module, so
+ *   - this application calls itself V05.03, and there is no V5 module, so
  *     the self-comparison would refuse a V3 module as well as a V1 one.
  *     Every one of the three callers answers a refusal with
  *     link_claim(H'0B) -- give up on the module -- so the embroidery

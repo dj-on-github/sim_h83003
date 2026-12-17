@@ -1506,7 +1506,12 @@ void tick_all(void)
  * seemed to have stopped answering.
  *
  * So nothing but R6 goes on the stack before the ANDC, and the counting,
- * which needs no more than that, comes before the rest. */
+ * which needs no more than that, comes before the rest.
+ *
+ * Even that is too much for what a computer's design makes of it: a thread
+ * goes to the module in one message and can be 30,000 bytes. NEW IN V5.03:
+ * how many ticks are on the stack is counted at H'0E3BFE, for
+ * xystitch_breathe to hold that message up until they are off it again. */
 __asm__(
     "\t.global _isr_41\n"
     "_isr_41:\n"
@@ -1519,6 +1524,9 @@ __asm__(
     "\tmov.w  r6,@0xff9a:16\n"
     "\tbclr   #7,@0xd7:8\n"
     "\tbclr   #3,@0xd6:8\n"
+    "\tmov.b  @0xe3bfe:32,r6l\n"
+    "\tinc.b  r6l\n"
+    "\tmov.b  r6l,@0xe3bfe:32\n"
     "\tandc   #0x3f,ccr\n"
     "\tmov.w  @0x11a850:32,r6\n"
     "\tinc.w  #1,r6\n"
@@ -1528,6 +1536,7 @@ __asm__(
     "\tmov.l  er2,@-er7\n"
     "\tmov.l  er3,@-er7\n"
     "\tjsr    @_tick_all\n"
+    "\tjsr    @_xystitch_breathed\n"
     "\tmov.l  @er7+,er3\n"
     "\tmov.l  @er7+,er2\n"
     "\tmov.l  @er7+,er1\n"

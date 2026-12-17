@@ -42,10 +42,15 @@ def pair(x, y):
 class Machine(threading.Thread):
     """The machine's half. [lose_blocks] and [lose_acks] are the turns, from
     0, of the blocks not heard and the received-acks not sent; [spoil] those
-    of the blocks heard wrong."""
+    of the blocks heard wrong.
+
+    With [flow] it is V5.03: it lays down what comes and sews nothing until a
+    `stop' or `finish' has to wait for it. A sender that waited for a thread's
+    blocks to be sewn would be caught by the enquiries: [asked] counts them."""
 
     def __init__(self, lose_blocks=(), lose_acks=(), lose_dones=(), spoil=(),
-                 abort_at=None, refuse_start=None, old=False, busy=0, hoop=(1550, 2000)):
+                 abort_at=None, refuse_start=None, old=False, busy=0,
+                 hoop=(1550, 2000), flow=True, slow=0):
         super().__init__(daemon=True)
         self.master, self.slave = pty.openpty()
         tty.setraw(self.slave)
@@ -57,6 +62,9 @@ class Machine(threading.Thread):
         self.old, self.hoop, self.busy = old, hoop, busy
         self.sewn, self.stops, self.speeds = [], [], []
         self.finished = False
+        self.flow, self.slow = flow, slow
+        self.taken = self.done = self.asked = 0
+        self.laid, self.ends, self.halted = [], [], False
         self.session = False
         self.seq = 0
         self.pos = (0, 0)
@@ -86,9 +94,101 @@ class Machine(threading.Thread):
                 block, buf = buf[:buf[1]], buf[buf[1]:]
                 self.block(block)
 
+    def ack(self, code, room):
+        n = self.taken if code == tool.RPL_ACK else self.done
+        self.reply(code, struct.pack(">BBH", n & 0xFF, room, self.done & 0xFFFF))
+
+    def sew(self):
+        """What is laid down, and a done for each block of it."""
+        for i, (cmd, at) in enumerate(self.laid + [(None, None)]):
+            while self.ends and self.ends[0][0] <= i:
+                self.done += 1
+                if self.ends.pop(0)[1] not in self.lose_dones:
+                    self.ack(tool.RPL_DONE, 0)
+            if cmd == tool.CMD_STITCH:
+                self.sewn.append(at)
+                if self.abort_at == len(self.sewn):
+                    self.session = False
+                    self.reply(tool.RPL_STATUS, b"\1Stopped at the machine")
+                    return
+            elif cmd == tool.CMD_SETSPEED:
+                self.speeds.append(at)
+        self.laid = []
+        time.sleep(self.slow)
+
+    def lay(self, b):
+        """A block taken the way V5.03 does."""
+        if b[2] == tool.CMD_START:
+            self.taken = self.done = 0
+            self.laid, self.ends, self.pos = [], [], (0, 0)
+            self.session = True
+        else:
+            if not self.session:
+                self.reply(tool.RPL_STATUS, b"\1No session: send start first")
+                return
+            self.taken += 1
+        waits = b[2] in (tool.CMD_STOP, tool.CMD_FINISH, tool.CMD_START)
+        if self.turn not in self.lose_acks:
+            self.ack(tool.RPL_ACK, 0 if waits else 1)
+        i, cmds = 0, b[2:-2]
+        while i < len(cmds):
+            c = cmds[i]
+            args = cmds[i + 1:i + 1 + (c & 15)]
+            i += 1 + (c & 15)
+            if c == tool.CMD_START:
+                if self.refuse_start:
+                    self.session = False
+                    self.reply(tool.RPL_STATUS,
+                               b"\1" + self.refuse_start.encode())
+                elif self.turn not in self.lose_dones:
+                    self.reply(tool.RPL_DONE,
+                               struct.pack(">BBHH", 0, 7, *self.hoop))
+                return
+            elif c == tool.CMD_MOVEXY:
+                self.pos = struct.unpack(">hh", args)
+                assert abs(self.pos[0]) <= self.hoop[0] // 2
+                assert abs(self.pos[1]) <= self.hoop[1] // 2
+            elif c == tool.CMD_STITCH:
+                self.laid.append((c, self.pos))
+            elif c == tool.CMD_SETSPEED:
+                self.laid.append((c, args[0]))
+            else:
+                assert len(cmds) == 1 + (c & 15), "the senders send it alone"
+                self.sew()
+                if not self.session:
+                    return
+                self.done += 1
+                if c == tool.CMD_STOP:
+                    self.stops.append((args[0], args[1], len(self.sewn)))
+                    self.done -= 1
+                    self.reply(tool.RPL_STATUS, b"\0Change the thread")
+                    self.ack(tool.RPL_ACK, 1)
+                    self.done += 1
+                else:
+                    self.finished = True
+                    self.session = False
+                if self.turn not in self.lose_dones:
+                    self.ack(tool.RPL_DONE, 1 if self.session else 0)
+                return
+        self.ends.append((len(self.laid), self.turn))
+
     def block(self, b):
         assert struct.unpack(">H", b[-2:])[0] == tool.crc16(b[:-2])
         self.longest = max(self.longest, len(b))
+        if self.flow:
+            if b[0] == 0:
+                self.asked += 1
+                if self.session:
+                    self.ack(tool.RPL_ACK if self.taken != self.done
+                             else tool.RPL_DONE, 1)
+                return
+            if b[2] == tool.CMD_HALT:
+                self.halted = self.halted or self.session
+                self.reply(tool.RPL_STATUS,
+                           b"\1Stopped by the computer" if self.session
+                           else b"\1No session: send start first")
+                self.session = False
+                return
         if b[0] == 0:                                   # an enquiry
             if self.session:
                 self.reply(tool.RPL_DONE, bytes((self.seq,)))
@@ -97,11 +197,16 @@ class Machine(threading.Thread):
         if self.turn in self.lose_blocks:
             return
         if self.turn in self.spoil:
-            self.reply(tool.RPL_NACK, bytes((2, self.seq)))
+            self.reply(tool.RPL_NACK,
+                       bytes((2, (self.taken if self.flow else self.seq) & 255)))
             return
         if self.busy:
             self.busy -= 1
-            self.reply(tool.RPL_NACK, bytes((tool.NACK_BUSY, self.seq)))
+            self.reply(tool.RPL_NACK, bytes((
+                tool.NACK_BUSY, (self.taken if self.flow else self.seq) & 255)))
+            return
+        if self.flow:
+            self.lay(b)
             return
         if b[2] == tool.CMD_START:
             self.seq, self.session, self.pos = 0, True, (0, 0)
@@ -246,6 +351,7 @@ class Jobs(unittest.TestCase):
     def setUp(self):
         tool.Link.ACK_TIMEOUT = 0.3
         tool.Link.ASK_EVERY = 0.3
+        tool.Link.STRAGGLER = 0.1
         tool.Link.BUSY_AGAIN = 0.05
         tool.Link.BUSY_TIMEOUT = 20.0
         self.said = []
@@ -273,16 +379,32 @@ class Jobs(unittest.TestCase):
         self.assertTrue(m.finished)
 
     def test_plain(self):
+        for flow in (True, False):
+            m = self.job(flow=flow)
+            self.assertSewn(m)
+            self.assertEqual(m.speeds, [70])
+            self.assertLessEqual(m.longest, 255)
+            self.assertIn("  105 of 105 stitches", self.said)
+
+    def test_a_thread_is_sent_without_waiting_for_it_to_be_sewn(self):
+        # The machine sews none of it until what follows has come, so waiting
+        # would show as an enquiry.
+        self.threads = [[(i % 500, 0) for i in range(41 * 5)], [(1, 1)]]
         m = self.job()
+        self.assertEqual(m.sewn, self.threads[0] + self.threads[1])
+        self.assertEqual(m.asked, 0)
+
+    def test_dones_that_come_while_a_block_is_lost(self):
+        # A done for an old block is not the answer to "did you get this one".
+        m = self.job(slow=0.35, lose_acks=[4], lose_blocks=[5])
         self.assertSewn(m)
-        self.assertEqual(m.speeds, [70])
-        self.assertLessEqual(m.longest, 255)
 
     def test_every_single_loss(self):
         for how in ("lose_blocks", "lose_acks", "lose_dones", "spoil"):
             for turn in range(8):
-                with self.subTest(how=how, turn=turn):
-                    self.assertSewn(self.job(**{how: [turn]}))
+                for flow in (True, False):
+                    with self.subTest(how=how, turn=turn, flow=flow):
+                        self.assertSewn(self.job(flow=flow, **{how: [turn]}))
 
     def test_finish_with_no_answer_at_all(self):
         self.assertSewn(self.job(lose_acks=[7], lose_dones=[7]))
@@ -293,8 +415,9 @@ class Jobs(unittest.TestCase):
 
     def test_more_than_256_blocks(self):
         self.threads = [[(i % 500, 0) for i in range(41 * 270)], [(1, 1)]]
-        m = self.job()
-        self.assertEqual(len(m.sewn), 41 * 270 + 1)
+        for flow in (True, False):
+            m = self.job(flow=flow)
+            self.assertEqual(len(m.sewn), 41 * 270 + 1)
 
     def test_refused_start(self):
         with self.assertRaisesRegex(tool.Aborted, "No hoop is attached"):
@@ -306,11 +429,34 @@ class Jobs(unittest.TestCase):
             self.job(abort_at=50)
         self.assertEqual(len(self.machine.sewn), 50)
 
+    def test_interrupted(self):
+        # Ctrl-C with the machine waiting for the second thread.
+        for flow in (True, False):
+            waits = []
+
+            def wait(text, waits=waits):
+                waits.append(text)
+                if len(waits) == 2:
+                    raise KeyboardInterrupt
+
+            was, tool.Progress.line = tool.Progress.line, \
+                lambda self, text: wait(text) if text.startswith("Change") \
+                else tool.say(text)
+            try:
+                with self.assertRaisesRegex(tool.ToolError,
+                                            "stopped after 60 of 105"):
+                    self.job(flow=flow)
+            finally:
+                tool.Progress.line = was
+            self.assertEqual(self.machine.halted, flow)
+            self.assertEqual(self.machine.finished, not flow)
+            self.assertEqual(len(self.machine.sewn), 60)
+
     def test_hoop_too_small(self):
         with self.assertRaisesRegex(tool.ToolError, "does not fit"):
             self.job(hoop=(400, 400))
         self.assertEqual(self.machine.sewn, [])
-        self.assertTrue(self.machine.finished)
+        self.assertTrue(self.machine.halted)
 
     def test_busy_with_the_last_job(self):
         # The last job broke off in its first block, so `busy' comes with the
@@ -405,6 +551,15 @@ class State(unittest.TestCase):
         self.assertIn("Application NMMV05.02, module V01.48", text)
         self.assertIn("hoop 7, 155.0 x 200.0 mm", text)
         self.assertIn("-- quiet", text)
+
+    def test_how_far_a_job_got(self):
+        old = {**self.GOOD, 0x0E3C11: b"\x0C", 0x0E3C2D: b"\x29\x28"}
+        self.assertIn("block 12; module woken 0; hoop placed 0; "
+                      "40 of a run of 41 sewn", self.look(old))
+        new = {**self.GOOD, 0x200100: b"NMMV05.03\0",
+               0x0E3C4C: b"\x0A\x8C\x01\x38", 0x0E3C5A: b"\x00\x44\x00\x0C"}
+        self.assertIn("12 of 68 blocks carried out; module woken 0; hoop "
+                      "placed 0; 312 of a run of 2700 sewn", self.look(new))
 
     def test_a_stuck_link(self):
         # What the real machine had when its stack ran into the link.

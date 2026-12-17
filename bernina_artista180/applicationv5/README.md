@@ -1,4 +1,4 @@
-# Application, rewritten in C — V5.02, work in progress
+# Application, rewritten in C — V5.03, work in progress
 
 The other half of the ROM. Where `../bootrom` covers `H'000000`–`H'002FFF`,
 this covers the application: the code the boot ROM hands over to.
@@ -18,9 +18,24 @@ this covers the application: the code the boot ROM hands over to.
 ## What V5 is, and what the rest of this file still describes
 
 This tree began as a copy of `../applicationv3`, the reconstruction of the
-V3.01 ROM, with the version changed, to `NMMV05.02` now. **Everything below
+V3.01 ROM, with the version changed, to `NMMV05.03` now. **Everything below
 this section still describes that reconstruction**, which is the right thing
 for all of it but the three sections here.
+
+### The images to flash
+
+Each version has its own full memory image, named after it, and the older ones
+are kept: a new version gets a new file and does not replace the last.
+
+| | |
+| --- | --- |
+| `v5.03_app_on_v3.bin` | V5.03 |
+| `v5.02_app_on_v3.bin` | V5.02 |
+
+They are the application over a dump of a V3.01 machine:
+
+    make
+    ./mergeapp -a app.bin -m MemoryDump-SewingMachine-2026-08-16_13-07-11.bin -o v5.03_app_on_v3.bin
 
 ### Either generation of embroidery module
 
@@ -51,12 +66,17 @@ writes the sending end, `app_xystitch.c` is the machine's end, and
 
     ../bernina180sendpattern flower.pes --port /dev/cu.usbserial-XXXX
 
+From V5.03 the machine takes a whole thread before it sews any of it, and then
+sews it without a pause up to the next change of thread. V5.02 stopped after
+every block, 41 stitches, and wanted a press to go on.
+
 If a job fails, `../bernina180sendpattern --state` before the next one reads
 back how far it got and what the module link is doing. It writes nothing.
 
 None of it is a reconstruction. It touches the rest of the tree in the places
 below, and until the first byte of a block arrives all it does is turn on the
-port's receive interrupt and write a two-byte marker at `H'0E3C00`, so the
+port's receive interrupt, write a two-byte marker at `H'0E3C00` and count the
+ticks on the stack at `H'0E3BFE`, so the
 comparison cases still hold everything else to the original:
 
 | Where | What |
@@ -67,6 +87,7 @@ comparison cases still hold everything else to the original:
 | `embroidery_service` | one pass of the session instead of the module upkeep |
 | `pedal_scan`, `pedal_hold_service`, `speed_target_set` | the speed comes from the computer |
 | `motor_brake_pulse` | counts its pulses, for the motor log |
+| `isr_41`, `isr_sci0_txi` | a thread on its way to the module is held up now and then, below |
 | `module_panel_screen` | only the menu box works |
 
 ### A long message to the module no longer overruns the stack
@@ -104,6 +125,15 @@ the machine sewing: `sew_phase_tick` waits inside one tick for the shaft
 position the next one works out, and with a V3 module a design stopped every
 two stitches.
 
+**A whole thread is far longer than that.** It goes to the module as message 5
+sub-code 7, two bytes a stitch and up to 30,000 of them, and at 6 bytes of
+stack a millisecond a thread of 1,500 stitches crashed the simulated machine.
+So `isr_41` counts how many of it are on the stack, and with six there
+`xystitch_breathe` turns the transmit interrupt off until they have gone, and
+for two milliseconds more. The module gives a message up after 47 ms without a
+byte; the pauses measure 3.6 ms, 4.5 at most. 1,500 stitches leave the stack
+550 bytes deep, and the main loop gets to run meanwhile.
+
 The simulator had hidden all this in two ways, both now corrected. It served
 the serial ports ahead of the timers, which is the wrong way round. And it ran
 fast: this board's flash is eight bits wide at two states a byte and its RAM
@@ -123,8 +153,9 @@ bit 4 of `PEDAL_FLAGS`, and was taken here for "a foot control is plugged in".
 A machine with one plugged in reads 0.) When the motor is started, with the
 pulse `motor_brake_pulse` gives on P6 bit 2, the board lets it run only if
 that line is up. The service book's block diagram names a "Watch-dog for
-safety during embroidering" and says no more. The evidence is four jobs on
-the machine, sewn in runs of 41 stitches with the motor stopped between them:
+safety during embroidering" and says no more. The evidence is five jobs on
+the machine, sewn in runs of 41 stitches. The motor was stopped between them in
+the first four, and in the fifth, with V5.02, only rested at no speed:
 
 | | |
 | --- | --- |
@@ -132,17 +163,37 @@ the machine, sewn in runs of 41 stitches with the motor stopped between them:
 | pedal held down from before the start | sews run after run; the pedal let go during the third, which is finished; the fourth never starts |
 | started with the button down, and the pulse left out of every stop after that | sews one run; the second never starts, nor with the pedal then held |
 | the same firmware again | the first run never starts, 50 ms after a press and with it held |
+| speed at nought between runs, no brake and no pulse | given its speed back 654 ms later it does not turn, five times out of five; with the button held for a new start it does |
 
-So a stop ends the permission, and leaving the pulse out does not save it.
+So a stop ends the permission, whatever it is made with.
 
 The machine's own embroidery does pause the motor with nothing pressed. For a
 long jump, states `H'0F` to `H'11` of `module_state_machine` put the speed to
 nought at the top of the stroke, wait for the hoop and put it back.
 `MOTOR_MODE` stays at 1, the brake on P4 bit 0 stays off and there is no
-pulse. That is what is done between runs now, in `app_xystitch.c`: the motor
-rests and is not stopped. It is stopped for good, and needs a new press, at a
-change of thread, with the presser foot up, at the end of a job or when one is
-broken off, and when the computer has sent nothing for five seconds.
+pulse. V5.02 took that for a way to rest between runs, and it is not one.
+
+**So V5.03 does not stop.** The blocks of a thread are laid down as they come,
+in the 30,000 bytes the machine has for a pattern to be sent to the module. At
+the next `stop`, or `finish`, all of it goes to the module at once and is sewn
+as one run. It is also sewn as far as it has come when the store is full, after
+some 15,000 stitches, or when the computer sends nothing for three seconds, and
+either of those means one more press. While somebody changes the thread, the
+next one is already on its way to the module.
+
+Inside a thread the motor rests only for a jump too long for the hoop to make
+while the needle is up, and then as the machine's own embroidery does it.
+**Whether the board lets that pass has not been seen on a real machine**, nor
+has V5.03 been on one yet. In the paired simulator, at the real board's speed
+and with the V1.48 and V3.01 modules, threads of up to 1,500 stitches and
+jumps of up to 42 mm are sewn with one press and no position error. The one
+difference found between Bernina's rest and the one that failed is P4
+bit 1, the release of the thread tension: up in V5.02's, down in Bernina's and
+now here. If the motor does not turn after a jump, the machine asks for the
+button and goes on from where it was.
+
+That pin is also why the thread is held, P4 bit 1 down, before the motor is
+started and not just after.
 
 **The start** is copied from the machine's own embroidery too. That is not
 started by a tap: `pedal_hold_service` wants the reverse button down until
@@ -157,18 +208,18 @@ If the motor still does not start, the job does not end at once. The machine
 asks for the reverse button to be held, and while it is makes the start again
 every second, up to ten times.
 
-**It works on the real machine.** With these two changes a design sent from a
-computer is sewn run after run to each change of thread, and goes on after it
-on a press of the reverse button. So a rest does keep the permission for as long as
-a run takes to load. Both changes went in together, so it is not known
-whether the starts that came to nothing lacked the half second or something
-else. `app_xystitch.c` keeps a log of the motor at `H'0E3000`, the last 256
+That start works on the real machine: each of the five that followed a press in
+the fifth job turned the motor. `app_xystitch.c` keeps a log of the motor at `H'0E3000`, the last 256
 changes of the pins, the mode, the speed and three A/D channels, and
 `bernina180sendpattern --state` prints it.
 
 The simulator had let the motor turn whenever the PWM ran. `lib/main_motor.dart`
-has the interlock now, and in it the three jobs come out as they did on the
-machine, except that a pedal pressed after a refused start does help.
+has the interlock now, and in it the jobs come out as they did on the machine,
+except that a pedal pressed after a refused start does help. Its rule, that the
+permission goes when the motor stands with the brake on or P4 bit 1 up, is
+fitted to them and not known to be the board's. The order of the needle codes
+in it, 6 4 5 1 0 2 3 7, was measured: all 81 turns in the fifth job's log fit
+it, and none the order deduced before.
 
 ### The settings block has a stamp of its own now
 

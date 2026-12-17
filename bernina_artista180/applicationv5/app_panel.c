@@ -13,7 +13,7 @@ void isr_sci0_eri(void) __attribute__((interrupt_handler));
 void isr_sci0_eri(void) { isr_sci0_eri_body(); }
 
 void isr_sci0_txi(void) __attribute__((interrupt_handler));
-void isr_sci0_txi(void) { isr_sci0_txi_body(); }
+void isr_sci0_txi(void) { isr_sci0_txi_body(); xystitch_breathe(); }  /* V5.03 */
 
 void isr_sci0_rxi(void) __attribute__((interrupt_handler));
 void isr_sci0_rxi(void) { isr_sci0_rxi_body(); }

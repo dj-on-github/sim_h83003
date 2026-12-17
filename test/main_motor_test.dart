@@ -6,10 +6,10 @@
 // made to want to sew and never to sew.
 //
 // The order the eight codes come round in is not written down anywhere in
-// the ROM, so it has to be recovered from what the ROM waits for. The first
-// group below is the evidence, taken out of the image as bytes rather than
-// read off the reconstruction, because the reconstruction's comments have
-// been wrong before.
+// the ROM. Half of it was logged on a real machine and the rest follows from
+// one sensor changing at a time. What the ROM does with the codes is taken
+// out of the image as bytes rather than read off the reconstruction, because
+// the reconstruction's comments have been wrong before.
 
 import 'dart:io';
 
@@ -44,9 +44,6 @@ final File machineDump = File('bernina_artista180/applicationv3/'
 int markFor(int demand) => demand < demandOff
     ? MainMotor.markOff
     : MainMotor.sewingPeriod - (demand - 1) * 0x2B;
-
-/// How many bits are set in [v].
-int _bits(int v) => v.toRadixString(2).replaceAll('0', '').length;
 
 /// A motor with no CPU behind it, running at [demand].
 ({MainMotor motor, List<int> codes, Map<int, int> channels}) bench(
@@ -111,8 +108,8 @@ void main() {
     test('the settling sub-machine waits for H\'06, then H\'07, then H\'05',
         () {
       // module_state_machine's H'114D65 steps, in the order the switch on
-      // it runs them. Each advances the step the moment its code arrives,
-      // so these three are in that rotational order.
+      // it runs them. Each advances the step the moment its code arrives:
+      // from the top, up to the next top, and down into the turn after it.
       expect(findAll('6A2E00FFFEC0AE06'), contains(0x235B4C));
       expect(findAll('6A2E00FFFEC0AE07'), contains(0x235BA6));
       expect(findAll('6A2E00FFFEC0AE05'), contains(0x235BE4));
@@ -124,8 +121,6 @@ void main() {
         'fires at H\'02', () {
       // main_motor_service MOTOR_MODE 3, which loads H'FFFEC0 into R4L once
       // at the top of the routine (H'20DB2E) and compares it four times.
-      // An arm and its fire are adjacent: a gap would let the brake land
-      // somewhere that is not a stopping place.
       final bytes = machineDump.readAsBytesSync();
       int? firstAt(int from, int to, int imm) {
         for (var a = from; a < to; a += 2) {
@@ -199,13 +194,12 @@ void main() {
       }
       expect(callsOf(0x07), [needle, thread]);
 
-      // And that is what phaseGroups says.
-      expect(phaseGroups, [
-        [0x00, 0x01, 0x02],
-        [0x03, 0x05],
-        [0x04, 0x06],
-        [0x07],
-      ]);
+      // Which is the stroke: the hook and the feed at the bottom, the needle
+      // at the top, and nothing but the thread on the way past the cloth.
+      expect(defaultPhaseOrder.sublist(0, 2).toSet(), {0x04, 0x06});
+      expect(defaultPhaseOrder.sublist(3, 6).toSet(), {0x00, 0x01, 0x02});
+      expect(defaultPhaseOrder[2], 0x05);
+      expect(defaultPhaseOrder[6], 0x03);
     }, skip: have ? false : 'needs the machine dump');
   });
 
@@ -229,48 +223,21 @@ void main() {
       return out;
     }
 
-    test('are twelve of the five thousand and forty', () {
+    test('are one of the five thousand and forty', () {
       final cycles = allCycles();
       expect(cycles.length, 5040);
-      final kept = cycles.where(keepsFirmwareOrder).toList();
-      expect(kept.length, 12,
-          reason: 'the four facts narrow it this far and no further');
+      expect(cycles.where(keepsMeasuredOrder).single, defaultPhaseOrder);
     });
 
-    test('and the interlock narrows the twelve to exactly one', () {
-      // Fact 5: each group of codes the firmware treats alike has to be one
-      // unbroken arc of the revolution. Of the twelve cycles the waits
-      // allow, one is.
-      final kept = allCycles()
-          .where(keepsFirmwareOrder)
-          .where(keepsPhaseGrouping)
-          .toList();
-      expect(kept.length, 1, reason: 'the derivation has to end somewhere');
-      expect(kept.single, defaultPhaseOrder);
-    });
-
-    test('and the one the model uses is the one that survives', () {
-      expect(isCompleteOrder(defaultPhaseOrder), isTrue);
-      expect(keepsFirmwareOrder(defaultPhaseOrder), isTrue);
-      expect(keepsPhaseGrouping(defaultPhaseOrder), isTrue);
-    });
-
-    test('the four arcs tile the revolution and leave nothing over', () {
-      var covered = 0;
-      for (final group in phaseGroups) {
-        covered += group.length;
-      }
-      expect(covered, defaultPhaseOrder.length);
-      // In order round the cycle: [6 4] [7] [3 5] [1 2 0].
-      expect(defaultPhaseOrder, [6, 4, 7, 3, 5, 1, 2, 0]);
-    });
-
-    test('an order that breaks a fact is refused', () {
-      // H'05 no longer next to H'01.
-      expect(keepsFirmwareOrder([6, 4, 7, 3, 5, 2, 1, 0]), isFalse);
+    test('an order that breaks one is refused', () {
+      // What was used until the log was read: H'03 before H'02, and two
+      // sensors changing at once.
+      expect(keepsMeasuredOrder([6, 4, 7, 3, 5, 1, 2, 0]), isFalse);
+      // The right one turning backwards.
+      expect(keepsMeasuredOrder([7, 3, 2, 0, 1, 5, 4, 6]), isFalse);
       // Not all eight codes.
-      expect(keepsFirmwareOrder([6, 4, 7, 3, 5, 1, 2, 2]), isFalse);
-      expect(isCompleteOrder([6, 4, 7, 3, 5, 1, 2]), isFalse);
+      expect(keepsMeasuredOrder([6, 4, 5, 1, 0, 2, 3, 3]), isFalse);
+      expect(isCompleteOrder([6, 4, 5, 1, 0, 2, 3]), isFalse);
     });
   });
 
@@ -434,8 +401,7 @@ void main() {
         want.addAll(defaultPhaseOrder);
       }
       // Each target is half way through a phase, so the i-th tick has i
-      // phases behind it and is clear of the sliver after an edge where the
-      // sensors can still be on their way (see edgePassesThrough).
+      // phases behind it.
       for (var i = 1; i <= 80; i++) {
         b.motor.tick((perStitch * (i + 0.5) / 8).ceil());
       }
@@ -472,87 +438,6 @@ void main() {
       expect(b.motor.seekCode(0x03), isTrue);
       expect(b.motor.code, 0x03);
       expect(b.motor.seekCode(0x19), isFalse, reason: 'not one of the eight');
-    });
-  });
-
-  group('the sensors on the H\'03 -> H\'05 edge', () {
-    // sew_position_sense reads port B (code bit 2) first and the latch (bits
-    // 1 and 0) after it. A read that straddles an edge where bit 2 and the
-    // low bits change together sees half of each code, and on this edge
-    // that half-and-half is H'01 -- which state H'0D of the module's state
-    // machine takes for the needle having overrun, and gives the design up.
-
-    /// The full-speed shaft, phase by phase.
-    final perPhase = 11059200 * 60 / maxStitchesPerMinute / 8;
-
-    /// Where the shaft turns from H'03 into H'05, starting from phase 0.
-    final edge = (perPhase * defaultPhaseOrder.indexOf(0x05)).round();
-
-    /// What [read] says at every state from [from] to [to], with the shaft
-    /// turning at full speed from phase 0.
-    List<int> timeline(int from, int to, int Function(MainMotor) read) {
-      final b = bench(0xDC);
-      b.motor.tick(0);
-      b.motor.tick(from - 1);
-      return [
-        for (var c = from; c <= to; c++) read(b.motor..tick(c)),
-      ];
-    }
-
-    /// A read that takes bit 2 at each state and the low bits [w] later.
-    Set<int> splitReads(List<int> codes, int w) => {
-          for (var t = 0; t + w < codes.length; t++)
-            (codes[t] & 0x04) | (codes[t + w] & 0x03),
-        };
-
-    test('each in-between code is one sensor away from both ends', () {
-      for (final MapEntry(key: (from, to), value: via)
-          in edgePassesThrough.entries) {
-        final at = defaultPhaseOrder.indexOf(from);
-        expect(defaultPhaseOrder[(at + 1) % 8], to,
-            reason: 'H\'${from.toRadixString(16)} -> '
-                'H\'${to.toRadixString(16)} is not an edge of the order');
-        expect(_bits(from ^ via), 1);
-        expect(_bits(via ^ to), 1);
-      }
-    });
-
-    test('the shaft shows H\'07 between them, for the lead and no longer', () {
-      final codes = timeline(edge - 1000, edge + 1000, (m) => m.sensorCode);
-      final runs = <int>[];
-      for (final c in codes) {
-        if (runs.isEmpty || runs.last != c) runs.add(c);
-      }
-      expect(runs, [0x03, 0x07, 0x05]);
-      expect(codes.where((c) => c == 0x07).length,
-          closeTo(perPhase * edgeLead, 2));
-      expect(perPhase * edgeLead, greaterThan(300),
-          reason: 'the lead must outlast the firmware\'s split read');
-    });
-
-    test('a read split across the edge never gives H\'01', () {
-      final codes = timeline(edge - 1000, edge + 1000, (m) => m.sensorCode);
-      for (final w in [1, 10, 50, 100, 200, 300]) {
-        final seen = splitReads(codes, w);
-        expect(seen, isNot(contains(0x01)), reason: 'split by $w states');
-        expect(seen.difference({0x03, 0x07, 0x05}), isEmpty);
-      }
-    });
-
-    test('which it did when all three sensors changed at once', () {
-      // The phase code itself is the edge taken whole, as the shaft used to
-      // present it. This is the test failing the way the machine did.
-      final codes = timeline(edge - 1000, edge + 1000, (m) => m.code);
-      expect(splitReads(codes, 50), contains(0x01));
-    });
-
-    test('a needle the handwheel left at H\'05 shows H\'05', () {
-      final b = bench(0xDC);
-      expect(b.motor.seekCode(0x05), isTrue);
-      b.motor.tick(0);
-      b.motor.tick(10);
-      expect(b.codes.last, 0x05,
-          reason: 'it was put there, not turned there over the edge');
     });
   });
 
@@ -640,17 +525,30 @@ void main() {
       cpu.keypad!.setDown(reverse, false);
       expect(turns(), isTrue, reason: 'the reverse button is as good');
 
-      // At no speed it stands, and needs no new press...
-      drive(cpu, 0);
-      expect(turns(), isFalse);
-      drive(cpu, 0x19);
+      // At no speed it stands, for as long as a long jump takes, and needs no
+      // new press...
+      void stand(double seconds, {int port4 = 0}) {
+        drive(cpu, 0);
+        cpu.writeB(0xFFFFC7, port4);
+        m.tick(at);
+        m.tick(at += (m.cpuHz * seconds).round());
+        cpu.writeB(0xFFFFC7, 0);
+        drive(cpu, 0x19);
+      }
+
+      stand(1.5);
       expect(turns(), isTrue);
-      // ...but the brake left on ends it.
-      cpu.writeB(0xFFFFC7, 0x01);
-      expect(turns(), isTrue, reason: 'for a moment it does not');
-      turns();
-      cpu.writeB(0xFFFFC7, 0x00);
-      expect(turns(), isFalse);
+      stand(0.02, port4: 0x01);
+      expect(turns(), isTrue, reason: 'a moment of the brake does nothing');
+      // ...but it does after the brake, or the way V5.02 stood between runs.
+      for (final pin in [0x01, 0x02]) {
+        stand(0.654, port4: pin);
+        expect(turns(), isFalse);
+        f.zone = PedalZone.floor;
+        pulse(cpu);
+        f.zone = PedalZone.released;
+        expect(turns(), isTrue);
+      }
 
       // With no foot control nothing says who is pressing what.
       cpu.detachFootControl();

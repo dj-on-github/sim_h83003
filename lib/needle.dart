@@ -43,14 +43,10 @@
 /// position waited for ever.
 ///
 /// WHAT IS STILL NOT KNOWN
-/// Which code corresponds to which angle of the shaft -- that is the pattern
-/// on the sensor disc, and no part of the firmware says. [down] is therefore
-/// a code the stop check rejects rather than a measured bottom-of-stroke.
-///
-/// The ORDER the codes come round in is a separate question, and that one
-/// the firmware does pin down far enough to recover: see
-/// [defaultPhaseOrder] in main_motor.dart. Knowing the order does not say
-/// which end of the stroke any of them is at, so this stays as it is.
+/// Exactly which angle of the shaft each code covers. The ORDER they come
+/// round in has been measured on a real machine: see [defaultPhaseOrder] in
+/// main_motor.dart. [down] is a code the stop check rejects rather than a
+/// measured bottom of the stroke.
 library;
 
 /// Where the needle is, as the three sensors report it.
