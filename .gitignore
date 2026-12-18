@@ -72,5 +72,8 @@ bank20-before-openentry-*.bin
 # Embroidery designs: copyrighted by others, not to be published
 /pes_files/*
 *.[pP][eE][sS]
-# Our own test design, made for this project.
+# Our own test designs, made for this project.
 !/pes_files/three_triangles.pes
+!/pes_files/fullstop3mm.pes
+!/pes_files/fullstop4mm.pes
+!/pes_files/fullstop5mm.pes
