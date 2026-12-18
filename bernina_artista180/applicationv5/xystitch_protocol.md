@@ -1,7 +1,7 @@
 # The xystitch protocol
 
 Version 2, in the V5.03 application and later. V5.02 has version 1; section 9
-Describes the differences, and how one sender can serve both.
+describes the differences, and how one sender can serve both.
 
 The xystitch protocol lets a computer on the machine's PC port sew a design on
 a Bernina artista 180 stitch by stitch. The computer sends blocks of commands.
