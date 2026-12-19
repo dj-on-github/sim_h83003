@@ -1,4 +1,4 @@
-# Application, rewritten in C — V5.04, work in progress
+# Application, rewritten in C — V5.05, work in progress
 
 The other half of the ROM. Where `../bootrom` covers `H'000000`–`H'002FFF`,
 this covers the application: the code the boot ROM hands over to.
@@ -18,7 +18,7 @@ this covers the application: the code the boot ROM hands over to.
 ## What V5 is, and what the rest of this file still describes
 
 This tree began as a copy of `../applicationv3`, the reconstruction of the
-V3.01 ROM, with the version changed, to `NMMV05.04` now. **Everything below
+V3.01 ROM, with the version changed, to `NMMV05.05` now. **Everything below
 this section still describes that reconstruction**, which is the right thing
 for all of it but the three sections here.
 
@@ -29,6 +29,7 @@ are kept: a new version gets a new file and does not replace the last.
 
 | | |
 | --- | --- |
+| `v5.05_app_on_v3.bin` | V5.05 |
 | `v5.04_app_on_v3.bin` | V5.04 |
 | `v5.03_app_on_v3.bin` | V5.03 |
 | `v5.02_app_on_v3.bin` | V5.02 |
@@ -36,7 +37,7 @@ are kept: a new version gets a new file and does not replace the last.
 They are the application over a dump of a V3.01 machine:
 
     make
-    ./mergeapp -a app.bin -m MemoryDump-SewingMachine-2026-08-16_13-07-11.bin -o v5.04_app_on_v3.bin
+    ./mergeapp -a app.bin -m MemoryDump-SewingMachine-2026-08-16_13-07-11.bin -o v5.05_app_on_v3.bin
 
 ### Either generation of embroidery module
 
@@ -69,7 +70,8 @@ writes the sending end, `app_xystitch.c` is the machine's end, and
 
 From V5.03 the machine takes a whole thread before it sews any of it, and then
 sews it without a pause up to the next change of thread. V5.02 stopped after
-every block, 41 stitches, and wanted a press to go on.
+every block, 41 stitches, and wanted a press to go on. From V5.05 the computer
+can make it pause in the middle of a thread.
 
 If a job fails, `../bernina180sendpattern --state` before the next one reads
 back how far it got and what the module link is doing. It writes nothing.
@@ -256,6 +258,25 @@ module had to repeat itself or be waited for, and what the last job ended with.
 
 **The repeat itself has only been seen in the simulator.** The 5,939 stitches
 sewn on the real machine lost no byte that mattered: the count was nought.
+
+### A computer can make it pause
+
+V5.05 has two more commands, `pause` and `resume`. The stitch being made when
+`pause` comes is finished, sometimes one more, and the shaft stops with the
+needle up, the way it does at the end of a thread. The rest of the thread stays
+in the module, which is between two stitches and waits as it does while the
+presser foot is up. On `resume` the hoop goes to the next stitch and the machine
+asks for the reverse button: a pause is a stop, and the board does not let the
+motor start again without a press.
+
+A pause can also be asked for while the machine waits for a change of thread or
+for the foot. It then takes no press until `resume`, and says again what it was
+waiting for.
+
+It has been tested on the real machine. These were tried in the paired simulator,
+at the real board's speed and with the V1.48 and V3.01 modules: pauses at the first and last stitches of a
+thread, before, in and after a jump of 27 mm, with the foot raised meanwhile,
+and one after another. Every stitch went where it does without a pause, once.
 
 ### The settings block has a stamp of its own now
 

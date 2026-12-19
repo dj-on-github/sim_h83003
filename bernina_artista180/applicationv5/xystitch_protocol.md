@@ -1,7 +1,8 @@
 # The xystitch protocol
 
-Version 2, in the V5.03 application and later. V5.02 has version 1; section 9
-describes the differences, and how one sender can serve both.
+Version 2, in the V5.03 application and later. `pause` and `resume` came with
+V5.05. V5.02 has version 1; section 9 describes the differences, and how one
+sender can serve both.
 
 The xystitch protocol lets a computer on the machine's PC port sew a design on
 a Bernina artista 180 stitch by stitch. The computer sends blocks of commands.
@@ -83,6 +84,8 @@ follow it.
 | `stop` | H'52 | colour: 1 to total; total: 1 to 99 |
 | `finish` | H'60 | none |
 | `halt` | H'70 | none |
+| `pause` | H'80 | none |
+| `resume` | H'90 | none |
 
 ### start (H'10)
 
@@ -168,6 +171,29 @@ with the abort status `Stopped by the computer` and no ack. Send it again if
 that does not come. Outside a session the answer is `No session: send start
 first`, which is as good.
 
+### pause (H'80) and resume (H'90)
+
+From V5.05. Each must be the only command in its block. Like `halt` they are
+accepted at any time in a session, have no block number and get no ack: the
+answer is a status (section 5). Either can be sent again when no answer comes,
+and does no harm.
+
+`pause` makes the machine stand still with the needle up and stay so. If it is
+sewing, it finishes the stitch it is making, or at high speed the one after.
+The answer is `pausing` at once, and `paused` when nothing moves any more. If it
+was paused already, only `paused`. While it is paused it still takes blocks if
+there is room, and answers enquiries. The presser foot can be raised, and `halt`
+and "menu" end the session.
+
+`resume` is answered with `resumed`. The machine then goes on from where it was:
+in the middle of a thread it moves the hoop to the next stitch and asks for the
+reverse button, because the motor cannot be started without it. If it was
+waiting for something when it was paused, it says so again. If it was not paused,
+nothing happens.
+
+To find out whether a machine can pause, send `resume` after `start`. Firmware
+before V5.05 answers with nack 3, and nothing in it changes.
+
 ## 4. Replies, from the machine
 
 Replies have a frame like a block's:
@@ -235,7 +261,7 @@ is checked before the first is started.
 | 3 | unknown command byte | fix the sender |
 | 4 | parameter out of bounds | fix the sender or the design |
 | 5 | the commands do not fill the block exactly | fix the sender |
-| 6 | `start`, `finish` or `halt` was not alone in its block | fix the sender |
+| 6 | `start`, `finish`, `halt`, `pause` or `resume` was not alone in its block | fix the sender |
 | 7 | there is no room for it | wait for an ack that says there is. For a `start` just after a job was broken off: the machine is still tidying up, for at most 15 seconds, so send it again every half second |
 
 After a damaged block, the machine waits for 30 ms of silence before it
@@ -250,6 +276,9 @@ user. There is no terminating zero.
 |---|---|
 | 0 | **waiting**: the machine needs something done and then carries on by itself |
 | 1 | **aborted**: the session is over; show the text and stop sending |
+| 2 | **pausing**: `pause` has been received |
+| 3 | **paused**: the machine stands still until `resume` |
+| 4 | **resumed**: `resume` has been received |
 
 Show a waiting status and carry on: keep sending if there is room, and keep
 waiting if there is not.
@@ -352,6 +381,8 @@ the machine has to ask for the button again:
 | completed 2, room, 2 finished | `04 08 02 01 00 02 F0 86` |
 | `finish` | `01 05 60 68 FF` |
 | `halt` | `01 05 70 7A CE` |
+| `pause` | `01 05 80 95 D1` |
+| `resume` | `01 05 90 87 E0` |
 | enquiry | `00 04 5D 8B` |
 
 ## 7. Timing, and what to do when an answer does not come
@@ -411,6 +442,7 @@ differs in this:
 | Blocks outstanding | one; the next gets nack 7 until the completed-ack | as many as there is room for |
 | Between two blocks | the motor rests, and on a real machine has to be started with the button again | sews on |
 | `halt` | nack 3 | ends the session |
+| `pause`, `resume` | nack 3 | nack 3 before V5.05 |
 | To stop early | wait for the completed-ack, then `finish` | `halt` |
 
 The received-ack of `start` tells them apart: its body has 1 byte or 4. A sender

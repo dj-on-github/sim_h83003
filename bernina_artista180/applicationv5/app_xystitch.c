@@ -1,10 +1,11 @@
 /* The artista 180 application: the xystitch protocol. NEW IN V5.02,
  * and since V5.03 a thread is sewn in one go. V5.04 gets over a byte lost
- * on the module's line.
+ * on the module's line, and V5.05 can be made to pause.
  *
  * Nothing here is a reconstruction. It lets a computer on the PC port sew a
  * design stitch by stitch: it sends blocks of commands -- start, stitch,
- * movexy, setspeed, stop, finish, halt -- and the machine carries them out. The
+ * movexy, setspeed, stop, finish, halt, and pause and resume since V5.05 --
+ * and the machine carries them out. The
  * wire format, and what the computer is to do about every answer, is in
  * xystitch_protocol.md; this file is the machine's half of it.
  *
@@ -72,6 +73,13 @@
  * motor not turn all the same, a press is asked for and the run goes on from
  * where it stood.
  *
+ * A PAUSE in the middle of a run is a stop like any other, so going on takes a
+ * press. The stitch being made is the last, and the shaft is brought to rest
+ * as at the end of a run. The module does not notice: it has the rest of the
+ * pairs and is between two of them, as it is while the presser foot is waited
+ * for. So the next pair is asked for where the run left off, and foot_step
+ * starts the motor.
+ *
  * The start is the machine's own as well. Its embroidery is not started by a
  * tap: pedal_hold_service wants the button down for half a second, and starts
  * the motor with it still down. Twice on the real machine a start made 50 ms
@@ -93,6 +101,8 @@
 #define CMD_STOP      0x52
 #define CMD_FINISH    0x60
 #define CMD_HALT      0x70
+#define CMD_PAUSE     0x80
+#define CMD_RESUME    0x90
 
 #define RPL_DONE      0x04
 #define RPL_ACK       0x06
@@ -104,11 +114,14 @@
 #define NACK_COMMAND  0x03    /* a command byte that is not one             */
 #define NACK_PARAM    0x04    /* a parameter out of bounds                  */
 #define NACK_SHAPE    0x05    /* the commands do not fill the block exactly */
-#define NACK_ALONE    0x06    /* start, finish or halt sharing a block      */
+#define NACK_ALONE    0x06    /* a command sharing a block that must not    */
 #define NACK_BUSY     0x07    /* there is no room for it yet                */
 
 #define STATUS_WAITING 0x00   /* the block goes on once this is seen to     */
 #define STATUS_ABORT   0x01   /* the session is over                        */
+#define STATUS_PAUSING 0x02   /* `pause' is here, and the shaft turns yet   */
+#define STATUS_PAUSED  0x03   /* and it stands, and stays so until `resume' */
+#define STATUS_RESUMED 0x04   /* `resume' is here                           */
 
 /* ---- the state ---------------------------------------------------------
  * At a fixed address, because this image has no .bss of its own in RAM. The
@@ -200,6 +213,7 @@ struct xy {
                                      turns let go by, up to H'FF            */
     const char *said;             /* why the last session ended, for --state */
     u8  misses;                   /* turns let go by, one after another     */
+    volatile u8 pause;            /* below                                  */
 
     u16 sizes[3];                 /* what KIND_SIZE held before the session */
     volatile u8 rx[256];
@@ -245,6 +259,12 @@ typedef char xy_at_log[__builtin_offsetof(struct xy, log_at) == 0x3F ? 1 : -1];
 
 typedef char xy_fits[sizeof(struct xy) <= 0x0400 ? 1 : -1];
 
+/* `pause'. Anything but nought keeps the motor from being started. */
+enum { PAUSE_NONE,
+       PAUSE_ASKED,                 /* to stop after this stitch            */
+       PAUSE_STANDS,                /* and the computer has been told       */
+       PAUSE_OVER };                /* to go on, at the next pass           */
+
 enum {
     ST_OFF,
     ST_WAKE, ST_SETTLE, ST_SCREEN, ST_HOME, ST_HOOP, ST_CENTRE, /* start   */
@@ -257,7 +277,8 @@ enum {
     ST_LAST, ST_REST,               /* the needle up, and the shaft still  */
     ST_REFUSED,                     /* the board did not let the motor run */
     ST_OVER,                        /* the module let go of                */
-    ST_CLOSE                        /* leaving                             */
+    ST_CLOSE,                       /* leaving                             */
+    ST_HELD                         /* paused, with some of the run to sew */
 };
 
 /* The machine's own things this works through. */
@@ -600,6 +621,7 @@ static u8 block_check(u8 n)
         c = p[at];
         switch (c) {
         case CMD_START: case CMD_FINISH: case CMD_HALT:
+        case CMD_PAUSE: case CMD_RESUME:
             if (commands != 1) return NACK_ALONE;
             break;
         case CMD_STITCH: case CMD_MOVEXY: case CMD_SETSPEED: case CMD_STOP:
@@ -750,6 +772,15 @@ static void feed(void)
     if (XY->ends == ENDS_MAX && (XY->count != 0 || XY->moved)) XY->sealed = 1;
 }
 
+static const char PAUSED[] = "Paused by the computer";
+
+/* Those that are taken whatever else is going on. They have no number. */
+static u8 at_any_time(u8 command)
+{
+    return (u8)(command == CMD_HALT || command == CMD_PAUSE ||
+                command == CMD_RESUME);
+}
+
 /* A block is all here, or as much of it as is coming. */
 static void block_take(void)
 {
@@ -758,7 +789,7 @@ static void block_take(void)
     u8 why, i;
 
     /* Not looked at any further while it could not be taken anyway. */
-    if (whole && XY->rx[0] != 0 && XY->rx[2] != CMD_HALT &&
+    if (whole && XY->rx[0] != 0 && !at_any_time(XY->rx[2]) &&
         XY->state > ST_COLOUR) {
         reply_nack(NACK_BUSY);
         goto out;
@@ -776,6 +807,17 @@ static void block_take(void)
     } else if (XY->rx[2] == CMD_HALT && XY->session) {
         /* The abort that comes of it is the answer. */
         if (XY->quit == 0) XY->quit = 2;
+    } else if (XY->rx[2] == CMD_PAUSE && XY->session) {
+        /* As often as it is sent, so that a lost answer does not matter. */
+        if (XY->pause == PAUSE_STANDS) {
+            reply_status(STATUS_PAUSED, PAUSED);
+        } else {
+            XY->pause = PAUSE_ASKED;
+            reply_status(STATUS_PAUSING, "Pausing");
+        }
+    } else if (XY->rx[2] == CMD_RESUME && XY->session) {
+        if (XY->pause != PAUSE_NONE) XY->pause = PAUSE_OVER;
+        reply_status(STATUS_RESUMED, "Going on");
     } else if (XY->busy || (XY->rx[2] == CMD_START
                             ? XY->state != ST_OFF && (XY->state != ST_IDLE ||
                                                       XY->taken != XY->finished)
@@ -793,6 +835,7 @@ static void block_take(void)
         XY->end_at = 0;
         XY->busy  = 0;
         XY->quit  = 0;
+        XY->pause = PAUSE_NONE;
         XY->held  = 0;
         XY->drive = 0;
         XY->placed = 0;
@@ -1419,6 +1462,7 @@ static void pace_take(void)
  * comes down does not count. */
 static void foot_step(void)
 {
+    if (XY->pause != PAUSE_NONE) return;
     if (!FOOT_DOWN || (SPEED_FLAGS & 0x01)) {
         motor_stop();
         XY->key = 0;
@@ -1547,6 +1591,8 @@ static void sew_step(void)
 
         if (XY->late == LATE_AGAIN) XY->late = 0;
         else if (++XY->at >= XY->count) { enter(ST_LAST); return; }
+        /* Before the next pair is planned, so that there is none to make. */
+        if (XY->pause != PAUSE_NONE) { enter(ST_LAST); return; }
         /* Not before the hoop is still. The module works the next move out
          * on top of the one it is making, so a pair planned while the hoop
          * is travelling cuts that travel short -- and leaves a V1 module
@@ -1603,7 +1649,7 @@ static void sew_step(void)
     enter(ST_DOWN);
 }
 
-/* The last stitch is in: up to the top and stopped there. The shaft runs on a
+/* The last stitch is in, or the last before a pause: up to the top and stopped there. The shaft runs on a
  * little with the speed gone; should it run as far as the cloth, it is taken
  * round once more. */
 static void rest_step(void)
@@ -1634,7 +1680,35 @@ static void rest_step(void)
     }
     XY->tries = 0;
     motor_drop();
-    enter(ST_OVER);
+    if (XY->at < XY->count) {
+        blocks_done(XY->at);
+        enter(ST_HELD);
+    } else {
+        enter(ST_OVER);
+    }
+}
+
+/* Paused in a run. When it is over the hoop goes to the next stitch, with the
+ * thread let go as for the first one of a run, and is given the time it wants:
+ * somebody may be holding the button already. */
+static void held_step(void)
+{
+    if (XY->step == 0) {
+        if (XY->pause != PAUSE_NONE || !line_clear()) {
+            if (XY->pause != PAUSE_NONE) XY->since = MS;
+            else if (waited() > 1000) abort_with(NO_ANSWER);
+            return;
+        }
+        MACHINE_FLAGS |= 0x20;
+        if (!plan() || !move_now()) { abort_with(NO_ANSWER); return; }
+        XY->step = 1;
+    } else if (line_clear() && (u16)(MS - XY->gone) > (u16)(XY->takes + 26)) {
+        XY->told = 0;
+        XY->key = 0;
+        enter(ST_FOOT);
+    } else if ((u16)(MS - XY->gone) > 3000) {
+        abort_with(NO_ANSWER);
+    }
 }
 
 /* What is sewn is done with, and what could not go in with it begins the
@@ -1652,12 +1726,22 @@ static void run_done(void)
     blocks_done(0);
 }
 
+static void ask_colour(void)
+{
+    XY->key = 0;
+    message_beep(0x0008);
+    reply_status(STATUS_WAITING,
+                 "Change the thread, then hold the reverse button until it sews");
+}
+
 /* On the press and not on the letting go. The hoop goes to the first stitch
  * while the button is still down, and foot_step starts the motor. */
 static void colour_step(void)
 {
     feed();
-    if (!KEY_DOWN) {
+    if (XY->pause != PAUSE_NONE) {
+        XY->key = 0;
+    } else if (!KEY_DOWN) {
         XY->key = 1;
         XY->since = MS;
     } else if (XY->key == 1 && waited() > 50) {
@@ -1675,6 +1759,7 @@ static void colour_step(void)
 static void idle_step(void)
 {
     feed();
+    if (XY->pause != PAUSE_NONE) return;
     if (XY->count == 0 && !XY->moved) {
         blocks_done(0);
         if (!XY->busy) return;
@@ -1689,11 +1774,8 @@ static void idle_step(void)
             show_colour(XY->blk[XY->pos + 1], XY->blk[XY->pos + 2]);
             XY->pos = (u8)(XY->pos + 3);
             XY->left--;
-            XY->key = 0;
             motor_stop();
-            message_beep(0x0008);
-            reply_status(STATUS_WAITING,
-                         "Change the thread, then hold the reverse button until it sews");
+            ask_colour();
             enter(ST_COLOUR);
         }
         return;
@@ -1714,6 +1796,33 @@ static void idle_step(void)
         MACHINE_FLAGS |= 0x20;
     }
     enter(ST_LOAD);
+}
+
+/* A pause that has just been asked for, has come about, or is over. */
+static void pause_step(void)
+{
+    const u8 state = XY->state;
+
+    switch (XY->pause) {
+    case PAUSE_ASKED:
+        if (state == ST_DOWN && !XY->starting) {
+            SPEED_LIMIT = SLOW;
+        } else if ((state == ST_IDLE || state == ST_COLOUR ||
+                    state == ST_FOOT ||
+                    (state == ST_HELD && XY->step == 0)) && MOTOR_STILL) {
+            XY->pause = PAUSE_STANDS;
+            reply_status(STATUS_PAUSED, PAUSED);
+        }
+        break;
+    case PAUSE_OVER:
+        /* What it was waiting for is said again. */
+        XY->pause = PAUSE_NONE;
+        if (state == ST_COLOUR) ask_colour();
+        else if (state == ST_FOOT) { XY->told = 0; XY->key = 0; }
+        break;
+    default:
+        break;
+    }
 }
 
 /* One pass, from embroidery_service. One when the rest of that routine is to
@@ -1745,6 +1854,8 @@ u8 xystitch_step(void)
         }
     }
 
+    pause_step();
+
     /* The computer is told when there is room again, if an ack has had to
      * say there was none. */
     if (XY->roomy == 0 && room()) reply_ack(RPL_ACK);
@@ -1772,6 +1883,10 @@ u8 xystitch_step(void)
 
     case ST_LAST: case ST_REST:
         rest_step();
+        return 1;
+
+    case ST_HELD:
+        held_step();
         return 1;
 
     case ST_REFUSED:
