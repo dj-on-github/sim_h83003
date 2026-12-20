@@ -1,4 +1,4 @@
-# Application, rewritten in C — V5.05, work in progress
+# Application, rewritten in C — V5.06, work in progress
 
 The other half of the ROM. Where `../bootrom` covers `H'000000`–`H'002FFF`,
 this covers the application: the code the boot ROM hands over to.
@@ -18,7 +18,7 @@ this covers the application: the code the boot ROM hands over to.
 ## What V5 is, and what the rest of this file still describes
 
 This tree began as a copy of `../applicationv3`, the reconstruction of the
-V3.01 ROM, with the version changed, to `NMMV05.05` now. **Everything below
+V3.01 ROM, with the version changed, to `NMMV05.06` now. **Everything below
 this section still describes that reconstruction**, which is the right thing
 for all of it but the three sections here.
 
@@ -29,6 +29,7 @@ are kept: a new version gets a new file and does not replace the last.
 
 | | |
 | --- | --- |
+| `v5.06_app_on_v3.bin` | V5.06 |
 | `v5.05_app_on_v3.bin` | V5.05 |
 | `v5.04_app_on_v3.bin` | V5.04 |
 | `v5.03_app_on_v3.bin` | V5.03 |
@@ -37,7 +38,7 @@ are kept: a new version gets a new file and does not replace the last.
 They are the application over a dump of a V3.01 machine:
 
     make
-    ./mergeapp -a app.bin -m MemoryDump-SewingMachine-2026-08-16_13-07-11.bin -o v5.05_app_on_v3.bin
+    ./mergeapp -a app.bin -m MemoryDump-SewingMachine-2026-08-16_13-07-11.bin -o v5.06_app_on_v3.bin
 
 ### Either generation of embroidery module
 
@@ -71,7 +72,8 @@ writes the sending end, `app_xystitch.c` is the machine's end, and
 From V5.03 the machine takes a whole thread before it sews any of it, and then
 sews it without a pause up to the next change of thread. V5.02 stopped after
 every block, 41 stitches, and wanted a press to go on. From V5.05 the computer
-can make it pause in the middle of a thread.
+can make it pause in the middle of a thread, and from V5.06 go on from another
+stitch.
 
 If a job fails, `../bernina180sendpattern --state` before the next one reads
 back how far it got and what the module link is doing. It writes nothing.
@@ -277,6 +279,25 @@ It has been tested on the real machine. These were tried in the paired simulator
 at the real board's speed and with the V1.48 and V3.01 modules: pauses at the first and last stitches of a
 thread, before, in and after a jump of 27 mm, with the foot raised meanwhile,
 and one after another. Every stitch went where it does without a pause, once.
+
+### A computer can make it go on from another stitch
+
+V5.06 has `seek` and `where`, for going back over a place where the thread broke
+and for starting in the middle of a design. Both work in a pause. `where` says
+how many stitches are sewn, which the acks say only in whole blocks. `seek`
+forgets what is waiting to be sewn and takes the hoop to a point with the needle
+up. The machine knows nothing of the design: which stitch is at that point, and
+what comes after it, is the computer's business.
+
+The move is a run of one pair that is never sewn, the way a `movexy` without a
+stitch has always been done. If the module still has some of the old run it is
+told first that no more will be asked for, as at the end of a thread.
+
+**It has only been tried in the paired simulator**, with the V1.48 and V3.01
+modules: 16 jobs with pauses at random stitches and moves at random from there,
+half of them started in the middle. Every stitch went where it should and in the
+right order, the hoop stood exactly on the stitch asked for, and the cloth was
+never moved with the needle in it. A move took from 0.3 to 1.4 seconds.
 
 ### The settings block has a stamp of its own now
 

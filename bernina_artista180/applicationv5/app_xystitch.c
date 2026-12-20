@@ -1,12 +1,13 @@
 /* The artista 180 application: the xystitch protocol. NEW IN V5.02,
  * and since V5.03 a thread is sewn in one go. V5.04 gets over a byte lost
- * on the module's line, and V5.05 can be made to pause.
+ * on the module's line, V5.05 can be made to pause, and V5.06 to go on from
+ * another stitch.
  *
  * Nothing here is a reconstruction. It lets a computer on the PC port sew a
  * design stitch by stitch: it sends blocks of commands -- start, stitch,
- * movexy, setspeed, stop, finish, halt, and pause and resume since V5.05 --
- * and the machine carries them out. The
- * wire format, and what the computer is to do about every answer, is in
+ * movexy, setspeed, stop, finish, halt, pause and resume since V5.05, seek
+ * and where since V5.06 -- and the machine carries them out. The wire format,
+ * and what the computer is to do about every answer, is in
  * xystitch_protocol.md; this file is the machine's half of it.
  *
  * THE PORT IS SHARED WITH THE BOOT ROM. The old download protocol lives in
@@ -80,6 +81,12 @@
  * for. So the next pair is asked for where the run left off, and foot_step
  * starts the motor.
  *
+ * A SEEK is how the computer goes back over a place where the thread broke, or
+ * on past one. Only in a pause: everything that is waiting to be sewn is
+ * forgotten, and the hoop is taken to a point with the needle up, in a run of
+ * one pair that is never sewn, as for a `movexy' without a stitch. Whatever is
+ * sent next is sewn as after `start'.
+ *
  * The start is the machine's own as well. Its embroidery is not started by a
  * tap: pedal_hold_service wants the button down for half a second, and starts
  * the motor with it still down. Twice on the real machine a start made 50 ms
@@ -103,11 +110,14 @@
 #define CMD_HALT      0x70
 #define CMD_PAUSE     0x80
 #define CMD_RESUME    0x90
+#define CMD_SEEK      0xA4
+#define CMD_WHERE     0xB0
 
 #define RPL_DONE      0x04
 #define RPL_ACK       0x06
 #define RPL_NACK      0x15
 #define RPL_STATUS    0x53
+#define RPL_WHERE     0x57
 
 #define NACK_LINE     0x01    /* a line error, or bytes missing or over     */
 #define NACK_CRC      0x02
@@ -122,6 +132,7 @@
 #define STATUS_PAUSING 0x02   /* `pause' is here, and the shaft turns yet   */
 #define STATUS_PAUSED  0x03   /* and it stands, and stays so until `resume' */
 #define STATUS_RESUMED 0x04   /* `resume' is here                           */
+#define STATUS_MOVING  0x05   /* `seek' is here; STATUS_PAUSED follows      */
 
 /* ---- the state ---------------------------------------------------------
  * At a fixed address, because this image has no .bss of its own in RAM. The
@@ -214,6 +225,10 @@ struct xy {
     const char *said;             /* why the last session ended, for --state */
     u8  misses;                   /* turns let go by, one after another     */
     volatile u8 pause;            /* below                                  */
+    u8  seek;                     /* below                                  */
+    u8  warned;                   /* that the needle is in the way of one   */
+    short seek_x, seek_y;         /* where to                               */
+    u32 sewn;                     /* stitches since `start' or a `seek'     */
 
     u16 sizes[3];                 /* what KIND_SIZE held before the session */
     volatile u8 rx[256];
@@ -264,6 +279,11 @@ enum { PAUSE_NONE,
        PAUSE_ASKED,                 /* to stop after this stitch            */
        PAUSE_STANDS,                /* and the computer has been told       */
        PAUSE_OVER };                /* to go on, at the next pass           */
+
+/* `seek'. Anything but nought keeps a pause from being over. */
+enum { SEEK_NONE,
+       SEEK_ASKED,                  /* the run is still to be dropped       */
+       SEEK_GOING };                /* and this is the move                 */
 
 enum {
     ST_OFF,
@@ -447,6 +467,7 @@ static void reply(u8 code, const u8 *body, u8 n)
 static u8 room(void)
 {
     return (u8)(!XY->busy && !XY->sealed && XY->ends < ENDS_MAX &&
+                XY->seek == SEEK_NONE &&
                 (XY->state == ST_IDLE || XY->state == ST_COLOUR));
 }
 
@@ -621,7 +642,7 @@ static u8 block_check(u8 n)
         c = p[at];
         switch (c) {
         case CMD_START: case CMD_FINISH: case CMD_HALT:
-        case CMD_PAUSE: case CMD_RESUME:
+        case CMD_PAUSE: case CMD_RESUME: case CMD_SEEK: case CMD_WHERE:
             if (commands != 1) return NACK_ALONE;
             break;
         case CMD_STITCH: case CMD_MOVEXY: case CMD_SETSPEED: case CMD_STOP:
@@ -632,7 +653,7 @@ static u8 block_check(u8 n)
         len = (u8)(1 + (c & 0x0F));     /* the low half counts parameters */
         if ((u16)at + len > n) return NACK_SHAPE;
 
-        if (c == CMD_MOVEXY && XY->session &&
+        if ((c == CMD_MOVEXY || c == CMD_SEEK) && XY->session &&
             (!inside(word_at(p + at + 1), XY->hoop_w) ||
              !inside(word_at(p + at + 3), XY->hoop_h))) return NACK_PARAM;
         if (c == CMD_SETSPEED && p[at + 1] > 100) return NACK_PARAM;
@@ -778,7 +799,8 @@ static const char PAUSED[] = "Paused by the computer";
 static u8 at_any_time(u8 command)
 {
     return (u8)(command == CMD_HALT || command == CMD_PAUSE ||
-                command == CMD_RESUME);
+                command == CMD_RESUME || command == CMD_SEEK ||
+                command == CMD_WHERE);
 }
 
 /* A block is all here, or as much of it as is coming. */
@@ -818,6 +840,23 @@ static void block_take(void)
     } else if (XY->rx[2] == CMD_RESUME && XY->session) {
         if (XY->pause != PAUSE_NONE) XY->pause = PAUSE_OVER;
         reply_status(STATUS_RESUMED, "Going on");
+    } else if (XY->rx[2] == CMD_SEEK && XY->session) {
+        /* One after another if need be: only the last counts. */
+        if (XY->pause != PAUSE_STANDS && XY->seek == SEEK_NONE) {
+            reply_nack(NACK_BUSY);
+        } else {
+            XY->seek_x = word_at((const u8 *)XY->rx + 3);
+            XY->seek_y = word_at((const u8 *)XY->rx + 5);
+            XY->seek = SEEK_ASKED;
+            XY->warned = 0;
+            XY->pause = PAUSE_ASKED;
+            reply_status(STATUS_MOVING, "Moving the hoop");
+        }
+    } else if (XY->rx[2] == CMD_WHERE && XY->session) {
+        u8 body[4];
+
+        for (i = 0; i < 4; i++) body[i] = (u8)(XY->sewn >> (24 - 8 * i));
+        reply(RPL_WHERE, body, 4);
     } else if (XY->busy || (XY->rx[2] == CMD_START
                             ? XY->state != ST_OFF && (XY->state != ST_IDLE ||
                                                       XY->taken != XY->finished)
@@ -836,6 +875,8 @@ static void block_take(void)
         XY->busy  = 0;
         XY->quit  = 0;
         XY->pause = PAUSE_NONE;
+        XY->seek  = SEEK_NONE;
+        XY->sewn  = 0;
         XY->held  = 0;
         XY->drive = 0;
         XY->placed = 0;
@@ -1589,8 +1630,12 @@ static void sew_step(void)
         }
         if (code != 0x05 && code != 0x01 && code != 0x02) return;
 
-        if (XY->late == LATE_AGAIN) XY->late = 0;
-        else if (++XY->at >= XY->count) { enter(ST_LAST); return; }
+        if (XY->late == LATE_AGAIN) {
+            XY->late = 0;
+        } else {
+            XY->sewn++;
+            if (++XY->at >= XY->count) { enter(ST_LAST); return; }
+        }
         /* Before the next pair is planned, so that there is none to make. */
         if (XY->pause != PAUSE_NONE) { enter(ST_LAST); return; }
         /* Not before the hoop is still. The module works the next move out
@@ -1649,9 +1694,9 @@ static void sew_step(void)
     enter(ST_DOWN);
 }
 
-/* The last stitch is in, or the last before a pause: up to the top and stopped there. The shaft runs on a
- * little with the speed gone; should it run as far as the cloth, it is taken
- * round once more. */
+/* The last stitch is in, or the last before a pause: up to the top and stopped
+ * there. The shaft runs on a little with the speed gone; should it run as far
+ * as the cloth, it is taken round once more. */
 static void rest_step(void)
 {
     const u8 code = NEEDLE;
@@ -1803,6 +1848,7 @@ static void pause_step(void)
 {
     const u8 state = XY->state;
 
+    if (XY->seek != SEEK_NONE) return;
     switch (XY->pause) {
     case PAUSE_ASKED:
         if (state == ST_DOWN && !XY->starting) {
@@ -1823,6 +1869,56 @@ static void pause_step(void)
     default:
         break;
     }
+}
+
+/* The hoop on its way to where the computer wants it, in a pause. Nothing is
+ * being sewn, so what there is to drop is blocks and pairs. A module that has
+ * some of the pairs is told, in ST_OVER, that no more will be asked for. */
+static void seek_step(void)
+{
+    const u8 state = XY->state;
+
+    if (XY->seek == SEEK_NONE) return;
+    if (XY->seek == SEEK_GOING) {
+        if (state == ST_IDLE) XY->seek = SEEK_NONE;
+        return;
+    }
+    if (state != ST_IDLE && state != ST_COLOUR && state != ST_FOOT &&
+        state != ST_HELD) return;               /* an earlier one's move */
+
+    /* Somebody may have turned the handwheel. */
+    if (NEEDLE == 0x05 || NEEDLE <= 0x02) {
+        if (!XY->warned)
+            reply_status(STATUS_WAITING,
+                         "Turn the handwheel: the needle must be at the top");
+        XY->warned = 1;
+        return;
+    }
+
+    XY->busy = 0;
+    XY->left = 0;
+    XY->moved = 0;
+    XY->ends = 0;
+    XY->end_at = 0;
+    XY->sewn = 0;
+    if (XY->finished != XY->taken) {
+        XY->finished = XY->taken;
+        reply_ack(RPL_DONE);
+    }
+    if (state == ST_FOOT || state == ST_HELD) {
+        enter(ST_OVER);                         /* and round again */
+        return;
+    }
+    run_clear();
+    XY->to_x = XY->seek_x;
+    XY->to_y = XY->seek_y;
+    XY->moved = 1;
+    (void)stitch_put();
+    XY->still = 1;
+    XY->sealed = 1;
+    MACHINE_FLAGS |= 0x20;                      /* the thread let run */
+    XY->seek = SEEK_GOING;
+    enter(ST_LOAD);
 }
 
 /* One pass, from embroidery_service. One when the rest of that routine is to
@@ -1854,6 +1950,7 @@ u8 xystitch_step(void)
         }
     }
 
+    seek_step();
     pause_step();
 
     /* The computer is told when there is room again, if an ack has had to

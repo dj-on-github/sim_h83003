@@ -1,7 +1,7 @@
 # The xystitch protocol
 
 Version 2, in the V5.03 application and later. `pause` and `resume` came with
-V5.05. V5.02 has version 1; section 9 describes the differences, and how one
+V5.05, `seek` and `where` with V5.06. V5.02 has version 1; section 9 describes the differences, and how one
 sender can serve both.
 
 The xystitch protocol lets a computer on the machine's PC port sew a design on
@@ -86,6 +86,8 @@ follow it.
 | `halt` | H'70 | none |
 | `pause` | H'80 | none |
 | `resume` | H'90 | none |
+| `seek` | H'A4 | x, y: two signed 16-bit numbers |
+| `where` | H'B0 | none |
 
 ### start (H'10)
 
@@ -194,6 +196,39 @@ nothing happens.
 To find out whether a machine can pause, send `resume` after `start`. Firmware
 before V5.05 answers with nack 3, and nothing in it changes.
 
+### seek (H'A4) and where (H'B0)
+
+From V5.06. With these a design can be sewn from another stitch than the next,
+say after the thread broke. Each must be the only command in its block, and has
+no block number and gets no ack.
+
+`where` asks how many stitches have been sewn since `start`, or since the last
+`seek`. The answer is the reply H'57. It is accepted at any time in a session
+and changes nothing, so it is also the way to find out whether a machine has
+these commands: older firmware answers with nack 3. The number is exact once
+the machine is paused.
+
+`seek` takes the hoop to a point, with the needle up. It is accepted only while
+the machine is paused (after the status `paused`) or on its way for an earlier
+`seek`; otherwise the answer is nack 7. x and y are as for `movexy`, and outside
+the hoop the answer is nack 4.
+
+- **It drops everything that was accepted and not sewn.** Those blocks count as
+  finished, and a completed-ack says so if there were any.
+- The answer is `moving` at once, and `paused` when the hoop stands there,
+  usually after half a second. There is no room for a block until then.
+- It can be sent again, also while the hoop is moving. Only the last point
+  counts.
+- If somebody has turned the handwheel and the needle is down, the answer to
+  `moving` is followed by a waiting status, and the hoop moves once the needle
+  is up.
+
+After `resume` the machine sews whatever is sent next, as after `start`. The
+sender works out what that is. The thread is not asked for, so send a `stop`
+first if the next stitch is in another colour than the one on the machine. A
+`setspeed` that was dropped has to be sent again. To start a design in the
+middle, send `start`, `pause`, then `seek` to the stitch, and `resume`.
+
 ## 4. Replies, from the machine
 
 Replies have a frame like a block's:
@@ -211,6 +246,7 @@ Replies have a frame like a block's:
 | completed-ack | H'04 | the same; for `start`, something else (below) |
 | nack | H'15 | reason, then the number of the last block accepted |
 | status | H'53 | kind, then text |
+| whereabouts | H'57 | the answer to `where`: how many stitches, 4 bytes |
 
 Throw away any reply whose CRC is wrong, and send an enquiry.
 
@@ -231,7 +267,8 @@ lost reply.
 
 - One completed-ack can stand for several blocks. Go by **finished**, not by
   counting acks.
-- While room is 0, send nothing but enquiries and `halt`. When there is room
+- While room is 0, send nothing but enquiries and the commands that have no block
+  number: `halt`, `pause`, `resume`, `seek` and `where`. When there is room
   again the machine says so by itself, with one more received-ack for the last
   block or with a completed-ack.
 - **finished** goes from 65535 back to 0, and is the same number in a
@@ -261,8 +298,8 @@ is checked before the first is started.
 | 3 | unknown command byte | fix the sender |
 | 4 | parameter out of bounds | fix the sender or the design |
 | 5 | the commands do not fill the block exactly | fix the sender |
-| 6 | `start`, `finish`, `halt`, `pause` or `resume` was not alone in its block | fix the sender |
-| 7 | there is no room for it | wait for an ack that says there is. For a `start` just after a job was broken off: the machine is still tidying up, for at most 15 seconds, so send it again every half second |
+| 6 | a command that has to be alone in its block was not: any but `stitch`, `movexy`, `setspeed` and `stop` | fix the sender |
+| 7 | there is no room for it | wait for an ack that says there is. For a `start` just after a job was broken off: the machine is still tidying up, for at most 15 seconds, so send it again every half second. For a `seek`: the machine is not paused |
 
 After a damaged block, the machine waits for 30 ms of silence before it
 answers. Wait for the nack before sending again.
@@ -279,6 +316,7 @@ user. There is no terminating zero.
 | 2 | **pausing**: `pause` has been received |
 | 3 | **paused**: the machine stands still until `resume` |
 | 4 | **resumed**: `resume` has been received |
+| 5 | **moving**: `seek` has been received; `paused` follows |
 
 Show a waiting status and carry on: keep sending if there is room, and keep
 waiting if there is not.
@@ -291,6 +329,7 @@ waiting if there is not.
 | `Hold the reverse button until it sews` | sewing is about to begin and nothing is pressed: the button was let go too soon, no `stop` was sent, or the thread did not go into one run (section 6) |
 | `The motor stopped: hold the reverse button until it sews` | the motor did not start, although the button had been pressed, or did not go on after a long move |
 | `Press the foot control and keep it down while it sews` | that has happened more than once |
+| `Turn the handwheel: the needle must be at the top` | at a `seek`, with the needle down |
 
 An abort can come at any time in a session, also between blocks. No
 completed-ack follows it. What was not yet sewn is lost, and sending starts over
@@ -383,6 +422,9 @@ the machine has to ask for the button again:
 | `halt` | `01 05 70 7A CE` |
 | `pause` | `01 05 80 95 D1` |
 | `resume` | `01 05 90 87 E0` |
+| `seek` to 12.5, −8.0 mm | `01 09 A4 00 7D FF B0 9C 52` |
+| `where` | `01 05 B0 A3 82` |
+| the answer: 1234 stitches | `57 08 00 00 04 D2 93 13` |
 | enquiry | `00 04 5D 8B` |
 
 ## 7. Timing, and what to do when an answer does not come
@@ -443,6 +485,7 @@ differs in this:
 | Between two blocks | the motor rests, and on a real machine has to be started with the button again | sews on |
 | `halt` | nack 3 | ends the session |
 | `pause`, `resume` | nack 3 | nack 3 before V5.05 |
+| `seek`, `where` | nack 3 | nack 3 before V5.06 |
 | To stop early | wait for the completed-ack, then `finish` | `halt` |
 
 The received-ack of `start` tells them apart: its body has 1 byte or 4. A sender
