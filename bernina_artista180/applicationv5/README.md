@@ -293,9 +293,9 @@ The move is a run of one pair that is never sewn, the way a `movexy` without a
 stitch has always been done. If the module still has some of the old run it is
 told first that no more will be asked for, as at the end of a thread.
 
-**It has only been tried in the paired simulator**, with the V1.48 and V3.01
-modules: 16 jobs with pauses at random stitches and moves at random from there,
-half of them started in the middle. Every stitch went where it should and in the
+It has been tested on the real machine. Before that it was tried in the paired
+simulator, with the V1.48 and V3.01 modules: 16 jobs with pauses at random
+stitches and moves at random from there, half of them started in the middle. Every stitch went where it should and in the
 right order, the hoop stood exactly on the stitch asked for, and the cloth was
 never moved with the needle in it. A move took from 0.3 to 1.4 seconds.
 
