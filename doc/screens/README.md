@@ -511,7 +511,7 @@ A small dialog with reset, ok and esc over the sewing screen. *Named from: code.
 
 ![Screen H'2C: Upper thread tension (setup)](screen_2C.png)
 
-Tension pictures and a +2 to −2 scale with arrows. The code comment calls this body the foot pressure; the picture is the tension. *Named from: panel.*
+Tension pictures and a +2 to −2 scale with arrows. `upper_tension_screen` keeps it at `H'57FF8F` in flash; it was once taken for the foot pressure. *Named from: panel.*
 
 <a id="h2d"></a>
 
@@ -519,7 +519,7 @@ Tension pictures and a +2 to −2 scale with arrows. The code comment calls this
 
 ![Screen H'2D: Thread tension (0–10)](screen_2D.png)
 
-The same tension pictures with a 0 to 10 bar, over the sewing screen. The code comment calls this body the needle stop position; the picture is the tension. *Named from: panel.*
+The same tension pictures with a 0 to 10 bar, over the sewing screen: the tension of the stitch, edited by `stitch_tension_screen`. It was once taken for the needle position. *Named from: panel.*
 
 <a id="h2e"></a>
 

@@ -479,8 +479,10 @@ void sew_watch_67D(void)
     else    REG8(0x11A6AEUL) &= (u8)~0x20;
 }
 
-/* H'205A80. A limit derived from a setting in flash and the pattern's own
- * byte, clamped into H'00..H'28 and then subtracted from H'29. */
+/* H'205A80. Where the thread tension motor is to go: the stitch's own
+ * tension at H'11A7DB plus the setup menu's at H'57FF8F, less the middle
+ * H'08 (anything over H'10 counts as H'08), clamped into H'00..H'28 and
+ * subtracted from H'29. thread_demand_apply passes it on to H'FFFED1. */
 void sew_limit_6BB(void)
 {
     u8 setting = REG8(0x57FF8FUL);

@@ -80,15 +80,18 @@ u8 message_wait_screen(void)
     return 0x00;
 }
 
-/* H'21D104. The presser-foot pressure, H'00 to H'10, shown on the balance
- * bar. H'11B382 is the value being edited and H'11B380 the one to go back
- * to; the byte in flash is at H'57FF8F.
+/* H'21D104, screen H'2C. The upper thread tension of the setup menu, H'00
+ * to H'10, shown on the balance bar as -2 to +2 with H'08 in the middle.
+ * H'11B382 is the value being edited and H'11B380 the one to go back to; the
+ * byte in flash is at H'57FF8F, and sew_limit_6BB adds it to the tension of
+ * each stitch. (Once taken for the presser-foot pressure, which the screen's
+ * pictures and that one reader of the byte say it is not.)
  *
  * Box H'17 puts one on as far as H'10, H'18 takes one off as far as zero,
  * H'7F goes to the middle at eight, H'19 accepts and H'1A cancels. Accepting
  * leaves the screen *before* it writes the flash, and copies the value into
  * a local first because the flash writer takes an address to copy from. */
-u8 foot_pressure_screen(u8 first_pass)
+u8 upper_tension_screen(u8 first_pass)
 {
     u16 value = 0, index = 0;
 

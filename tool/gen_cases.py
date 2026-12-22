@@ -2735,7 +2735,7 @@ for v, nm in ((0x0077, 'the panel asking to leave'), (0x0019, 'the panel accept'
                              list(w16(0x0011A17E, 0xFFFE).items())))
 
 # H'21D264
-def needle_pos_case(name, fresh, x=0x00, y=0x00, extra=None):
+def stitch_tension_case(name, fresh, x=0x00, y=0x00, extra=None):
     e = collections.OrderedDict()
     e.update(row_extra())
     e.update(b8(0x00FFFED9, x)); e.update(b8(0x00FFFEDA, y))
@@ -2758,30 +2758,30 @@ def needle_pos_case(name, fresh, x=0x00, y=0x00, extra=None):
     e.update(w16(0x0011A870, 0x0021))
     e.update(b8(0x00FFFEE5, 0x80))
     if extra: e.update(extra)
-    add('needle_position_screen (%s)'%name, edit_fill(0x0004, e),
+    add('stitch_tension_screen (%s)'%name, edit_fill(0x0004, e),
         {'addr':'21D264','regs':{'er6':'%02X'%fresh},'result':'r6l'},
-        {'symbol':'_needle_position_screen','regs':{'er0':'%02X'%fresh},
+        {'symbol':'_stitch_tension_screen','regs':{'er0':'%02X'%fresh},
          'result':'r0l'})
 
 for q, qn in ((0x00, 'no queue'), (0x01, 'the queue showing')):
-    needle_pos_case('the first pass, %s'%qn, 0x01, extra=b8(0x0011A175, q))
-    needle_pos_case('nothing pressed, %s'%qn, 0x00, extra=b8(0x0011A175, q))
+    stitch_tension_case('the first pass, %s'%qn, 0x01, extra=b8(0x0011A175, q))
+    stitch_tension_case('nothing pressed, %s'%qn, 0x00, extra=b8(0x0011A175, q))
     for v, nm in ((0x0017, 'up'), (0x0018, 'down'), (0x007F, 'the reset'),
                   (0x0019, 'the accept'), (0x001A, 'the cancel'),
                   (0x0055, 'a key nothing claims')):
-        needle_pos_case('%s, %s'%(nm, qn), 0x00, BX2, BY2,
+        stitch_tension_case('%s, %s'%(nm, qn), 0x00, BX2, BY2,
                         extra=dict(list(w16(PLAIN_TABLE + 0x12 + 0x08, v).items()) +
                                    list(b8(0x0011A175, q).items())))
-needle_pos_case('up at the top', 0x00, BX2, BY2,
+stitch_tension_case('up at the top', 0x00, BX2, BY2,
                 extra=dict(list(w16(PLAIN_TABLE + 0x12 + 0x08, 0x0017).items()) +
                            list(b8(0x0011B384, 0x28).items())))
-needle_pos_case('down at nought', 0x00, BX2, BY2,
+stitch_tension_case('down at nought', 0x00, BX2, BY2,
                 extra=dict(list(w16(PLAIN_TABLE + 0x12 + 0x08, 0x0018).items()) +
                            list(b8(0x0011B384, 0x00).items())))
-needle_pos_case('the accept while sewing', 0x00, BX2, BY2,
+stitch_tension_case('the accept while sewing', 0x00, BX2, BY2,
                 extra=dict(list(w16(PLAIN_TABLE + 0x12 + 0x08, 0x0019).items()) +
                            list(b8(0x00114DC6, 0x80).items())))
-needle_pos_case('the cancel with a stack', 0x00, BX2, BY2,
+stitch_tension_case('the cancel with a stack', 0x00, BX2, BY2,
                 extra=dict(list(w16(PLAIN_TABLE + 0x12 + 0x08, 0x001A).items()) +
                            list(b8(0x0011A18B, 0x02).items()) +
                            list(b8(0x0011A18D, 0x27).items())))

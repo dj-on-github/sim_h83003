@@ -2619,10 +2619,10 @@ void screen_body_2C(void)
     if (REG8(0x0011B0A8UL) != 0) {
         setting_screen_lay_out(0x0011880CUL);
         REG8(0x0011B0A8UL) = 0x00;
-        (void)foot_pressure_screen(0x01);
+        (void)upper_tension_screen(0x01);
     }
 
-    (void)foot_pressure_screen(0x00);
+    (void)upper_tension_screen(0x00);
 }
 
 /* H'224540, screen H'08: the big packed picture.
@@ -3805,10 +3805,10 @@ void screen_body_2D(void)
                     REG16(0x0011B0B6UL), REG16(0x0011B0B8UL),
                     REG16(0x0011B0B4UL), LCD_SCRATCH, LCD_FRAME_A);
         REG8(0x0011B0A8UL) = 0x00;
-        (void)needle_position_screen(0x01);
+        (void)stitch_tension_screen(0x01);
     }
 
-    (void)needle_position_screen(0x00);
+    (void)stitch_tension_screen(0x00);
 }
 
 /* H'22382A. What the machine does with a pass: the screen it is on, run.
@@ -4483,15 +4483,18 @@ u8 sew_settings_screen(u8 fresh)
     return 0x00;
 }
 
-/* H'21D264. The needle-position screen: a number from H'00 to H'28 with a
- * bar beside it, taken either from the queue entry the machine is on or from
- * the live setting, depending on whether the queue dialog is up.
+/* H'21D264, screen H'2D. The thread tension of the stitch: a number from
+ * H'00 to H'28, shown as 0 to 10 on the bar beside it, taken either from the
+ * queue entry the machine is on or from the live setting at H'FFFEEC,
+ * depending on whether the queue dialog is up. sew_limit_6BB adds the setup
+ * menu's tension to it. (Once taken for the needle position.)
  *
- * The limit the mark sits at comes from the pattern itself when the queue is
- * showing and from H'FFFEED otherwise. H'11B384 is the value being edited and
- * H'11B385 what it was on the way in, so that H'1A can put it back.
+ * The mark on the bar, which H'7F puts the value back to, is the stitch's own
+ * tension: from the pattern itself when the queue is showing and from
+ * H'FFFEED otherwise. H'11B384 is the value being edited and H'11B385 what it
+ * was on the way in, so that H'1A can put it back.
  */
-u8 needle_position_screen(u8 fresh)
+u8 stitch_tension_screen(u8 fresh)
 {
     u16 value = 0, index = 0;
     u8 limit;
