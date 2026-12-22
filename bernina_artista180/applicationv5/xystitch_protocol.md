@@ -138,6 +138,13 @@ It is an upper limit. The machine's own speed setting still applies, and long
 stitches are sewn slower so that the hoop has stopped before the needle enters
 the cloth.
 
+From V5.07 the machine has two guard times of its own, set in its settings
+block rather than by the protocol: milliseconds more to wait after the needle
+comes out of the cloth before the hoop moves, and after the hoop stops before
+the needle goes back in. When they are set every stitch is sewn slower to make
+room for them. They are at H'57FF96 and H'57FF97, 0 to 50 each; anything over
+50, a blank byte included, counts as 0.
+
 ### stop (H'52)
 
 Stops with the needle up, shows the colour number and the total in the colour

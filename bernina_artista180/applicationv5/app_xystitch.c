@@ -1,7 +1,7 @@
 /* The artista 180 application: the xystitch protocol. NEW IN V5.02,
  * and since V5.03 a thread is sewn in one go. V5.04 gets over a byte lost
  * on the module's line, V5.05 can be made to pause, and V5.06 to go on from
- * another stitch.
+ * another stitch. V5.07 lets the hoop's guard times be made longer.
  *
  * Nothing here is a reconstruction. It lets a computer on the PC port sew a
  * design stitch by stitch: it sends blocks of commands -- start, stitch,
@@ -96,6 +96,15 @@
  *
  * `log' keeps what the pins and the motor did, for whoever has to find out
  * why one would not turn.
+ *
+ * THE GUARD TIMES, new in V5.07. A stitch goes: the needle comes out of the
+ * cloth, the hoop is sent off, the hoop stops, the needle goes back in. There
+ * is no timer for the two gaps. The hoop is sent the moment the shaft says
+ * the needle is clear, and the speed is held down so that the needle cannot
+ * be back before the hoop has stopped. Two bytes of the settings block make
+ * both gaps longer, for a design that pulls or breaks needles: the first is
+ * waited out before the hoop is sent, and both are added to the move when
+ * the speed is worked out. Both nought is the machine as it was before.
  */
 #include "app.h"
 
@@ -334,6 +343,17 @@ enum {
 #define HOLD_MS       600    /* a press before it starts the motor; the
                                 machine's own sewing wants 500             */
 #define HELD          (XY->line >= HOLD_MS / 4)
+
+/* NEW IN V5.07. Milliseconds more, from the needle coming out of the cloth
+ * to the hoop being sent off, and from the hoop stopping to the needle going
+ * back in. They are read at every stitch, so a change made while sewing
+ * counts from the next one. A blank byte reads H'FF, so anything over
+ * GUARD_MOST is taken as nought. Fifty each is the most that has been
+ * tried: the slowest speed has a limit, and the room it leaves the hoop is
+ * not a guess worth making past what has been seen. */
+#define GUARD_BEFORE  REG8(0x0057FF96UL)
+#define GUARD_AFTER   REG8(0x0057FF97UL)
+#define GUARD_MOST    50
 
 /* ---- the port ----------------------------------------------------------
  * SCR1 is shared with the interrupts, so its bits are moved with the one
@@ -1196,6 +1216,12 @@ static u8 move_now(void)
     return 1;
 }
 
+/* One of the guard times, in milliseconds. */
+static u16 guard(u8 v)
+{
+    return (u16)(v > GUARD_MOST ? 0 : v);
+}
+
 /* How fast the shaft may turn for the move just planned: module_state_0D's
  * sum, which gives a turn in milliseconds as 2.1 times the move and H'33
  * over, and the limit as 15000 over that.
@@ -1205,6 +1231,10 @@ static u8 move_now(void)
  * to go in 3/8 of a turn after the hoop is sent off; a real machine's log has
  * it nearer 5/8, so it is more than is needed and costs some speed. It has
  * been left, because it is what that machine has sewn well with.
+ *
+ * Since V5.07 the two guard times are added to the move for this, so the
+ * turn is longer by 8/3 of them: the same share of it is left for the hoop
+ * as before, and the guard times are on top.
  */
 static u8 limit_for_move(void)
 {
@@ -1222,7 +1252,8 @@ static u8 limit_for_move(void)
     if (!((float)(u32)REG8(0x00114DC0UL) >= v))
         v = (float)(u32)REG8(0x00114DC0UL);
     {
-        const u16 turn = (u16)(((u32)MOVE_TIME + 26) * 8 / 3);
+        const u16 turn = (u16)(((u32)MOVE_TIME + 26 + guard(GUARD_BEFORE) +
+                                guard(GUARD_AFTER)) * 8 / 3);
         const u16 most = (u16)(15000u / turn);
 
         if (v > (float)(u32)most) v = (float)(u32)most;
@@ -1484,6 +1515,20 @@ static u8 needle_wait(u8 code, u8 at)
     return 1;
 }
 
+/* NEW IN V5.07. The needle is out of the cloth: the guard time before the
+ * hoop is sent off, with the motor looked after meanwhile. The shaft goes on
+ * turning, and limit_for_move has left room for it. */
+static void guard_before(void)
+{
+    const u16 from = MS;
+    const u16 wait = guard(GUARD_BEFORE);
+
+    while ((u16)(MS - from) < wait) {
+        link_delay(0x0001);
+        if (REG16(0x00114DE2UL) >= 0x000A) service_tick();
+    }
+}
+
 static void ask_for(const char *what)
 {
     XY->told = 1;
@@ -1570,13 +1615,15 @@ static void jump_hold(void)
  * long jump is nearly there. They wait for the whole of the move over again,
  * which was begun at H'03. This counts from there, and takes off something
  * for the shaft to get from the top to the cloth: on a real machine at this
- * speed that is twice what is taken and more. */
+ * speed that is twice what is taken and more. The guard time after the move
+ * is waited out as well, since V5.07. */
 static void jump_rest(void)
 {
-    const u16 need = (u16)(XY->takes + 26 - 80);
+    const u16 after = guard(GUARD_AFTER);
+    const u16 need = (u16)(XY->takes + 26 + after - 80);
 
     if (!needle_wait(0x04, 1)) return;
-    if (XY->takes > 54 && (u16)(MS - XY->gone) < need) {
+    if (XY->takes + after > 54 && (u16)(MS - XY->gone) < need) {
         SPEED_LIMIT = 0x00;
         motor_pass();
         while ((u16)(MS - XY->gone) < need) link_delay(0x0001);
@@ -1685,6 +1732,7 @@ static void sew_step(void)
     }
 
     if (!needle_wait(want, 1)) return;
+    guard_before();
     if (!move_now()) { turn_let_go(LATE_DOWN); return; }
     XY->misses = 0;
     if (XY->jump) {

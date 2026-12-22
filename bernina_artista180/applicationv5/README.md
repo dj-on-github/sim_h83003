@@ -1,4 +1,4 @@
-# Application, rewritten in C — V5.06, work in progress
+# Application, rewritten in C — V5.07, work in progress
 
 The other half of the ROM. Where `../bootrom` covers `H'000000`–`H'002FFF`,
 this covers the application: the code the boot ROM hands over to.
@@ -18,7 +18,7 @@ this covers the application: the code the boot ROM hands over to.
 ## What V5 is, and what the rest of this file still describes
 
 This tree began as a copy of `../applicationv3`, the reconstruction of the
-V3.01 ROM, with the version changed, to `NMMV05.06` now. **Everything below
+V3.01 ROM, with the version changed, to `NMMV05.07` now. **Everything below
 this section still describes that reconstruction**, which is the right thing
 for all of it but the three sections here.
 
@@ -29,6 +29,7 @@ are kept: a new version gets a new file and does not replace the last.
 
 | | |
 | --- | --- |
+| `v5.07_app_on_v3.bin` | V5.07 |
 | `v5.06_app_on_v3.bin` | V5.06 |
 | `v5.05_app_on_v3.bin` | V5.05 |
 | `v5.04_app_on_v3.bin` | V5.04 |
@@ -38,7 +39,7 @@ are kept: a new version gets a new file and does not replace the last.
 They are the application over a dump of a V3.01 machine:
 
     make
-    ./mergeapp -a app.bin -m MemoryDump-SewingMachine-2026-08-16_13-07-11.bin -o v5.06_app_on_v3.bin
+    ./mergeapp -a app.bin -m MemoryDump-SewingMachine-2026-08-16_13-07-11.bin -o v5.07_app_on_v3.bin
 
 ### Either generation of embroidery module
 
@@ -73,7 +74,7 @@ From V5.03 the machine takes a whole thread before it sews any of it, and then
 sews it without a pause up to the next change of thread. V5.02 stopped after
 every block, 41 stitches, and wanted a press to go on. From V5.05 the computer
 can make it pause in the middle of a thread, and from V5.06 go on from another
-stitch.
+stitch. From V5.07 the hoop's guard times can be made longer.
 
 If a job fails, `../bernina180sendpattern --state` before the next one reads
 back how far it got and what the module link is doing. It writes nothing.
@@ -298,6 +299,33 @@ simulator, with the V1.48 and V3.01 modules: 16 jobs with pauses at random
 stitches and moves at random from there, half of them started in the middle. Every stitch went where it should and in the
 right order, the hoop stood exactly on the stitch asked for, and the cloth was
 never moved with the needle in it. A move took from 0.3 to 1.4 seconds.
+
+### The hoop's guard times can be made longer
+
+In embroidery a stitch goes: the needle comes out of the cloth, the hoop is sent
+off, the hoop stops, and the needle goes back in. Nothing times the two gaps.
+The hoop is sent the moment the shaft says the needle is clear, and the speed is
+held down so that the needle cannot be back before the hoop has stopped.
+
+V5.07 has two bytes in the settings block for designs that pull or break
+needles: `H'57FF96`, milliseconds more before the hoop is sent, and `H'57FF97`,
+milliseconds more between the hoop stopping and the needle going in. They are
+0 to 50 each, and anything over 50, a blank byte included, counts as 0, which
+is the machine as it was. The first is waited out with the shaft turning, and
+both are added to the move when the speed is worked out, so every stitch is
+sewn slower. They apply to sewing from a computer, not to the machine's own
+designs, and are read at every stitch. A long jump, where the needle is held
+at the top, waits for the second as well.
+
+V5.07 has been burned on the real machine, from the app, and that works.
+**The guard times themselves have only been tried in the paired simulator.** The same 200-stitch design,
+with 12 mm stitches and a 27 mm jump, was sewn with the V1.48 and V3.01
+modules. With both at 0 the hoop started 4 to 11 ms after the needle came out,
+and stopped at least 79 ms (V1.48) or 52 ms (V3.01) before it went back in.
+With both at 50 those became 55 to 68 ms, and 128 or 100 ms. 20 each added
+about 20 to each. Every stitch went to the same place each time, and the hoop
+never moved with the needle in the cloth. The design took 56 s at 0, 79 s at
+20 and 108 s at 50.
 
 ### The settings block has a stamp of its own now
 
