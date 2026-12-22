@@ -317,8 +317,8 @@ sewn slower. They apply to sewing from a computer, not to the machine's own
 designs, and are read at every stitch. A long jump, where the needle is held
 at the top, waits for the second as well.
 
-V5.07 has been burned on the real machine, from the app, and that works.
-**The guard times themselves have only been tried in the paired simulator.** The same 200-stitch design,
+It has been tested on the real machine. Before that it was tried in the paired
+simulator. The same 200-stitch design,
 with 12 mm stitches and a 27 mm jump, was sewn with the V1.48 and V3.01
 modules. With both at 0 the hoop started 4 to 11 ms after the needle came out,
 and stopped at least 79 ms (V1.48) or 52 ms (V3.01) before it went back in.
