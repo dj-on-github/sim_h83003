@@ -1,4 +1,4 @@
-# Application, rewritten in C — V5.07, work in progress
+# Application, rewritten in C — V5.08, work in progress
 
 The other half of the ROM. Where `../bootrom` covers `H'000000`–`H'002FFF`,
 this covers the application: the code the boot ROM hands over to.
@@ -18,7 +18,7 @@ this covers the application: the code the boot ROM hands over to.
 ## What V5 is, and what the rest of this file still describes
 
 This tree began as a copy of `../applicationv3`, the reconstruction of the
-V3.01 ROM, with the version changed, to `NMMV05.07` now. **Everything below
+V3.01 ROM, with the version changed, to `NMMV05.08` now. **Everything below
 this section still describes that reconstruction**, which is the right thing
 for all of it but the three sections here.
 
@@ -30,6 +30,7 @@ are kept: a new version gets a new file and does not replace the last.
 | | |
 | --- | --- |
 | `v5.07_app_on_v3.bin` | V5.07 |
+| `v5.08_app_on_v3.bin` | V5.08 |
 | `v5.06_app_on_v3.bin` | V5.06 |
 | `v5.05_app_on_v3.bin` | V5.05 |
 | `v5.04_app_on_v3.bin` | V5.04 |
@@ -39,7 +40,7 @@ are kept: a new version gets a new file and does not replace the last.
 They are the application over a dump of a V3.01 machine:
 
     make
-    ./mergeapp -a app.bin -m MemoryDump-SewingMachine-2026-08-16_13-07-11.bin -o v5.07_app_on_v3.bin
+    ./mergeapp -a app.bin -m MemoryDump-SewingMachine-2026-08-16_13-07-11.bin -o v5.08_app_on_v3.bin
 
 ### Either generation of embroidery module
 
@@ -74,7 +75,8 @@ From V5.03 the machine takes a whole thread before it sews any of it, and then
 sews it without a pause up to the next change of thread. V5.02 stopped after
 every block, 41 stitches, and wanted a press to go on. From V5.05 the computer
 can make it pause in the middle of a thread, and from V5.06 go on from another
-stitch. From V5.07 the hoop's guard times can be made longer.
+stitch. From V5.07 the hoop's guard times can be made longer. V5.08
+takes stitches packed, so that a design is sent in a fifth of the time.
 
 If a job fails, `../bernina180sendpattern --state` before the next one reads
 back how far it got and what the module link is doing. It writes nothing.
@@ -326,6 +328,40 @@ With both at 50 those became 55 to 68 ms, and 128 or 100 ms. 20 each added
 about 20 to each. Every stitch went to the same place each time, and the hoop
 never moved with the needle in the cloth. The design took 56 s at 0, 79 s at
 20 and 108 s at 50.
+
+### Stitches can be sent packed
+
+At 19200 baud and six bytes a stitch, 4,000 stitches took 15 seconds to arrive,
+and nothing is sewn until a whole thread has. V5.08 has a command, `stitches`,
+that takes up to 255 of them in a block, about a byte each. Embroidery goes to
+and fro, so each step is sent as its difference from the step two before it, in
+about as many bits as such differences have lately taken. `xystitch_protocol.md`
+describes it exactly. Over 3,596 designs, 18.6 million stitches, it comes to 1.10
+bytes a stitch with the frames of the blocks counted. A general compressor, zlib,
+does slightly worse, and needs far more memory to undo.
+
+The machine unpacks a block while it is still coming in, from `xystitch_poll`,
+into a kilobyte of spare RAM at `H'0E2000`. The stitches go from there into the
+run once the CRC is found good and all of them are inside the hoop, so a damaged
+block leaves nothing behind. In the simulator, at the real board's speed:
+
+| 4,000 stitches | blocks | sent in |
+| --- | --- | --- |
+| `movexy` and `stitch` | 98 | 15.2 s |
+| `stitches` | 18 | 3.0 s |
+
+The rate is still 19200. In the same runs a byte that had come in was at times
+not read for 186 microseconds, and at 57600 baud the next is there after 174.
+The other wait has not changed: a thread goes to the module at two bytes a
+stitch, some 12 seconds for 30,000 bytes.
+
+**It has only been tried in the simulator.** 17,116 random stitches in 500
+blocks, a good part of them damaged, cut short, wrongly made or out of the hoop,
+were laid down without a mistake and refused for the right reasons.
+With the V1.48 and V3.01 modules, `three_triangles.pes` was sewn from the
+Embroidery Communicator with pauses and moves to other stitches, and satin from
+`bernina180sendpattern`, also with a store so small that it was full in the
+middle of a block. Every stitch went to its place, once.
 
 ### The settings block has a stamp of its own now
 

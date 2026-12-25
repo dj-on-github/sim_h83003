@@ -16,6 +16,7 @@ simulator.
 import importlib.util
 import os
 import pty
+import random
 import select
 import struct
 import subprocess
@@ -35,8 +36,51 @@ tool = importlib.util.module_from_spec(_loader_spec)
 _loader.exec_module(tool)
 
 
+EXAMPLE = "010fc104d013ffc00f03f8800034d4"
+
+
 def pair(x, y):
     return bytes((x & 0xFF, y & 0xFF))
+
+
+class Unpacked(object):
+    """Takes `stitches' apart, written from the protocol's description and
+    not from the sender."""
+
+    def __init__(self):
+        self.steps = {"x": [0, 0], "y": [0, 0]}
+        self.mean = {"x": 64, "y": 64}
+
+    def take(self, count, data):
+        value, left = int.from_bytes(data, "big"), 8 * len(data)
+
+        def bit():
+            nonlocal left
+            left -= 1
+            assert left >= 0
+            return value >> left & 1
+
+        out = []
+        for _ in range(count):
+            step = []
+            for axis in "xy":
+                k, m = 0, self.mean[axis] // 16
+                while m:
+                    k, m = k + 1, m // 2
+                v = 0
+                while v < 12 and bit():
+                    v += 1
+                if v == 12:
+                    k, v = 16, 0
+                for _ in range(k):
+                    v = 2 * v + bit()
+                self.mean[axis] += min(v, 255) - self.mean[axis] // 8
+                step.append(self.steps[axis][-2] +
+                            (-(v + 1) // 2 if v % 2 else v // 2))
+                self.steps[axis].append(step[-1])
+            out.append(tuple(step))
+        assert left < 8 and value & (1 << left) - 1 == 0
+        return out
 
 
 class Machine(threading.Thread):
@@ -50,7 +94,7 @@ class Machine(threading.Thread):
 
     def __init__(self, lose_blocks=(), lose_acks=(), lose_dones=(), spoil=(),
                  abort_at=None, refuse_start=None, old=False, busy=0,
-                 hoop=(1550, 2000), flow=True, slow=0):
+                 hoop=(1550, 2000), flow=True, slow=0, packs=False):
         super().__init__(daemon=True)
         self.master, self.slave = pty.openpty()
         tty.setraw(self.slave)
@@ -62,7 +106,8 @@ class Machine(threading.Thread):
         self.old, self.hoop, self.busy = old, hoop, busy
         self.sewn, self.stops, self.speeds = [], [], []
         self.finished = False
-        self.flow, self.slow = flow, slow
+        self.flow, self.slow, self.packs = flow, slow, packs
+        self.unpacked, self.packed = Unpacked(), 0
         self.taken = self.done = self.asked = 0
         self.laid, self.ends, self.halted = [], [], False
         self.session = False
@@ -127,10 +172,21 @@ class Machine(threading.Thread):
                 self.reply(tool.RPL_STATUS, b"\1No session: send start first")
                 return
             self.taken += 1
+        if b[2] != tool.CMD_STITCHES:
+            self.unpacked = Unpacked()
         waits = b[2] in (tool.CMD_STOP, tool.CMD_FINISH, tool.CMD_START)
         if self.turn not in self.lose_acks:
             self.ack(tool.RPL_ACK, 0 if waits else 1)
         i, cmds = 0, b[2:-2]
+        if b[2] == tool.CMD_STITCHES:
+            assert b[0] == 1
+            self.packed += 1
+            for dx, dy in self.unpacked.take(cmds[1], cmds[2:]):
+                self.pos = self.pos[0] + dx, self.pos[1] + dy
+                assert abs(self.pos[0]) <= self.hoop[0] // 2
+                assert abs(self.pos[1]) <= self.hoop[1] // 2
+                self.laid.append((tool.CMD_STITCH, self.pos))
+            i = len(cmds)
         while i < len(cmds):
             c = cmds[i]
             args = cmds[i + 1:i + 1 + (c & 15)]
@@ -188,6 +244,10 @@ class Machine(threading.Thread):
                            b"\1Stopped by the computer" if self.session
                            else b"\1No session: send start first")
                 self.session = False
+                return
+            if b[2] == tool.CMD_STITCHES and not (self.packs and b[3]):
+                self.reply(tool.RPL_NACK, bytes((4 if self.packs else 3,
+                                                 self.taken & 255)))
                 return
         if b[0] == 0:                                   # an enquiry
             if self.session:
@@ -336,6 +396,30 @@ class Blocks(unittest.TestCase):
         self.assertTrue(all(len(b) <= 255 and b[1] == len(b)
                             for b, _ in blocks))
 
+    def test_packed(self):
+        # The example in the protocol's description.
+        (block, n), = tool.packed_blocks(
+            [(10, 0), (12, 30), (22, 1), (24, 31)], (0, 0))
+        self.assertEqual((n, block.hex()), (4, EXAMPLE))
+        rnd = random.Random(5)
+        for how in range(40):
+            x, y, stitches = 0, 0, []
+            far = rnd.choice((0, 1, 6, 40, 4000))
+            for i in range(rnd.choice((1, 2, 255, 256, 900))):
+                x = max(-2000, min(2000, x + rnd.randint(-far, far) +
+                                   (30 if i % 2 else -30)))
+                y = max(-2000, min(2000, y + rnd.randint(-far, far)))
+                stitches.append((x, y))
+            at, got, unpacked = (0, 0), [], Unpacked()
+            for block, n in tool.packed_blocks(stitches, at):
+                self.assertLessEqual(len(block), 255)
+                self.assertEqual((block[0], block[1], block[3]),
+                                 (1, len(block), n))
+                for dx, dy in unpacked.take(n, block[4:-2]):
+                    at = at[0] + dx, at[1] + dy
+                    got.append(at)
+            self.assertEqual(got, stitches)
+
     def test_no_stitch_lost_to_the_first_command(self):
         for n in (40, 41, 42, 82, 83):
             blocks = list(tool.thread_blocks([(0, 0)] * n,
@@ -398,6 +482,23 @@ class Jobs(unittest.TestCase):
         # A done for an old block is not the answer to "did you get this one".
         m = self.job(slow=0.35, lose_acks=[4], lose_blocks=[5])
         self.assertSewn(m)
+
+    def test_packed_stitches(self):
+        m = self.job(packs=True)
+        self.assertSewn(m)
+        self.assertEqual(m.speeds, [70])
+        self.assertEqual(m.packed, 2)
+        self.threads = [[(i % 700 - 350, (i % 2) * 40) for i in range(3000)],
+                        [(-775, -1000), (775, 1000), (775, 1000)]]
+        m = self.job(packs=True, lose_blocks=[4], lose_acks=[6], spoil=[8])
+        self.assertEqual(m.sewn, self.threads[0] + self.threads[1])
+        self.assertLess(m.taken, 20)
+
+    def test_every_single_loss_of_packed_ones(self):
+        for how in ("lose_blocks", "lose_acks", "lose_dones", "spoil"):
+            for turn in range(8):
+                with self.subTest(how=how, turn=turn):
+                    self.assertSewn(self.job(packs=True, **{how: [turn]}))
 
     def test_every_single_loss(self):
         for how in ("lose_blocks", "lose_acks", "lose_dones", "spoil"):

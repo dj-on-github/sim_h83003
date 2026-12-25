@@ -32,7 +32,8 @@ be started with it down; after that it runs by itself until the next thread.
 "menu" on the machine's screen stops the job, and so does Ctrl-C here.
 
 That needs the V5.03 application. V5.02 sews 41 stitches at a time, and asks
-for the button again before each 41.
+for the button again before each 41. To V5.08 and later the stitches are sent
+packed, which takes about a quarter of the time.
 
 The protocol is described in applicationv5/xystitch_protocol.md. Nothing
 outside Python's own library is needed.
@@ -67,6 +68,7 @@ CMD_SETSPEED = 0x41
 CMD_STOP = 0x52
 CMD_FINISH = 0x60
 CMD_HALT = 0x70
+CMD_STITCHES = 0xC1
 
 RPL_DONE = 0x04
 RPL_ACK = 0x06
@@ -74,6 +76,8 @@ RPL_NACK = 0x15
 RPL_STATUS = 0x53
 REPLIES = (RPL_DONE, RPL_ACK, RPL_NACK, RPL_STATUS)
 
+NACK_COMMAND = 3
+NACK_PARAM = 4
 NACK_BUSY = 7
 NACK_REASONS = {
     1: "line error or incomplete block",
@@ -286,6 +290,58 @@ def thread_blocks(stitches, first=()):
         count += 1
     if cmds:
         yield make_block(cmds), count
+
+
+class Packing(object):
+    """What `stitches' is packed with, for x or for y: the two steps before,
+    the last of them first, and eight times what a difference has lately been.
+    The machine keeps the same, so the two have to do the same sums."""
+
+    ONES_MOST = 12
+    MEAN_MOST = 255
+
+    def __init__(self, was=(0, 0), mean=64):
+        self.was, self.mean = was, mean
+
+    def put(self, step):
+        """One step as (its bits, the packing after it)."""
+        v = step - self.was[1]
+        v = 2 * v if v >= 0 else -2 * v - 1
+        k = (self.mean >> 4).bit_length()
+        if v >> k < self.ONES_MOST:
+            bits = "1" * (v >> k) + "0"
+            if k:
+                bits += format(v & (1 << k) - 1, "0%db" % k)
+        else:
+            bits = "1" * self.ONES_MOST + format(v, "016b")
+        mean = self.mean + min(v, self.MEAN_MOST) - (self.mean >> 3)
+        return bits, Packing((step, self.was[0]), mean)
+
+
+def packed_blocks(stitches, at):
+    """The same as [thread_blocks] for the V5.08 application, which can take a
+    stitch in about a byte. The needle is at [at], and the last block sent was
+    not one of these."""
+    room = 8 * (BLOCK_MAX - 6)
+    x, y = Packing(), Packing()
+    bits, count = "", 0
+
+    def block():
+        data = bits + "0" * (-len(bits) % 8)
+        return make_block([bytes((CMD_STITCHES, count)) + bytes(
+            int(data[i:i + 8], 2) for i in range(0, len(data), 8))])
+
+    for p in stitches:
+        a, next_x = x.put(p[0] - at[0])
+        b, next_y = y.put(p[1] - at[1])
+        if count == 255 or len(bits) + len(a) + len(b) > room:
+            yield block(), count
+            bits, count = "", 0
+        bits += a + b
+        count += 1
+        x, y, at = next_x, next_y, p
+    if count:
+        yield block(), count
 
 
 # ---- the ports --------------------------------------------------------------
@@ -556,6 +612,30 @@ class Link(object):
         self._until(lambda: self.done)
         self.room = True
         return self.hoop
+
+    def packs(self):
+        """Whether the machine takes packed stitches: V5.08 and later. A
+        `stitches' of none is refused by all of them, but not for the same
+        reason, and changes nothing."""
+        if not self.flow:
+            return False
+        for _ in range(2):
+            self._send(make_block([bytes((CMD_STITCHES, 0))]))
+            deadline = time.monotonic() + self.ACK_TIMEOUT
+            while True:
+                frame = self.receive(deadline - time.monotonic())
+                if frame is None:
+                    break
+                code, body = frame
+                if code == RPL_STATUS:
+                    self._status(body)
+                elif code == RPL_NACK:
+                    if body[:1] == bytes((NACK_PARAM,)):
+                        return True
+                    if body[:1] == bytes((NACK_COMMAND,)):
+                        return False
+                    break                   # it was damaged
+        return False
 
     def drain(self):
         """Wait until everything the machine has is sewn."""
@@ -948,13 +1028,23 @@ def sew(link, pattern, speed):
         link.on_done = lambda finished: progress.at(
             sewn[min(finished, len(sewn) - 1)])
         first = [cmd_setspeed(speed)]
+        packs = link.packs()
+        at = (0, 0)
         for n, thread in enumerate(pattern.threads):
             sewn.append(sewn[-1])
             link.put(make_block([cmd_stop(n + 1, len(pattern.threads))]))
-            for block, count in thread_blocks(thread, first):
+            if packs:
+                if first:
+                    sewn.append(sewn[-1])
+                    link.put(make_block(first))
+                blocks = packed_blocks(thread, at)
+            else:
+                blocks = thread_blocks(thread, first)
+            for block, count in blocks:
                 sewn.append(sewn[-1] + count)
                 link.put(block)
             first = []
+            at = thread[-1]
         link.finish()
     except KeyboardInterrupt:
         progress.line("Stopping." if link.flow else

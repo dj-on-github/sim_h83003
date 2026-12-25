@@ -1,14 +1,15 @@
 /* The artista 180 application: the xystitch protocol. NEW IN V5.02,
  * and since V5.03 a thread is sewn in one go. V5.04 gets over a byte lost
  * on the module's line, V5.05 can be made to pause, and V5.06 to go on from
- * another stitch. V5.07 lets the hoop's guard times be made longer.
+ * another stitch. V5.07 lets the hoop's guard times be made longer, and
+ * V5.08 takes stitches packed into a fifth of the room.
  *
  * Nothing here is a reconstruction. It lets a computer on the PC port sew a
  * design stitch by stitch: it sends blocks of commands -- start, stitch,
  * movexy, setspeed, stop, finish, halt, pause and resume since V5.05, seek
- * and where since V5.06 -- and the machine carries them out. The wire format,
- * and what the computer is to do about every answer, is in
- * xystitch_protocol.md; this file is the machine's half of it.
+ * and where since V5.06, stitches since V5.08 -- and the machine carries them
+ * out. The wire format, and what the computer is to do about every answer, is
+ * in xystitch_protocol.md; this file is the machine's half of it.
  *
  * THE PORT IS SHARED WITH THE BOOT ROM. The old download protocol lives in
  * the boot ROM and is polled through rom_host_service, one echoed character
@@ -105,6 +106,18 @@
  * both gaps longer, for a design that pulls or breaks needles: the first is
  * waited out before the hoop is sent, and both are added to the move when
  * the speed is worked out. Both nought is the machine as it was before.
+ *
+ * PACKED STITCHES, new in V5.08. A `movexy' and a `stitch' are six bytes, and
+ * at 19200 baud a long thread took most of a minute to come. `stitches' has up
+ * to 255 of them in about one byte each. Sewing goes to and fro, so a step is
+ * nearly always much like the one two before it, and only the difference is
+ * sent, in as many bits as differences have lately been taking.
+ *
+ * They are unpacked as they come, from xystitch_poll, a byte or two behind the
+ * receive interrupt. Where that leaves them, in UNPACKED, is not the run: a
+ * block can still turn out to be damaged. They go into the run in feed(), when
+ * the block is known to be good, and what the next block carries on from is
+ * put aside in the same place.
  */
 #include "app.h"
 
@@ -121,6 +134,7 @@
 #define CMD_RESUME    0x90
 #define CMD_SEEK      0xA4
 #define CMD_WHERE     0xB0
+#define CMD_STITCHES  0xC1
 
 #define RPL_DONE      0x04
 #define RPL_ACK       0x06
@@ -163,6 +177,14 @@
  * of the application to the original byte for byte. */
 #define XY_LISTENING 0x5859
 #define XY_LIVE      0x5941
+
+/* What `stitches' is unpacked with, for x and for y: the two steps before,
+ * the last of them first, and eight times what a difference has lately been,
+ * more or less. */
+struct axis {
+    short was[2];
+    u16 mean;
+};
 
 struct xy {
     u16 magic;
@@ -239,6 +261,16 @@ struct xy {
     short seek_x, seek_y;         /* where to                               */
     u32 sewn;                     /* stitches since `start' or a `seek'     */
 
+    u8  un_on;                    /* the block coming in is being unpacked  */
+    u8  un_n;                     /* stitches of it in UNPACKED             */
+    u8  un_at;                    /* where in rx, and what is left of the   */
+    u8  un_left, un_bits;         /* byte before that                       */
+    u8  un_out;                   /* a stitch in it is outside the hoop     */
+    u8  put;                      /* how many of blk's are in the run       */
+    short un_fx, un_fy;           /* where the needle was before it         */
+    struct axis un[2];            /* as it stands for the block coming in   */
+    struct axis packed[2];        /* and after the last one taken           */
+
     u16 sizes[3];                 /* what KIND_SIZE held before the session */
     volatile u8 rx[256];
     u8  blk[256];
@@ -270,6 +302,15 @@ struct pace { u16 at, pct; };
 #define PACES      ((struct pace *)0x000E2400UL)
 #define PACES_MAX  256
 
+/* The needle positions in a block of `stitches', from the hoop's middle. In
+ * front of the other two, where the comparison cases have their scratch: they
+ * never have a session. */
+struct point { short x, y; };
+
+#define UNPACKED   ((struct point *)0x000E2000UL)
+
+typedef char unpacked_fits[255 * sizeof(struct point) <= 0x0400 ? 1 : -1];
+
 typedef char tables_fit[ENDS_MAX * sizeof(u16) == 0x0800 &&
                         PACES_MAX * sizeof(struct pace) == 0x0400 ? 1 : -1];
 
@@ -282,6 +323,7 @@ typedef char xy_at_said[__builtin_offsetof(struct xy, said) == 0x60 ? 1 : -1];
 typedef char xy_at_log[__builtin_offsetof(struct xy, log_at) == 0x3F ? 1 : -1];
 
 typedef char xy_fits[sizeof(struct xy) <= 0x0400 ? 1 : -1];
+typedef char wake_fits[__builtin_offsetof(struct xy, rx) <= 0xFF ? 1 : -1];
 
 /* `pause'. Anything but nought keeps the motor from being started. */
 enum { PAUSE_NONE,
@@ -452,15 +494,14 @@ void xystitch_init(void)
     xystitch_listen();
 }
 
-/* CRC-16/CCITT-FALSE: H'1021, from H'FFFF, nothing reflected or inverted. */
+/* CRC-16/CCITT-FALSE: H'1021, from H'FFFF, nothing reflected or inverted.
+ * The eight steps of a byte at once, which takes half as long. */
 static u16 crc16(u16 crc, u8 b)
 {
-    u8 i;
+    u8 x = (u8)((u8)(crc >> 8) ^ b);
 
-    crc ^= (u16)((u16)b << 8);
-    for (i = 8; i != 0; i--)
-        crc = (u16)((crc & 0x8000) ? ((u16)(crc << 1) ^ 0x1021) : (crc << 1));
-    return crc;
+    x ^= (u8)(x >> 4);
+    return (u16)((u16)(crc << 8) ^ ((u16)x << 12) ^ ((u16)x << 5) ^ x);
 }
 
 static void reply(u8 code, const u8 *body, u8 n)
@@ -640,6 +681,139 @@ static int inside(short v, u16 size)
     return v >= (short)-half && v <= half;
 }
 
+/* ---- packed stitches -----------------------------------------------------
+ * A step is x and then y. Each is its difference from the step two before it,
+ * folded so that it is never negative: 0, -1, 1, -2, 2 are 0 to 4. The low k
+ * bits of that are sent as they are, and what is above them as that many ones
+ * and a nought, in front. k is how many bits an eighth of `mean' over two
+ * takes. Twelve ones, which have no nought behind them, are followed by all
+ * sixteen bits. The highest bit of a byte comes first. */
+#define MEAN_START    64
+#define ONES_MOST     12
+#define MEAN_MOST     255       /* no one difference counts for more */
+#define STEP_BYTES    8         /* the most one can touch, with its first bit
+                                   anywhere in a byte: 2 * 28 bits         */
+
+/* The next `stitches' carries on from nothing. */
+static void packed_clear(void)
+{
+    u8 i;
+
+    for (i = 0; i < 2; i++) {
+        XY->packed[i].was[0] = 0;
+        XY->packed[i].was[1] = 0;
+        XY->packed[i].mean = MEAN_START;
+    }
+}
+
+/* Both axes. Written out, because a plain assignment is a call of memcpy,
+ * and this image has none. */
+static void axes_copy(struct axis *to, const struct axis *from)
+{
+    u8 i;
+
+    for (i = 0; i < 2; i++, to++, from++) {
+        to->was[0] = from->was[0];
+        to->was[1] = from->was[1];
+        to->mean = from->mean;
+    }
+}
+
+/* Whether there is anywhere to put one. */
+static u8 room(void);
+
+/* As much of a `stitches' as has come. Once all of it has, and `whole' says
+ * so, it goes to the end. Whatever is in it nothing but UNPACKED and the un_
+ * fields are written, for the CRC is not known yet. */
+static void unpack(u8 whole)
+{
+    const u8 *const rx = (const u8 *)XY->rx;
+    const u8 have = XY->rx_n;
+    u8 at, left, bits, n;
+    struct point *to;
+
+    if (!XY->un_on) {
+        if (have < 4 || rx[0] != 1 || rx[2] != CMD_STITCHES || !XY->session ||
+            !room()) return;
+        XY->un_on = 1;
+        XY->un_n = 0;
+        XY->un_at = 4;
+        XY->un_left = 0;
+        XY->un_out = 0;
+        XY->un_fx = XY->moved ? XY->to_x : XY->x;
+        XY->un_fy = XY->moved ? XY->to_y : XY->y;
+        axes_copy(XY->un, XY->packed);
+    }
+
+    at = XY->un_at;
+    left = XY->un_left;
+    bits = XY->un_bits;
+    n = XY->un_n;
+    to = &UNPACKED[n];
+    while (n != rx[3] && at <= have && (whole || (u8)(have - at) >= STEP_BYTES)) {
+        struct axis *a = XY->un;
+        short step[2];
+        u8 i;
+
+        for (i = 0; i < 2; i++, a++) {
+            u8 ones = 0, k = 0;
+            u16 v, m;
+
+            for (m = (u16)(a->mean >> 4); m != 0; m >>= 1) k++;
+            for (;;) {
+                u8 one;
+
+                if (left == 0) { bits = rx[at++]; left = 8; }
+                left--;
+                one = (u8)(bits & 0x80);
+                bits = (u8)(bits << 1);
+                if (!one) break;
+                if (++ones == ONES_MOST) { ones = 0; k = 16; break; }
+            }
+            for (v = ones; k != 0; k--) {
+                if (left == 0) { bits = rx[at++]; left = 8; }
+                left--;
+                v = (u16)(v << 1);
+                if (bits & 0x80) v |= 1;
+                bits = (u8)(bits << 1);
+            }
+            m = v > MEAN_MOST ? MEAN_MOST : v;
+            a->mean = (u16)(a->mean + m - (a->mean >> 3));
+            v = (u16)((v & 1) ? ~(v >> 1) : v >> 1);
+            step[i] = (short)(u16)(v + (u16)a->was[1]);
+            a->was[1] = a->was[0];
+            a->was[0] = step[i];
+        }
+        to->x = (short)(u16)((u16)(n ? to[-1].x : XY->un_fx) + (u16)step[0]);
+        to->y = (short)(u16)((u16)(n ? to[-1].y : XY->un_fy) + (u16)step[1]);
+        if (!inside(to->x, XY->hoop_w) || !inside(to->y, XY->hoop_h))
+            XY->un_out = 1;
+        to++;
+        n++;
+    }
+    XY->un_at = at;
+    XY->un_left = left;
+    XY->un_bits = bits;
+    XY->un_n = n;
+}
+
+/* A whole one, its CRC good: what is wrong with it, or nought. */
+static u8 unpack_check(u8 n)
+{
+    if (n < 6 + 1) return (u8)(n == 6 && XY->rx[3] == 0 ? NACK_PARAM : NACK_SHAPE);
+    if (XY->rx[3] == 0) return NACK_PARAM;
+    /* Refused for its own reason once this comes back. */
+    if (!XY->session || !room()) return 0;
+    /* From the beginning again if something moved the needle meanwhile. */
+    if (XY->un_on && (XY->un_fx != (XY->moved ? XY->to_x : XY->x) ||
+                      XY->un_fy != (XY->moved ? XY->to_y : XY->y)))
+        XY->un_on = 0;
+    unpack(1);
+    if (XY->un_n != XY->rx[3] || XY->un_at != (u8)(n - 2) || XY->un_bits != 0)
+        return NACK_SHAPE;
+    return (u8)(XY->un_out ? NACK_PARAM : 0);
+}
+
 /* Everything about a block that can be known without carrying any of it out.
  * Nought is a good block. */
 static u8 block_check(u8 n)
@@ -667,6 +841,9 @@ static u8 block_check(u8 n)
             break;
         case CMD_STITCH: case CMD_MOVEXY: case CMD_SETSPEED: case CMD_STOP:
             break;
+        case CMD_STITCHES:              /* as long as the block is */
+            return (u8)(commands != 1 ? NACK_ALONE
+                                      : unpack_check((u8)(n + 2)));
         default:
             return NACK_COMMAND;
         }
@@ -719,13 +896,17 @@ static u8 pair_put(short dx, short dy)
 {
     const short ax = (short)(dx < 0 ? -dx : dx), ay = (short)(dy < 0 ? -dy : dy);
     const short far = (short)(ax > ay ? ax : ay);
-    u8 parts = (u8)((far + STEP_MAX - 1) / STEP_MAX);
+    u8 parts = (u8)(far <= STEP_MAX ? 1 : (far + STEP_MAX - 1) / STEP_MAX);
     u32 to = STITCHES + XY->len;
 
-    if (parts <= 1) parts = 1;
-    else if (parts < 4) parts = 4;
+    if (parts > 1 && parts < 4) parts = 4;
     if ((u32)XY->len + 4u * parts > RUN_BYTES) return 0;
     XY->len = (u16)(XY->len + 4 * parts - 2);
+    if (parts == 1) {                           /* nearly always */
+        REG8(to++) = (u8)dx;
+        REG8(to) = (u8)dy;
+        return 1;
+    }
     for (; parts != 0; parts--) {
         const short px = (short)(dx / (short)parts), py = (short)(dy / (short)parts);
 
@@ -800,6 +981,16 @@ static void feed(void)
             break;
         case CMD_STITCH:
             if (!stitch_put()) { XY->sealed = 1; return; }
+            break;
+        case CMD_STITCHES:
+            /* From where it was left, if the last run had no more room. */
+            while (XY->put != p[1]) {
+                XY->to_x = UNPACKED[XY->put].x;
+                XY->to_y = UNPACKED[XY->put].y;
+                XY->moved = 1;
+                if (!stitch_put()) { XY->sealed = 1; return; }
+                XY->put++;
+            }
             break;
         default:
             if (XY->count != 0 || XY->moved) XY->sealed = 1;
@@ -907,11 +1098,21 @@ static void block_take(void)
         XY->tension = 0;
         XY->woken = 0;
         XY->pct   = 50;
+        packed_clear();
         run_clear();
         enter(ST_WAKE);
         reply_ack(RPL_ACK);
     } else {
-        for (i = 0; i < n; i++) XY->blk[i] = XY->rx[i];
+        if (XY->rx[2] == CMD_STITCHES) {
+            axes_copy(XY->packed, XY->un);
+            XY->blk[0] = 1;             /* the rest of it is in UNPACKED */
+            XY->blk[2] = CMD_STITCHES;
+            XY->blk[3] = XY->rx[3];
+            XY->put = 0;
+        } else {
+            packed_clear();
+            for (i = 0; i < n; i++) XY->blk[i] = XY->rx[i];
+        }
         XY->left = XY->blk[0];
         XY->pos  = 2;
         XY->busy = 1;
@@ -920,6 +1121,7 @@ static void block_take(void)
         reply_ack(RPL_ACK);
     }
 out:
+    XY->un_on = 0;
     XY->rx_bad = 0;
     XY->rx_ready = 0;
     XY->rx_n = 0;
@@ -938,6 +1140,8 @@ u8 xystitch_poll(void)
          * would be sixty-five seconds. */
         const u16 last = XY->rx_at;
         const u16 quiet = (u16)(MS - last);
+
+        if (!XY->rx_ready && !XY->rx_bad) unpack(0);
 
         /* A spoilt block is answered once the line has gone quiet, so that
          * the rest of it is not taken for the next one. */
@@ -1946,6 +2150,7 @@ static void seek_step(void)
     XY->busy = 0;
     XY->left = 0;
     XY->moved = 0;
+    packed_clear();
     XY->ends = 0;
     XY->end_at = 0;
     XY->sewn = 0;

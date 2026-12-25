@@ -1,7 +1,7 @@
 # The xystitch protocol
 
 Version 2, in the V5.03 application and later. `pause` and `resume` came with
-V5.05, `seek` and `where` with V5.06. V5.02 has version 1; section 9 describes the differences, and how one
+V5.05, `seek` and `where` with V5.06, `stitches` with V5.08. V5.02 has version 1; section 9 describes the differences, and how one
 sender can serve both.
 
 The xystitch protocol lets a computer on the machine's PC port sew a design on
@@ -52,7 +52,8 @@ its commands. Firmware before V5.02 answers `start` with a `Q` for each byte
 | length − 2 | 2 | **CRC**, high byte first |
 
 - The longest block is 255 bytes, which leaves 251 for commands. That is 41
-  stitches, each a `movexy` and a `stitch`.
+  stitches, each a `movexy` and a `stitch`, or up to 255 packed in a
+  `stitches`, some 230 in most designs.
 - The CRC covers every byte before it, count and length included. It is
   CRC-16/CCITT-FALSE: polynomial H'1021, starting value H'FFFF, not reflected,
   not inverted. The CRC of the nine ASCII characters `123456789` is H'29B1.
@@ -73,7 +74,7 @@ not received**, because the machine would sew it twice.
 ## 3. Commands
 
 The low four bits of a command byte are the number of parameter bytes that
-follow it.
+follow it. `stitches` has its packed data after that as well.
 
 | Command | Byte | Parameters |
 |---|---|---|
@@ -88,6 +89,7 @@ follow it.
 | `resume` | H'90 | none |
 | `seek` | H'A4 | x, y: two signed 16-bit numbers |
 | `where` | H'B0 | none |
+| `stitches` | H'C1 | count: 1 to 255; then the packed stitches, to the end of the block |
 
 ### start (H'10)
 
@@ -235,6 +237,69 @@ sender works out what that is. The thread is not asked for, so send a `stop`
 first if the next stitch is in another colour than the one on the machine. A
 `setspeed` that was dropped has to be sent again. To start a design in the
 middle, send `start`, `pause`, then `seek` to the stitch, and `resume`.
+
+### stitches (H'C1)
+
+From V5.08. Up to 255 stitches, packed. Must be the only command in its block.
+It does what as many pairs of `movexy` and `stitch` would, in about a byte each
+instead of six: a thread of 4,000 stitches is sent in 3 seconds and not 15. Such
+a block has a number, is acknowledged and is refused like any other.
+
+A stitch is sent as a **step**: how far x and then y are from where the needle
+was before it, which is the last stitch, or the last `movexy` if there has been
+one since, or 0,0 after `start`, or the point of the last `seek`. x and y are
+packed each by itself, in turn, with three numbers kept for each:
+
+| | At first |
+|---|---|
+| the last step | 0 |
+| the step before that | 0 |
+| **mean** | 64 |
+
+Sewing goes to and fro, so a step is mostly like the one *two* before it. For
+each step:
+
+1. The difference d is the step less the step before the last.
+2. It is folded into v, which is never negative: 2d if d is 0 or more, and
+   −2d − 1 if it is less. So 0, −1, 1, −2, 2 are 0, 1, 2, 3, 4.
+3. k is the number of binary digits in mean / 16, rounded down: 0 for 0, 1 for
+   1, 2 for 2 and 3, 3 for 4 to 7, and so on.
+4. The bits sent are v / 2^k, rounded down, as that many ones; then a nought;
+   then the low k bits of v, the highest first. If there would be twelve ones or
+   more, twelve ones are sent and then all of v in 16 bits, with no nought
+   between.
+5. mean becomes mean + v − mean / 8, with the last rounded down, and with 255 for
+   v if v is more. The last step becomes the one before the last, and this one
+   the last.
+
+The bits fill each byte from the highest down. The end of the last byte is filled
+with noughts, and there must be no byte more. A stitch is never divided between
+two blocks.
+
+**The three numbers go on from one `stitches` to the next.** They go back to what
+they are at first with every other command that has a block number, `start`
+included, and with a `seek`. A block that is refused leaves them as they were, so
+it can be sent again as it is. Enquiries, `pause`, `resume` and `where` change
+nothing.
+
+If one of the stitches is outside the hoop the answer is nack 4, and if the data
+does not end where the block does it is nack 5. None of the block is sewn then.
+
+To find out whether a machine has it, send it after `start` with a count of 0.
+From V5.08 the answer is nack 4, before that nack 3, and nothing changes.
+
+Four stitches after `start`, at 10,0, 12,30, 22,1 and 24,31, are the block
+`01 0F C1 04 D0 13 FF C0 0F 03 F8 80 00 34 D4`:
+
+| Step | x: d, v, k | Bits | y: d, v, k | Bits |
+|---|---|---|---|---|
+| 10,0 | 10, 20, 3 | `110 100` | 0, 0, 3 | `0 000` |
+| 2,30 | 2, 4, 3 | `0 100` | 30, 60, 2 | `111111111111 0000000000111100` |
+| 10,−29 | 0, 0, 3 | `0 000` | −29, 57, 3 | `11111110 001` |
+| 2,30 | 0, 0, 2 | `0 00` | 0, 0, 4 | `0 0000` |
+
+A block takes the machine long enough to sew that `finished` moves only every
+half a minute or so. To show how far it is, send `where` now and then.
 
 ## 4. Replies, from the machine
 
@@ -432,6 +497,7 @@ the machine has to ask for the button again:
 | `seek` to 12.5, −8.0 mm | `01 09 A4 00 7D FF B0 9C 52` |
 | `where` | `01 05 B0 A3 82` |
 | the answer: 1234 stitches | `57 08 00 00 04 D2 93 13` |
+| `stitches`, none | `01 06 C1 00 65 B1` |
 | enquiry | `00 04 5D 8B` |
 
 ## 7. Timing, and what to do when an answer does not come
@@ -493,6 +559,7 @@ differs in this:
 | `halt` | nack 3 | ends the session |
 | `pause`, `resume` | nack 3 | nack 3 before V5.05 |
 | `seek`, `where` | nack 3 | nack 3 before V5.06 |
+| `stitches` | nack 3 | nack 3 before V5.08 |
 | To stop early | wait for the completed-ack, then `finish` | `halt` |
 
 The received-ack of `start` tells them apart: its body has 1 byte or 4. A sender
