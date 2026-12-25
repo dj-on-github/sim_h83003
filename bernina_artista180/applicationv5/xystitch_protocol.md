@@ -147,6 +147,13 @@ the needle goes back in. When they are set every stitch is sewn slower to make
 room for them. They are at H'57FF96 and H'57FF97, 0 to 50 each; anything over
 50, a blank byte included, counts as 0.
 
+From V5.09 there are two limits as well. H'57FF98 is a cap on the sewing speed, 30
+to 99 percent of what the shortest stitches get with the motor setting and
+`setspeed` as they are. H'57FF99 is how far the hoop goes at full speed, 2 to 11 mm
+along x or y; longer moves are made at half speed with the needle up, as those over
+12 mm always are. Anything else counts as no cap and as 12 mm. The second counts for
+stitches as they arrive, not for those the machine has already.
+
 ### stop (H'52)
 
 Stops with the needle up, shows the colour number and the total in the colour

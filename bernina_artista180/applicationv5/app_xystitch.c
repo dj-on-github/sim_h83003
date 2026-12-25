@@ -2,7 +2,8 @@
  * and since V5.03 a thread is sewn in one go. V5.04 gets over a byte lost
  * on the module's line, V5.05 can be made to pause, and V5.06 to go on from
  * another stitch. V5.07 lets the hoop's guard times be made longer, and
- * V5.08 takes stitches packed into a fifth of the room.
+ * V5.08 takes stitches packed into a fifth of the room. V5.09 can keep the
+ * top off the sewing speed, and have the hoop go slower over long moves.
  *
  * Nothing here is a reconstruction. It lets a computer on the PC port sew a
  * design stitch by stitch: it sends blocks of commands -- start, stitch,
@@ -118,6 +119,18 @@
  * block can still turn out to be damaged. They go into the run in feed(), when
  * the block is known to be good, and what the next block carries on from is
  * put aside in the same place.
+ *
+ * TWO MORE SETTINGS, new in V5.09, for thread that breaks. The motor setting
+ * and `setspeed' make every stitch slower by the same share. The cap on the
+ * sewing speed takes off only the top: a stitch that is slower than that
+ * already, for its length, is sewn as before.
+ *
+ * The hoop cannot be given a cap of that kind. Its speed is a table in the
+ * module, and a V1 module is at the end of it after ten steps, half a
+ * millimetre. But the module makes what it takes for a long jump at half
+ * speed, with every step twice as long, and a jump need not be long to be
+ * written as one. So what can be set is how far a move has to be to go that
+ * way. The needle is kept up for it and the thread let go, as for any jump.
  */
 #include "app.h"
 
@@ -267,6 +280,7 @@ struct xy {
     u8  un_left, un_bits;         /* byte before that                       */
     u8  un_out;                   /* a stitch in it is outside the hoop     */
     u8  put;                      /* how many of blk's are in the run       */
+    u8  top;                      /* the limit the shortest stitch would get */
     short un_fx, un_fy;           /* where the needle was before it         */
     struct axis un[2];            /* as it stands for the block coming in   */
     struct axis packed[2];        /* and after the last one taken           */
@@ -396,6 +410,18 @@ enum {
 #define GUARD_BEFORE  REG8(0x0057FF96UL)
 #define GUARD_AFTER   REG8(0x0057FF97UL)
 #define GUARD_MOST    50
+
+/* NEW IN V5.09. The most speed a stitch is given, in percent of what the
+ * shortest ones get with the motor setting and `setspeed' as they are; and
+ * from how many millimetres on, along x or y, the hoop is moved at half
+ * speed. Outside these bounds, a blank byte included, they are as before: no
+ * cap, and STEP_MAX. The first is read all the time, the second when a stitch
+ * is laid down, which is as it comes from the computer. */
+#define SPEED_CAP     REG8(0x0057FF98UL)
+#define CAP_LEAST     30
+#define HALF_FROM     REG8(0x0057FF99UL)
+#define HALF_LEAST    2
+#define QUICKEST      10     /* ms the hoop takes for the shortest stitches */
 
 /* ---- the port ----------------------------------------------------------
  * SCR1 is shared with the interrupts, so its bits are moved with the one
@@ -887,8 +913,16 @@ static u8 pace_put(u8 pct)
     return 1;
 }
 
+/* The furthest the hoop goes at full speed, in tenths of a millimetre. */
+static short full_speed_to(void)
+{
+    const u8 mm = HALF_FROM;
+
+    return (short)(mm >= HALF_LEAST && mm * 10 < STEP_MAX ? mm * 10 : STEP_MAX);
+}
+
 /* A pair put where the last one ends. One further away than can be sewn in a
- * turn is a jump, in the module's own way of writing one: pairs with H'80
+ * turn, or than the hoop is to go at full speed, is a jump, in the module's own way of writing one: pairs with H'80
  * H'04 in front of them and one without behind, all of it one move. Never
  * with fewer than three in front. Fewer the module may take for a move that
  * can be made without resting the shaft, by its own measure of long. */
@@ -896,10 +930,11 @@ static u8 pair_put(short dx, short dy)
 {
     const short ax = (short)(dx < 0 ? -dx : dx), ay = (short)(dy < 0 ? -dy : dy);
     const short far = (short)(ax > ay ? ax : ay);
+    const u8 jump = (u8)(far > full_speed_to());
     u8 parts = (u8)(far <= STEP_MAX ? 1 : (far + STEP_MAX - 1) / STEP_MAX);
     u32 to = STITCHES + XY->len;
 
-    if (parts > 1 && parts < 4) parts = 4;
+    if (jump && parts < 4) parts = 4;
     if ((u32)XY->len + 4u * parts > RUN_BYTES) return 0;
     XY->len = (u16)(XY->len + 4 * parts - 2);
     if (parts == 1) {                           /* nearly always */
@@ -1190,12 +1225,44 @@ u8 xystitch_target(void)
     return (u8)(0x19 + (u16)((u16)0xC3 * (u16)XY->speed) / 100);
 }
 
+/* What speed_scale makes of the target with [limit] for the limit, in
+ * hundredths. Whole numbers: this is worked out at every pass of the motor's
+ * service, and with floats the module was at times asked for the next pair
+ * too late, at 500 stitches a minute. */
+static u32 scaled(u8 limit)
+{
+    const u32 target = SPEED_TARGET;
+
+    if (SPEED_STATE & 0x02) return target * limit * 100 / 220;
+    return (target - 25) * (u32)(limit - 25) * (u32)(SETTING_LIMIT >> 2) /
+               (195 * 220 / 100) + 2500;
+}
+
+/* NEW IN V5.09. The cap on the sewing speed, on the scale of what speed_scale
+ * makes. It is a share of what the shortest stitch would get and never less
+ * than what the longest does. H'FF if there is none. */
+static u8 speed_cap(void)
+{
+    const u8 pct = SPEED_CAP;
+    u32 most, least;
+
+    if (pct < CAP_LEAST || pct >= 100) return 0xFF;
+    if (XY->top <= 25 || SPEED_TARGET <= 25) return 0xFF;
+    most = scaled(XY->top) / 100 * pct;
+    least = scaled(SLOW);
+    if (most < least) most = least;
+    return (u8)(most / 100);
+}
+
 /* What speed_scale made of it, which at the slow end is less than the machine
  * ever gives the motor in its own embroidery: there the limit itself is the
  * target, and it is never under SLOW. Only to get the shaft going: on the
  * last stitch of a run it would coast past the top. */
 u8 xystitch_floor(u8 target)
 {
+    const u8 cap = speed_cap();
+
+    if (target > cap) target = cap;
     return (u8)((XY->at == 0 || XY->starting) &&
                 target != 0x00 && target < SLOW ? SLOW : target);
 }
@@ -1426,7 +1493,7 @@ static u16 guard(u8 v)
     return (u16)(v > GUARD_MOST ? 0 : v);
 }
 
-/* How fast the shaft may turn for the move just planned: module_state_0D's
+/* How fast the shaft may turn for a move of [takes] ms: module_state_0D's
  * sum, which gives a turn in milliseconds as 2.1 times the move and H'33
  * over, and the limit as 15000 over that.
  *
@@ -1440,13 +1507,13 @@ static u16 guard(u8 v)
  * turn is longer by 8/3 of them: the same share of it is left for the hoop
  * as before, and the guard times are on top.
  */
-static u8 limit_for_move(void)
+static u8 limit_for(u16 takes)
 {
     const float base = (float)(u32)REG8(0x00114DBFUL);
-    const float ms = (float)(u32)MOVE_TIME;
+    const float ms = (float)(u32)takes;
     float v;
 
-    if (MOVE_TIME == 0x01FF) return SLOW;
+    if (takes == 0x01FF) return SLOW;
     if (REG8(0x0057FF80UL) < 0xB4)
         v = (float)(long)(short)(u16)((u16)REG8(0x00114DBEUL) + 3) / 10.0f
               * ms + base + -5.0f;
@@ -1456,7 +1523,7 @@ static u8 limit_for_move(void)
     if (!((float)(u32)REG8(0x00114DC0UL) >= v))
         v = (float)(u32)REG8(0x00114DC0UL);
     {
-        const u16 turn = (u16)(((u32)MOVE_TIME + 26 + guard(GUARD_BEFORE) +
+        const u16 turn = (u16)(((u32)takes + 26 + guard(GUARD_BEFORE) +
                                 guard(GUARD_AFTER)) * 8 / 3);
         const u16 most = (u16)(15000u / turn);
 
@@ -1721,7 +1788,7 @@ static u8 needle_wait(u8 code, u8 at)
 
 /* NEW IN V5.07. The needle is out of the cloth: the guard time before the
  * hoop is sent off, with the motor looked after meanwhile. The shaft goes on
- * turning, and limit_for_move has left room for it. */
+ * turning, and limit_for has left room for it. */
 static void guard_before(void)
 {
     const u16 from = MS;
@@ -1777,6 +1844,7 @@ static void foot_step(void)
     MACHINE_FLAGS &= (u8)~0x20;
     if (!HELD || !MOTOR_STILL || (P4DR & 0x02)) return;
     pace_take();
+    XY->top = limit_for(QUICKEST);
     motor_start();
     XY->told = 0;
     enter(ST_DOWN);
@@ -1815,19 +1883,22 @@ static void jump_hold(void)
     XY->tension = 0;
 }
 
-/* States H'10 and H'11: the needle kept up until a hoop on its way over a
- * long jump is nearly there. They wait for the whole of the move over again,
- * which was begun at H'03. This counts from there, and takes off something
- * for the shaft to get from the top to the cloth: on a real machine at this
- * speed that is twice what is taken and more. The guard time after the move
- * is waited out as well, since V5.07. */
+/* States H'10 and H'11: the needle kept up, and the thread let go, until a
+ * hoop on its way over a long jump is there. They wait for the whole of the
+ * move over again, which was begun at H'03; this counts from there. The guard
+ * time after the move is waited out as well, since V5.07.
+ *
+ * Until V5.09 it was 80 ms less, for the time the shaft takes from the top to
+ * the cloth. The needle was late enough for that, but the thread is held
+ * again here too, and the hoop had 45 ms to go with a V1 module and 70 with a
+ * V3: the end of every long jump was pulled against the thread. */
 static void jump_rest(void)
 {
     const u16 after = guard(GUARD_AFTER);
-    const u16 need = (u16)(XY->takes + 26 + after - 80);
+    const u16 need = (u16)(XY->takes + 26 + after);
 
     if (!needle_wait(0x04, 1)) return;
-    if (XY->takes + after > 54 && (u16)(MS - XY->gone) < need) {
+    if ((u16)(MS - XY->gone) < need) {
         SPEED_LIMIT = 0x00;
         motor_pass();
         while ((u16)(MS - XY->gone) < need) link_delay(0x0001);
@@ -1913,7 +1984,7 @@ static void sew_step(void)
             jump_slack();
         pace_take();
         SPEED_LIMIT = (XY->jump || XY->at + 1 >= XY->count)
-                      ? SLOW : limit_for_move();
+                      ? SLOW : limit_for(MOVE_TIME);
         enter(ST_MOVE);
     }
 

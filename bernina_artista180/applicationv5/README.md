@@ -1,4 +1,4 @@
-# Application, rewritten in C — V5.08, work in progress
+# Application, rewritten in C — V5.09, work in progress
 
 The other half of the ROM. Where `../bootrom` covers `H'000000`–`H'002FFF`,
 this covers the application: the code the boot ROM hands over to.
@@ -18,7 +18,7 @@ this covers the application: the code the boot ROM hands over to.
 ## What V5 is, and what the rest of this file still describes
 
 This tree began as a copy of `../applicationv3`, the reconstruction of the
-V3.01 ROM, with the version changed, to `NMMV05.08` now. **Everything below
+V3.01 ROM, with the version changed, to `NMMV05.09` now. **Everything below
 this section still describes that reconstruction**, which is the right thing
 for all of it but the three sections here.
 
@@ -31,6 +31,7 @@ are kept: a new version gets a new file and does not replace the last.
 | --- | --- |
 | `v5.07_app_on_v3.bin` | V5.07 |
 | `v5.08_app_on_v3.bin` | V5.08 |
+| `v5.09_app_on_v3.bin` | V5.09 |
 | `v5.06_app_on_v3.bin` | V5.06 |
 | `v5.05_app_on_v3.bin` | V5.05 |
 | `v5.04_app_on_v3.bin` | V5.04 |
@@ -40,7 +41,7 @@ are kept: a new version gets a new file and does not replace the last.
 They are the application over a dump of a V3.01 machine:
 
     make
-    ./mergeapp -a app.bin -m MemoryDump-SewingMachine-2026-08-16_13-07-11.bin -o v5.08_app_on_v3.bin
+    ./mergeapp -a app.bin -m MemoryDump-SewingMachine-2026-08-16_13-07-11.bin -o v5.09_app_on_v3.bin
 
 ### Either generation of embroidery module
 
@@ -362,6 +363,58 @@ With the V1.48 and V3.01 modules, `three_triangles.pes` was sewn from the
 Embroidery Communicator with pauses and moves to other stitches, and satin from
 `bernina180sendpattern`, also with a store so small that it was full in the
 middle of a block. Every stitch went to its place, once.
+
+### The sewing speed can be capped, and the hoop slowed over long moves
+
+V5.09 is for thread that breaks. It has two more bytes in the settings block, for
+sewing from a computer:
+
+| | | |
+| --- | --- | --- |
+| `H'57FF98` | 30 to 99 | the most speed a stitch gets, in percent |
+| `H'57FF99` | 2 to 11 | the furthest the hoop goes at full speed, in millimetres along x or y |
+
+Anything else, a blank byte included, is the machine as it was: no cap, and 12 mm.
+
+**The cap** is not the same as the motor setting or `setspeed`. Those multiply the
+speed of every stitch. The cap is a share of what the shortest stitches get with
+those two as they are, and only stitches that would be faster are held to it. It is
+worked out at every pass of the motor's service, in whole numbers. With floats the
+module was asked for the next pair too late now and then, at 500 stitches a minute,
+and the needle went into the same hole twice.
+
+**The hoop** can have no such cap. Its speed comes from a table in the module's
+flash. A V1.48 module goes through it in ten steps, half a millimetre, and then runs
+at 634 microseconds a step, 79 mm/s, however far it goes. A V3.01 module takes 7 mm
+to get there. No message changes that. What both do is make a long jump with every
+step twice as long, and they know one by how it is written and not by how long it
+is. So a move longer than the setting is written as a jump. The needle rests at the
+top for it and the thread is let go, as in any jump, so wide satin over the setting
+is sewn much more slowly. The module also asks for the slowest speed for the two to
+four stitches before one.
+
+Stitches a minute in the simulator, V1.48 module, at full motor speed:
+
+| Stitch | as before | cap 70% | full speed to 4 mm |
+| --- | --- | --- | --- |
+| 0.3 mm | 556 | 458 | 556 |
+| 1 mm | 462 | 458 | 462 |
+| 2 mm | 366 | 366 | 364 |
+| 5 mm | 205 | 205 | 123 |
+| 10 mm | 118 | 119 | 99 |
+
+**The thread was held too soon after a long jump.** The original lets it go before
+the jump and holds it again when the whole time of the move is over. From V5.03 to
+V5.08 it was held again 80 ms earlier, together with the shaft, which was let go
+then so as to have the needle at the cloth in time. That was 45 ms before the hoop
+had stopped with a V1.48 module and 70 with a V3.01, and the last 2 or 3 mm of every
+jump over 12 mm pulled on it. Now the hoop has stood still for 6 to 39 ms by then. A
+long jump takes some 80 ms more.
+
+**It has only been tried in the simulator**, with the V1.48 and V3.01 modules: every
+length of stitch from 0.3 to 30 mm, 421 of the shortest in a row, and
+`three_triangles.pes` from the Embroidery Communicator with moves to other stitches.
+Every stitch went to its place, once.
 
 ### The settings block has a stamp of its own now
 
