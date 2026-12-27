@@ -1768,5 +1768,10 @@ u8 xystitch_zone(void);
 u8 xystitch_target(void);
 u8 xystitch_floor(u8 target);
 void xystitch_press(u16 box);
+int xystitch_session(void);      /* new in V5.10 */
+void xystitch_screen(void);      /* new in V5.11 */
+void contrast_init(void);
+void contrast_job(void);
+void contrast_tick(void);
 
 #endif /* APP_H */

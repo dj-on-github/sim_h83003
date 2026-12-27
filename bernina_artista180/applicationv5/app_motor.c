@@ -846,14 +846,121 @@ void trim_to_eeprom(void)
     }
 }
 
+/* ---- the contrast while the motor runs ---------------------------------
+ * NEW IN V5.10. On a real machine the display faded while it embroidered for
+ * a computer, wavered while it sewed a design of its own, and came back when
+ * the motor stopped. With this it does not dim. The contrast goes by a
+ * temperature that is measured all the time, on a board the motor's supply
+ * runs through. So while
+ * the motor runs, and for SETTLE_MS after it, the contrast goes by the last
+ * temperature from before. The setting still counts at once.
+ *
+ * What was measured meanwhile is kept, to tell how far off it is: the
+ * lowest, the highest, how many and their sum, and the lowest and highest
+ * the contrast went by. In two sets: xystitch jobs, from the last `start' on,
+ * and any other sewing since power-on.
+ *
+ * `magic' is as in app_xystitch.c: two bytes from app_init, and nothing else
+ * is written or gone by until the motor first runs, so the comparison cases
+ * see the original. */
+struct contrast_seen {
+    u8  low, high;                /* measured with the motor running        */
+    u8  held_low, held_high;      /* and what was used instead              */
+    u32 count, sum;
+};
+
+struct contrast {
+    u16 magic;
+    volatile u16 settle;          /* ms until the measurement counts again  */
+    u8  held;                     /* the last one from before the motor     */
+    u8  spare[3];
+    struct contrast_seen seen[2]; /* other sewing, and xystitch             */
+};
+
+#define CONTRAST  ((struct contrast *)0x000E3A00UL)
+#define SETTLE_MS 500
+#define CONTRAST_NEW   0x4352
+#define CONTRAST_LIVE  0x4353
+
+typedef char contrast_fits[sizeof(struct contrast) == 0x20 ? 1 : -1];
+
+static void contrast_clear(struct contrast_seen *e)
+{
+    e->low = e->high = e->held_low = e->held_high = 0;
+    e->count = e->sum = 0;
+}
+
+void contrast_init(void)
+{
+    CONTRAST->magic = CONTRAST_NEW;
+}
+
+/* A `start' has come. */
+void contrast_job(void)
+{
+    if (CONTRAST->magic == CONTRAST_LIVE) contrast_clear(&CONTRAST->seen[1]);
+}
+
+/* Every millisecond, from motor_pwm_tick. */
+void contrast_tick(void)
+{
+    if (CONTRAST->magic == CONTRAST_LIVE && CONTRAST->settle != 0)
+        CONTRAST->settle--;
+}
+
+/* The temperature the contrast is to go by. H'FFFEDE still has the reading
+ * of the pass before. */
+static u8 contrast_reading(u8 reading)
+{
+    struct contrast_seen *e;
+    u8 held;
+
+    /* H'04 is the motor stopped too, and what it has at power-on, before
+     * there is a reading at all. */
+    if (MOTOR_MODE == 0x00 || MOTOR_MODE == 0x04) {
+        return CONTRAST->magic == CONTRAST_LIVE && CONTRAST->settle != 0
+               ? CONTRAST->held : reading;
+    }
+
+    if (CONTRAST->magic != CONTRAST_LIVE) {
+        if (CONTRAST->magic != CONTRAST_NEW) return reading;
+        CONTRAST->settle = 0;
+        contrast_clear(&CONTRAST->seen[0]);
+        contrast_clear(&CONTRAST->seen[1]);
+        CONTRAST->magic = CONTRAST_LIVE;
+    }
+
+    if (CONTRAST->settle == 0) CONTRAST->held = REG8(0xFFFEDEUL);
+    CONTRAST->settle = SETTLE_MS;
+    held = CONTRAST->held;
+
+    e = &CONTRAST->seen[xystitch_session() ? 1 : 0];
+    if (e->count == 0) {
+        e->low = e->high = reading;
+        e->held_low = e->held_high = held;
+    }
+    if (reading < e->low)     e->low = reading;
+    if (reading > e->high)    e->high = reading;
+    if (held < e->held_low)   e->held_low = held;
+    if (held > e->held_high)  e->held_high = held;
+    e->count++;
+    e->sum += reading;
+    return held;
+}
+
 /* H'209E48. One pass over everything analog.
  *
- * The handwheel on channel 7 comes first, and the number it turns into --
- * H'E1 minus the reading, scaled by H'A0/H'FF, offset by the trim and
- * scaled again by H'32/H'FF -- is the position the rest of the machine
- * works from. The original does that in 16-bit arithmetic and the middle
+ * The temperature on channel 7 comes first, and the number it turns into --
+ * H'E1 minus the reading, scaled by H'A0/H'FF, offset by the contrast
+ * setting and scaled again by H'32/H'FF -- is the display's contrast, which
+ * motor_pwm_tick puts out: for how many of 51 milliseconds the pin is up. The
+ * warmer it is, the lower the reading and the longer the pin is up. The
+ * original does that in 16-bit arithmetic and the middle
  * product overflows: H'E1 * H'A0 is 36000, which the sign extension before
  * the divide then reads as negative. It is written the same way here.
+ *
+ * NEW IN V5.10: with the motor running it is not this reading that is used
+ * but the last one from before it started. See contrast_reading.
  *
  * Then the round robin, the sensors, and finally the switch latch on the
  * bus and four port pins copied bit for bit into the flag bytes.
@@ -865,7 +972,9 @@ void analog_scan(void)
     u8 a, sum;
     u8 v;
 
+    v = contrast_reading(reading);
     REG8(0xFFFEDEUL) = reading;
+    reading = v;
 
     p = (u16)((u16)(0x00E1 - reading) * (u16)0x00A0);
     a = (u8)((short)p / (short)0x00FF);

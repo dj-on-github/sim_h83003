@@ -28,6 +28,7 @@ void app_init(void)
     /* First, so that nothing left in RAM by the last run is taken for a
      * session by the waits inside machine_init. NEW IN V5.02. */
     xystitch_init();
+    contrast_init();            /* NEW IN V5.10 */
     machine_init();
 
     if (SERVICE_MODE_FLAG & 0x80) {
@@ -1245,15 +1246,18 @@ void ms_counters_tick(void)
     }
 }
 
-/* H'20A092. The main motor's chopper. H'11A826 counts to H'11A827 and the
- * enable bit follows, so the ratio of the two is the duty; past H'32 the
- * count restarts and the on-time is reloaded from H'11A811. The latch is
+/* H'20A092. The display's contrast, and not, as was thought when it was
+ * named, the main motor's chopper. H'11A826 counts to H'11A827 and the
+ * pin follows, so the ratio of the two is the duty; past H'32 the
+ * count restarts and the on-time is reloaded from H'11A811, which analog_scan
+ * works out. The latch is
  * shared with the stepper enables, which is why the mask goes up around it.
  */
 void motor_pwm_tick(void)
 {
     const u8 n = (u8)(REG8(0x11A826UL) + 1);
 
+    contrast_tick();            /* NEW IN V5.10 */
     REG8(0x11A826UL) = n;
     if (n <= REG8(0x11A827UL)) {
         interrupts_off();

@@ -3024,7 +3024,8 @@ void screen_body_2F(void)
     (void)setting_toggle_C6(0x00);
 }
 
-/* H'2272F6, screen H'01: the thread trimmer. The same lay-out as the two
+/* H'2272F6, screen H'01: the display's contrast, taken
+ * for the thread trimmer when this was named. The same lay-out as the two
  * settings screens above, with the screen it came from pushed as well. */
 void screen_body_01(void)
 {
@@ -4801,6 +4802,7 @@ void screen_body_23(void)
         region_copy(REG16(0x0011B0B2UL), REG16(0x0011B0B4UL),
                     REG16(0x0011B0B6UL), REG16(0x0011B0B8UL),
                     REG16(0x0011B0B4UL), LCD_SCRATCH, LCD_FRAME_A);
+        xystitch_screen();              /* NEW IN V5.11 */
         REG8(0x0011B0A8UL) = 0x00;
     }
 

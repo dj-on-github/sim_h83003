@@ -96,7 +96,8 @@ follow it. `stitches` has its packed data after that as well.
 Opens a session. Must be the only command in its block.
 
 The machine checks that it is ready, switches to the embroidery panel (screen
-H'23), sends the hoop to its home position, measures which hoop is fitted, and
+H'23, which from V5.11 says "Under external control via the xystitch protocol"
+until the session ends), sends the hoop to its home position, measures which hoop is fitted, and
 moves the hoop to its centre. This takes several seconds. If something is not
 right, it sends an abort status instead (section 5).
 
@@ -549,7 +550,8 @@ had arrived, the answer is nack 7 with block number 0.
   also ends the session.
 - **If the computer disappears:** the machine sews what it has and waits. A new `start` takes over, and "menu" ends the session.
 
-The other boxes on screen H'23 do nothing during a session. The foot control
+The other boxes on screen H'23 do nothing during a session, and from V5.11 they
+are not shown. The foot control
 does not set the speed or stop the sewing. Where the machine asks for a press to
 start sewing it serves as well as the reverse button, except at a `stop`.
 

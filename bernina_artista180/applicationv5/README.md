@@ -1,4 +1,4 @@
-# Application, rewritten in C — V5.09, work in progress
+# Application, rewritten in C — V5.11, work in progress
 
 The other half of the ROM. Where `../bootrom` covers `H'000000`–`H'002FFF`,
 this covers the application: the code the boot ROM hands over to.
@@ -18,7 +18,7 @@ this covers the application: the code the boot ROM hands over to.
 ## What V5 is, and what the rest of this file still describes
 
 This tree began as a copy of `../applicationv3`, the reconstruction of the
-V3.01 ROM, with the version changed, to `NMMV05.09` now. **Everything below
+V3.01 ROM, with the version changed, to `NMMV05.11` now. **Everything below
 this section still describes that reconstruction**, which is the right thing
 for all of it but the three sections here.
 
@@ -32,6 +32,8 @@ are kept: a new version gets a new file and does not replace the last.
 | `v5.07_app_on_v3.bin` | V5.07 |
 | `v5.08_app_on_v3.bin` | V5.08 |
 | `v5.09_app_on_v3.bin` | V5.09 |
+| `v5.10_app_on_v3.bin` | V5.10 |
+| `v5.11_app_on_v3.bin` | V5.11 |
 | `v5.06_app_on_v3.bin` | V5.06 |
 | `v5.05_app_on_v3.bin` | V5.05 |
 | `v5.04_app_on_v3.bin` | V5.04 |
@@ -41,7 +43,7 @@ are kept: a new version gets a new file and does not replace the last.
 They are the application over a dump of a V3.01 machine:
 
     make
-    ./mergeapp -a app.bin -m MemoryDump-SewingMachine-2026-08-16_13-07-11.bin -o v5.09_app_on_v3.bin
+    ./mergeapp -a app.bin -m MemoryDump-SewingMachine-2026-08-16_13-07-11.bin -o v5.11_app_on_v3.bin
 
 ### Either generation of embroidery module
 
@@ -416,6 +418,65 @@ simulator, with the V1.48 and V3.01 modules: every length of stitch from 0.3 to 
 `three_triangles.pes` from the Embroidery Communicator with moves to other stitches.
 Every stitch went to its place, once.
 
+### The contrast is held while the motor runs
+
+On the real machine the display faded while V5.09 embroidered for a computer. While
+it sewed a design of its own it only wavered a little, and either way it came back
+when the motor stopped. **With V5.10 it does not dim at all** in an xystitch job.
+
+The LCD controller refreshes the picture by itself. What the firmware makes is the
+contrast: bit 7 of the latch at `H'0A0000` is up for `H'11A811` of every 51
+milliseconds. `analog_scan` works that out from the contrast setting, `H'57FF92`,
+and the temperature on A/D channel 7, so that the display stays the same as the
+machine warms up. In the simulator the pin does the same in both kinds of
+sewing, and so do all the others. What the simulator cannot show is the motor
+disturbing the measurement.
+
+So while the motor runs, and for half a second after it, the contrast goes by the
+last temperature from before it started. The contrast setting still counts at once.
+The price is that the display does not follow the machine warming up until the motor
+stops, at the end of a thread.
+
+So it was the measurement, and not the contrast's supply or the backlight. How far
+off it was has not been read from the machine yet, nor is it known why xystitch
+sewing disturbs it more than the machine's own.
+
+What was measured with the motor running is kept from `H'0E3A00` on, until the
+machine is switched off:
+
+| | | |
+| --- | --- | --- |
+| `H'0E3A00` | 2 bytes | `H'4353` once the motor has run |
+| `H'0E3A04` | 1 | the reading the contrast goes by with the motor running |
+| `H'0E3A08` | 12 | other sewing since power-on |
+| `H'0E3A14` | 12 | xystitch, since the last `start` |
+
+The twelve are the lowest and the highest reading, the lowest and highest used
+instead, how many there were (four bytes) and their sum (four). A higher reading is
+colder and makes the display paler. `H'FFFEDE` has the present one.
+
+In the simulator, with channel 7 made to read 154 to 166 with the motor running and
+126 without, the pin is up 34% of the time while V5.09 sews and 41% when it does
+not. V5.10 keeps it at 41%.
+
+### The screen says that a computer has the machine
+
+An xystitch session is run from the machine's own sewing panel, screen `H'23`.
+Up to V5.10 that showed an empty hoop among buttons that did nothing. In V5.11 it
+says "Under external control via the xystitch protocol", from `start` until the
+session ends, and then the embroidery menu comes back, screen `H'12`, however it
+ended. The colour's number is still shown, and "menu" still ends the session.
+
+It is screen `H'23` as before, made over by `xystitch_screen` in `app_xystitch.c`
+each time it is laid out, so nothing else that asks which screen this is had to
+change. The text is a picture: the machine has no font with all the letters in it,
+so they are cut out of the pictures it has for its messages.
+
+In V5.10 a second `start` that was refused, because the foot was down say, left the
+panel standing with no session behind it. Now that goes back to the menu too.
+
+It has been tried in the simulator only, with the V1.48 and V3.01 modules.
+
 ### The settings block has a stamp of its own now
 
 `config_block_check` asks the flash one question: was the settings block
@@ -435,10 +496,11 @@ that has run V03.01 — so the settings survive the upgrade. It is not a
 version, it is a layout number, and it changes only when the settings
 block's layout does.
 
-**7,908 cases, 7,908 pass.** Three of the passes are pinned differences:
+**7,908 cases, 7,908 pass.** Four of the passes are pinned differences. In three,
 `screen_body_4B` and `screen_body_1E` draw the version, so the pixels of the
 two digits that changed differ, listed address by address in
-`expect_differ.json`.
+`expect_differ.json`. The fourth, since V5.10, is `analog_scan` with the motor
+running, which notes the temperature where the original writes nothing.
 Rebuilding with the displayed version set back to `NMMV03.01` makes all
 three agree exactly, so those two digits are the whole of what this build
 still owes the original in the cases there are.
@@ -1769,10 +1831,11 @@ three interrupts at H'0E67 apiece, with H'11A853 saying which slice is next,
 so that no one interrupt is long enough to disturb the lift.
 
 What it does, once round: the handwheel and the needle sensors read, the six
-counters moved, the main motor's chopper stepped, the beeper stepped, the
+counters moved, the display's contrast stepped, the beeper stepped, the
 sewing phase advanced, and the two knobs read.
 
-* The **chopper** is H'11A826 counting up to H'11A827, with bit 7 of the
+* The **contrast** (taken for the main motor's chopper at first, hence the name
+  `motor_pwm_tick`) is H'11A826 counting up to H'11A827, with bit 7 of the
   H'0A0000 latch following it -- so the ratio of the two is the duty, and
   past H'32 the count restarts and the on-time is reloaded. The latch is
   shared with the stepper enables, which is why the interrupt mask goes up
