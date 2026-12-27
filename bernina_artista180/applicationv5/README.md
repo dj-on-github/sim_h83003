@@ -356,8 +356,8 @@ not read for 186 microseconds, and at 57600 baud the next is there after 174.
 The other wait has not changed: a thread goes to the module at two bytes a
 stitch, some 12 seconds for 30,000 bytes.
 
-**It has only been tried in the simulator.** 17,116 random stitches in 500
-blocks, a good part of them damaged, cut short, wrongly made or out of the hoop,
+It has been tested on the real machine, with V5.09. Before that it was tried in
+the simulator. 17,116 random stitches in 500 blocks, a good part of them damaged, cut short, wrongly made or out of the hoop,
 were laid down without a mistake and refused for the right reasons.
 With the V1.48 and V3.01 modules, `three_triangles.pes` was sewn from the
 Embroidery Communicator with pauses and moves to other stitches, and satin from
@@ -411,8 +411,8 @@ had stopped with a V1.48 module and 70 with a V3.01, and the last 2 or 3 mm of e
 jump over 12 mm pulled on it. Now the hoop has stood still for 6 to 39 ms by then. A
 long jump takes some 80 ms more.
 
-**It has only been tried in the simulator**, with the V1.48 and V3.01 modules: every
-length of stitch from 0.3 to 30 mm, 421 of the shortest in a row, and
+It has been tested on the real machine. Before that it was tried in the paired
+simulator, with the V1.48 and V3.01 modules: every length of stitch from 0.3 to 30 mm, 421 of the shortest in a row, and
 `three_triangles.pes` from the Embroidery Communicator with moves to other stitches.
 Every stitch went to its place, once.
 
