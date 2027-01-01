@@ -79,7 +79,7 @@
  * else depends on either. */
     .section .appinfo, "a"
 appinfo_start:
-    .asciz  "NMMV05.11"
+    .asciz  "NMMV05.12"
     .asciz  "English     "
     .asciz  "Deadhat Hackings  "
     .asciz  "Aug 26 "

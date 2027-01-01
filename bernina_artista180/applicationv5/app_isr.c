@@ -1581,14 +1581,72 @@ void isr_millisecond_sliced(void)
  * originals are entered and left the same way, so a case can also be put on
  * the vector address itself.
  */
-void isr_24(void) __attribute__((interrupt_handler));
-void isr_24(void) { isr_motors_12_body(); }
+/* NEW IN V5.12. Two of the motors' timers go off all the time, the first every
+ * millisecond, and nearly always find the motor where it was told to be. That
+ * was a call, seven registers and a switch: 667 states and 598, and with the
+ * tick straight after them the best part of a byte from the embroidery module
+ * (see RX_BULK_LEFT in app_sci.c). So that one case is done here, writing what
+ * the body writes, and everything else goes to the body. */
+__asm__(
+    "\t.global _isr_24\n"
+    "_isr_24:\n"
+    "\tmov.w  r0,@-er7\n"
+    "\tmov.b  @0x11a835:32,r0l\n"
+    "\tbmi    2f\n"                           /* bit 7: the feed's turn */
+    "\tmov.b  @0xfed2:16,r0h\n"
+    "\tcmp.b  #1,r0h\n"
+    "\tbne    9f\n"
+    "\tmov.b  @0xfed3:16,r0h\n"
+    "\tmov.b  @0x11a83a:32,r0l\n"
+    "\tcmp.b  r0h,r0l\n"
+    "\tbne    9f\n"
+    "\tmov.b  @0x11a835:32,r0l\n"
+    "\tor.b   #0x80,r0l\n"
+    "\tbra    3f\n"
+    "2:\tmov.b  @0xfed4:16,r0h\n"
+    "\tcmp.b  #1,r0h\n"
+    "\tbne    9f\n"
+    "\tmov.b  @0xfed5:16,r0h\n"
+    "\tmov.b  @0x11a840:32,r0l\n"
+    "\tcmp.b  r0h,r0l\n"
+    "\tbne    9f\n"
+    "\tmov.b  @0x11a835:32,r0l\n"
+    "\tand.b  #0x7f,r0l\n"
+    "3:\tmov.b  r0l,@0x11a835:32\n"
+    "\tbclr   #0,@0x67:8\n"                   /* TSR0: IMFA */
+    "\tmov.w  #0x2af8,r0\n"
+    "\tmov.w  r0,@0xff6a:16\n"
+    "\tmov.w  @er7+,r0\n"
+    "\trte\n"
+    "9:\tmov.w  @er7+,r0\n"
+    "\tjmp    @_isr_24_long\n"
+
+    "\t.global _isr_32\n"
+    "_isr_32:\n"
+    "\tmov.w  r0,@-er7\n"
+    "\tmov.b  @0xfed0:16,r0h\n"
+    "\tcmp.b  #1,r0h\n"
+    "\tbne    9f\n"
+    "\tmov.b  @0xfed1:16,r0h\n"
+    "\tmov.b  @0x11a84b:32,r0l\n"
+    "\tcmp.b  r0h,r0l\n"
+    "\tbne    9f\n"
+    "\tbclr   #0,@0x7b:8\n"                   /* TSR2: IMFA */
+    "\tmov.w  #0xea60,r0\n"
+    "\tmov.w  r0,@0xff7e:16\n"
+    "\tmov.w  @er7+,r0\n"
+    "\trte\n"
+    "9:\tmov.w  @er7+,r0\n"
+    "\tjmp    @_isr_32_long\n");
+
+void isr_24_long(void) __attribute__((interrupt_handler));
+void isr_24_long(void) { isr_motors_12_body(); }
 
 void isr_28(void) __attribute__((interrupt_handler));
 void isr_28(void) { isr_motor_3_body(); }
 
-void isr_32(void) __attribute__((interrupt_handler));
-void isr_32(void) { isr_motor_4_body(); }
+void isr_32_long(void) __attribute__((interrupt_handler));
+void isr_32_long(void) { isr_motor_4_body(); }
 
 void isr_36(void) __attribute__((interrupt_handler));
 void isr_36(void) { isr_tacho_capture_body(); }

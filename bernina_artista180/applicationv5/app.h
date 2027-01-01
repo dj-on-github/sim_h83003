@@ -1654,6 +1654,8 @@ void link_clear_0FFC16(void);
 void isr_sci0_eri_body(void);
 void isr_sci0_txi_body(void);
 void isr_sci0_rxi_body(void);
+void rx_bulk_arm(void);          /* new in V5.12 */
+void rx_bulk_disarm(void);       /* new in V5.12 */
 
 /* app_panel.c -- the screens, the hoop, the panel's fields and switches, and its strip */
 void isr_sci0_eri(void);

@@ -374,7 +374,12 @@ u8 module_generation(void)
  * Every divergence this switches is listed in MODULE_V1_SUPPORT.md. */
 u8 module_link_v1(void)
 {
-    return module_generation() == 0x01 ? 0x01 : 0x00;
+    /* The same answer as module_generation() == 1, without the calls, and
+     * settled by the one byte for every module but a V1: the link's
+     * interrupts ask this, and they have to be quick. V5.12. */
+    if (REG8(0x00104C92UL) != '1') return 0x00;
+    return (REG8(0x00104C90UL) == 'V' && REG8(0x00104C91UL) == '0' &&
+            REG8(0x00104C93UL) == '.') ? 0x01 : 0x00;
 }
 
 /* H'230E6E. The first screen store emptied, a word at a time, all H'2580 of
@@ -527,7 +532,7 @@ void module_restart(void)
  *
  * That test cannot stand here for two separate reasons:
  *
- *   - this application calls itself V05.11, and there is no V5 module, so
+ *   - this application calls itself V05.12, and there is no V5 module, so
  *     the self-comparison would refuse a V3 module as well as a V1 one.
  *     Every one of the three callers answers a refusal with
  *     link_claim(H'0B) -- give up on the module -- so the embroidery

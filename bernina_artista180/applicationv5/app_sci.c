@@ -1998,6 +1998,104 @@ static int rx_msg_0E(void)
     return 0;
 }
 
+/* NEW IN V5.12. The middle of a block of message 5, by a short way.
+ *
+ * A V3 module has its program on a sixteen-bit bus and sends these blocks
+ * with no gap between the bytes, one every 1,920 states at 57600 baud. This
+ * build's receive interrupt took 1,644 of them where the original's takes
+ * 966, and with the tick's interrupts on top there was no time left: bytes
+ * were overrun, a few to a block, and the ticks could not finish and piled up
+ * on the stack until it ran down into the variables below. On a real machine
+ * the pictures of the designs were cut into strips, and then it stopped. A V1
+ * module, on its eight-bit bus, leaves gaps, and never showed it.
+ *
+ * Between the first byte of a block's data and the last, every byte goes one
+ * further than the one before and nothing else changes. So once a byte of
+ * the data has been through the handler below, rx_bulk_arm counts how many
+ * more there are before the last one, in RX_BULK_LEFT, and _isr_sci0_rxi
+ * puts those away by itself. The header, the last byte, the checksum and
+ * every other message come here as they always did.
+ *
+ * Every byte that does come here puts the count to nought first, and so does
+ * an error, which moves the index on without a byte: both from the wrappers
+ * in app_panel.c, so that the two bodies still write what the original's do
+ * and nothing more. The count is not looked at unless the state is 1, and
+ * only the handler below makes it that, so what is in the memory at power-on
+ * does not matter.
+ *
+ * H'11F2D0, which sub-code 4 keeps, is not moved on by the short way. Nothing
+ * reads it, and the last byte sets it. */
+#define RX_BULK_LEFT  REG16(0x000E3BFCUL)
+
+void rx_bulk_disarm(void)
+{
+    RX_BULK_LEFT = 0x0000;
+}
+
+void rx_bulk_arm(void)
+{
+    u16 bias, done;
+    const u16 len = REG16(0x11F2C0UL);
+
+    if (REG8(0x11F2B9UL) != 0x05 || REG8(0x11F2B6UL) != 0x01) return;
+
+    /* How far the index runs ahead of the count of data bytes. */
+    switch (REG8(0x11F2BAUL)) {
+    case 0x01: case 0x02: case 0x03: case 0x07: case 0x08: case 0x0B:
+        bias = 2; break;
+    case 0x05: bias = 3; break;
+    case 0x04: bias = module_link_v1() ? 6 : 8; break;
+    default:   return;
+    }
+
+    /* The index has been moved on already, past the byte just stored. */
+    done = (u16)(REG16(0x11F2BEUL) - 1);
+    if (done <= bias) return;
+    done = (u16)(done - bias);
+    if (done >= len) return;
+    done = (u16)(len - done - 1);
+
+    /* Sub-code 4 looks for the end of its buffer, so near that it is left to
+     * do so. */
+    if (REG8(0x11F2BAUL) == 0x04 &&
+        REG32(0x11F2C2UL) + (u32)done >= REG32(0x11F2C6UL) + 0x0000FFFFUL) return;
+
+    RX_BULK_LEFT = done;
+}
+
+__asm__(
+    "\t.global _isr_sci0_rxi\n"
+    "_isr_sci0_rxi:\n"
+    "\tmov.l  er0,@-er7\n"
+    "\tmov.b  @0x11f2b6:32,r0l\n"
+    "\tcmp.b  #1,r0l\n"
+    "\tbne    1f\n"
+    "\tmov.w  @0xe3bfc:32,r0\n"
+    "\tbeq    1f\n"
+    "\tdec.w  #1,r0\n"
+    "\tmov.w  r0,@0xe3bfc:32\n"
+    "\tmov.l  er1,@-er7\n"
+    "\tmov.b  @0xb5:8,r0l\n"                  /* RDR0 */
+    "\tbclr   #6,@0xb4:8\n"                   /* SSR0: RDRF */
+    "\tsub.w  r1,r1\n"
+    "\tmov.w  r1,@0xff72:16\n"                /* TCNT1, the timeout */
+    "\tmov.b  r0l,@0x11f2bb:32\n"
+    "\tmov.l  @0x11f2c2:32,er1\n"
+    "\tinc.l  #1,er1\n"
+    "\tmov.l  er1,@0x11f2c2:32\n"
+    "\tmov.b  r0l,@er1\n"
+    "\tmov.w  @0x11f2be:32,r1\n"
+    "\tinc.w  #1,r1\n"
+    "\tmov.w  r1,@0x11f2be:32\n"
+    "\tmov.b  @0x11f2bc:32,r1l\n"
+    "\tadd.b  r0l,r1l\n"
+    "\tmov.b  r1l,@0x11f2bc:32\n"
+    "\tmov.l  @er7+,er1\n"
+    "\tmov.l  @er7+,er0\n"
+    "\trte\n"
+    "1:\tmov.l  @er7+,er0\n"
+    "\tjmp    @_isr_sci0_rxi_long\n");
+
 /* ---- the receive interrupt itself -------------------------------------- */
 void isr_sci0_rxi_body(void)
 {
@@ -2107,7 +2205,7 @@ void isr_sci0_rxi_body(void)
      * the bound is belt and braces -- but a V1 module that did send it
      * would reach rx_msg_0F, whose eight values would land in the pattern
      * record on a layout V1 does not have. */
-    if ((u8)(msg - 1) <= (module_link_v1() ? 0x0D : 0x0E)) {
+    if (msg != 0x0F || !module_link_v1()) {     /* asked only when it matters */
         switch (msg) {
         case 0x01: rx_msg_01(); break;
         case 0x02: rx_msg_02(); break;

@@ -60,7 +60,8 @@ void machine_init(void)
  *
  * The state is one byte, H'114D78, and it only ever goes forwards:
  *
- *   H'EE  nothing fitted, or the teardown has finished. Returns at once.
+ *   H'EE  nothing fitted, or the teardown has finished. Returns at once,
+ *         but for a computer that asks for the module: NEW IN V5.12, below.
  *   H'00  cold. Sets the link's hardware up and moves to H'01.
  *   H'01  waiting for the module to announce itself -- bit 7 of H'114D51,
  *         which the receive interrupt raises. Re-inits the SCI up to H'C8
@@ -200,6 +201,101 @@ static void module_hoop_panel_clear(void)
     draw_rect(0x0026, 0x0053, 0x00C1, 0x00EA, LCD_FRAME_A, 0x00, 0x01);
 }
 
+/* NEW IN V5.12. A computer given the module while the sewing screens are up.
+ *
+ * The computer asks with 'TrMEYQ', which raises the boot ROM's confirmed
+ * flag, and waits a second for an 'O'. The original looks at that flag only
+ * at the tail of embroidery_service, which state H'EE never reaches: once
+ * the machine had been taken to its sewing stitches there was no answer, and
+ * to the computer it looked as if no module were fitted.
+ *
+ * This opens the same bridge without bringing the embroidery screens back,
+ * as the embroidery key would. H'114D78 stays at H'EE, and the stitch on the
+ * screen and everything set for it is as it was when the computer is done.
+ *
+ * The module is asked whether it is there first. link_host_sync has no other
+ * way out than 'TrME' going past in both directions, so with the module
+ * unplugged the machine would hang in it. Message 4 with sub-code 6 is what
+ * module_restart asks with: the module answers it, which raises bit 7 of
+ * H'114D51, and does nothing else.
+ *
+ * With the bridge open all the interrupts are off, so not while a motor is
+ * turning. And ITU1, which times the link, belongs to the hook width motor
+ * here: it is borrowed only when that one is where it should be, and given
+ * back.
+ *
+ * Whatever the outcome the flag is taken down. A request left standing would
+ * be answered later, with nobody there to close the bridge again. For the
+ * same reason the waits are short: together they are less than the second
+ * that the computer waits. */
+static u8 module_away_may_lend(void)
+{
+    const u8 mode = REG8(0x00FFFEC6UL);
+    u8 tries;
+
+    if (mode != 0x00 && mode != 0x05) return 0x00;
+    if (REG8(0x00FFFEC7UL) & 0x01) return 0x00;             /* the winder */
+
+    for (tries = 0x32; tries != 0; tries--) {
+        if (REG8(0x00FFFED6UL) == 0x01 &&
+            REG8(0x0011A846UL) == REG8(0x00FFFED7UL)) return 0x01;
+        link_delay(0x0001);
+    }
+    return 0x00;
+}
+
+static void module_lend_while_away(void)
+{
+    const u8 flags = REG8(0x00114D4FUL);
+    u8 tries;
+
+    if (module_away_may_lend() == 0) { link_line_release(); return; }
+
+    /* Whatever the link was last doing is long over: it starts from nothing. */
+    itu1_borrow();
+    sci0_module_init();
+    REG8(0x00114D50UL) &= (u8)~0x23;
+    REG8(0x00114D51UL) &= (u8)~0x80;
+    link_delay(0x000A);
+    REG8(0x0011F2A1UL) = 0x04;
+    REG8(0x0011F2A2UL) = 0x06;
+    link_send_start();
+    for (tries = 0x50; tries != 0; tries--) {
+        if ((REG8(0x00114D51UL) & 0x80) && module_link_quiet()) break;
+        link_delay(0x0001);
+    }
+
+    if (tries != 0) {
+        /* The last arm of module_handover_step, with an end to its wait. */
+        link_delay(0x0064);
+        REG8(0x00114D60UL) = 0x00;
+        REG8(0x0011F2A1UL) = 0x06;
+        link_send_start();
+        for (tries = 0x50; tries != 0; tries--) {
+            if (REG8(0x00114D60UL) == 0xFD) break;
+            link_delay(0x0001);
+        }
+        if (tries != 0) link_receiver_reset();
+    }
+
+    /* Put away again. The bridge leaves the last 'E' to go out once more, and
+     * the module answers that 40 ms later. With the link's timer not watched in
+     * this state the receiver would wait for the rest of it for ever, and
+     * module_restart does nothing while it does: the embroidery key would be
+     * dead. So that is heard out, and then the link is put back to nothing.
+     * link_receiver_reset also asks for the settings screen, which is not
+     * wanted here. */
+    link_delay(0x0064);
+    link_line_release();
+    link_send_stop();
+    sci0_module_init();
+    REG8(0x00114D50UL) &= (u8)~0x23;
+    REG8(0x00114D51UL) &= (u8)~0x80;
+    REG8(0x00114D4FUL) = flags;
+    REG8(0x00114D60UL) = 0x00;
+    itu1_return();
+}
+
 void embroidery_service(void)
 {
     u8 state;
@@ -210,7 +306,10 @@ void embroidery_service(void)
      * driven from app_xystitch.c, and none of the upkeep below is wanted. */
     if (xystitch_step() != 0) goto tail;
 
-    if (REG8(0x00114D78UL) == 0xEE) return;
+    if (REG8(0x00114D78UL) == 0xEE) {
+        if (rom_host_confirmed()) module_lend_while_away();     /* V5.12 */
+        return;
+    }
 
     /* H'2354C8. Cold: the SCI, the three bytes the module's screen works
      * from, an empty reply buffer so that a stale answer cannot be read as

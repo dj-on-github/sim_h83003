@@ -1,4 +1,4 @@
-# Application, rewritten in C — V5.11, work in progress
+# Application, rewritten in C — V5.12, work in progress
 
 The other half of the ROM. Where `../bootrom` covers `H'000000`–`H'002FFF`,
 this covers the application: the code the boot ROM hands over to.
@@ -18,7 +18,7 @@ this covers the application: the code the boot ROM hands over to.
 ## What V5 is, and what the rest of this file still describes
 
 This tree began as a copy of `../applicationv3`, the reconstruction of the
-V3.01 ROM, with the version changed, to `NMMV05.11` now. **Everything below
+V3.01 ROM, with the version changed, to `NMMV05.12` now. **Everything below
 this section still describes that reconstruction**, which is the right thing
 for all of it but the three sections here.
 
@@ -34,6 +34,7 @@ are kept: a new version gets a new file and does not replace the last.
 | `v5.09_app_on_v3.bin` | V5.09 |
 | `v5.10_app_on_v3.bin` | V5.10 |
 | `v5.11_app_on_v3.bin` | V5.11 |
+| `v5.12_app_on_v3.bin` | V5.12 |
 | `v5.06_app_on_v3.bin` | V5.06 |
 | `v5.05_app_on_v3.bin` | V5.05 |
 | `v5.04_app_on_v3.bin` | V5.04 |
@@ -43,7 +44,7 @@ are kept: a new version gets a new file and does not replace the last.
 They are the application over a dump of a V3.01 machine:
 
     make
-    ./mergeapp -a app.bin -m MemoryDump-SewingMachine-2026-08-16_13-07-11.bin -o v5.11_app_on_v3.bin
+    ./mergeapp -a app.bin -m MemoryDump-SewingMachine-2026-08-16_13-07-11.bin -o v5.12_app_on_v3.bin
 
 ### Either generation of embroidery module
 
@@ -64,6 +65,59 @@ The V3.01 original had no such question to ask and compared the module's
 version against its own, so `module_identify` had to change in any case:
 a V05 machine comparing against itself would have refused a V3 module
 too, and every caller answers a refusal by giving up on the module.
+
+### A V3 module's pictures and designs, from V5.12
+
+Up to V5.11 a real V3.01 module's designs came out wrong on the screen: the
+first picture cut into strips and the rest empty, from the module and from a
+card alike, and then the machine stopped. A V1 module never showed it, nor did
+the simulator.
+
+The two modules are different hardware. A V3 module sets its bus controller
+(`ABWCR`) to `H'BD`, which puts its program on a sixteen-bit bus, where a V1
+module has `H'FF`, eight bits for everything. So a V3 module sends the long
+blocks of message 5 with nothing between the bytes, one every 1,920 states,
+and a V1 module leaves gaps. The simulator gave both the slow bus.
+
+| states a byte in a block | receive interrupt |
+| --- | --- |
+| V3.01 original | 966 |
+| V5.11 | 1,644 |
+| V5.12 | about 500 |
+
+With the other interrupts on top V5.11 had no time left. Bytes were overrun, a
+few to a block, so every block failed its checksum and was given up after five
+tries; and the millisecond ticks could not finish and piled up until the stack
+ran into the variables below it. `RX_BULK_LEFT` in `app_sci.c` is the short way
+V5.12 takes the middle of a block, and `_isr_24` and `_isr_32` in `app_isr.c`
+have one for a motor that is where it should be. In the simulator, with the V3
+module's bus put right, V5.11 draws the same strips and stops, and V5.12 loses
+nothing even on a machine made 25% slower. On the real machine V5.12 reads and
+shows what is in the V3.01 module correctly.
+
+### The module for a computer from the sewing screens, from V5.12
+
+A computer asks for the embroidery module with `TrMEYQ` and is given it when an
+`O` comes back. Up to V5.11, and in the original, that worked only while the
+embroidery screens were up. Once the machine was showing its sewing stitches
+the module was put away (`H'114D78` = `H'EE`), nothing answered, and
+Embroidery Communicator said that no module was attached.
+
+`module_lend_while_away` in `app_service.c` now opens the link from there too.
+The screen stays as it is, the hoop does not move, and the module is put away
+again when the computer is done. As from the embroidery screens, the machine's
+own buttons and pedal do nothing for as long as the computer has the module. It
+says no while the motor or the bobbin winder is running, and when no module
+answers.
+
+The simulated machine has done this with a V3 and a V1 module, several times
+over, with the module unplugged, with the pedal down, and with Embroidery
+Communicator listing the designs. It works on the real machine too.
+
+### The pictures
+
+`bitmap_encoding.md` describes how the pictures in the ROM are coded, three
+different ways, and has code to take them out and to make new ones.
 
 ### A computer can do the sewing
 

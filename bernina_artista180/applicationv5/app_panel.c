@@ -10,13 +10,21 @@
 
 /* ---- all ten interrupt slots are now real ------------------------------ */
 void isr_sci0_eri(void) __attribute__((interrupt_handler));
-void isr_sci0_eri(void) { isr_sci0_eri_body(); }
+void isr_sci0_eri(void) { rx_bulk_disarm(); isr_sci0_eri_body(); }  /* V5.12 */
 
 void isr_sci0_txi(void) __attribute__((interrupt_handler));
 void isr_sci0_txi(void) { isr_sci0_txi_body(); xystitch_breathe(); }  /* V5.03 */
 
-void isr_sci0_rxi(void) __attribute__((interrupt_handler));
-void isr_sci0_rxi(void) { isr_sci0_rxi_body(); xystitch_calm(); }  /* V5.04 */
+/* _isr_sci0_rxi itself is in app_sci.c since V5.12, and comes here with all it
+ * does not do itself. */
+void isr_sci0_rxi_long(void) __attribute__((interrupt_handler));
+void isr_sci0_rxi_long(void)
+{
+    rx_bulk_disarm();           /* V5.12 */
+    isr_sci0_rxi_body();
+    rx_bulk_arm();              /* V5.12 */
+    xystitch_calm();            /* V5.04 */
+}
 
 /* H'21AC2E. One box, and it goes back to whatever the screen stack has on
  * top -- the depth read first and used as the index, which is entry zero of
